@@ -61,7 +61,7 @@ abstract class MealPlanEntry with _$MealPlanEntry {
 
     /// Known only for the lifetime of the session the dish was assigned in —
     /// the backend item has no image field, so this is lost on reload
-    /// (nothing currently renders it; see IMPLEMENTATION_PLAN.md).
+    /// (nothing currently renders it).
     String? dishImageUrl,
   }) = _MealPlanEntry;
 

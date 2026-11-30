@@ -9,26 +9,26 @@
 | File                                                      | Nội dung                                                                                       |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | [`../../docs/api-contract.md`](../../docs/api-contract.md)| Hợp đồng API chuẩn giữa Frontend và Backend                                                     |
-| [`../../docs/requirement.md`](../../docs/requirement.md) | Đặc tả sản phẩm gốc                                                                            |
+| [Yêu cầu sản phẩm](../backend/docs/prd.md) | Phạm vi và mục tiêu của MVP |
 | Design canvas (Claude Design)                             | 80 artboard sáng + tối, mỗi artboard ứng 1 screen                                              |
 
 ## Công nghệ
 
 | Nhóm                 | Thư viện                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| Framework             | Flutter / Dart (`sdk: ^3.5.0`)                                                                      |
+| Framework             | Flutter / Dart (`sdk: ^3.8.0`)                                                                      |
 | State management + DI | **Riverpod 3** (`flutter_riverpod`, `riverpod_annotation` + `riverpod_generator` codegen) |
 | Model                 | `freezed` + `json_serializable` (codegen)                                                         |
 | Functional            | `fpdart` — `Either<Failure, T>` cho repository                                                   |
 | Điều hướng        | `go_router` (`StatefulShellRoute` cho bottom nav)                                                 |
 | HTTP                  | `dio` — bọc sau `ApiClient` abstract → `DioApiClient` \| `MockApiClient`                   |
 | Lưu trữ             | `shared_preferences` (prefs), `flutter_secure_storage` (token)                                    |
-| Media (M4)            | `image_picker`, `image_cropper`, `permission_handler` · `record` (đang comment)             |
+| Media                 | `camera`, `image_picker`, `image_cropper`, `permission_handler`, `record`                       |
 | UI / chart            | `flutter_svg`, `cached_network_image`, `fl_chart`, `intl`                                     |
-| Thông báo           | `flutter_local_notifications` · `firebase_messaging` hoãn tới khi có Firebase project         |
+| Thông báo           | `flutter_local_notifications`, `firebase_core`, `firebase_messaging`; FCM bật qua `FCM_ENABLED` |
 | Lint / test           | `flutter_lints`, `custom_lint`, `riverpod_lint` · `mocktail`                                 |
 
-> Version trong `pubspec.yaml` đang để `any` cho giai đoạn scaffold; `pubspec.lock` đã chốt bộ hoạt động (Riverpod 3.1, freezed 3.2…). Siết lại thành caret range ở M6.
+Một số dependency dùng version `any`; `pubspec.lock` chốt bộ phiên bản đã resolve.
 
 Nền tảng bật: **Android, iOS, Web** (macOS/Linux/Windows có sẵn nhưng không ưu tiên). Ưu tiên test trên **Android emulator + Chrome**.
 
@@ -58,10 +58,11 @@ Chạy qua `--dart-define-from-file`; `lib/core/config/app_config.dart` đọc c
 | Khóa                | dev.json                        | Ý nghĩa                                                                 |
 | -------------------- | ------------------------------- | ------------------------------------------------------------------------- |
 | `BACKEND`          | `mock`                        | `mock` = đọc `assets/mock/*.json`; `live` = gọi Dio thật        |
-| `API_BASE_URL`     | `http://10.0.2.2:8000/api/v1` | base URL khi `BACKEND=live` (10.0.2.2 = localhost cho Android emulator) |
+| `API_BASE_URL`     | `http://10.0.2.2:4000/api` | base URL khi `BACKEND=live` (10.0.2.2 = localhost cho Android emulator) |
 | `PREMIUM_ENABLED`  | `false`                       | MVP mở hết tính năng, không gating                                   |
 | `NEAR_EXPIRY_DAYS` | `3`                           | ngưỡng "cận hạn" cho xếp hạng gợi ý + đếm chống lãng phí     |
 | `FLAVOR`           | `dev`                         | dev / prod                                                                |
+| `FCM_ENABLED`      | `false`                       | bật FCM khi có cấu hình Firebase phù hợp nền tảng |
 
 Không commit token, khóa API, keystore, `.env`. Token đăng nhập lưu bằng `flutter_secure_storage` (không dùng `shared_preferences`).
 
@@ -75,7 +76,7 @@ lib/
 ├── bootstrap.dart                # guarded zone, preload prefs, ProviderScope
 ├── app/
 │   ├── app.dart                  # MaterialApp.router + theme + locale
-│   ├── router/                   # routes · route_guards (đang dev-bypass) · app_router (GoRouter)
+│   ├── router/                   # cấu hình GoRouter và điều kiện chuyển hướng
 │   ├── shell/app_shell.dart      # khung bottom nav 5 tab
 │   └── theme/                    # app_colors (+ SweepColors ext) · app_typography · app_spacing · app_theme · theme_mode_controller
 ├── core/
@@ -91,7 +92,7 @@ lib/
                                   # cooking · nutrition · meal_plan · shopping_list · notifications · reports ·
                                   # subscription · settings
 assets/mock/                      # fixture JSON cho MockApiClient
-config/                           # dev.json · prod.json
+config/                           # dev.json · live.json · prod.json
 ```
 
 Quy tắc:
@@ -122,4 +123,4 @@ flutter build appbundle --release --dart-define-from-file=config/prod.json
 flutter build web --release --dart-define-from-file=config/prod.json
 ```
 
-Artifact nằm trong `build/` (không commit). Trước khi phát hành: đổi `applicationId` mặc định `com.example.frontend` + nhãn app + ký release trong `android/app/build.gradle.kts`, cập nhật `web/manifest.json`, đổi tên package `frontend` → `sweep_food` nếu muốn (kế hoạch: M6).
+Artifact nằm trong `build/` (không commit). Trước khi phát hành, kiểm tra `applicationId`, nhãn app và cấu hình ký release trong `android/app/build.gradle.kts`, cùng metadata trong `web/manifest.json`.

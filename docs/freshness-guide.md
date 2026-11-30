@@ -4,11 +4,11 @@ Tài liệu này dành cho người mới làm quen với backend. Bạn sẽ g�
 
 ## 1. Chuẩn bị
 
-1. Trong `src/backend/.env`, cấu hình `DATABASE_URL` trỏ tới database cần kiểm thử. Backend cũng cần các biến môi trường khác theo [`.env.example`](../src/backend/.env.example).
+1. Dùng database thử nghiệm biệt lập và tài khoản thử nghiệm; các bước tạo batch và assessment sẽ ghi dữ liệu. Xem [`.env.example`](../src/backend/.env.example) để cấu hình backend.
 2. Đảm bảo migration đã chạy và FreshCheck KB có một phiên bản `ACTIVE` với mapping nguyên liệu. Nếu chưa có, xem [runbook vận hành](../src/backend/docs/freshcheck-operations-runbook.md). Lệnh `uv run python -m src.seed_freshness --dry-run` chỉ xem trước; thêm `--apply` mới ghi dữ liệu.
 3. Từ `src/backend`, chạy `uv run main.py`. Mở `http://localhost:4000/docs` và bấm **Authorize** để dùng access token của tài khoản đang hoạt động. Không dùng refresh token.
 
-Ví dụ dưới đây dùng nguyên liệu **Ba rọi bò**, có `master_ingredient_id` là `2a3f9a6c-d42f-519e-ae13-93c63fad1003` và FreshCheck ID là `ba_chi_bo` trong database đã seed ở môi trường thử nghiệm. Ở database khác, ID có thể thay đổi; hãy dùng một ID đã được mapping tại đó.
+Chọn một `master_ingredient_id` có mapping trong phiên bản KB đang `ACTIVE` trên database thử nghiệm. Giữ cùng ID đó từ bước lấy câu hỏi đến bước tạo batch.
 
 Hai ID dễ nhầm:
 
@@ -19,15 +19,9 @@ Hai ID dễ nhầm:
 
 ## 2. API lấy câu hỏi
 
-Trong Swagger, chọn **GET `/api/freshness/questions`**, bấm **Try it out** và điền:
+Trong Swagger, chọn **GET `/api/freshness/questions`**, bấm **Try it out**, nhập `master_ingredient_id` đã chọn và bấm **Execute**. Response `200` chứa `kb_version`, `freshcheck_ingredient_id`, `archetype_id` và `questions`.
 
-```text
-master_ingredient_id = 2a3f9a6c-d42f-519e-ae13-93c63fad1003
-```
-
-Bấm **Execute**. Kết quả mong đợi là HTTP `200` với `kb_version`, `freshcheck_ingredient_id`, `archetype_id` và mảng `questions`. Mỗi câu hỏi có `axis` (tên tiêu chí), `question_vi`, `options` (các giá trị được chọn) và `default`.
-
-Với ví dụ Ba rọi bò, bạn nên thấy `freshcheck_ingredient_id` là `ba_chi_bo` và các `axis` như `color`, `stickiness`, `elasticity`, `smell`. Khi chuẩn bị body assessment, **chỉ dùng `axis` và `options[].value` lấy từ response này**. `additionalProp1: "string"` trong Swagger chỉ là ví dụ cấu trúc, không phải câu trả lời hợp lệ.
+Với mỗi câu hỏi, dùng `axis` làm khóa và chọn `options[].value` phù hợp với quan sát thực tế. Không lấy `default` làm câu trả lời thay người dùng. Bộ câu hỏi phụ thuộc vào nguyên liệu và phiên bản KB.
 
 Nếu nhận `422` với `MAPPING_UNAVAILABLE`, hãy kiểm tra lại ID và mapping của phiên bản KB đang active. Nếu nhận `503` với `FRESHCHECK_KB_UNAVAILABLE`, KB chưa được activate.
 
@@ -35,11 +29,11 @@ Nếu nhận `422` với `MAPPING_UNAVAILABLE`, hãy kiểm tra lại ID và map
 
 API assessment cần một batch thuộc **chính tài khoản đang đăng nhập**. Nếu bạn đã có batch như vậy với nguyên liệu được mapping, lấy `id` của nó và chuyển sang bước 4.
 
-Nếu chưa có, dùng **POST `/api/inventory/batches`** trong Swagger. Thêm header `Idempotency-Key` với giá trị duy nhất, ví dụ `create-ba-roi-bo-001`, rồi dùng body:
+Nếu chưa có, gọi **POST `/api/inventory/batches`** với một `Idempotency-Key` mới. Trong mẫu dưới đây, thay ID và thời gian mua bằng dữ liệu thử nghiệm:
 
 ```json
 {
-  "master_ingredient_id": "2a3f9a6c-d42f-519e-ae13-93c63fad1003",
+  "master_ingredient_id": "<UUID đã dùng ở bước 2>",
   "quantity": 0.5,
   "unit": "KG",
   "storage_mode": "REFRIGERATED",
@@ -57,19 +51,8 @@ Kết quả mong đợi là HTTP `201`. Ghi lại trường `id` trong response;
 Trong Swagger, chọn **POST `/api/freshness/batches/{batch_id}/assessment`**:
 
 1. Thay `{batch_id}` bằng `id` của batch vừa tạo; không dùng `master_ingredient_id` ở đây.
-2. Điền header `Idempotency-Key`, ví dụ `assess-ba-roi-bo-001`. Đây là khóa nhận diện lần gửi để hệ thống không tạo assessment trùng khi bạn gửi lại.
-3. Dán body dưới đây. Các value là lựa chọn hợp lệ cho rubric Ba rọi bò ở KB mẫu; nếu bước 2 trả về lựa chọn khác, dùng value từ response bước 2.
-
-```json
-{
-  "answers": {
-    "color": "hong_tuoi",
-    "stickiness": "kho_rao",
-    "elasticity": "hoi_ngay",
-    "smell": "thom_tuoi"
-  }
-}
-```
+2. Điền một `Idempotency-Key` mới cho lần đánh giá này. Giữ lại khóa để kiểm tra gửi lại ở bước 5.
+3. Gửi body có trường `answers` là một object: mỗi khóa là `axis` ở bước 2 và giá trị là `options[].value` đã chọn cho chính trục đó. Không dùng nhãn hiển thị hay chép bộ đáp án từ một nguyên liệu khác.
 
 Không cần gửi lại `purchased_at` hay `storage_mode` nếu batch đã có hai thông tin đó. Có thể gửi chúng làm dữ kiện thay thế cho lần đánh giá này; hai trường này trên batch không bị sửa bởi API assessment. Nếu gửi `purchased_at`, giá trị phải kèm múi giờ.
 

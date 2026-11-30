@@ -71,6 +71,15 @@ FreshCheck release build, Neon migration, activation, smoke verification, and
 rollback procedures are documented in
 [`docs/freshcheck-operations-runbook.md`](docs/freshcheck-operations-runbook.md).
 
+## Documentation
+
+- [API contract](../../docs/api-contract.md)
+- [Product requirements](docs/prd.md)
+- [Database schema](docs/DATABASE.txt) and [database notes](docs/DATABASE_NOTES.md)
+- [Product flows](docs/product-flow.md)
+- [AI runtime, catalog, and data](AI/README.md)
+
+
 ## Structure
 
 ```text

@@ -12,7 +12,7 @@ Sweep Food is a household food-management application for tracking batch invento
 
 | Component | Main technologies |
 | --- | --- |
-| Frontend | Flutter/Dart, `flutter_bloc`, `get_it`, `go_router`, `dio` |
+| Frontend | Flutter/Dart, `flutter_riverpod`, `go_router`, `dio` |
 | Backend | Python, FastAPI, PostgreSQL (Neon), Redis |
 | Frontend support | `flutter_secure_storage`, `shared_preferences`, image picker/cropper, and charts |
 
@@ -40,15 +40,15 @@ src/backend/
 src/frontend/
 ├── lib/
 │   ├── app/
-│   │   └── routes/                # GoRouter configuration
+│   │   └── router/                # GoRouter configuration
 │   ├── core/                      # API client, interceptors, constants, errors, and utilities
 │   ├── features/                  # Feature modules
 │   │   └── <feature>/
 │   │       ├── data/              # Data sources, models, and repository implementations
 │   │       ├── domain/            # Entities, repository contracts, and use cases
 │   │       └── presentation/      # Controllers, views, and widgets
-│   ├── shared/widgets/            # Reusable widgets
-│   ├── injection_container.dart   # GetIt registrations
+│   ├── shared/domain/             # Domain types shared across features
+│   ├── bootstrap.dart            # Application startup and ProviderScope
 │   └── main.dart                  # Application bootstrap
 ├── assets/                        # Icons and images
 ├── test/
@@ -60,7 +60,10 @@ Each frontend feature is divided into `data`, `domain`, and `presentation` layer
 
 ## Documentation
 
-- [Product requirements](docs/requirement.md)
+- [API contract](docs/api-contract.md)
+- [Product requirements (MVP baseline)](src/backend/docs/prd.md)
+- [Database schema](src/backend/docs/DATABASE.txt)
+- [FreshCheck operations](src/backend/docs/freshcheck-operations-runbook.md)
 - [Frontend guide](src/frontend/README.md)
 - [Backend guide](src/backend/README.md)
 

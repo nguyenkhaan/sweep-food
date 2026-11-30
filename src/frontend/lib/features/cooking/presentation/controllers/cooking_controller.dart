@@ -31,9 +31,8 @@ class CookingController extends _$CookingController {
   /// there's no "cook this recipe right now" without one. The Dish-detail
   /// "Đã nấu món này" button has no meal-plan step in its UI, so this
   /// transparently creates a hidden item in today's plan first. **This is an
-  /// unreviewed product assumption** — see IMPLEMENTATION_PLAN.md (an open
-  /// question was raised with the backend team on whether auto-creating
-  /// hidden meal-plan items this way is acceptable for reporting/stats).
+  /// unreviewed product assumption**: auto-creating hidden meal-plan items
+  /// may affect reporting and statistics.
   Future<CookingPreview> previewForDish({
     required String dishId,
     required double servings,

@@ -67,18 +67,7 @@ Mặc định đọc catalog ở `data/main/catalog/`, master từ `data/process
 7. Giữ ghi chú của người dùng. Ghi chú không tự động thay đổi dữ liệu nguồn hoặc phân loại món; cần đọc và xử lý theo yêu cầu cụ thể.
 8. Sao lưu trước khi cập nhật corpus. Không tự chạy crawl, merge hoặc rebuild toàn bộ chỉ để sửa một phần dữ liệu.
 
-## 4. Mốc dữ liệu đã ghi nhận
-
-Snapshot sau đợt sửa ngày **17/10/2026**, không phải hằng số của ứng dụng:
-
-| Thành phần | Số lượng |
-| --- | ---: |
-| Công thức trong corpus | 4.881 |
-| Dòng nguyên liệu công thức | 52.760 |
-| Master nguyên liệu | 1.398 |
-| Món đã chọn trong state local | 1.123 |
-
-## 5. Các phân hệ hỗ trợ và tích hợp
+## 4. Các phân hệ hỗ trợ và tích hợp
 
 Các phần sau vẫn thuộc project, nhưng chỉ chỉnh sửa khi phục vụ yêu cầu cụ thể hoặc bị ảnh hưởng trực tiếp bởi thay đổi catalog/master:
 
@@ -99,7 +88,7 @@ Các phần sau vẫn thuộc project, nhưng chỉ chỉnh sửa khi phục v�
 
 The interface and API contracts are experimental. Outputs may be incorrect or incomplete and require review; they are not medical, dietary or food-safety advice. The mock currently reads the full corpus in `data/processed/`, not just the curated catalog. Its displayed ordering also includes heuristic post-processing, so UI results are not a standalone model evaluation.
 
-Run from the repository root with `python -m uvicorn mock_web.app:app --host 127.0.0.1 --port 8000`. Keep it on localhost and use non-sensitive test inputs. See the [mock interface documentation](mock_web/README.md) for dependencies, known limitations and verification steps.
+From `sweep-food-AI/`, run `python -m uvicorn mock_web.app:app --host 127.0.0.1 --port 8000`. Keep it on localhost and use non-sensitive test inputs. See the [mock interface documentation](mock_web/README.md) for dependencies, known limitations and verification steps.
 
 
 Mục tiêu dài hạn về gợi ý món và giảm lãng phí thực phẩm được giữ lại. **Ưu tiên hiện tại vẫn là chất lượng, độ phủ, truy xuất nguồn và tính nhất quán của catalog + master.**

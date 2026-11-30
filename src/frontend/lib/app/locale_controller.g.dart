@@ -12,7 +12,7 @@ part of 'locale_controller.dart';
 /// in `app.dart`; changed from Cài đặt → Tùy chọn → Ngôn ngữ.
 ///
 /// Defaults to Vietnamese (the MVP language). English is opt-in and some
-/// data-layer strings still fall back to `vi` (see IMPLEMENTATION_PLAN.md M6.1).
+/// data-layer strings still fall back to `vi`.
 
 @ProviderFor(LocaleController)
 final localeControllerProvider = LocaleControllerProvider._();
@@ -21,14 +21,14 @@ final localeControllerProvider = LocaleControllerProvider._();
 /// in `app.dart`; changed from Cài đặt → Tùy chọn → Ngôn ngữ.
 ///
 /// Defaults to Vietnamese (the MVP language). English is opt-in and some
-/// data-layer strings still fall back to `vi` (see IMPLEMENTATION_PLAN.md M6.1).
+/// data-layer strings still fall back to `vi`.
 final class LocaleControllerProvider
     extends $NotifierProvider<LocaleController, Locale> {
   /// App UI language, persisted to SharedPreferences. Read by [MaterialApp.router]
   /// in `app.dart`; changed from Cài đặt → Tùy chọn → Ngôn ngữ.
   ///
   /// Defaults to Vietnamese (the MVP language). English is opt-in and some
-  /// data-layer strings still fall back to `vi` (see IMPLEMENTATION_PLAN.md M6.1).
+  /// data-layer strings still fall back to `vi`.
   LocaleControllerProvider._()
     : super(
         from: null,
@@ -62,7 +62,7 @@ String _$localeControllerHash() => r'ec44c1c275997617a7a49fe0d3d1e33b322d6342';
 /// in `app.dart`; changed from Cài đặt → Tùy chọn → Ngôn ngữ.
 ///
 /// Defaults to Vietnamese (the MVP language). English is opt-in and some
-/// data-layer strings still fall back to `vi` (see IMPLEMENTATION_PLAN.md M6.1).
+/// data-layer strings still fall back to `vi`.
 
 abstract class _$LocaleController extends $Notifier<Locale> {
   Locale build();

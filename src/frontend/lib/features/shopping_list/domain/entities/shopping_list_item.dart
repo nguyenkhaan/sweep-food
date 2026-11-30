@@ -33,7 +33,7 @@ abstract class ShoppingListItem with _$ShoppingListItem {
 
 /// Write payload for "thêm món thủ công" (B-02). The backend's create-item
 /// endpoint only accepts `custom_name`/`quantity`/`unit`/`estimated_cost` —
-/// no category or recipe association (see IMPLEMENTATION_PLAN.md).
+/// no category or recipe association.
 class ShoppingListItemDraft {
   const ShoppingListItemDraft({
     required this.name,
