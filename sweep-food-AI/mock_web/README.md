@@ -97,9 +97,3 @@ Example request body for `POST /api/recommend`:
 ```
 
 If port 8000 is already in use, choose another local port with `--port 8080`. Do not terminate unrelated processes to free a port. Stop the test server when verification is complete.
-
-## Verification scope of the directory rename
-
-The renamed module (`mock_web.app:app`) and direct script (`mock_web/app.py`) were launched locally. HTTP smoke checks covered the page, static JavaScript/CSS, OpenAPI/docs, dataset stats, autocomplete, system status and a typed pantry recommendation using the loaded LightGBM model. The English scope notice was visually checked in desktop and mobile browser viewports.
-
-These checks do **not** validate cloud OCR/ASR, recognition accuracy, nutritional correctness or production readiness. Direct script startup also emits a FastAPI deprecation warning because the existing startup hook uses `on_event`; this rename does not change that lifecycle implementation.

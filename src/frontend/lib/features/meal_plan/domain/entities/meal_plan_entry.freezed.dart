@@ -16,7 +16,7 @@ mixin _$MealPlanEntry {
 
  String get id; DateTime get date; MealSlot get slot; String get dishId; double get servings; MealPlanItemStatus get status; String? get dishName;/// Known only for the lifetime of the session the dish was assigned in —
 /// the backend item has no image field, so this is lost on reload
-/// (nothing currently renders it; see IMPLEMENTATION_PLAN.md).
+/// (nothing currently renders it).
  String? get dishImageUrl;
 /// Create a copy of MealPlanEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -228,7 +228,7 @@ class _MealPlanEntry extends MealPlanEntry {
 @override final  String? dishName;
 /// Known only for the lifetime of the session the dish was assigned in —
 /// the backend item has no image field, so this is lost on reload
-/// (nothing currently renders it; see IMPLEMENTATION_PLAN.md).
+/// (nothing currently renders it).
 @override final  String? dishImageUrl;
 
 /// Create a copy of MealPlanEntry

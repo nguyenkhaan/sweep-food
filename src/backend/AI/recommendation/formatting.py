@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from AI.catalog.master_index import get_effective_codes
-from AI.recommendation.candidate_generator import extract_pantry_name_aliases
+from AI.ingredient_names import extract_pantry_name_aliases
 from AI.recommendation.contextual_features import pantry_index
 
 # Pantry stock within 5% of the scaled requirement counts as enough (cook-preview

@@ -9,10 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.master_index import merge_pantry_items, normalize
+from AI.catalog.master_index import merge_pantry_items
+from AI.ingredient_names import normalize_text
 from AI.recommendation.contextual_features import URGENT_HOURS
 from AI.recommendation.engine import (
-    EngineRecommendation,
     EngineRescuedItem,
     RecommendationEngine,
 )
@@ -23,16 +23,14 @@ from src.model.recipe_model import RecipeModel
 from src.model.user_model import UserModel
 from src.module.recommendations.recommendation_dto import (
     MockRecommendationAnalysisDTO,
-    RecommendationIngredientDTO,
     RecommendationItemDTO,
     RecommendationListResponseDTO,
     RecommendationPantryItemDTO,
-    RecommendationRankingFeaturesDTO,
     RecommendationRequestDTO,
     RecommendationRescuedItemDTO,
     RecommendationTimingsDTO,
 )
-from src.module.recommendations.recommendation_mapper import to_recipe_summary
+from src.module.recommendations.recommendation_mapper import to_recommendation_item
 from src.module.user.nutrition_profile import (
     UserNutritionProfile,
     parse_nutrition_profile,
@@ -97,7 +95,7 @@ class RecommendationAIService:
         )
         recipe_by_id = {recipe.id: recipe for recipe in recipes}
         pantry_by_name = {
-            normalize(item.name): item for item in effective_request.items
+            normalize_text(item.name): item for item in effective_request.items
         }
         items: list[RecommendationItemDTO] = []
         for recommendation in ai_response.recommendations:
@@ -119,7 +117,7 @@ class RecommendationAIService:
                 is not None
             ]
             items.append(
-                self._map_recommendation(
+                to_recommendation_item(
                     recommendation,
                     recipe,
                     rescued_details,
@@ -214,7 +212,7 @@ class RecommendationAIService:
             pantry_name = custom_name or ingredient_name
             if pantry_name is None:
                 continue
-            stock.setdefault(normalize(pantry_name), []).append(
+            stock.setdefault(normalize_text(pantry_name), []).append(
                 _StockBatch(
                     batch_id=batch_id,
                     source_code=source_code,
@@ -241,7 +239,7 @@ class RecommendationAIService:
         now: datetime,
     ) -> RecommendationRescuedItemDTO | None:
         """Split the recipe's need over batches FEFO-first and keep the urgent part."""
-        key = normalize(requirement.name)
+        key = normalize_text(requirement.name)
         pantry_item = pantry_by_name.get(key)
         name = pantry_item.name if pantry_item is not None else requirement.name
         code = pantry_item.code if pantry_item is not None else None
@@ -298,43 +296,6 @@ class RecommendationAIService:
             expires_at=expires_at,
         )
 
-    @staticmethod
-    def _map_recommendation(
-        recommendation: EngineRecommendation,
-        recipe: RecipeModel,
-        rescued_details: list[RecommendationRescuedItemDTO],
-        *,
-        rank: int,
-    ) -> RecommendationItemDTO:
-        return RecommendationItemDTO(
-            recipe_id=recipe.id,
-            recipe_name=recipe.name,
-            rank=rank,
-            rank_score=recommendation.rank_score,
-            ranking_features=RecommendationRankingFeaturesDTO(
-                **recommendation.ranking_features.model_dump()
-            ),
-            matched_ingredients=[
-                RecommendationIngredientDTO(**item.model_dump())
-                for item in recommendation.matched_ingredients
-            ],
-            missing_ingredients=[
-                RecommendationIngredientDTO(**item.model_dump())
-                for item in recommendation.missing_ingredients
-            ],
-            optional_ingredients=[
-                RecommendationIngredientDTO(**item.model_dump())
-                for item in recommendation.optional_ingredients
-            ],
-            rescued_items=_unique_names(recommendation.rescued_items),
-            rescued_details=rescued_details,
-            fit_reasons=_extract_fit_reasons(recommendation),
-            status_badge=recommendation.status_badge,
-            explanation="AI-ranked from pantry availability, expiry, and shopping gaps.",
-            provider="SWEEP_FOOD_AI",
-            recipe_summary=to_recipe_summary(recipe),
-        )
-
 
 def _with_user_profile(
     request: RecommendationRequestDTO,
@@ -354,16 +315,6 @@ def _with_user_profile(
     )
 
 
-def _extract_fit_reasons(recommendation: EngineRecommendation) -> list[str]:
-    """Read `fit_reasons` safely while the AI branch adds the attribute."""
-    raw: object = getattr(recommendation, "fit_reasons", None)
-    if not isinstance(raw, list):
-        return []
-    return [
-        reason.strip() for reason in raw if isinstance(reason, str) and reason.strip()
-    ]
-
-
 def _with_saved_stock(
     request: RecommendationRequestDTO,
     stock: _StockByName,
@@ -376,7 +327,7 @@ def _with_saved_stock(
     items = [
         _with_saved_batches(
             RecommendationPantryItemDTO(**item),
-            stock.get(normalize(item["name"]), []),
+            stock.get(normalize_text(item["name"]), []),
             now,
         )
         for item in merged_items
@@ -431,15 +382,3 @@ def _grams(quantity: float, unit: MeasurementUnit) -> float | None:
         if are_units_compatible(unit, reference_unit):
             return convert_quantity(quantity, unit, reference_unit)
     return None
-
-
-def _unique_names(names: list[str]) -> list[str]:
-    """Drop repeated names, comparing them normalized, and keep first-seen order."""
-    seen: set[str] = set()
-    unique: list[str] = []
-    for name in names:
-        key = normalize(name)
-        if key not in seen:
-            seen.add(key)
-            unique.append(name)
-    return unique

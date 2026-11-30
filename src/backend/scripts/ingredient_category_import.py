@@ -3,17 +3,25 @@
 from __future__ import annotations
 
 import argparse
-import json
-import unicodedata
+import sys
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts.catalog_import_common import (
+    UNCLASSIFIED_CATEGORY,
+    load_rows,
+    normalize_text,
+    write_json,
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_INPUT = PROJECT_ROOT / "data123/raw/master_ingredients_nutrition.json"
 DEFAULT_OUTPUT = PROJECT_ROOT / "data123/normalized/ingredient_categories.json"
-UNCLASSIFIED_CATEGORY = "Chưa phân loại"
 CATEGORY_DESCRIPTIONS = {
     "Chưa phân loại": "Nguyên liệu chưa đủ thông tin để xếp vào một nhóm cụ thể.",
     "Dầu, mỡ, bơ": "Dầu ăn, mỡ động vật, bơ và các chất béo dùng trong chế biến.",
@@ -34,12 +42,6 @@ CATEGORY_DESCRIPTIONS = {
 }
 
 
-def normalize_text(value: str) -> str:
-    """Return NFC text with zero-width characters and excess whitespace removed."""
-    normalized = unicodedata.normalize("NFC", value).replace("\u200b", "")
-    return " ".join(normalized.split())
-
-
 def category_id(name: str) -> str:
     """Return the stable UUID for one category natural key."""
     return str(
@@ -50,16 +52,6 @@ def category_id(name: str) -> str:
 def category_description(name: str) -> str:
     """Return the short curated description for one stable category name."""
     return CATEGORY_DESCRIPTIONS.get(name, f"Nhóm nguyên liệu thuộc danh mục {name}.")
-
-
-def load_master_rows(input_path: Path) -> list[dict[str, Any]]:
-    """Load master ingredient nutrition rows."""
-    rows = json.loads(input_path.read_text(encoding="utf-8"))
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise ValueError(
-            "Expected master_ingredients_nutrition.json to contain an array of objects."
-        )
-    return rows
 
 
 def transform_categories(master_rows: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
@@ -93,17 +85,6 @@ def transform_categories(master_rows: Iterable[dict[str, Any]]) -> list[dict[str
     return rows
 
 
-def write_json(output_path: Path, rows: list[dict[str, str]]) -> None:
-    """Write a complete JSON array atomically."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = output_path.with_suffix(f"{output_path.suffix}.tmp")
-    temporary_path.write_text(
-        json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    temporary_path.replace(output_path)
-
-
 def parse_args() -> argparse.Namespace:
     """Parse category-transform options."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -115,7 +96,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """Run the ingredient-category transformation."""
     args = parse_args()
-    rows = transform_categories(load_master_rows(args.input))
+    rows = transform_categories(
+        load_rows(args.input, "master_ingredients_nutrition.json", invalid_shape=ValueError)
+    )
     write_json(args.output, rows)
     print(f"Wrote {len(rows)} ingredient categories to {args.output}")
 

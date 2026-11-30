@@ -8,18 +8,10 @@ in resolved_codes to maximize recall across recipe variants.
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-
-def normalize(text: str | None) -> str:
-    """Normalize text: unicodedata NFC, lowercase, strip, collapse whitespace."""
-    if not text:
-        return ""
-    norm = unicodedata.normalize("NFC", str(text))
-    norm = norm.lower().strip()
-    return re.sub(r"\s+", " ", norm)
+from AI.ingredient_names import normalize_text
 
 
 def _clean_code(code: object) -> str:
@@ -70,11 +62,11 @@ def build_master_alias_index(
         if name_val is not None:
             name_str = str(name_val).strip()
             if name_str and name_str.lower() != "nan":
-                n1 = normalize(name_str)
+                n1 = normalize_text(name_str)
                 if n1:
                     keys.add(n1)
                 without_parens = re.sub(r"\(.*?\)", "", name_str)
-                n2 = normalize(without_parens)
+                n2 = normalize_text(without_parens)
                 if n2:
                     keys.add(n2)
 
@@ -82,7 +74,7 @@ def build_master_alias_index(
             aliases_str = str(aliases_val).strip()
             if aliases_str and aliases_str.lower() != "nan":
                 for alias in aliases_str.split(";"):
-                    a = normalize(alias)
+                    a = normalize_text(alias)
                     if a:
                         keys.add(a)
 
@@ -114,13 +106,13 @@ def merge_pantry_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any
     """Merge pantry entries that name the same ingredient into one item.
 
     Each inventory batch may arrive as its own entry. Entries are keyed by
-    `normalize(item['name'])`; a merged item sums `quantity_g`, keeps the soonest
+    the normalized name; a merged item sums `quantity_g`, keeps the soonest
     known `hours_to_expire`, keeps the first non-empty `code`, and stays a staple
     only when every entry is one. First-seen order is kept. Returns new dicts.
     """
     merged: dict[str, dict[str, Any]] = {}
     for it in items:
-        key = normalize(it.get("name"))
+        key = normalize_text(it.get("name"))
         current = merged.get(key)
         if current is None:
             merged[key] = dict(it)
@@ -146,14 +138,14 @@ def resolve_pantry_items(
     """Resolve free-text pantry item names to master ingredient codes.
 
     Returns new dicts (does not mutate input). For each item adds `resolved_codes`
-    = sorted codes for `normalize(item['name'])` (exact key lookup only),
+    = sorted codes for the normalized name (exact key lookup only),
     or `[]`. Explicit item `code` is kept untouched.
     """
     resolved: list[dict[str, Any]] = []
     for it in items:
         new_it = dict(it)
         name = it.get("name") or ""
-        norm_name = normalize(name)
+        norm_name = normalize_text(name)
         codes = index.get(norm_name, ())
         new_it["resolved_codes"] = sorted(codes)
         resolved.append(new_it)

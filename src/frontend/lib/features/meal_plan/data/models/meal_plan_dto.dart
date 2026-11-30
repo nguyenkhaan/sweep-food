@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 
 part 'meal_plan_dto.freezed.dart';
@@ -28,7 +29,7 @@ abstract class MealPlanItemDto with _$MealPlanItemDto {
   MealPlanEntry toEntity({String? dishName, String? dishImageUrl}) =>
       MealPlanEntry(
         id: id,
-        date: DateTime(plannedFor.year, plannedFor.month, plannedFor.day),
+        date: plannedFor.dateOnly,
         slot: MealSlot.fromWire(mealSlot),
         dishId: recipeId,
         servings: servings,

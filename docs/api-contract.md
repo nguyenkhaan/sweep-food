@@ -1,7 +1,6 @@
 # SweepFood API Contract
 
-> **Phiên bản:** 2026-10-19 · Đối chiếu với OpenAPI đang chạy và code BE (`src/backend/src/module/**`).
-> **Trạng thái:** FE live dùng đúng các route được mô tả; Recommendations, OCR và ASR chạy ngay trong BE (thư mục `AI/`), không còn gọi service AI riêng.
+> **Phạm vi:** Hợp đồng tích hợp giữa frontend và backend. Đối chiếu schema chi tiết tại `/docs` của backend đang chạy. Recommendations, OCR và ASR chạy trong backend (`src/backend/AI/`).
 > **Base URL:** `{API_BASE_URL}` (env) — BE chạy cổng **`4000`**, prefix `/api`, **không có `/v1`**. Local: `http://localhost:4000/api` (web/desktop) hoặc `http://10.0.2.2:4000/api` (Android emulator) / `http://127.0.0.1:4000/api` (USB + `adb reverse tcp:4000 tcp:4000`). Cổng `8000` trong `docker-compose.yaml` là WireMock, không phải API.
 > **Auth:** Bearer token (JWT access token) trong header `Authorization: Bearer <token>` cho mọi route trừ `POST /auth/register`, `/auth/register/resend-otp`, `/auth/verify/register`, `/auth/login`, `/auth/token/refresh`, `/auth/password/reset`.
 > **Định dạng:** JSON (`Content-Type: application/json`). Ghi (POST/PATCH/DELETE) trên `Inventory` và `Shopping Lists` **bắt buộc** header `Idempotency-Key: <uuid bất kỳ, duy nhất theo request>`.
@@ -11,7 +10,7 @@
 
 ## 1. Catalog — `/ingredients`
 
-> **[CẬP NHẬT]** Khác bản trước: `category` là **object**, param search là `q` (không phải `query`), nutrition/shelf-life chỉ có ở detail.
+`category` là object. Dùng `q` để tìm theo tên; thông tin dinh dưỡng và thời hạn bảo quản nằm ở endpoint chi tiết.
 
 ### GET `/ingredients`
 
@@ -56,11 +55,21 @@
 ```
 `scope` ∈ `INGREDIENT|CATEGORY`. Danh sách có thể trống. **Không có field phẳng `reference_shelf_life_days` hay `nutrition_per_100g`** — FE tự suy ra 1 con số nếu cần (chọn rule khớp `default_storage_mode`, fallback rule đầu).
 
+### Quản lý nguyên liệu
+
+| Route | Quyền và hành vi |
+| --- | --- |
+| `PATCH /ingredients/{id}` | Admin cập nhật thuộc tính của nguyên liệu; dùng hai route riêng bên dưới để đổi nhóm hoặc cách bảo quản. |
+| `PATCH /ingredients/{id}/category` | Admin gán một nhóm đang tồn tại. |
+| `PATCH /ingredients/{id}/default-storage-mode` | Admin đặt hoặc xóa cách bảo quản mặc định. |
+| `DELETE /ingredients/{id}` | Admin xóa nguyên liệu chưa được sử dụng (`204`); trả `409` nếu dữ liệu nghiệp vụ còn tham chiếu. |
+| `PATCH /ingredients/inventory-batches/{batch_id}/storage-mode` | Người dùng chuyển lô của mình sang cách bảo quản khác; bắt buộc `Idempotency-Key`. |
+
 ---
 
 ## 2. Recipes — `/recipes`
 
-> **[CẬP NHẬT]** Thay cho mục "Suggestions & Dishes" cũ. Đây là API duy nhất cho chi tiết món ăn — **không có** `/dishes/{id}`.
+Chi tiết món ăn được tra theo ID công thức.
 
 ### GET `/recipes`
 
@@ -191,7 +200,7 @@ Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` tr�
 
 ## 4. Cooking — `/cooking`
 
-> **[CẬP NHẬT]** Thay cho `/dishes/{id}/cook`. Luồng 3 bước, **bắt buộc đi qua Meal Plan** — không có cách nấu trực tiếp 1 recipe mà không tạo meal-plan item trước.
+Luồng nấu gồm ba bước và cần một `meal_plan_item_id`; chỉ `recipe_id` là không đủ.
 
 ```text
 POST /cooking/preview                                  (auth) { meal_plan_item_id } -> xem trước, KHÔNG ghi dữ liệu
@@ -224,7 +233,7 @@ Mỗi meal-plan item chỉ được complete một lần: completion chuyển it
 
 ## 5. Meal Plans — `/meal-plans`
 
-> **[CẬP NHẬT]** Không có khái niệm "tuần hiện tại" hay `PUT` cả plan. Mỗi plan có `id`, khoảng ngày tự chọn (`starts_on`/`ends_on`), và các item được thêm/sửa/xoá riêng lẻ.
+Mỗi plan có `id` và khoảng ngày (`starts_on`/`ends_on`). Thêm, sửa hoặc xóa từng item riêng lẻ.
 
 ```text
 POST   /meal-plans                       (auth) { name?, starts_on, ends_on } -> plan rỗng (201)
@@ -250,7 +259,7 @@ DELETE /meal-plans/{id}/items/{item_id}  (auth) -> 204
 
 ## 6. Shopping Lists — `/shopping-lists`
 
-> **[CẬP NHẬT]** Có `GET /shopping-lists` để lấy danh sách của user. Mọi lệnh ghi cần header `Idempotency-Key`.
+`GET /shopping-lists` lấy danh sách của người dùng. Mọi lệnh ghi cần header `Idempotency-Key`.
 
 ```text
 GET    /shopping-lists                          (auth) -> danh sách shopping list
@@ -284,7 +293,7 @@ FE có thể lấy list mới nhất từ `GET /shopping-lists`; `list_id` cục
 
 ## 7. Inventory (Kho) — `/inventory`
 
-> **[CẬP NHẬT — thay toàn bộ mục "Pantry" `/pantry/*` cũ]** Model theo **batch** (không phải 1 hàng phẳng mỗi nguyên liệu), có ledger bất biến. **Mọi lệnh ghi bắt buộc header `Idempotency-Key`.**
+Kho quản lý theo lô (**batch**) với sổ biến động bất biến. Mọi lệnh ghi cần header `Idempotency-Key`.
 
 ```text
 POST   /inventory/batches                        (auth, Idempotency-Key) -> tạo batch (201)
@@ -340,7 +349,7 @@ Mọi datetime **bắt buộc có timezone**. Response batch:
 
 ## 8. Extractions (Quét OCR/ASR/Barcode) — `/extractions`
 
-> **[CẬP NHẬT — thay mục "Multimodal Scan" `/scan/*` cũ]** Envelope chung, **`persisted` luôn `false`** — không endpoint nào ghi kho. OCR chạy qua OpenAI, ASR qua Groq Whisper (cần `OPENAI_API_KEY` / `GROQ_API_KEY`, thiếu key trả `503`). `label`/`invoice`/`asr` là `multipart/form-data`; `barcode` là **query param**, không upload.
+Các endpoint trích xuất không ghi kho (`persisted: false`). OCR dùng OpenAI, ASR dùng Groq Whisper; thiếu API key tương ứng trả `503`. `label`, `invoice` và `asr` nhận `multipart/form-data`; `barcode` nhận query param.
 
 **Ảnh sai loại:** `ocr/label` và `ocr/invoice` chạy một bước kiểm tra nhẹ trước OCR; ảnh không phải tem nhãn/bao bì thực phẩm hay hóa đơn (ảnh người, phong cảnh, món đã nấu, tài liệu khác, ảnh trống/mờ) bị từ chối với `422` và không tốn lượt OCR.
 
@@ -465,15 +474,14 @@ cùng KB/rule version hiện có; không cần migration. Gửi lại cùng batc
 key mới. Preview không lưu nên preview và assessment là hai lượt suy luận độc lập;
 điểm có thể khác nhau, không có cơ chế tái sử dụng preview trong contract này.
 Khi tích hợp UI, gửi lại cả `answers` và `other_answers` cho assessment, không gửi
-điểm preview làm dữ liệu đầu vào. Thay đổi này chỉ bổ sung API, chưa thêm ô nhập
-“Khác” trong app.
+điểm preview làm dữ liệu đầu vào.
 
 
 ---
 
 ## 9. Devices & Notifications
 
-> **[CẬP NHẬT]** Path device đổi, `read: bool` đổi thành `status` 3 trạng thái.
+Trạng thái thông báo được biểu diễn bằng trường `status`.
 
 ```text
 POST   /users/me/devices                (auth) { fcm_token, platform: "ANDROID"|"IOS"|"WEB" } -> { device_id, platform, is_enabled, last_seen_at } (201)
@@ -539,123 +547,7 @@ Ví dụ tính tay với warning window 3 ngày:
 - Dùng raw LITER trong warning window: `UNSUPPORTED_UNIT`, `mass_kg=null`, không đóng góp.
 - Dùng cooked leftover, dù có/không có hạn hoặc unit không đổi được: `COOKED_FOOD`, không đóng góp.
 
-FE live dùng endpoint này. Ba mục phía dưới là đề xuất cũ và **không tồn tại trong OpenAPI hiện tại**; màn Reports không gọi chúng.
-
-### Chưa triển khai: `GET /reports/usage-history`
-
-> **[MỚI]** Lịch sử sử dụng thực phẩm: xem danh sách các lần nguyên liệu/thực phẩm được đưa vào sử dụng (từ phiên nấu ăn hoặc tiêu thụ thủ công).
-
-**Query:** `period` (`week`|`month`|`year`, default `month`), `page` (default 1), `per_page` (default 20, tối đa 100).
-
-**Response 200:**
-```json
-{
-  "period": "month",
-  "total_used_count": 38,
-  "total_used_kg": "14.500",
-  "items": [
-    {
-      "id": "uuid",
-      "ingredient_name": "Ức gà",
-      "quantity": 300.0,
-      "unit": "GRAM",
-      "recipe_name": "Gà nướng thảo mộc",
-      "usage_type": "COOKING",
-      "used_before_expiry": true,
-      "used_at": "2026-09-29T11:30:00+07:00"
-    },
-    {
-      "id": "uuid",
-      "ingredient_name": "Sữa tươi không đường",
-      "quantity": 500.0,
-      "unit": "ML",
-      "recipe_name": null,
-      "usage_type": "MANUAL",
-      "used_before_expiry": true,
-      "used_at": "2026-09-28T08:15:00+07:00"
-    }
-  ],
-  "page": 1,
-  "per_page": 20,
-  "total": 38
-}
-```
-`usage_type` ∈ `COOKING|MANUAL`. `used_before_expiry` là `true` nếu thời điểm sử dụng trước ngày hết hạn của lô.
-
----
-
-### Chưa triển khai: `GET /reports/waste-statistics`
-
-> **[MỚI]** Thống kê thực phẩm lãng phí: lượng thực phẩm bị quá hạn hoặc bị vứt bỏ trong kỳ.
-
-**Query:** `period` (`week`|`month`|`year`, default `month`).
-
-**Response 200:**
-```json
-{
-  "period": "month",
-  "total_wasted_kg": "1.250",
-  "wasted_items_count": 3,
-  "by_category": [
-    { "category_name": "Rau củ", "wasted_kg": "0.750", "percentage": 60.0 },
-    { "category_name": "Sữa & Chế phẩm", "wasted_kg": "0.300", "percentage": 24.0 },
-    { "category_name": "Thịt & Thủy sản", "wasted_kg": "0.200", "percentage": 16.0 }
-  ],
-  "waste_reasons": [
-    { "reason": "EXPIRED", "count": 2, "percentage": 66.7 },
-    { "reason": "SPOILED", "count": 1, "percentage": 33.3 }
-  ],
-  "wasted_batches": [
-    {
-      "batch_id": "uuid",
-      "ingredient_name": "Rau xà lách",
-      "quantity": 250.0,
-      "unit": "GRAM",
-      "expired_at": "2026-09-27T00:00:00+07:00",
-      "discarded_at": "2026-09-28T09:00:00+07:00",
-      "reason": "EXPIRED"
-    }
-  ]
-}
-```
-`reason` ∈ `EXPIRED|SPOILED|DAMAGED|OTHER`.
-
----
-
-### Chưa triển khai: `GET /reports/efficiency`
-
-> **[MỚI]** Đánh giá hiệu quả sử dụng thực phẩm: chấm điểm hiệu quả quản lý bếp gia đình, so sánh xu hướng và đề xuất thông minh.
-
-**Query:** `period` (`week`|`month`|`year`, default `month`).
-
-**Response 200:**
-```json
-{
-  "period": "month",
-  "efficiency_score": 88,
-  "rating_level": "EXCELLENT",
-  "utilization_rate": 92.1,
-  "waste_rate": 7.9,
-  "trend_vs_previous_period": {
-    "score_delta": 4.5,
-    "waste_kg_delta": -0.450
-  },
-  "insights": [
-    {
-      "type": "POSITIVE",
-      "title": "Tận dụng tốt thực phẩm cận hạn",
-      "message": "Bạn đã nấu 92% nguyên liệu cận hạn kịp thời trước khi hết hạn."
-    },
-    {
-      "type": "RECOMMENDATION",
-      "title": "Lưu ý nhóm Rau lá xanh",
-      "message": "Rau lá xanh chiếm 60% lượng lãng phí. Nên ưu tiên chế biến trong vòng 3 ngày sau khi mua."
-    }
-  ]
-}
-```
-`rating_level` ∈ `EXCELLENT` (>=85) | `GOOD` (70-84) | `AVERAGE` (50-69) | `POOR` (<50).
-`insights[].type` ∈ `POSITIVE|RECOMMENDATION|WARNING`.
+Màn Reports dùng `/reports/waste-reduction`. Lịch sử phiên nấu nằm ở `/cooking/history`; không có API báo cáo đọc trực tiếp bảng `ingredient_usage_history`.
 
 ---
 
@@ -673,13 +565,11 @@ POST /subscription/premium-interest
 
 `GET /subscription` luôn trả `free/null`, kể cả user đã đăng ký quan tâm. `POST /subscription/premium-interest` không có business body, trả 200 chỉ sau khi persistence commit thành công. Mỗi user có tối đa một registration; retry/concurrent request giữ `registered_at` đầu tiên và vẫn trả `{ "registered": true }`. Registration không ghi vào `UserModel.preferences`, không đổi role/plan, và không cấp Premium.
 
-FE giữ mock cho tới Checkpoint Phase 6: người phụ trách phải tạo/applied migration DB-03 và kiểm chứng upsert trên database test biệt lập.
-
 ---
 
 ## 12. Onboarding & Hồ sơ ăn uống — `/users/profile`
 
-> **[CẬP NHẬT — Hướng 3: Cá nhân hoá dinh dưỡng]** Hồ sơ ăn uống lưu trực tiếp trong cột JSONB `users.preferences` (không cần migration). Mọi màn hình liên quan trên app phải ghi rõ: *"Gợi ý tham khảo, không thay lời khuyên của bác sĩ"*.
+Hồ sơ ăn uống lưu trong cột JSONB `users.preferences`. Các màn hình liên quan hiển thị: *“Gợi ý tham khảo, không thay lời khuyên của bác sĩ”*.
 
 ### Cấu trúc chuẩn của hồ sơ ăn uống trong `users.preferences`
 
@@ -743,39 +633,8 @@ Cập nhật `name` và/hoặc **shallow-merge** `preferences` (chỉ ghi đè c
 
 **Response 200:** Trả về `UserProfileDTO` đã cập nhật.
 
-### Chưa triển khai: `POST /users/onboarding/complete`
+## 13. Đánh giá ứng dụng — `/rating`
 
-**Headers:** `Authorization: Bearer <token>`
-
-**Request Body:**
-```json
-{
-  "dietary_preference": "BALANCED",
-  "preferred_input_method": "SCAN_OCR"
-}
-```
-
-**Response 200:**
-```json
-{
-  "success": true,
-  "onboarding_completed": true,
-  "completed_at": "2026-09-29T10:00:00Z"
-}
-```
-
-*Lưu ý cho FE:* Nếu thiết bị mất mạng lúc Onboarding, FE vẫn lưu cờ `kOnboardingDone` và `kDietaryPreference` vào SharedPreferences cục bộ để không chặn trải nghiệm người dùng, sau đó gửi đồng bộ khi có kết nối trở lại.
-
----
-
-## Ghi chú cho Backend
-
-| # | Endpoint / mục | Ghi chú |
-|---|---|---|
-| 2 | `GET /shopping-lists` | Đã triển khai; FE dùng list-all và giữ `list_id` được chọn cục bộ. |
-| 3 | `POST /cooking/sessions` yêu cầu `meal_plan_item_id` | Xác nhận đây là chủ đích sản phẩm (không "nấu nhanh" ngoài kế hoạch)? Nếu đúng, FE sẽ luôn tạo/dùng 1 meal-plan item ẩn khi user bấm "Đã nấu món này" từ màn Dish detail — xin BE xác nhận việc tự tạo meal-plan item kiểu này không vi phạm ràng buộc nghiệp vụ nào khác (ví dụ báo cáo/thống kê theo meal plan thật). |
-| 4 | `PATCH /shopping-lists/{list}/items/{item}` khi check item generated | Yêu cầu object `purchase` đầy đủ ngay trong request check — FE cần 1 form nhập tối thiểu (storage_mode + hạn dùng) trước khi tick, sẽ tăng số bước thao tác. Có thể chấp nhận default `storage_mode` theo `default_storage_mode` của ingredient để giảm bước? |
-| 5 | `POST /recommendations` | Đã nhúng `recipe_summary`; FE không còn N+1 ở danh sách. |
-| 6 | Reports | Hiện chỉ có `/reports/waste-reduction`; ba endpoint analytics mở rộng chưa có trong OpenAPI và đã bị loại khỏi `ApiPaths`. |
-| 7 | `POST /extractions/barcode` là query param | FE hiện gọi multipart cho 3 loại quét còn lại; xác nhận barcode luôn là query string (không upload ảnh mã vạch) để FE không thiết kế nhầm luồng nhập liệu. |
-| 8 | Onboarding & User Preferences | Không có dedicated onboarding endpoint; FE lưu cờ onboarding cục bộ và chỉ đồng bộ các field thật sự được `PATCH /users/profile` hỗ trợ. |
+- `POST /rating?rating={value}`: người dùng đăng nhập gửi một đánh giá. `rating` là số hữu hạn từ 1 đến 5; body `{"feedback": "..."}` không bắt buộc. Thành công trả `201`. Mỗi lần gửi tạo một bản ghi.
+- `GET /rating/admin/feedback?limit=20&offset=0`: admin xem danh sách phân trang, tổng số bản ghi và điểm trung bình. `limit` từ 1 đến 100, `offset` không âm.
+- `GET /rating/admin/average`: admin xem điểm trung bình; `average_rating` là `null` nếu chưa có đánh giá.

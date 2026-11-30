@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/network/api_result.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/meal_plan/data/datasources/meal_plan_remote_data_source.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
@@ -23,25 +24,21 @@ MealPlanRepository mealPlanRepository(Ref ref) => MealPlanRepositoryImpl(
 /// recent-first, per backend default ordering) — a long-time user with more
 /// plans than that could get a duplicate plan created for an old week. Not
 /// persisted across app restarts either; every session re-resolves from
-/// scratch. Acceptable for MVP — see IMPLEMENTATION_PLAN.md.
+/// scratch.
 class MealPlanRepositoryImpl implements MealPlanRepository {
   MealPlanRepositoryImpl(this._remote);
 
   final MealPlanRemoteDataSource _remote;
   final Map<DateTime, String> _planIdByWeek = {};
 
-  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-  static bool _sameDate(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
   Future<String> _resolvePlanId(DateTime weekStart) async {
-    final key = _dateOnly(weekStart);
+    final key = weekStart.dateOnly;
     final cached = _planIdByWeek[key];
     if (cached != null) return cached;
 
     final plans = await _remote.listPlans();
     for (final p in plans) {
-      if (_sameDate(p.startsOn, key)) {
+      if (p.startsOn.isSameDay(key)) {
         _planIdByWeek[key] = p.id;
         return p.id;
       }
@@ -56,7 +53,7 @@ class MealPlanRepositoryImpl implements MealPlanRepository {
 
   @override
   Future<Result<MealPlan>> forWeek(DateTime weekStart) => runGuarded(() async {
-    final key = _dateOnly(weekStart);
+    final key = weekStart.dateOnly;
     final id = await _resolvePlanId(key);
     final dto = await _remote.getPlan(id);
     return MealPlan(

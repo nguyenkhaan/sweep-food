@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
@@ -35,7 +36,7 @@ final cookableSuggestionProvider = FutureProvider.autoDispose
       final result = await ref
           .watch(suggestionRepositoryProvider)
           .fetch(request);
-      return result.fold((failure) => throw failure, (items) => items);
+      return result.valueOrThrow;
     });
 
 RecommendationPantryItemDraft _pantryItemToRecommendationDraft(

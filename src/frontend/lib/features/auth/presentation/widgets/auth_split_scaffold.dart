@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_logo.dart';
+import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 
 /// Shared Concept B split-hero layout for Auth screens (Login, Register,
 /// Forgot Password, OTP, Reset Password).
@@ -32,17 +32,7 @@ class AuthSplitScaffold extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: cs.surfaceContainerLowest,
-        systemNavigationBarIconBrightness:
-            Theme.of(context).brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+    return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: sweep.heroSurface,
         resizeToAvoidBottomInset: true,

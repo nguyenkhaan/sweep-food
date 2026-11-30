@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 
 part 'meal_plan.freezed.dart';
@@ -19,7 +20,7 @@ abstract class MealPlan with _$MealPlan {
 
   /// The Monday of the week containing [d].
   static DateTime weekStartOf(DateTime d) {
-    final dateOnly = DateTime(d.year, d.month, d.day);
+    final dateOnly = d.dateOnly;
     return dateOnly.subtract(Duration(days: dateOnly.weekday - 1));
   }
 

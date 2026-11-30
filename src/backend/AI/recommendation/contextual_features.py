@@ -18,7 +18,7 @@ import math
 from typing import Any
 
 from AI.catalog.master_index import get_effective_codes
-from AI.recommendation.candidate_generator import extract_pantry_name_aliases
+from AI.ingredient_names import extract_pantry_name_aliases
 
 FEATURE_COLS: list[str] = [
     "core_coverage",

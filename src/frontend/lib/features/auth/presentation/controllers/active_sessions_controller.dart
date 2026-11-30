@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sweepfood/features/auth/domain/entities/active_session.dart';
 
@@ -11,7 +12,7 @@ class ActiveSessionsController extends _$ActiveSessionsController {
   @override
   Future<List<ActiveSession>> build() async {
     final res = await ref.watch(authRepositoryProvider).activeSessions();
-    return res.fold((f) => throw f, (list) => list);
+    return res.valueOrThrow;
   }
 
   Future<void> refresh() async {

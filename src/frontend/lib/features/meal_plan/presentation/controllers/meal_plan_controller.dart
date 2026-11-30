@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
@@ -28,7 +29,7 @@ class MealPlanController extends _$MealPlanController {
   Future<MealPlan> build() async {
     final weekStart = ref.watch(mealPlanWeekStartProvider);
     final res = await ref.watch(mealPlanRepositoryProvider).forWeek(weekStart);
-    return res.fold((f) => throw f, (plan) => plan);
+    return res.valueOrThrow;
   }
 
   Future<void> assign({

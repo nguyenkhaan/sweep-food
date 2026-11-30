@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from AI.ingredient_names import normalize_text
+
 CLASSIFIER_PREFIX_REGEX = re.compile(
     r"^(?:bó|bo|quả|qua|trái|trai|củ|cu|con|miếng|mieng|lát|lat|đĩa|dia|khay|vỉ|vi|hộp|hop|túi|tui|bắp|bap|bìa|bia|gói|goi|nải|nai|chùm|chum|cây|cay)\s+",
     re.IGNORECASE,
@@ -90,15 +92,6 @@ def strip_vietnamese_accents(text: str) -> str:
     norm = unicodedata.normalize("NFD", text)
     res = "".join(c for c in norm if unicodedata.category(c) != "Mn")
     return res.replace("đ", "d").replace("Đ", "D").strip().lower()
-
-
-def normalize_text(text: str | None) -> str:
-    """Normalize text: Unicode NFC, lowercased, stripped, and collapsed whitespace."""
-    if not text:
-        return ""
-    norm = unicodedata.normalize("NFC", str(text))
-    norm = norm.lower().strip()
-    return re.sub(r"\s+", " ", norm)
 
 
 def strip_classifier_prefix(text: str) -> str:

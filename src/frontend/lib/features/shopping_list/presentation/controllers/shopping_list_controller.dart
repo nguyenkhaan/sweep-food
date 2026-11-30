@@ -30,7 +30,7 @@ class ShoppingListController extends _$ShoppingListController {
   @override
   Future<ShoppingList?> build() async {
     final res = await ref.watch(shoppingListRepositoryProvider).current();
-    return res.fold((f) => throw f, (list) => list);
+    return res.valueOrThrow;
   }
 
   ShoppingList? get _list => state.asData?.value;

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
@@ -10,6 +9,7 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
+import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
@@ -64,17 +64,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           '${dayLabels[safeIdx]}, ${day.ddMM} · $planned/${MealSlot.values.length} bữa';
     }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: cs.surfaceContainerLowest,
-        systemNavigationBarIconBrightness:
-            Theme.of(context).brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+    return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
@@ -461,10 +451,7 @@ class _HeroDayStrip extends StatelessWidget {
                 builder: (context) {
                   final d = days[i];
                   final selected = i == selectedIndex;
-                  final isToday =
-                      d.year == now.year &&
-                      d.month == now.month &&
-                      d.day == now.day;
+                  final isToday = d.isSameDay(now);
                   final plannedCount = MealSlot.values
                       .where((s) => plan.entryAt(d, s) != null)
                       .length;

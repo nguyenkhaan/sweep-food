@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/pantry/data/repositories/pantry_repository_impl.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
@@ -171,5 +172,5 @@ Map<StorageTier?, int> pantryTierCounts(Ref ref) {
 @riverpod
 Future<PantrySummary> pantrySummary(Ref ref) async {
   final res = await ref.watch(pantryRepositoryProvider).summary();
-  return res.fold((f) => throw f, (s) => s);
+  return res.valueOrThrow;
 }

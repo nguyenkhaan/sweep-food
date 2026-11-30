@@ -5,7 +5,6 @@ from AI.catalog.errors import CatalogNotLoadedError
 from AI.catalog.master_index import (
     build_master_alias_index,
     get_effective_codes,
-    normalize,
     resolve_pantry_items,
 )
 from AI.catalog.snapshot import (
@@ -16,6 +15,7 @@ from AI.catalog.snapshot import (
     load_snapshot_from_bundle,
     warm_up,
 )
+from AI.ingredient_names import normalize_text as normalize
 
 __all__ = [
     "CatalogNotLoadedError",

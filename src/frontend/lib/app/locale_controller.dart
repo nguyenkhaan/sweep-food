@@ -10,7 +10,7 @@ part 'locale_controller.g.dart';
 /// in `app.dart`; changed from Cài đặt → Tùy chọn → Ngôn ngữ.
 ///
 /// Defaults to Vietnamese (the MVP language). English is opt-in and some
-/// data-layer strings still fall back to `vi` (see IMPLEMENTATION_PLAN.md M6.1).
+/// data-layer strings still fall back to `vi`.
 @Riverpod(keepAlive: true)
 class LocaleController extends _$LocaleController {
   @override
