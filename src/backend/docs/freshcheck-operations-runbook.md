@@ -124,11 +124,3 @@ assessments retain their original KB/rule versions and must not be rewritten.
   assessment migration downgrade removes assessment history, so it is not the
   normal rollback path.
 - Never repair a failed migration with ad-hoc destructive SQL.
-
-## 7. Offline recommendation report
-
-`sweepfood_tools/fridge_report.py` is an offline post-release evaluation tool,
-not a production API component. Run it only on synthetic test fridges or data
-that has been anonymized and approved for evaluation. Do not commit input JSON,
-`fridge_top3.csv`, names, tokens, or other user-identifying fields. Store and
-delete report output according to the project's data-retention policy.
