@@ -9,7 +9,7 @@ overlap with the recipe line's, using the AI package's own alias expansion.
 
 from sqlalchemy import inspect
 
-from AI.recommendation.candidate_generator import extract_pantry_name_aliases
+from AI.ingredient_names import extract_pantry_name_aliases
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.recipe_ingredient_model import RecipeIngredientModel
@@ -50,6 +50,6 @@ def batch_matches_line(
     """Return whether a batch can satisfy the recipe line."""
     if batch.master_ingredient_id == ingredient.id:
         return True
-    return bool(
-        recipe_line_aliases(recipe_ingredient, ingredient) & batch_aliases(batch)
+    return not recipe_line_aliases(recipe_ingredient, ingredient).isdisjoint(
+        batch_aliases(batch)
     )

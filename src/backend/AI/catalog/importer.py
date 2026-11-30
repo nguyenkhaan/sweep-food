@@ -19,11 +19,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.sql.schema import Table
 
-from scripts.ingredient_category_import import (
-    category_description,
-    category_id,
-    normalize_text,
-)
+from scripts.catalog_import_common import normalize_text
+from scripts.ingredient_category_import import category_description, category_id
 from scripts.recipe_import import factual_description
 from src.db import build_async_database_url
 from src.model.enum_model import MeasurementUnit

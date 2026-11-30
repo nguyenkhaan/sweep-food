@@ -6,73 +6,12 @@ promising candidate recipes matching pantry items.
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
+from itertools import islice
 from typing import Any
 
 from AI.catalog.master_index import get_effective_codes
-
-SYNONYM_GROUPS: list[set[str]] = [
-    {"thịt ba chỉ", "thịt ba rọi", "ba rọi", "ba chỉ", "thịt lợn ba chỉ", "thịt heo ba chỉ"},
-    {"thịt heo", "thịt lợn", "thịt thăn", "thịt nạc", "thịt heo nạc", "thịt lợn nạc", "thịt băm", "thịt xay", "thịt bầm"},
-    {"thịt bò", "thịt bò thăn", "bò phi lê", "thăn bò", "ba chỉ bò", "ba rọi bò", "bắp bò", "bò tơ", "bò"},
-    {"thịt gà", "thịt gà ta", "ức gà", "đùi gà", "cánh gà", "gà", "gà ta", "gà phi lê", "gà ác"},
-    {"tôm", "tôm sú", "tôm thẻ", "tôm càng", "tôm đồng", "tép", "tôm tươi", "tôm bạc"},
-    {"mực", "mực ống", "mực lá", "bạch tuộc", "bạch tuột"},
-    {"cá", "cá lóc", "cá basa", "cá chép", "cá nục", "cá thu", "cá rô", "cá trắm"},
-    {"coca", "coca cola", "cô ca", "cocacola"},
-    {"giá", "giá đỗ", "giá đậu xanh"},
-    {"hoa chuối", "bắp chuối"},
-    {"dứa", "thơm", "khóm"},
-    {"đậu phụ", "đậu hũ", "tàu hũ"},
-    {"bắp", "ngô", "bắp non"},
-    {"chả lụa", "giò lụa", "giò"},
-    {"mộc nhĩ", "nấm mèo"},
-    # Staple seasonings & aromatics
-    {"đường", "đường cát", "đường trắng", "đường nâu", "đường vàng", "đường kính", "đường phèn", "đg"},
-    {"tiêu", "tiêu hạt", "tiêu xay", "tiêu sọ", "tiêu đen", "tiêu trắng", "hạt tiêu", "tiêu bắc"},
-    {"ớt", "trái ớt", "quả ớt", "ớt tươi", "ớt sừng", "ớt hiểm", "ớt hiểm xanh", "ớt chỉ thiên", "ớt đỏ", "ớt băm"},
-    {"dầu ăn", "dầu thực vật", "dầu đậu nành", "dầu mè", "mỡ heo", "mỡ nước"},
-    {"nước mắm", "nước mắm ngon", "nước mắm truyền thống", "nước mắm cốt", "nước mắm cá", "nc mắm"},
-    {"muối", "muối ăn", "muối hạt", "muối hột", "muối tinh", "muối bọt", "muối i-ốt", "muối iot", "muối trắng"},
-    {"hạt nêm", "bột nêm", "hạt nêm heo", "hạt nêm gà", "hạt nêm knorr", "bột canh", "mì chính", "bột ngọt"},
-    {"hành tím", "hành khô", "hành củ khô", "hành củ", "hành tím nhỏ"},
-    {"tỏi", "tỏi củ", "tỏi tép", "tép tỏi", "tỏi băm", "tỏi cô đơn"},
-    {"hành lá", "hành hoa", "hành tươi", "đầu hành lá", "đầu hành"},
-    {"nước tương", "xì dầu", "nước tương phú sĩ", "nước tương maggi"},
-]
-
-
-def extract_pantry_name_aliases(raw_name: str) -> set[str]:
-    """Expand ingredient name by extracting parentheses sub-phrases and Vietnamese synonyms."""
-    aliases: set[str] = set()
-    name = (raw_name or "").strip().lower()
-    if not name:
-        return aliases
-
-    aliases.add(name)
-
-    # 1. Extract content inside parentheses: e.g. "thịt ba chỉ (ba rọi) heo" -> "ba rọi"
-    paren_contents = re.findall(r"\((.*?)\)", name)
-    for p in paren_contents:
-        clean_p = p.strip().lower()
-        if clean_p:
-            aliases.add(clean_p)
-
-    # 2. Name without parentheses: e.g. "thịt ba chỉ heo"
-    without_parens = re.sub(r"\(.*?\)", "", name).strip()
-    if without_parens:
-        aliases.add(re.sub(r"\s+", " ", without_parens))
-
-    # 3. Culinary synonyms
-    found_synonyms: set[str] = set()
-    for a in list(aliases):
-        for group in SYNONYM_GROUPS:
-            if a in group:
-                found_synonyms.update(group)
-
-    aliases.update(found_synonyms)
-    return aliases
+from AI.ingredient_names import extract_pantry_name_aliases
 
 
 def is_pantry_match(
@@ -142,43 +81,33 @@ class CandidateGenerator:
         """Fast inverted index retrieval using non-staple ingredients."""
         pantry_codes: set[str] = set()
         pantry_names: set[str] = set()
+        candidate_ids: set[str] = set()
+        urgent_candidate_ids: set[str] = set()
+        candidates_per_item: list[set[str]] = []
+
         expiring_codes: set[str] = set()
         expiring_names: set[str] = set()
-
         non_staple_items = [it for it in pantry_items if not it.get("is_staple", False)]
         if not non_staple_items:
             non_staple_items = pantry_items[:3]
 
         for item in non_staple_items:
             item_codes = get_effective_codes(item)
-            raw_name = (item.get("name") or "").strip().lower()
-            hours = float(item.get("hours_to_expire") or 999.0)
-
-            item_aliases = extract_pantry_name_aliases(raw_name)
-
-            if item_codes:
-                pantry_codes.update(item_codes)
-                if hours <= 48.0:
-                    expiring_codes.update(item_codes)
-
+            item_aliases = extract_pantry_name_aliases(item.get("name") or "")
+            pantry_codes.update(item_codes)
             pantry_names.update(item_aliases)
-            if hours <= 48.0:
+
+            matches: set[str] = set()
+            for code in item_codes:
+                matches.update(self.code_to_recipes.get(code, ()))
+            for alias in item_aliases:
+                matches.update(self.name_to_recipes.get(alias, ()))
+            candidates_per_item.append(matches)
+            candidate_ids.update(matches)
+            if float(item.get("hours_to_expire") or 999.0) <= 48.0:
+                expiring_codes.update(item_codes)
                 expiring_names.update(item_aliases)
-
-        candidate_ids: set[str] = set()
-        urgent_candidate_ids: set[str] = set()
-
-        for c in pantry_codes:
-            matched = self.code_to_recipes.get(c, set())
-            candidate_ids.update(matched)
-            if c in expiring_codes:
-                urgent_candidate_ids.update(matched)
-
-        for n in pantry_names:
-            matched = self.name_to_recipes.get(n, set())
-            candidate_ids.update(matched)
-            if n in expiring_names:
-                urgent_candidate_ids.update(matched)
+                urgent_candidate_ids.update(matches)
 
         if not candidate_ids:
             return []
@@ -222,18 +151,8 @@ class CandidateGenerator:
         scored.sort(key=lambda x: (-x[0], x[1]))
 
         selected_ids: set[str] = set()
-        for item in non_staple_items:
-            item_codes = get_effective_codes(item)
-            n = (item.get("name") or "").strip().lower()
-            item_cands: set[str] = set()
-            for c in item_codes:
-                item_cands.update(self.code_to_recipes.get(c, set()))
-            for alias in extract_pantry_name_aliases(n):
-                item_cands.update(self.name_to_recipes.get(alias, set()))
-            scored_item = [(sc, rid) for sc, rid in scored if rid in item_cands]
-            scored_item.sort(key=lambda x: (-x[0], x[1]))
-            for _, rid in scored_item[:12]:
-                selected_ids.add(rid)
+        for matches in candidates_per_item:
+            selected_ids.update(islice((rid for _, rid in scored if rid in matches), 12))
 
         for _, r_id in scored[:top_n]:
             selected_ids.add(r_id)

@@ -4,12 +4,27 @@ from __future__ import annotations
 
 import argparse
 import json
-import unicodedata
+import sys
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts.catalog_import_common import (
+    QWEN_MATCH_METHOD,
+    QWEN_NO_INGREDIENT,
+    TRUSTED_ALIAS_METHODS,
+    UNCLASSIFIED_CATEGORY,
+    display_name,
+    load_rows,
+    normalize_text,
+    uniquely_named_nutrition_rows,
+    write_json,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_NUTRITION_INPUT = PROJECT_ROOT / "data123/raw/master_ingredients_nutrition.json"
@@ -19,7 +34,6 @@ DEFAULT_RECIPE_INGREDIENT_INPUT = (
 )
 DEFAULT_QWEN_MAP_INPUT = PROJECT_ROOT / "data123/raw/qwen_extracted_map.json"
 DEFAULT_MASTER_OUTPUT = PROJECT_ROOT / "data123/normalized/master_ingredients.json"
-UNCLASSIFIED_CATEGORY = "Chưa phân loại"
 PRIMARY_NUTRIENT_FIELDS = {
     "energy_kcal": "calories",
     "protein_g": "protein_g",
@@ -52,15 +66,6 @@ OTHER_NUTRIENT_UNITS = {
     "folate_total_mcg": "mcg",
     "folate_food_mcg": "mcg",
 }
-QWEN_MATCH_METHOD = "QWEN_LLM_MATCH"
-QWEN_NO_INGREDIENT = "không có nguyên liệu cụ thể"
-TRUSTED_ALIAS_METHODS = {"PRESET_ALIAS_MATCH"}
-
-
-def normalize_text(value: str) -> str:
-    """Return NFC text with zero-width characters and excess whitespace removed."""
-    normalized = unicodedata.normalize("NFC", value).replace("\u200b", "")
-    return " ".join(normalized.split())
 
 
 def master_ingredient_id(category_uuid: str, name: str) -> str:
@@ -93,79 +98,6 @@ def decimal_string(value: object, *, negative_as_none: bool = False) -> str | No
 def is_valid_master_name(name: str) -> bool:
     """Accept every non-blank source name supported by the database model."""
     return bool(name)
-
-
-def display_name(name: str) -> str:
-    """Keep source spelling while capitalizing a derived ingredient's first character."""
-    return f"{name[:1].upper()}{name[1:]}"
-
-
-def load_nutrition_rows(input_path: Path) -> list[dict[str, Any]]:
-    """Load the flat master ingredient nutrition rows."""
-    rows = json.loads(input_path.read_text(encoding="utf-8"))
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise ValueError(
-            "Expected master_ingredients_nutrition.json to contain an array of objects."
-        )
-    return rows
-
-
-def uniquely_named_nutrition_rows(
-    nutrition_rows: Iterable[dict[str, Any]],
-) -> list[tuple[dict[str, Any], str]]:
-    """Keep every nutrition row while satisfying the database natural-key constraint."""
-    result: list[tuple[dict[str, Any], str]] = []
-    used_keys: set[tuple[str, str]] = set()
-    codes: set[str] = set()
-    for nutrition_row in sorted(
-        nutrition_rows, key=lambda row: str(row.get("code", ""))
-    ):
-        code, raw_name, raw_category = (
-            nutrition_row.get("code"),
-            nutrition_row.get("name_vi"),
-            nutrition_row.get("category_vi"),
-        )
-        if (
-            not isinstance(code, str)
-            or not isinstance(raw_name, str)
-            or not isinstance(raw_category, str)
-        ):
-            raise TypeError(
-                "Nutrition rows require string code, name_vi, and category_vi."
-            )
-        if code in codes:
-            raise ValueError(f"Duplicate nutrition food code: {code!r}")
-        codes.add(code)
-        name = normalize_text(raw_name)
-        category_key = normalize_text(raw_category).casefold()
-        key = (category_key, name.casefold())
-        if key in used_keys:
-            name = f"{name} ({code})"
-            key = (category_key, name.casefold())
-        if key in used_keys:
-            raise ValueError(f"Cannot disambiguate nutrition food {code!r}.")
-        used_keys.add(key)
-        result.append((nutrition_row, name))
-    return result
-
-
-def write_json(output_path: Path, rows: list[dict[str, Any]]) -> None:
-    """Write a complete JSON array atomically."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = output_path.with_suffix(f"{output_path.suffix}.tmp")
-    temporary_path.write_text(
-        json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    temporary_path.replace(output_path)
-
-
-def load_json_rows(input_path: Path, label: str) -> list[dict[str, Any]]:
-    """Load a JSON array of object records."""
-    rows = json.loads(input_path.read_text(encoding="utf-8"))
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise ValueError(f"Expected {label} to contain an array of objects.")
-    return rows
 
 
 def load_qwen_extracted_map(input_path: Path) -> dict[str, str]:
@@ -416,11 +348,11 @@ def run_transform_master_ingredients(
 ) -> None:
     """Transform and write master ingredients."""
     category_ids = category_ids_by_name(
-        load_json_rows(categories_input, "ingredient_categories.json")
+        load_rows(categories_input, "ingredient_categories.json", invalid_shape=ValueError)
     )
     rows = transform_master_ingredients(
-        load_nutrition_rows(nutrition_input),
-        load_json_rows(recipe_ingredients_input, "canonical_recipe_ingredients.json"),
+        load_rows(nutrition_input, "master_ingredients_nutrition.json", invalid_shape=ValueError),
+        load_rows(recipe_ingredients_input, "canonical_recipe_ingredients.json", invalid_shape=ValueError),
         category_ids,
         load_qwen_extracted_map(qwen_map_input),
     )

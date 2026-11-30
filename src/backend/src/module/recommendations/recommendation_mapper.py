@@ -1,9 +1,15 @@
 """Shared recommendation response mappings."""
 
+from AI.ingredient_names import normalize_text
+from AI.recommendation.engine import EngineRecommendation
 from src.model.recipe_model import RecipeModel
 from src.module.recipes.recipe_dto import RecipeNutritionDTO
 from src.module.recommendations.recommendation_dto import (
+    RecommendationIngredientDTO,
+    RecommendationItemDTO,
+    RecommendationRankingFeaturesDTO,
     RecommendationRecipeSummaryDTO,
+    RecommendationRescuedItemDTO,
 )
 
 
@@ -24,3 +30,58 @@ def to_recipe_summary(recipe: RecipeModel) -> RecommendationRecipeSummaryDTO:
             other_nutrients=recipe.other_nutrients,
         ),
     )
+
+
+def to_recommendation_item(
+    recommendation: EngineRecommendation,
+    recipe: RecipeModel,
+    rescued_details: list[RecommendationRescuedItemDTO],
+    *,
+    rank: int,
+) -> RecommendationItemDTO:
+    """Project one ranked engine result and its stock details onto the API contract."""
+    return RecommendationItemDTO(
+        recipe_id=recipe.id,
+        recipe_name=recipe.name,
+        rank=rank,
+        rank_score=recommendation.rank_score,
+        ranking_features=RecommendationRankingFeaturesDTO(
+            **recommendation.ranking_features.model_dump()
+        ),
+        matched_ingredients=[
+            RecommendationIngredientDTO(**item.model_dump())
+            for item in recommendation.matched_ingredients
+        ],
+        missing_ingredients=[
+            RecommendationIngredientDTO(**item.model_dump())
+            for item in recommendation.missing_ingredients
+        ],
+        optional_ingredients=[
+            RecommendationIngredientDTO(**item.model_dump())
+            for item in recommendation.optional_ingredients
+        ],
+        rescued_items=_unique_names(recommendation.rescued_items),
+        rescued_details=rescued_details,
+        fit_reasons=_extract_fit_reasons(recommendation),
+        status_badge=recommendation.status_badge,
+        explanation="AI-ranked from pantry availability, expiry, and shopping gaps.",
+        provider="SWEEP_FOOD_AI",
+        recipe_summary=to_recipe_summary(recipe),
+    )
+
+
+def _unique_names(names: list[str]) -> list[str]:
+    first_spelling: dict[str, str] = {}
+    for name in names:
+        first_spelling.setdefault(normalize_text(name), name)
+    return list(first_spelling.values())
+
+
+def _extract_fit_reasons(recommendation: EngineRecommendation) -> list[str]:
+    """Read `fit_reasons` safely while the AI branch adds the attribute."""
+    raw: object = getattr(recommendation, "fit_reasons", None)
+    if not isinstance(raw, list):
+        return []
+    return [
+        reason.strip() for reason in raw if isinstance(reason, str) and reason.strip()
+    ]

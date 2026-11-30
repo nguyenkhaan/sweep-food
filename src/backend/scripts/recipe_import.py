@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
-import unicodedata
+import sys
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -13,18 +12,17 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts.catalog_import_common import load_rows, normalize_text, write_json
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CANONICAL_INPUT = PROJECT_ROOT / "data123/raw/recipes/canonical_recipes.json"
 DEFAULT_NUTRITION_INPUT = PROJECT_ROOT / "data123/raw/recipes/recipes.json"
 DEFAULT_SCRAPED_INPUT = PROJECT_ROOT / "data123/raw/recipes_raw_scraped.json"
 DEFAULT_OUTPUT = PROJECT_ROOT / "data123/normalized/recipes.json"
 HASHTAG_ONLY = re.compile(r"^\s*(#[^\s]+\s*)+$")
-
-
-def normalize_text(value: str) -> str:
-    """Return NFC text with zero-width characters and excess whitespace removed."""
-    normalized = unicodedata.normalize("NFC", value).replace("\u200b", "")
-    return " ".join(normalized.split())
 
 
 def normalize_url(value: str) -> str:
@@ -109,14 +107,6 @@ def factual_description(
     method = f" theo phương pháp {cooking_method}" if cooking_method else ""
     servings_display = servings.rstrip("0").rstrip(".")
     return f"{dish} {name} chế biến{method}, phù hợp cho {servings_display} khẩu phần."
-
-
-def load_rows(input_path: Path, label: str) -> list[dict[str, Any]]:
-    """Load a JSON array of object records."""
-    rows = json.loads(input_path.read_text(encoding="utf-8"))
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise TypeError(f"Expected {label} to contain an array of objects.")
-    return rows
 
 
 def scraped_by_url(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -276,17 +266,6 @@ def transform_recipes(
         raise ValueError("Normalized recipe source URLs are not unique.")
     output.sort(key=lambda row: str(row["id"]))
     return output
-
-
-def write_json(output_path: Path, rows: list[dict[str, Any]]) -> None:
-    """Write a complete JSON array atomically."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = output_path.with_suffix(f"{output_path.suffix}.tmp")
-    temporary_path.write_text(
-        json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    temporary_path.replace(output_path)
 
 
 def parse_args() -> argparse.Namespace:

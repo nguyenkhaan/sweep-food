@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 DEFAULT_HOUSEHOLD_SIZE = 4
@@ -87,20 +88,22 @@ def validate_preferences_patch(
     if "diet" in normalized:
         normalized["diet"] = _validate_diet(normalized["diet"])
     if "health_conditions" in normalized:
-        normalized["health_conditions"] = _validate_enum_list(
+        normalized["health_conditions"] = _normalize_enum_list(
             normalized["health_conditions"],
             VALID_HEALTH_CONDITIONS,
             field_name="health_conditions",
+            strict=True,
         )
     if "allergies" in normalized:
-        normalized["allergies"] = _validate_enum_list(
+        normalized["allergies"] = _normalize_enum_list(
             normalized["allergies"],
             VALID_ALLERGIES,
             field_name="allergies",
+            strict=True,
         )
     if "disliked_ingredients" in normalized:
-        normalized["disliked_ingredients"] = _validate_disliked_ingredients(
-            normalized["disliked_ingredients"]
+        normalized["disliked_ingredients"] = _normalize_disliked_ingredients(
+            normalized["disliked_ingredients"], strict=True
         )
 
     return normalized
@@ -115,16 +118,24 @@ def parse_nutrition_profile(
 
     household_size = _parse_household_size(preferences.get("household_size"))
     diet = _parse_diet(preferences)
-    health_conditions = _parse_enum_tuple(
-        preferences.get("health_conditions"),
-        VALID_HEALTH_CONDITIONS,
+    health_conditions = tuple(
+        _normalize_enum_list(
+            preferences.get("health_conditions"),
+            VALID_HEALTH_CONDITIONS,
+            field_name="health_conditions",
+            strict=False,
+        )
     )
-    allergies = _parse_enum_tuple(
-        preferences.get("allergies"),
-        VALID_ALLERGIES,
+    allergies = tuple(
+        _normalize_enum_list(
+            preferences.get("allergies"),
+            VALID_ALLERGIES,
+            field_name="allergies",
+            strict=False,
+        )
     )
-    disliked_ingredients = _parse_disliked_tuple(
-        preferences.get("disliked_ingredients")
+    disliked_ingredients = tuple(
+        _normalize_disliked_ingredients(preferences.get("disliked_ingredients"), strict=False)
     )
 
     return UserNutritionProfile(
@@ -153,53 +164,57 @@ def _validate_diet(value: object) -> str:
     return cleaned
 
 
-def _validate_enum_list(
+def _string_items(value: object, field_name: str, *, strict: bool) -> Iterator[str]:
+    """Reject malformed patch input; skip malformed stored preferences."""
+    if not isinstance(value, list):
+        if strict:
+            raise ValueError(f"{field_name} must be a list of strings")
+        return
+    for item in value:
+        if isinstance(item, str):
+            yield item
+        elif strict:
+            raise ValueError(f"{field_name} must contain only strings")
+
+
+def _normalize_enum_list(
     value: object,
     allowed: frozenset[str],
     *,
     field_name: str,
+    strict: bool,
 ) -> list[str]:
-    if not isinstance(value, list):
-        raise ValueError(f"{field_name} must be a list of strings")
-    deduped: list[str] = []
-    seen: set[str] = set()
-    for item in value:
-        if not isinstance(item, str):
-            raise ValueError(f"{field_name} must contain only strings")
+    ordered: dict[str, None] = {}
+    for item in _string_items(value, field_name, strict=strict):
         cleaned = item.strip().lower()
-        if cleaned not in allowed:
+        if cleaned in allowed:
+            ordered[cleaned] = None
+        elif strict:
             raise ValueError(f"Unsupported {field_name} value: {item}")
-        if cleaned not in seen:
-            seen.add(cleaned)
-            deduped.append(cleaned)
-    return deduped
+    return list(ordered)
 
 
-def _validate_disliked_ingredients(value: object) -> list[str]:
-    if not isinstance(value, list):
-        raise ValueError("disliked_ingredients must be a list of strings")
-    deduped: list[str] = []
-    seen_lower: set[str] = set()
-    for item in value:
-        if not isinstance(item, str):
-            raise ValueError("disliked_ingredients must contain only strings")
+def _normalize_disliked_ingredients(value: object, *, strict: bool) -> list[str]:
+    first_spelling: dict[str, str] = {}
+    for item in _string_items(value, "disliked_ingredients", strict=strict):
         cleaned = item.strip()
         if not cleaned:
             continue
         if len(cleaned) > MAX_DISLIKED_INGREDIENT_LENGTH:
+            if not strict:
+                continue
             raise ValueError(
                 f"disliked_ingredients item exceeds "
                 f"{MAX_DISLIKED_INGREDIENT_LENGTH} characters"
             )
-        key = cleaned.lower()
-        if key not in seen_lower:
-            seen_lower.add(key)
-            deduped.append(cleaned)
-    if len(deduped) > MAX_DISLIKED_INGREDIENTS:
+        first_spelling.setdefault(cleaned.lower(), cleaned)
+        if not strict and len(first_spelling) >= MAX_DISLIKED_INGREDIENTS:
+            break
+    if len(first_spelling) > MAX_DISLIKED_INGREDIENTS:
         raise ValueError(
             f"disliked_ingredients cannot exceed {MAX_DISLIKED_INGREDIENTS} items"
         )
-    return deduped
+    return list(first_spelling.values())
 
 
 def _parse_household_size(value: object) -> int:
@@ -221,38 +236,3 @@ def _parse_diet(preferences: dict[str, object]) -> str:
         if cleaned in VALID_DIETS:
             return cleaned
     return DEFAULT_DIET
-
-
-def _parse_enum_tuple(value: object, allowed: frozenset[str]) -> tuple[str, ...]:
-    if not isinstance(value, list):
-        return ()
-    deduped: list[str] = []
-    seen: set[str] = set()
-    for item in value:
-        if not isinstance(item, str):
-            continue
-        cleaned = item.strip().lower()
-        if cleaned in allowed and cleaned not in seen:
-            seen.add(cleaned)
-            deduped.append(cleaned)
-    return tuple(deduped)
-
-
-def _parse_disliked_tuple(value: object) -> tuple[str, ...]:
-    if not isinstance(value, list):
-        return ()
-    deduped: list[str] = []
-    seen_lower: set[str] = set()
-    for item in value:
-        if not isinstance(item, str):
-            continue
-        cleaned = item.strip()
-        if not cleaned or len(cleaned) > MAX_DISLIKED_INGREDIENT_LENGTH:
-            continue
-        key = cleaned.lower()
-        if key not in seen_lower:
-            seen_lower.add(key)
-            deduped.append(cleaned)
-        if len(deduped) >= MAX_DISLIKED_INGREDIENTS:
-            break
-    return tuple(deduped)

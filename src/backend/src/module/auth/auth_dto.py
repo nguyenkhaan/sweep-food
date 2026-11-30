@@ -1,14 +1,12 @@
 """Request and response DTOs for phone/password authentication."""
 
-import re
 from datetime import datetime
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
-_PHONE_E164_PATTERN = re.compile(r"^\+[1-9][0-9]{7,14}$")
-_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+from src.helper.contact import ContactEmail, PhoneNumber
 
 
 class PasswordOTPVerificationPurpose(str, Enum):
@@ -21,45 +19,16 @@ class PasswordOTPVerificationPurpose(str, Enum):
 class RegisterRequestDTO(BaseModel):
     """Create an unverified account and issue its registration OTP."""
 
-    phone: str
+    phone: PhoneNumber
     password: str = Field(min_length=8, max_length=128)
     name: str | None = Field(default=None, max_length=100)
-    email: str | None = Field(default=None, max_length=254)
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        """Require normalized E.164 phone input."""
-        phone = value.strip()
-        if not _PHONE_E164_PATTERN.fullmatch(phone):
-            raise ValueError("Phone must use E.164 format")
-        return phone
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str | None) -> str | None:
-        """Normalize an optional email address and reject invalid formats."""
-        if value is None:
-            return None
-        email = value.strip().lower()
-        if not _EMAIL_PATTERN.fullmatch(email):
-            raise ValueError("Email must be valid")
-        return email
+    email: ContactEmail | None = None
 
 
 class PasswordOTPRequestDTO(BaseModel):
     """Request a reset-password OTP for an E.164 phone number."""
 
-    phone: str
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        """Require normalized E.164 phone input."""
-        phone = value.strip()
-        if not _PHONE_E164_PATTERN.fullmatch(phone):
-            raise ValueError("Phone must use E.164 format")
-        return phone
+    phone: PhoneNumber
 
 
 class OTPIssueResponseDTO(BaseModel):
@@ -72,51 +41,24 @@ class OTPIssueResponseDTO(BaseModel):
 class VerifyRegisterRequestDTO(BaseModel):
     """Verify a registration OTP and activate the temporary account."""
 
-    phone: str
+    phone: PhoneNumber
     otp: str = Field(pattern=r"^[0-9]{6}$")
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        """Require normalized E.164 phone input."""
-        phone = value.strip()
-        if not _PHONE_E164_PATTERN.fullmatch(phone):
-            raise ValueError("Phone must use E.164 format")
-        return phone
 
 
 class VerifyPasswordRequestDTO(BaseModel):
     """Verify a password-operation OTP and set the replacement password."""
 
-    phone: str
+    phone: PhoneNumber
     otp: str = Field(pattern=r"^[0-9]{6}$")
     purpose: PasswordOTPVerificationPurpose
     new_password: str = Field(min_length=8, max_length=128)
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        """Require normalized E.164 phone input."""
-        phone = value.strip()
-        if not _PHONE_E164_PATTERN.fullmatch(phone):
-            raise ValueError("Phone must use E.164 format")
-        return phone
 
 
 class LoginRequestDTO(BaseModel):
     """Authenticate a user with phone number and password."""
 
-    phone: str
+    phone: PhoneNumber
     password: str = Field(min_length=1, max_length=128)
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        """Require normalized E.164 phone input."""
-        phone = value.strip()
-        if not _PHONE_E164_PATTERN.fullmatch(phone):
-            raise ValueError("Phone must use E.164 format")
-        return phone
 
 
 class RefreshTokenRequestDTO(BaseModel):

@@ -11,7 +11,7 @@ import lightgbm as lgb
 import numpy as np
 from lightgbm.basic import LightGBMError
 
-from AI.recommendation.candidate_generator import extract_pantry_name_aliases
+from AI.ingredient_names import extract_pantry_name_aliases
 from AI.recommendation.contextual_features import (
     FEATURE_COLS,
     extract_contextual_features,

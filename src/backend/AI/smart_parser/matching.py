@@ -11,8 +11,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from AI.ingredient_names import normalize_text
 from AI.smart_parser.normalization import (
-    normalize_text,
     strip_brand_noise,
     strip_classifier_prefix,
     strip_vietnamese_accents,
