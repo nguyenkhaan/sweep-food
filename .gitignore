@@ -225,7 +225,12 @@ pyrightconfig.json
 !.vscode/settings.json
 !.vscode/extensions.json
 
+# Catalog exports duplicate the tracked, unpacked catalog files.
+/src/backend/AI/data/catalog/catalog.zip
+/sweep-food-AI/data/main/catalog/catalog.zip
+
 # Flutter generated / platform build
+/src/frontend/.widget_preview/
 **/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 **/ios/Runner/GeneratedPluginRegistrant.*
 **/lib/generated_plugin_registrant.dart
