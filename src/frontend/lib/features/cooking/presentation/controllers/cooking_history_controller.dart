@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/cooking/data/repositories/cooking_repository_impl.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_history.dart';
 
@@ -10,7 +11,7 @@ class CookingHistoryController extends _$CookingHistoryController {
   @override
   Future<List<CookingHistoryEntry>> build() async {
     final res = await ref.watch(cookingRepositoryProvider).history();
-    return res.fold((f) => throw f, (list) => list);
+    return res.valueOrThrow;
   }
 
   Future<void> refresh() async {
@@ -28,5 +29,5 @@ Future<CookingHistoryDetail> cookingHistoryDetail(
   final res = await ref
       .watch(cookingRepositoryProvider)
       .historyDetail(sessionId);
-  return res.fold((f) => throw f, (detail) => detail);
+  return res.valueOrThrow;
 }

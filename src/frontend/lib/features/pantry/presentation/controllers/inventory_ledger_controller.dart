@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/pantry/data/repositories/pantry_repository_impl.dart';
 import 'package:sweepfood/features/pantry/domain/entities/inventory_ledger.dart';
 import 'package:sweepfood/shared/domain/paginated.dart';
@@ -15,7 +16,7 @@ class InventoryLedgerController extends _$InventoryLedgerController {
     final res = await ref
         .watch(pantryRepositoryProvider)
         .ledger(batchId: batchId);
-    return res.fold((f) => throw f, (p) => p);
+    return res.valueOrThrow;
   }
 
   Future<void> refresh() async {

@@ -98,6 +98,7 @@ Quy tắc:
 
 - Screen/widget nói chuyện với **controller Riverpod** (`@riverpod`), không gọi Dio / prefs trực tiếp.
 - Feature chỉ chạm API qua **repository**; repository trả `Either<Failure, T>` (dùng helper `guard()`), controller đổi thành `AsyncValue` cho UI.
+- Khi controller chỉ cần giá trị thành công hoặc ném lại `Failure`, dùng `result.valueOrThrow`. Giữ `fold` cho các nhánh cần xử lý riêng.
 - DTO (`*_dto.dart`, freezed + json) không đi thẳng vào UI — map về entity.
 - Chuỗi text: qua **`context.l10n.<key>`** — key ở `lib/l10n/app_vi.arb` (nguồn) + `app_en.arb` (dịch), chạy `flutter gen-l10n`. Default `vi`; đổi English trong Cài đặt → Tùy chọn → Ngôn ngữ.
 - Màu ngữ nghĩa (hạn dùng, tầng bảo quản) đọc qua `Theme.of(context).extension<SweepColors>()` (hoặc `context.sweep`).

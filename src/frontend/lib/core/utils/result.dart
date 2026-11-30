@@ -14,6 +14,9 @@ extension ResultX<T> on Result<T> {
   /// Value or `null` (drops the failure). Use `fold` when you need the failure.
   T? get valueOrNull => fold((_) => null, (r) => r);
 
+  /// Unwrap at the presentation boundary without replacing the original failure.
+  T get valueOrThrow => fold((failure) => throw failure, (value) => value);
+
   bool get isSuccess => isRight();
   bool get isFailure => isLeft();
 }

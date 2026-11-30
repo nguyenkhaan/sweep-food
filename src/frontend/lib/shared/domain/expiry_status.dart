@@ -1,4 +1,5 @@
 ﻿import 'package:sweepfood/app/theme/app_colors.dart' show ExpiryLevel;
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 
 export 'package:sweepfood/app/theme/app_colors.dart' show ExpiryLevel;
 
@@ -24,10 +25,6 @@ abstract final class Expiry {
   /// Days between [now] (date-only) and [expiryDate] (date-only). Negative = past.
   static int? daysUntil(DateTime? expiryDate, {DateTime? now}) {
     if (expiryDate == null) return null;
-    final today = _dateOnly(now ?? DateTime.now());
-    final due = _dateOnly(expiryDate);
-    return due.difference(today).inDays;
+    return (now ?? DateTime.now()).daysUntil(expiryDate);
   }
-
-  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 }

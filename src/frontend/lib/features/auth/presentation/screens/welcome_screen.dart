@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:sweepfood/app/router/routes.dart';
@@ -8,6 +7,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_logo.dart';
+import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/features/auth/presentation/widgets/auth_split_scaffold.dart';
 import 'package:sweepfood/features/auth/presentation/widgets/welcome_hang_tag_stack.dart';
 
@@ -104,17 +104,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
     final current = slides[_page];
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: cs.surfaceContainerLowest,
-        systemNavigationBarIconBrightness:
-            Theme.of(context).brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+    return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: sweep.heroSurface,
         body: Column(

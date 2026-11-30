@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:sweepfood/features/notifications/domain/entities/app_notification.dart';
 
@@ -11,7 +12,7 @@ class NotificationsController extends _$NotificationsController {
   @override
   Future<List<AppNotification>> build() async {
     final res = await ref.watch(notificationRepositoryProvider).list();
-    return res.fold((f) => throw f, (list) => list);
+    return res.valueOrThrow;
   }
 
   Future<void> refresh() async {

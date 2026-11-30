@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/cooking/data/repositories/cooking_repository_impl.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
@@ -44,7 +45,7 @@ class CookingController extends _$CookingController {
     final mealPlanRepo = ref.read(mealPlanRepositoryProvider);
     final weekStart = MealPlan.weekStartOf(DateTime.now());
     final planRes = await mealPlanRepo.forWeek(weekStart);
-    final plan = planRes.fold((f) => throw f, (p) => p);
+    final plan = planRes.valueOrThrow;
     final today = DateTime.now();
 
     // Reuse this dish's still-planned item from today instead of stacking a
@@ -69,7 +70,7 @@ class CookingController extends _$CookingController {
           dishId: dishId,
           servings: servings,
         );
-        entry = updated.fold((f) => throw f, (e) => e);
+        entry = updated.valueOrThrow;
       }
     } else {
       final freeSlot = _slotsFromNow()
@@ -85,23 +86,16 @@ class CookingController extends _$CookingController {
         dishId: dishId,
         servings: servings,
       );
-      entry = entryRes.fold((f) => throw f, (e) => e);
+      entry = entryRes.valueOrThrow;
       created = true;
     }
 
-    final resolvedEntry = entry;
-    if (resolvedEntry == null) {
-      throw StateError(
-        'Không thể tạo hoặc tìm bữa ăn để kiểm tra nguyên liệu.',
-      );
-    }
-
-    final preview = await previewForItem(resolvedEntry.id);
+    final preview = await previewForItem(entry.id);
     if (created && preview.hasMissingIngredients) {
       // Not cookable: don't leave a phantom planned meal behind.
       await mealPlanRepo.removeEntry(
         weekStart: plan.weekStart,
-        itemId: resolvedEntry.id,
+        itemId: entry.id,
       );
     }
     return preview;
@@ -113,7 +107,7 @@ class CookingController extends _$CookingController {
     final res = await ref
         .read(cookingRepositoryProvider)
         .preview(mealPlanItemId);
-    return res.fold((f) => throw f, (p) => p);
+    return res.valueOrThrow;
   }
 
   Future<CookingPreview> _buildLocalPreview(
@@ -206,7 +200,7 @@ class CookingController extends _$CookingController {
     } else {
       final repo = ref.read(cookingRepositoryProvider);
       final sessionRes = await repo.createSession(preview.mealPlanItemId);
-      sessionId = sessionRes.fold((f) => throw f, (id) => id);
+      sessionId = sessionRes.valueOrThrow;
 
       final completeRes = await repo.complete(
         sessionId,

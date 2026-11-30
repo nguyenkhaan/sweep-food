@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 part 'meal_plan_entry.freezed.dart';
@@ -64,9 +65,5 @@ abstract class MealPlanEntry with _$MealPlanEntry {
     String? dishImageUrl,
   }) = _MealPlanEntry;
 
-  bool isAt(DateTime day, MealSlot s) =>
-      slot == s &&
-      date.year == day.year &&
-      date.month == day.month &&
-      date.day == day.day;
+  bool isAt(DateTime day, MealSlot s) => slot == s && date.isSameDay(day);
 }

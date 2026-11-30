@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/favorites/data/repositories/favorite_repository_impl.dart';
 import 'package:sweepfood/features/favorites/domain/entities/favorite_menu.dart';
 
@@ -10,7 +11,7 @@ class FavoriteMenusController extends _$FavoriteMenusController {
   Future<List<FavoriteMenu>> build() async {
     final repo = ref.watch(favoriteRepositoryProvider);
     final res = await repo.fetchFavoriteMenus();
-    return res.fold((f) => throw f, (menus) => menus);
+    return res.valueOrThrow;
   }
 
   Future<FavoriteMenu> createMenu({
@@ -63,7 +64,7 @@ class FavoriteMenuDetailController extends _$FavoriteMenuDetailController {
   Future<FavoriteMenuDetail> build(String menuId) async {
     final repo = ref.watch(favoriteRepositoryProvider);
     final res = await repo.fetchFavoriteMenuDetail(menuId);
-    return res.fold((f) => throw f, (detail) => detail);
+    return res.valueOrThrow;
   }
 
   Future<void> addRecipe(String recipeId) async {
