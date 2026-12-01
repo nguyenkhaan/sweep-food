@@ -142,14 +142,14 @@ Expected: FAIL (`ModuleNotFoundError`).
 Run: `uv run pytest src/test/test_check_image_guard.py -v`
 Expected: PASS.
 
-- [ ] **Step 5: Chạy thử bằng ảnh thật (thủ công, cần key)**
+- [X] **Step 5: Chạy thử bằng ảnh thật (thủ công, cần key)**
 
-Chưa chạy: cần xác nhận rõ việc gửi ảnh tới API OpenAI; ảnh đối chứng đã được bổ sung. Command: uv run python -m scripts.check_image_guard ../../image-evals/ingredient-photos ../../image-evals/guard-negatives
+Người dùng chạy lại với bộ ảnh cập nhật: 46/46 ảnh được phân loại đúng theo nhóm tên tệp — `ingredients_photo` 33/33 (crowded 10/10, single 11/11, tidy 12/12), `food_label` 3/3, `invoice` 4/4, `other` 6/6. Lần chạy sau đã bao gồm `tidy_12.jpeg` và thay thế kết quả đối chứng trước đó.
 
 Run: `uv run python -m scripts.check_image_guard ../../image-evals/ingredient-photos ../../image-evals/guard-negatives`
 Expected: mọi ảnh trong `ingredient-photos/` (ít nhất 5) → `ingredients_photo`; trong `guard-negatives/`: `label_*` (ít nhất 3) → `food_label`, `invoice_*` (ít nhất 2) → `invoice`, `other_*` (ít nhất 3, người/cảnh/món đã nấu) → `other`. Dán bảng vào mô tả PR. Nếu ảnh nào sai, sửa `GUARD_PROMPT`, chạy lại Task 1 Step 4, rồi chạy lại bước này. Chưa có ảnh thì ghi rõ "chưa kiểm tra bằng ảnh thật" trong PR.
 
-- [X] **Step 6: Commit** (script và test: `3b02d99`; bước 5 vẫn chưa hoàn thành)
+- [X] **Step 6: Commit** (script và test: `3b02d99`)
 
 ```bash
 git add scripts/check_image_guard.py src/test/test_check_image_guard.py
