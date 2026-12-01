@@ -162,6 +162,10 @@ OPENAI_BASE_URL: Final[str] = get_http_base_url_env(
     "OPENAI_BASE_URL", "https://api.openai.com/v1"
 )
 OPENAI_OCR_MODEL: Final[str] = get_env_var("OPENAI_OCR_MODEL", "gpt-5.6-terra")
+OPENAI_INGREDIENT_PHOTO_MODEL: Final[str] = get_env_var(
+    "OPENAI_INGREDIENT_PHOTO_MODEL", OPENAI_OCR_MODEL
+)
+INGREDIENT_PHOTO_MAX_DIM: Final[int] = get_positive_int_env("INGREDIENT_PHOTO_MAX_DIM", 1280)
 OPENAI_OCR_GUARD_MODEL: Final[str] = get_env_var(
     "OPENAI_OCR_GUARD_MODEL", "gpt-4o-mini"
 )

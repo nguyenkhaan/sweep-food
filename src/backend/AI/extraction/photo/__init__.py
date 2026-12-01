@@ -1,0 +1,1 @@
+"""Ingredient photo recognition."""
