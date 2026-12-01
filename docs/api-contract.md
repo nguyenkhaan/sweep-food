@@ -349,13 +349,20 @@ Mọi datetime **bắt buộc có timezone**. Response batch:
 
 ## 8. Extractions (Quét OCR/ASR/Barcode) — `/extractions`
 
-Các endpoint trích xuất không ghi kho (`persisted: false`). OCR dùng OpenAI, ASR dùng Groq Whisper; thiếu API key tương ứng trả `503`. `label`, `invoice` và `asr` nhận `multipart/form-data`; `barcode` nhận query param.
+Các endpoint trích xuất không ghi kho (`persisted: false`). OCR và nhận diện ảnh dùng OpenAI, ASR dùng Groq Whisper; thiếu API key tương ứng trả `503`. `label`, `invoice`, `photo/ingredients` và `asr` nhận `multipart/form-data`; `barcode` nhận query param.
 
-**Ảnh sai loại:** `ocr/label` và `ocr/invoice` chạy một bước kiểm tra nhẹ trước OCR; ảnh không phải tem nhãn/bao bì thực phẩm hay hóa đơn (ảnh người, phong cảnh, món đã nấu, tài liệu khác, ảnh trống/mờ) bị từ chối với `422` và không tốn lượt OCR.
+**Ảnh sai loại:** `ocr/label`, `ocr/invoice` và `photo/ingredients` chạy một bước kiểm tra nhẹ trước khi gọi model chính. Mỗi endpoint chỉ nhận các loại ảnh trong bảng dưới; ảnh khác (ảnh người, phong cảnh, món đã nấu, tài liệu khác, ảnh trống/mờ, hoặc ảnh tủ lạnh gửi vào `ocr/*`) bị từ chối với `422` và không tốn lượt gọi model chính.
+
+| Endpoint | Loại ảnh được nhận (`image_guard`) |
+| :-- | :-- |
+| `ocr/label` | `food_label`, `invoice` (giữ như hiện tại: hai endpoint OCR dùng chung pipeline) |
+| `ocr/invoice` | `food_label`, `invoice` |
+| `photo/ingredients` | `ingredients_photo` (tủ lạnh, khay/rổ đồ, nguyên liệu bày trên bàn), `food_label` (một gói thực phẩm chụp gần) |
 
 ```text
 POST /extractions/ocr/label     (auth) multipart file=<image> -> ExtractionResponse
 POST /extractions/ocr/invoice   (auth) multipart file=<image> -> InvoiceExtractionResponse
+POST /extractions/photo/ingredients  (auth) multipart file=<image> -> IngredientPhotoExtractionResponse
 POST /extractions/asr           (auth) multipart file=<audio> -> ExtractionResponse
 POST /extractions/text          (auth) { "text": "<1..500 ký tự>" } -> ExtractionResponse   // smart parser cho chữ gõ tay, chỉ trả món đầu tiên
 POST /extractions/barcode?barcode=<string>  (auth, không upload) -> BarcodeExtractionResponse
@@ -372,6 +379,101 @@ POST /extractions/barcode?barcode=<string>  (auth, không upload) -> BarcodeExtr
 `ingredient_name` là kết quả khớp của smart parser; `raw_name` là chuỗi gốc đọc được. `master_ingredient_id` là UUID nguyên liệu chuẩn trong `master_ingredients` (khớp qua `source_code`), `null` khi không khớp — FE gửi lại giá trị này ở `POST /inventory/batches` và dùng cho `/freshness/questions`. `category` là tên nhóm thực phẩm tiếng Việt (`ingredient_categories.name`) khi khớp catalog master ingredient, `null` khi không khớp, dùng để app auto-fill (không cho người dùng sửa tay). `quantity`/`unit` chỉ có khi số lượng thực sự được đọc từ ảnh/giọng nói (không điền số ước lượng). `packaged_at`/`expires_at` (ISO `YYYY-MM-DD`) chỉ có khi nhãn in ngày. Không trả `nutrition`, `freshness_guide`, `master_ingredient_code`, `is_staple`, `price`, `currency`, `barcode` — các thông tin đó do bước lưu kho/enrichment xử lý riêng.
 **`InvoiceExtractionResponse.fields`:** `{ "line_items": [{ "name", "raw_name", "master_ingredient_id", "category", "quantity", "unit", "unit_price", "total_price" }], "total_amount", "currency", "invoice_date", "vendor_name" }`.
 **`BarcodeExtractionResponse.fields`:** `{ "barcode", "product_name", "brand", "category", "ingredient_name", "quantity", "unit", "expires_at", "price", "currency" }` — không tìm thấy vẫn trả `200` với field rỗng, **không phải `404`**.
+
+### `POST /extractions/photo/ingredients` — chụp nguyên liệu
+
+Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, trả danh sách các món **nhìn rõ** trong ảnh để người dùng duyệt rồi lưu kho. Giới hạn file giống `ocr/*`: `image/jpeg|png|webp`, tối đa `EXTRACTION_MAX_IMAGE_SIZE` (mặc định 5 MB). Độ phân giải gửi lên model do backend tự chọn theo kết quả đo ở việc 1.2; FE gửi ảnh gốc sau khi crop, không tự thu nhỏ.
+
+**`IngredientPhotoExtractionResponse`** (cùng envelope với các endpoint khác):
+```json
+{
+  "request_id": "uuid",
+  "status": "SUCCEEDED|PARTIAL|FAILED",
+  "provider": "SWEEP_FOOD_AI",
+  "raw_text": "",
+  "fields": {
+    "line_items": [
+      {
+        "name": "Rau muống",
+        "raw_name": "rau muống",
+        "master_ingredient_id": "uuid|null",
+        "category": "Rau, quả, củ dùng làm rau|null",
+        "quantity": null,
+        "unit": null,
+        "confidence": "HIGH|MEDIUM|LOW",
+        "note": "ngăn dưới, còn trong túi|null"
+      },
+      {
+        "name": "Trứng gà",
+        "raw_name": "trứng gà",
+        "master_ingredient_id": "uuid",
+        "category": "Trứng và sản phẩm chế biến",
+        "quantity": 6,
+        "unit": "PIECE",
+        "confidence": "HIGH",
+        "note": null
+      }
+    ]
+  },
+  "confidence": {},
+  "warnings": ["ITEMS_IN_OPAQUE_CONTAINERS", "LOW_CONFIDENCE_ITEMS"],
+  "persisted": false
+}
+```
+
+**Trường của `line_items[]`:**
+
+| Trường | Kiểu | Ý nghĩa |
+| :-- | :-- | :-- |
+| `name` | string | Tên đã qua smart parser (tên chuẩn trong catalog nếu khớp, ngược lại là `raw_name` đã chuẩn hóa). |
+| `raw_name` | string | Tên model đọc được, tiếng Việt, chữ thường. |
+| `master_ingredient_id` | uuid \| null | Như `ExtractionResponse`. `null` khi smart parser không khớp catalog. |
+| `category` | string \| null | Như `ExtractionResponse`. |
+| `quantity` | number \| null | Chỉ có khi đếm được rõ số đơn vị nhìn thấy (6 quả trứng, 2 hộp sữa). **Không ước lượng khối lượng** từ ảnh, vì vậy không bao giờ trả `GRAM`/`KG`. |
+| `unit` | `PIECE` \| `PACK` \| null | Đi cùng `quantity`; `null` khi `quantity` là `null`. |
+| `confidence` | `HIGH` \| `MEDIUM` \| `LOW` | Mức chắc chắn của model về **tên món**. FE hiện nhãn "AI chưa chắc" khi là `LOW`. |
+| `note` | string \| null | Ghi chú ngắn tiếng Việt của model (vị trí, tình trạng bao bì), chỉ để hiển thị gợi ý; không lưu kho. |
+
+`line_items` không có `unit_price`/`total_price` (ảnh không có giá). Không có `total_amount`, `currency`, `invoice_date`, `vendor_name`. `confidence` ở cấp envelope luôn là `{}` vì độ tin cậy nằm trên từng món. `raw_text` luôn là chuỗi rỗng.
+
+**Quy tắc phía backend:**
+- Chỉ liệt kê món nhìn rõ; không đoán đồ trong hộp kín, túi đục, hộp sữa/hũ không đọc được nhãn. Nếu ảnh có những vật như vậy, thêm warning `ITEMS_IN_OPAQUE_CONTAINERS` thay vì bịa món.
+- Món đã nấu, đồ uống không phải nguyên liệu, gia vị đóng chai không nhận diện được không đưa vào `line_items`.
+- Gộp các dòng trùng `master_ingredient_id` (hoặc trùng `name` khi không khớp catalog) thành một dòng: cộng `quantity` khi cùng `unit`, giữ `confidence` thấp nhất.
+- Tối đa 30 dòng; vượt quá thì cắt, ưu tiên giữ dòng `HIGH`, và thêm `ITEMS_TRUNCATED`.
+- Thứ tự dòng: `HIGH` → `MEDIUM` → `LOW`, trong cùng mức giữ thứ tự model trả.
+
+**`status` và `warnings`:**
+
+| Trường hợp | `status` | `warnings` |
+| :-- | :-- | :-- |
+| Có món, không có cảnh báo | `SUCCEEDED` | `[]` |
+| Có món, có ít nhất một cảnh báo | `PARTIAL` | một hoặc nhiều mã bên dưới |
+| Ảnh hợp lệ nhưng không nhận ra món nào | `FAILED` (HTTP `200`) | `["NO_ITEMS_EXTRACTED"]`, có thể kèm `ITEMS_IN_OPAQUE_CONTAINERS` |
+
+| Mã warning | Ý nghĩa |
+| :-- | :-- |
+| `NO_ITEMS_EXTRACTED` | Không có món nào nhìn rõ. |
+| `ITEMS_IN_OPAQUE_CONTAINERS` | Ảnh có hộp kín/túi đục chứa đồ không nhận ra; FE nhắc người dùng thêm tay. |
+| `LOW_CONFIDENCE_ITEMS` | Có ít nhất một dòng `confidence = LOW`. |
+| `UNMATCHED_ITEMS` | Có ít nhất một dòng `master_ingredient_id = null`. |
+| `ITEMS_TRUNCATED` | Ảnh có hơn 30 món, danh sách đã bị cắt. |
+
+**Lỗi:**
+
+| HTTP | Khi nào |
+| :-- | :-- |
+| `401` | Thiếu hoặc sai access token. |
+| `422` | Sai định dạng/quá dung lượng file, hoặc bộ lọc ảnh từ chối. `detail` bắt đầu bằng `"Image is not an ingredients photo: "` kèm lý do ngắn tiếng Việt. |
+| `502` | Model trả dữ liệu không đọc được. |
+| `503` | Thiếu cấu hình OpenAI. |
+| `504` | Model quá thời gian. FE dùng `AppConstants.aiUploadReceiveTimeout` như các endpoint upload AI khác. |
+
+**FE duyệt và lưu kho:**
+- Dùng lại màn duyệt hóa đơn. Ẩn cột giá. `quantity = null` hiển thị ô trống, **không tự điền 1 hay `g`**.
+- `POST /inventory/batches` bắt buộc `quantity > 0` và `unit`, nên dòng nào còn trống số lượng phải được người dùng nhập trước khi lưu; nút lưu báo rõ dòng nào còn thiếu.
+- Dòng có `master_ingredient_id` gửi id đó. Dòng `null` chỉ lưu được nếu người dùng sửa tên tới khi khớp catalog (gửi `custom_name` vẫn có thể bị `422 INGREDIENT_NOT_SUPPORTED`), hoặc bỏ dòng.
+- Lưu từng dòng như luồng hóa đơn (không có endpoint lưu hàng loạt). Món thiếu `expires_at` đi qua FreshCheck như các luồng quét khác.
 
 **Thiếu hạn sử dụng → FreshCheck (luồng quét/nhập):** món có `master_ingredient_id` nhưng `expires_at == null` được hỏi dấu hiệu cảm quan ngay ở màn review, trước khi lưu kho.
 ```text
