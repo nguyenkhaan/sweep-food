@@ -14,6 +14,9 @@ from PIL import Image
 
 from AI.extraction.asr.groq_whisper import GroqWhisperClient
 from AI.extraction.ocr.image_guard import (
+    GUARD_PROMPT,
+    INGREDIENTS_PHOTO_ACCEPTED,
+    OCR_ACCEPTED,
     GuardVerdict,
     ImageCategory,
     OpenAIImageGuard,
@@ -59,6 +62,14 @@ class AcceptingGuard:
     async def classify(self, image_bytes: bytes) -> GuardVerdict:
         del image_bytes
         return GuardVerdict(ImageCategory.FOOD_LABEL, 0.99, "")
+
+
+class IngredientsPhotoGuard:
+    """Return an ingredients photo verdict."""
+
+    async def classify(self, image_bytes: bytes) -> GuardVerdict:
+        del image_bytes
+        return GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.95, "")
 
 
 class RejectingGuard:
@@ -1068,13 +1079,18 @@ def _png_bytes() -> bytes:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("category", "accepted"),
-    [("food_label", True), ("invoice", True), ("other", False)],
+    ("category", "ocr", "photo"),
+    [
+        ("food_label", True, True),
+        ("invoice", True, False),
+        ("ingredients_photo", False, True),
+        ("other", False, False),
+    ],
 )
-async def test_image_guard_accepts_only_labels_and_invoices(
-    category: str, accepted: bool
+async def test_image_guard_acceptance_per_endpoint(
+    category: str, ocr: bool, photo: bool
 ) -> None:
-    """Only food labels and invoices pass; everything else is rejected."""
+    """Each endpoint accepts its own image categories."""
     guard, client = _guard_with_reply(
         json.dumps({"category": category, "confidence": 0.9, "reason": "r"})
     )
@@ -1082,7 +1098,22 @@ async def test_image_guard_accepts_only_labels_and_invoices(
         verdict = await guard.classify(_png_bytes())
     finally:
         await client.aclose()
-    assert verdict.accepted is accepted
+    assert verdict.is_accepted_by(OCR_ACCEPTED) is ocr
+    assert verdict.is_accepted_by(INGREDIENTS_PHOTO_ACCEPTED) is photo
+
+
+def test_guard_prompt_lists_ingredients_photo() -> None:
+    assert '"ingredients_photo"' in GUARD_PROMPT
+
+
+@pytest.mark.anyio
+async def test_parse_verdict_normalizes_category() -> None:
+    guard, client = _guard_with_reply('{"category": " INGREDIENTS_PHOTO "}')
+    try:
+        verdict = await guard.classify(_png_bytes())
+    finally:
+        await client.aclose()
+    assert verdict.category is ImageCategory.INGREDIENTS_PHOTO
 
 
 @pytest.mark.anyio
@@ -1133,4 +1164,40 @@ async def test_rejected_image_returns_422_and_never_calls_ocr(
         await ocr_http.aclose()
     assert resp.status_code == 422
     assert "phong cảnh" in resp.json()["detail"]
+    assert ocr_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", ["label", "invoice"])
+async def test_ocr_routes_reject_ingredients_photo(
+    api_client: httpx.AsyncClient, path: str
+) -> None:
+    ocr_calls: list[httpx.Request] = []
+
+    def ocr_handler(request: httpx.Request) -> httpx.Response:
+        ocr_calls.append(request)
+        return httpx.Response(200, json={})
+
+    async def get_user() -> AuthenticatedUser:
+        return AuthenticatedUser(USER_ID, (UserRole.USER,))
+
+    ocr_http = httpx.AsyncClient(transport=httpx.MockTransport(ocr_handler))
+    ai_service = AIExtractionService(
+        ocr_client=OpenAIVisionOCR(api_key="test-key", http_client=ocr_http),
+        image_guard=IngredientsPhotoGuard(),  # type: ignore[arg-type]
+    )
+    app.dependency_overrides[require_authentication] = get_user
+    app.dependency_overrides[get_extraction_service] = lambda: (
+        make_extraction_service(ai_service)
+    )
+    try:
+        resp = await api_client.post(
+            f"/api/extractions/ocr/{path}",
+            files={"file": ("photo.png", BytesIO(_png_bytes()), "image/png")},
+        )
+    finally:
+        app.dependency_overrides.pop(require_authentication, None)
+        app.dependency_overrides.pop(get_extraction_service, None)
+        await ocr_http.aclose()
+    assert resp.status_code == 422
     assert ocr_calls == []

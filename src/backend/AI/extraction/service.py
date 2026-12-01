@@ -8,7 +8,7 @@ from typing import Any
 from AI.errors import ImageNotSupportedError
 from AI.extraction.asr.groq_whisper import GroqWhisperClient
 from AI.extraction.asr.speech_parser import parse_vietnamese_speech
-from AI.extraction.ocr.image_guard import OpenAIImageGuard
+from AI.extraction.ocr.image_guard import OCR_ACCEPTED, OpenAIImageGuard
 from AI.extraction.ocr.label_parser import FoodLabelParser
 from AI.extraction.ocr.openai_vision_ocr import OpenAIVisionOCR
 from AI.extraction.ocr.receipt_parser import parse_receipt_text
@@ -49,7 +49,7 @@ class AIExtractionService:
         neither a food label/packaging nor an invoice.
         """
         verdict = await self.image_guard.classify(image_bytes)
-        if not verdict.accepted:
+        if not verdict.is_accepted_by(OCR_ACCEPTED):
             raise ImageNotSupportedError(
                 verdict.reason or "Image is not a food label or an invoice."
             )

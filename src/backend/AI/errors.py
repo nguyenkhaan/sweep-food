@@ -24,7 +24,7 @@ class ExtractionBadResponseError(ExtractionError):
 
 
 class ImageNotSupportedError(ExtractionError):
-    """Raised when an image is neither a food label/packaging nor an invoice."""
+    """Raised when an image is not supported by the requested extraction."""
 
 
 class AudioPreprocessingError(ExtractionError):

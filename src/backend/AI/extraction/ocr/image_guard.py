@@ -1,17 +1,17 @@
-"""Cheap vision guard that rejects images which are not food labels or invoices."""
+"""Classify images before routing them to an extraction model."""
 
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
 from enum import Enum
+from typing import Final
 
 import httpx
 
 from AI.errors import ExtractionBadResponseError, ExtractionUnavailableError
 from AI.extraction.ocr.image_preprocessor import encode_image_to_base64
 from AI.llm.openai_client import OpenAIClient
-
 from src.core.setting import (
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
@@ -22,15 +22,19 @@ from src.core.setting import (
 GUARD_MAX_DIM = 720
 
 GUARD_PROMPT = (
-    "You are an input filter for the OCR pipeline of a food-management app.\n"
+    "You are an input filter for a food-management app.\n"
     "Classify the image as exactly ONE category:\n"
     '- "food_label": a label or packaging of a food product or cooking ingredient '
-    "(supermarket weigh-price tag, box, bag or tray label; may show product name, weight, expiry/production dates).\n"
+    "(supermarket weigh-price tag, box, bag or tray label; may show product name, weight, expiry/production dates). "
+    "A close-up of a single packaged food product belongs here.\n"
     '- "invoice": a purchase receipt or invoice (supermarket, market, shop) listing items.\n'
+    '- "ingredients_photo": raw ingredients or unprepared food in a fridge or freezer, '
+    "a grocery tray, basket or bag, or arranged on a table or kitchen counter; "
+    "there may be multiple items, packaged or unpackaged.\n"
     '- "other": anything else (people, scenery, cooked dishes, screens, documents that are not purchase receipts, '
-    "non-food packaging such as cosmetics/medicine/household goods, unreadable blurry or blank images).\n"
-    "Choose food_label or invoice only when certain; if in doubt choose other.\n"
-    'Return ONLY JSON: {"category": "food_label|invoice|other", '
+    "empty fridges, non-food packaging such as cosmetics/medicine/household goods, unreadable blurry or blank images).\n"
+    "Choose a food category only when certain; if in doubt choose other.\n"
+    'Return ONLY JSON: {"category": "food_label|invoice|ingredients_photo|other", '
     '"confidence": number from 0 to 1, "reason": "one short sentence in Vietnamese"}.'
 )
 
@@ -40,7 +44,16 @@ class ImageCategory(str, Enum):
 
     FOOD_LABEL = "food_label"
     INVOICE = "invoice"
+    INGREDIENTS_PHOTO = "ingredients_photo"
     OTHER = "other"
+
+
+OCR_ACCEPTED: Final[frozenset[ImageCategory]] = frozenset(
+    {ImageCategory.FOOD_LABEL, ImageCategory.INVOICE}
+)
+INGREDIENTS_PHOTO_ACCEPTED: Final[frozenset[ImageCategory]] = frozenset(
+    {ImageCategory.INGREDIENTS_PHOTO, ImageCategory.FOOD_LABEL}
+)
 
 
 @dataclass(frozen=True)
@@ -51,10 +64,9 @@ class GuardVerdict:
     confidence: float
     reason: str
 
-    @property
-    def accepted(self) -> bool:
-        """Whether the image may be sent to the OCR model."""
-        return self.category is not ImageCategory.OTHER
+    def is_accepted_by(self, allowed: frozenset[ImageCategory]) -> bool:
+        """Whether the image belongs to the accepted categories."""
+        return self.category in allowed
 
 
 class OpenAIImageGuard:
