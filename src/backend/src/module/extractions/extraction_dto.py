@@ -5,7 +5,9 @@ from __future__ import annotations
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from AI.extraction.photo.ingredient_photo_recognizer import PhotoConfidence, PhotoUnit
 
 
 class ExtractionStatus(str, Enum):
@@ -91,6 +93,49 @@ class InvoiceExtractionResponse(BaseModel):
     provider: str
     raw_text: str
     fields: InvoiceExtractionFields
+    confidence: dict[str, float]
+    warnings: list[str]
+    persisted: bool = False
+
+
+class IngredientPhotoLineItem(BaseModel):
+    """A visible ingredient recognized from a photo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    raw_name: str
+    master_ingredient_id: UUID | None = None
+    category: str | None = None
+    quantity: float | None = None
+    unit: PhotoUnit | None = None
+    confidence: PhotoConfidence
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def validate_quantity_unit(self) -> IngredientPhotoLineItem:
+        """Require a unit whenever quantity is present and vice versa."""
+        if (self.quantity is None) != (self.unit is None):
+            raise ValueError("quantity and unit must both be present or absent")
+        return self
+
+
+class IngredientPhotoExtractionFields(BaseModel):
+    """Ingredients recognized from a photo."""
+
+    model_config = ConfigDict(extra="forbid")
+    line_items: list[IngredientPhotoLineItem]
+
+
+class IngredientPhotoExtractionResponse(BaseModel):
+    """Extraction envelope for an ingredient photo."""
+
+    model_config = ConfigDict(extra="forbid")
+    request_id: UUID
+    status: ExtractionStatus
+    provider: str
+    raw_text: str
+    fields: IngredientPhotoExtractionFields
     confidence: dict[str, float]
     warnings: list[str]
     persisted: bool = False

@@ -3,21 +3,52 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from AI.errors import ImageNotSupportedError
 from AI.extraction.asr.groq_whisper import GroqWhisperClient
 from AI.extraction.asr.speech_parser import parse_vietnamese_speech
-from AI.extraction.ocr.image_guard import OpenAIImageGuard
+from AI.extraction.ocr.image_guard import (
+    INGREDIENTS_PHOTO_ACCEPTED,
+    OCR_ACCEPTED,
+    OpenAIImageGuard,
+)
 from AI.extraction.ocr.label_parser import FoodLabelParser
 from AI.extraction.ocr.openai_vision_ocr import OpenAIVisionOCR
 from AI.extraction.ocr.receipt_parser import parse_receipt_text
 from AI.extraction.pantry_parser import CatalogPantryParser, PantryItemMatcher
+from AI.extraction.photo.ingredient_photo_recognizer import (
+    OpenAIIngredientPhotoRecognizer,
+    PhotoConfidence,
+    PhotoUnit,
+)
 from AI.smart_parser.matching import count_master_usage
 
 logger = logging.getLogger(__name__)
 
 _GLOBAL_EXTRACTION_SERVICE: AIExtractionService | None = None
+
+
+@dataclass(frozen=True)
+class ProcessedPhotoItem:
+    """A recognized ingredient enriched with catalog information."""
+
+    name: str
+    raw_name: str
+    code: str | None
+    quantity: float | None
+    unit: PhotoUnit | None
+    confidence: PhotoConfidence
+    note: str | None
+
+
+@dataclass(frozen=True)
+class ProcessedPhoto:
+    """Enriched ingredients and opaque container flag."""
+
+    items: list[ProcessedPhotoItem]
+    has_opaque_containers: bool
 
 
 class AIExtractionService:
@@ -31,12 +62,41 @@ class AIExtractionService:
         label_parser: FoodLabelParser | None = None,
         pantry_parser: PantryItemMatcher | None = None,
         image_guard: OpenAIImageGuard | None = None,
+        ingredient_photo_recognizer: OpenAIIngredientPhotoRecognizer | None = None,
     ) -> None:
         self.image_guard = image_guard or OpenAIImageGuard()
         self.ocr_client = ocr_client or OpenAIVisionOCR()
         self.whisper_client = whisper_client or GroqWhisperClient()
         self.label_parser = label_parser or FoodLabelParser()
         self.pantry_parser = pantry_parser or CatalogPantryParser()
+        self.ingredient_photo_recognizer = (
+            ingredient_photo_recognizer or OpenAIIngredientPhotoRecognizer()
+        )
+
+    async def process_ingredients_photo(self, image_bytes: bytes) -> ProcessedPhoto:
+        """Guard, recognize and enrich visible ingredients."""
+        verdict = await self.image_guard.classify(image_bytes)
+        if not verdict.is_accepted_by(INGREDIENTS_PHOTO_ACCEPTED):
+            raise ImageNotSupportedError(
+                verdict.reason or "Image is not an ingredients photo."
+            )
+        photo = await self.ingredient_photo_recognizer.recognize(image_bytes)
+        items: list[ProcessedPhotoItem] = []
+        for item in photo.items:
+            enriched = self.pantry_parser.enrich_item({"name": item.name})
+            code = enriched.get("code")
+            items.append(
+                ProcessedPhotoItem(
+                    name=str(enriched.get("name") or item.name),
+                    raw_name=item.name,
+                    code=str(code) if code is not None else None,
+                    quantity=item.quantity,
+                    unit=item.unit,
+                    confidence=item.confidence,
+                    note=item.note,
+                )
+            )
+        return ProcessedPhoto(items, photo.has_opaque_containers)
 
     async def process_receipt_input(
         self,
@@ -49,7 +109,7 @@ class AIExtractionService:
         neither a food label/packaging nor an invoice.
         """
         verdict = await self.image_guard.classify(image_bytes)
-        if not verdict.accepted:
+        if not verdict.is_accepted_by(OCR_ACCEPTED):
             raise ImageNotSupportedError(
                 verdict.reason or "Image is not a food label or an invoice."
             )
@@ -176,6 +236,7 @@ def build_ai_extraction_service(
     ocr_client: OpenAIVisionOCR | None = None,
     whisper_client: GroqWhisperClient | None = None,
     image_guard: OpenAIImageGuard | None = None,
+    ingredient_photo_recognizer: OpenAIIngredientPhotoRecognizer | None = None,
 ) -> AIExtractionService:
     """Construct an AIExtractionService, loading catalog snapshot if matcher not supplied."""
     if pantry_matcher is None:
@@ -199,6 +260,7 @@ def build_ai_extraction_service(
         whisper_client=whisper_client,
         pantry_parser=pantry_matcher,
         image_guard=image_guard,
+        ingredient_photo_recognizer=ingredient_photo_recognizer,
     )
 
 
@@ -218,3 +280,4 @@ async def close_ai_extraction_service() -> None:
     if service is not None:
         await service.ocr_client.aclose()
         await service.image_guard.aclose()
+        await service.ingredient_photo_recognizer.aclose()

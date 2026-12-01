@@ -13,7 +13,6 @@ __pycache__/
 *.mp3
 *.flac
 *.m4a
-
 # Environments
 .env
 .venv

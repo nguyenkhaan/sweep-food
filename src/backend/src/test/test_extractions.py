@@ -6,6 +6,7 @@ import json
 from collections.abc import Generator
 from io import BytesIO
 from typing import Any
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
 import httpx
@@ -14,14 +15,24 @@ from PIL import Image
 
 from AI.extraction.asr.groq_whisper import GroqWhisperClient
 from AI.extraction.ocr.image_guard import (
+    GUARD_PROMPT,
+    INGREDIENTS_PHOTO_ACCEPTED,
+    OCR_ACCEPTED,
     GuardVerdict,
     ImageCategory,
     OpenAIImageGuard,
 )
 from AI.extraction.ocr.openai_vision_ocr import OpenAIVisionOCR
+from AI.extraction.photo.ingredient_photo_recognizer import (
+    PhotoConfidence,
+    PhotoUnit,
+    RecognizedItem,
+    RecognizedPhoto,
+)
 from AI.extraction.service import AIExtractionService
 from src.app import app
 from src.core.setting import OPENAI_OCR_REASONING_EFFORT
+from src.db import get_db_session
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.model.enum_model import UserRole
 from src.module.extractions.extraction_dependency import get_extraction_service
@@ -59,6 +70,14 @@ class AcceptingGuard:
     async def classify(self, image_bytes: bytes) -> GuardVerdict:
         del image_bytes
         return GuardVerdict(ImageCategory.FOOD_LABEL, 0.99, "")
+
+
+class IngredientsPhotoGuard:
+    """Return an ingredients photo verdict."""
+
+    async def classify(self, image_bytes: bytes) -> GuardVerdict:
+        del image_bytes
+        return GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.95, "")
 
 
 class RejectingGuard:
@@ -1068,13 +1087,18 @@ def _png_bytes() -> bytes:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("category", "accepted"),
-    [("food_label", True), ("invoice", True), ("other", False)],
+    ("category", "ocr", "photo"),
+    [
+        ("food_label", True, True),
+        ("invoice", True, False),
+        ("ingredients_photo", False, True),
+        ("other", False, False),
+    ],
 )
-async def test_image_guard_accepts_only_labels_and_invoices(
-    category: str, accepted: bool
+async def test_image_guard_acceptance_per_endpoint(
+    category: str, ocr: bool, photo: bool
 ) -> None:
-    """Only food labels and invoices pass; everything else is rejected."""
+    """Each endpoint accepts its own image categories."""
     guard, client = _guard_with_reply(
         json.dumps({"category": category, "confidence": 0.9, "reason": "r"})
     )
@@ -1082,7 +1106,22 @@ async def test_image_guard_accepts_only_labels_and_invoices(
         verdict = await guard.classify(_png_bytes())
     finally:
         await client.aclose()
-    assert verdict.accepted is accepted
+    assert verdict.is_accepted_by(OCR_ACCEPTED) is ocr
+    assert verdict.is_accepted_by(INGREDIENTS_PHOTO_ACCEPTED) is photo
+
+
+def test_guard_prompt_lists_ingredients_photo() -> None:
+    assert '"ingredients_photo"' in GUARD_PROMPT
+
+
+@pytest.mark.anyio
+async def test_parse_verdict_normalizes_category() -> None:
+    guard, client = _guard_with_reply('{"category": " INGREDIENTS_PHOTO "}')
+    try:
+        verdict = await guard.classify(_png_bytes())
+    finally:
+        await client.aclose()
+    assert verdict.category is ImageCategory.INGREDIENTS_PHOTO
 
 
 @pytest.mark.anyio
@@ -1134,3 +1173,237 @@ async def test_rejected_image_returns_422_and_never_calls_ocr(
     assert resp.status_code == 422
     assert "phong cảnh" in resp.json()["detail"]
     assert ocr_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", ["label", "invoice"])
+async def test_ocr_routes_reject_ingredients_photo(
+    api_client: httpx.AsyncClient, path: str
+) -> None:
+    ocr_calls: list[httpx.Request] = []
+
+    def ocr_handler(request: httpx.Request) -> httpx.Response:
+        ocr_calls.append(request)
+        return httpx.Response(200, json={})
+
+    async def get_user() -> AuthenticatedUser:
+        return AuthenticatedUser(USER_ID, (UserRole.USER,))
+
+    ocr_http = httpx.AsyncClient(transport=httpx.MockTransport(ocr_handler))
+    ai_service = AIExtractionService(
+        ocr_client=OpenAIVisionOCR(api_key="test-key", http_client=ocr_http),
+        image_guard=IngredientsPhotoGuard(),  # type: ignore[arg-type]
+    )
+    app.dependency_overrides[require_authentication] = get_user
+    app.dependency_overrides[get_extraction_service] = lambda: (
+        make_extraction_service(ai_service)
+    )
+    try:
+        resp = await api_client.post(
+            f"/api/extractions/ocr/{path}",
+            files={"file": ("photo.png", BytesIO(_png_bytes()), "image/png")},
+        )
+    finally:
+        app.dependency_overrides.pop(require_authentication, None)
+        app.dependency_overrides.pop(get_extraction_service, None)
+        await ocr_http.aclose()
+    assert resp.status_code == 422
+    assert ocr_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("category", [ImageCategory.OTHER, ImageCategory.INVOICE])
+async def test_process_photo_rejected_never_calls_recognizer(category: ImageCategory) -> None:
+    from AI.errors import ImageNotSupportedError
+
+    guard = Mock()
+    guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock()
+    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer)
+    with pytest.raises(ImageNotSupportedError):
+        await service.process_ingredients_photo(b"image")
+    recognizer.recognize.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("category", [ImageCategory.FOOD_LABEL, ImageCategory.INGREDIENTS_PHOTO])
+async def test_process_photo_enriches_names(category: ImageCategory) -> None:
+    guard = Mock()
+    guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
+        [RecognizedItem("sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")], True
+    ))
+    parser = Mock()
+    parser.enrich_item.return_value = {"name": "Sữa tươi", "code": 10001}
+    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser)
+    photo = await service.process_ingredients_photo(b"image")
+    item = photo.items[0]
+    assert (item.name, item.raw_name, item.code) == ("Sữa tươi", "sữa tươi", "10001")
+    assert (item.quantity, item.unit, item.confidence, item.note) == (2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")
+    assert photo.has_opaque_containers is True
+    parser.enrich_item.assert_called_once_with({"name": "sữa tươi"})
+
+
+@pytest.mark.anyio
+async def test_process_photo_preserves_unmatched_name() -> None:
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
+        [RecognizedItem("rau lạ", None, None, PhotoConfidence.LOW, None)], False
+    ))
+    parser = Mock()
+    parser.enrich_item.return_value = {"name": "rau lạ", "code": None}
+    service = AIExtractionService(
+        image_guard=AcceptingGuard(),  # type: ignore[arg-type]
+        ingredient_photo_recognizer=recognizer,
+        pantry_parser=parser,
+    )
+    photo = await service.process_ingredients_photo(b"image")
+    assert photo.items[0].name == "rau lạ"
+    assert photo.items[0].code is None
+
+
+@pytest.mark.anyio
+async def test_photo_recognizer_injected_and_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    from AI.extraction import service as module
+
+    recognizer = Mock()
+    recognizer.aclose = AsyncMock()
+    guard = Mock()
+    guard.aclose = AsyncMock()
+    ocr = Mock()
+    ocr.aclose = AsyncMock()
+    service = module.build_ai_extraction_service(
+        pantry_matcher=Mock(),
+        ocr_client=ocr,
+        image_guard=guard,
+        ingredient_photo_recognizer=recognizer,
+    )
+    monkeypatch.setattr(module, "_GLOBAL_EXTRACTION_SERVICE", service)
+    await module.close_ai_extraction_service()
+    recognizer.aclose.assert_awaited_once()
+    guard.aclose.assert_awaited_once()
+    ocr.aclose.assert_awaited_once()
+
+
+@pytest.fixture
+def photo_ingredients_setup(monkeypatch: pytest.MonkeyPatch) -> tuple[Mock, Mock]:
+    """Provide authenticated route with a stubbed recognizer and catalog parser."""
+
+    async def get_user() -> AuthenticatedUser:
+        return AuthenticatedUser(USER_ID, (UserRole.USER,))
+
+    guard = Mock()
+    guard.classify = AsyncMock(
+        return_value=GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.95, "")
+    )
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(
+        return_value=RecognizedPhoto(
+            [RecognizedItem("sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, None)],
+            False,
+        )
+    )
+    parser = Mock()
+    parser.enrich_item.return_value = {"name": "Sữa tươi", "code": "10001.0"}
+    service = AIExtractionService(
+        image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser
+    )
+    monkeypatch.setitem(app.dependency_overrides, require_authentication, get_user)
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_extraction_service,
+        lambda: make_extraction_service(service),
+    )
+    return guard, recognizer
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_success_matches_contract(
+    api_client: httpx.AsyncClient, photo_ingredients_setup: tuple[Mock, Mock]
+) -> None:
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("fridge.png", _png_bytes(), "image/png")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["provider"] == "SWEEP_FOOD_AI"
+    assert (
+        body["raw_text"] == ""
+        and body["confidence"] == {}
+        and body["persisted"] is False
+    )
+    assert body["status"] == "SUCCEEDED" and body["warnings"] == []
+    line = body["fields"]["line_items"][0]
+    assert line["master_ingredient_id"] == str(MILK_ID)
+    assert set(line) == {
+        "name",
+        "raw_name",
+        "master_ingredient_id",
+        "category",
+        "quantity",
+        "unit",
+        "confidence",
+        "note",
+    }
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_rejected_image_returns_422(
+    api_client: httpx.AsyncClient, photo_ingredients_setup: tuple[Mock, Mock]
+) -> None:
+    guard, recognizer = photo_ingredients_setup
+    guard.classify.return_value = GuardVerdict(ImageCategory.OTHER, 0.9, "phong cảnh")
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("photo.png", _png_bytes(), "image/png")},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith("Image is not an ingredients photo: ")
+    recognizer.recognize.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_empty_returns_failed_200(
+    api_client: httpx.AsyncClient, photo_ingredients_setup: tuple[Mock, Mock]
+) -> None:
+    photo_ingredients_setup[1].recognize.return_value = RecognizedPhoto([], True)
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("photo.png", _png_bytes(), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "FAILED"
+    assert response.json()["warnings"] == [
+        "NO_ITEMS_EXTRACTED",
+        "ITEMS_IN_OPAQUE_CONTAINERS",
+    ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("content_type", ["image/heic", "text/plain"])
+async def test_photo_ingredients_rejects_wrong_type(
+    api_client: httpx.AsyncClient,
+    photo_ingredients_setup: tuple[Mock, Mock],
+    content_type: str,
+) -> None:
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("photo", b"data", content_type)},
+    )
+    assert response.status_code == 422
+    photo_ingredients_setup[0].classify.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_requires_auth(
+    api_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(app.dependency_overrides, get_db_session, lambda: Mock())
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("photo.png", _png_bytes(), "image/png")},
+    )
+    assert response.status_code == 401
