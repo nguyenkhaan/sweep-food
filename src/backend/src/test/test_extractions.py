@@ -6,6 +6,7 @@ import json
 from collections.abc import Generator
 from io import BytesIO
 from typing import Any
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
 import httpx
@@ -22,6 +23,12 @@ from AI.extraction.ocr.image_guard import (
     OpenAIImageGuard,
 )
 from AI.extraction.ocr.openai_vision_ocr import OpenAIVisionOCR
+from AI.extraction.photo.ingredient_photo_recognizer import (
+    PhotoConfidence,
+    PhotoUnit,
+    RecognizedItem,
+    RecognizedPhoto,
+)
 from AI.extraction.service import AIExtractionService
 from src.app import app
 from src.core.setting import OPENAI_OCR_REASONING_EFFORT
@@ -1201,3 +1208,77 @@ async def test_ocr_routes_reject_ingredients_photo(
         await ocr_http.aclose()
     assert resp.status_code == 422
     assert ocr_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("category", [ImageCategory.OTHER, ImageCategory.INVOICE])
+async def test_process_photo_rejected_never_calls_recognizer(category: ImageCategory) -> None:
+    from AI.errors import ImageNotSupportedError
+
+    guard = Mock()
+    guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock()
+    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer)
+    with pytest.raises(ImageNotSupportedError):
+        await service.process_ingredients_photo(b"image")
+    recognizer.recognize.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("category", [ImageCategory.FOOD_LABEL, ImageCategory.INGREDIENTS_PHOTO])
+async def test_process_photo_enriches_names(category: ImageCategory) -> None:
+    guard = Mock()
+    guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
+        [RecognizedItem("sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")], True
+    ))
+    parser = Mock()
+    parser.enrich_item.return_value = {"name": "Sữa tươi", "code": 10001}
+    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser)
+    photo = await service.process_ingredients_photo(b"image")
+    item = photo.items[0]
+    assert (item.name, item.raw_name, item.code) == ("Sữa tươi", "sữa tươi", "10001")
+    assert (item.quantity, item.unit, item.confidence, item.note) == (2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")
+    assert photo.has_opaque_containers is True
+    parser.enrich_item.assert_called_once_with({"name": "sữa tươi"})
+
+
+@pytest.mark.anyio
+async def test_process_photo_preserves_unmatched_name() -> None:
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
+        [RecognizedItem("rau lạ", None, None, PhotoConfidence.LOW, None)], False
+    ))
+    parser = Mock()
+    parser.enrich_item.return_value = {"name": "rau lạ", "code": None}
+    service = AIExtractionService(
+        image_guard=AcceptingGuard(),  # type: ignore[arg-type]
+        ingredient_photo_recognizer=recognizer,
+        pantry_parser=parser,
+    )
+    photo = await service.process_ingredients_photo(b"image")
+    assert photo.items[0].name == "rau lạ"
+    assert photo.items[0].code is None
+
+
+@pytest.mark.anyio
+async def test_photo_recognizer_injected_and_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    from AI.extraction import service as module
+
+    recognizer = Mock()
+    recognizer.aclose = AsyncMock()
+    guard = Mock()
+    guard.aclose = AsyncMock()
+    ocr = Mock()
+    ocr.aclose = AsyncMock()
+    service = module.build_ai_extraction_service(
+        pantry_matcher=Mock(), ocr_client=ocr, image_guard=guard,
+        ingredient_photo_recognizer=recognizer,
+    )
+    monkeypatch.setattr(module, "_GLOBAL_EXTRACTION_SERVICE", service)
+    await module.close_ai_extraction_service()
+    recognizer.aclose.assert_awaited_once()
+    guard.aclose.assert_awaited_once()
+    ocr.aclose.assert_awaited_once()
