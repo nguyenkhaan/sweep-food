@@ -28,11 +28,14 @@ from src.module.extractions.extraction_dto import (
     ExtractionFields,
     ExtractionResponse,
     ExtractionStatus,
+    IngredientPhotoExtractionFields,
+    IngredientPhotoExtractionResponse,
     InvoiceExtractionFields,
     InvoiceExtractionResponse,
     InvoiceLineItem,
 )
 from src.module.extractions.extraction_provider import mock_barcode_lookup
+from src.module.extractions.photo_line_items import build_photo_line_items
 
 LOGGER = logging.getLogger(__name__)
 
@@ -118,6 +121,46 @@ class ExtractionService:
     ) -> None:
         self._session = session
         self._ai_service = ai_service or get_ai_extraction_service()
+
+    async def extract_ingredients_photo(
+        self, file: UploadFile
+    ) -> IngredientPhotoExtractionResponse:
+        """Recognize and map visible ingredients in an uploaded photo."""
+        content = await file.read()
+        _validate_image(file, content)
+        try:
+            processed = await self._ai_service.process_ingredients_photo(content)
+        except ImageNotSupportedError as error:
+            raise ExtractionValidationError(
+                f"Image is not an ingredients photo: {error.message}"
+            ) from error
+        info = await self._master_info_by_code(
+            [{"code": item.code} for item in processed.items]
+        )
+        master_info = {
+            item.code: info[normalized]
+            for item in processed.items
+            if item.code is not None
+            and (normalized := normalize_catalog_code(item.code)) in info
+        }
+        result = build_photo_line_items(
+            processed.items, master_info, processed.has_opaque_containers
+        )
+        LOGGER.info(
+            "AI ingredient photo mapped item_count=%s warnings=%s",
+            len(result.line_items),
+            result.warnings,
+        )
+        return IngredientPhotoExtractionResponse(
+            request_id=uuid4(),
+            status=result.status,
+            provider="SWEEP_FOOD_AI",
+            raw_text="",
+            fields=IngredientPhotoExtractionFields(line_items=result.line_items),
+            confidence={},
+            warnings=result.warnings,
+            persisted=False,
+        )
 
     async def _master_info_by_code(
         self, items: Iterable[dict[str, Any]]

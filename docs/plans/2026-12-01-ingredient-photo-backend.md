@@ -340,7 +340,7 @@ git commit -m "feat(extraction): add ingredient photo DTOs and line item post-pr
   - `ExtractionService.extract_ingredients_photo(self, file: UploadFile) -> IngredientPhotoExtractionResponse`
   - Route `POST /extractions/photo/ingredients`, hàm `post_photo_ingredients`, `responses=EXTRACTION_VALIDATION_RESPONSES`, trường multipart `file`, bắt buộc `require_authentication`.
 
-- [ ] **Step 1: Viết test hỏng (qua `api_client`)**
+- [X] **Step 1: Viết test hỏng (qua `api_client`)**
 
 Dựng AI service với `IngredientsPhotoGuard` và recognizer giả (hoặc `OpenAIIngredientPhotoRecognizer` với `MockTransport`), `make_extraction_service(...)`, override `require_authentication` như các test hiện có. Upload `("fridge.png", _png_bytes(), "image/png")`.
 
@@ -351,21 +351,25 @@ Dựng AI service với `IngredientsPhotoGuard` và recognizer giả (hoặc `Op
 - `test_photo_ingredients_rejects_wrong_type`: `text/plain` → 422.
 - `test_photo_ingredients_requires_auth`: không override auth → 401.
 
-- [ ] **Step 2: Chạy để thấy hỏng**
+- [X] **Step 2: Chạy để thấy hỏng**
 
 Run: `uv run pytest src/test/test_extractions.py -k photo_ingredients -v`
 Expected: FAIL (404 vì chưa có route).
 
-- [ ] **Step 3: Cài đặt `extract_ingredients_photo` và route**
+- [X] **Step 3: Cài đặt `extract_ingredients_photo` và route**
 
 Bắt `ImageNotSupportedError` → `ExtractionValidationError("Image is not an ingredients photo: " + error.message)`. Không dùng `_process_image` (tiền tố của nó dành cho `ocr/*`). Log INFO `item_count` và `warnings`, không log tên món.
 
 - [ ] **Step 4: Chạy toàn bộ kiểm tra**
 
+Đã chạy: pytest 657 passed, 21 skipped; lint các tệp Task 6 đạt. Ruff toàn backend, format và mypy vẫn báo lỗi có sẵn ngoài phạm vi task, nên bước này chưa đạt đầy đủ.
+
 Run: `uv run pytest -q && uv run ruff check . && uv run ruff format --check . && uv run mypy --strict AI src`
 Expected: tất cả PASS, không lỗi lint hay kiểu.
 
 - [ ] **Step 5: Gọi thử bằng ảnh thật (thủ công, cần key)**
+
+Chưa chạy: người dùng sẽ tự kiểm tra ảnh thật; chưa có kết quả hoặc example để lưu.
 
 Chạy server (`uv run main.py`), đăng nhập lấy token, rồi:
 
@@ -376,7 +380,7 @@ curl -X POST http://localhost:4000/api/extractions/photo/ingredients \
 
 Expected: 200, JSON đúng contract. Thêm request này vào collection Postman của nhóm, lưu response làm example; nếu chưa có collection thì dán lệnh curl và response (đã bỏ dữ liệu nhạy cảm) vào mô tả PR.
 
-- [ ] **Step 6: Commit**
+- [X] **Step 6: Commit**
 
 ```bash
 git add src/module/extractions/extraction_service.py src/module/extractions/extraction_route.py src/test/test_extractions.py

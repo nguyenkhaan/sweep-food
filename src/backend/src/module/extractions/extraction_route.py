@@ -11,6 +11,7 @@ from src.module.extractions.extraction_dto import (
     BarcodeExtractionResponse,
     ExtractionResponse,
     ExtractionTextRequest,
+    IngredientPhotoExtractionResponse,
     InvoiceExtractionResponse,
 )
 from src.module.extractions.extraction_service import (
@@ -26,6 +27,27 @@ EXTRACTION_VALIDATION_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_504_GATEWAY_TIMEOUT: {"model": ErrorResponseDTO},
     status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponseDTO},
 }
+
+
+@extraction_router.post(
+    "/photo/ingredients",
+    response_model=IngredientPhotoExtractionResponse,
+    summary="Recognize ingredients in a fridge or tray photo",
+    description="Accept an ingredient photo and return visible items. No inventory records are created.",
+    responses=EXTRACTION_VALIDATION_RESPONSES,
+)
+async def post_photo_ingredients(
+    file: Annotated[UploadFile, File()],
+    _user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[ExtractionService, Depends(get_extraction_service)],
+) -> IngredientPhotoExtractionResponse:
+    """Recognize ingredients in an uploaded photo."""
+    try:
+        return await service.extract_ingredients_photo(file)
+    except ExtractionValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=exc.detail
+        ) from exc
 
 
 @extraction_router.post(
