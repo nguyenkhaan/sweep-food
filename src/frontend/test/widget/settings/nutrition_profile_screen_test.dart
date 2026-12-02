@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
@@ -12,6 +11,7 @@ import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/settings/presentation/screens/nutrition_profile_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
@@ -27,10 +27,25 @@ class _FakeSessionController extends SessionController {
   @override
   Future<Session?> build() async => _session;
 }
+class _SafetySync extends SafetySyncController {
+  SafetyEditBase? submittedBase;
+  Map<String, dynamic>? submittedPatch;
+
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+
+  @override
+  Future<bool> submit(SafetyEditBase? base, Map<String, dynamic> patch) async {
+    submittedBase = base;
+    submittedPatch = patch;
+    return true;
+  }
+}
+
 
 void main() {
   testWidgets(
-    'NutritionProfileScreen loads saved profile, edits all 5 sections, and saves via PATCH /users/profile (dark theme)',
+    'NutritionProfileScreen submits a conditional safety edit (dark theme)',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -51,44 +66,27 @@ void main() {
         nutritionProfile: initialProfile,
       );
 
-      Map<String, dynamic>? capturedPreferences;
-      when(
-        () => authRepo.updateProfile(
-          name: any(named: 'name'),
-          preferences: any(named: 'preferences'),
-        ),
-      ).thenAnswer((invocation) async {
-        capturedPreferences =
-            invocation.namedArguments[#preferences] as Map<String, dynamic>?;
-        final savedProfile = NutritionProfile.fromPreferencesMap(
-          capturedPreferences ?? const {},
-        );
-        return Right(
-          initialUser.copyWith(
-            dietaryPreference: savedProfile.diet,
-            nutritionProfile: savedProfile,
-          ),
-        );
-      });
+      final sync = _SafetySync();
 
       await tester.binding.setSurfaceSize(const Size(430, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+      final container = ProviderContainer(overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(authRepo),
+        safetySyncControllerProvider.overrideWith(() => sync),
+        sessionControllerProvider.overrideWith(
+          () => _FakeSessionController(const Session(
+            user: initialUser, accessToken: 'a', refreshToken: 'r',
+          )),
+        ),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(sessionControllerProvider.future);
+      await container.read(safetySyncControllerProvider.future);
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            authRepositoryProvider.overrideWithValue(authRepo),
-            sessionControllerProvider.overrideWith(
-              () => _FakeSessionController(
-                const Session(
-                  user: initialUser,
-                  accessToken: 'a',
-                  refreshToken: 'r',
-                ),
-              ),
-            ),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -152,7 +150,9 @@ void main() {
       await tester.tap(find.text('Lưu hồ sơ ăn uống'));
       await tester.pumpAndSettle();
 
-      expect(capturedPreferences, {
+      expect(sync.submittedBase?.owner, 'u-1');
+      expect(sync.submittedBase?.preferences, isEmpty);
+      expect(sync.submittedPatch, {
         'household_size': 3,
         'diet': 'vegetarian',
         'health_conditions': ['nguoi_cao_huyet_ap', 'nguoi_tieu_duong'],

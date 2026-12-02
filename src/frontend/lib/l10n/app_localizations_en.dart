@@ -2077,7 +2077,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get suggestionsEmptyFilteredBody =>
-      'Your health, allergy, or excluded-ingredient filters removed all dishes for your current pantry. Try adding ingredients or reviewing your nutrition profile.';
+      'No matching dishes could be returned for your pantry and saved preferences. Try adding ingredients; keep your allergy information accurate.';
 
   @override
   String get suggestionsReviewProfileCta => 'Review nutrition profile';
@@ -2209,4 +2209,98 @@ class AppL10nEn extends AppL10n {
   String settingsSavedStats(int count) {
     return '$count saved';
   }
+
+  @override
+  String get safetySyncPending =>
+      'Your changes are not confirmed by the server. Connect and retry before using recommendations or meal planning.';
+
+  @override
+  String get safetySyncLoading =>
+      'Checking safety preferences. Recommendations and meal planning are unavailable until this finishes.';
+
+  @override
+  String get safetySyncConflict =>
+      'Your device and server preferences differ. Review the values before choosing which to keep.';
+
+  @override
+  String get safetySyncRetry => 'Retry';
+
+  @override
+  String get safetySyncReview => 'Review differences';
+
+  @override
+  String get safetySyncServer => 'Server';
+
+  @override
+  String get safetySyncDevice => 'This device';
+
+  @override
+  String get safetySyncMissing => '(not set)';
+
+  @override
+  String get safetySyncUseServer => 'Use server values';
+
+  @override
+  String get safetySyncKeepDevice => 'Keep device values';
+
+  @override
+  String get safetySyncClose => 'Close';
+
+  @override
+  String get mealPlanNoDates =>
+      'No selected days remain in this week after your chosen start date.';
+
+  @override
+  String get safetySyncDiet => 'Diet';
+
+  @override
+  String get safetySyncAllergies => 'Allergies';
+
+  @override
+  String get safetySyncConditions => 'Health conditions';
+
+  @override
+  String get safetySyncHousehold => 'Household size';
+
+  @override
+  String get safetySyncDisliked => 'Disliked ingredients';
+
+  @override
+  String get safetySyncNull => '(null)';
+
+  @override
+  String get safetySyncError =>
+      'Could not complete this action. Check your connection and try again.';
+
+  @override
+  String get safetySyncDiscardPending => 'Discard device changes and refresh';
+
+  @override
+  String get safetySyncUnpatchedNotice =>
+      'Other safety preferences not changed on this device may have changed on the server and will retain the server values.';
+
+  @override
+  String get safetyAllergyQuestion => 'Do you have food allergies?';
+
+  @override
+  String get safetyAllergyExplanation =>
+      'We filter known allergens using available ingredient data. Missing or incomplete data cannot establish safety; always check ingredients.';
+
+  @override
+  String get safetyNoAllergies => 'No known allergies';
+
+  @override
+  String get safetyNoAllergiesDescription => 'No allergy groups selected';
+
+  @override
+  String get mealPlanNoAccountableRecipes =>
+      'No recipes could be verified against your safety preferences with the available ingredient data.';
+
+  @override
+  String get mealPlanPartialNutrition =>
+      'Some nutrition information is missing. Totals may be incomplete.';
+
+  @override
+  String get safetyCookUnavailable =>
+      'Could not verify this dish for your safety preferences. Check your connection and try again.';
 }

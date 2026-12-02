@@ -37,7 +37,14 @@ class _DietaryPreferenceScreenState
     if (_saving) return;
     if (save != null) {
       setState(() => _saving = true);
-      await ref.read(dietaryPreferenceControllerProvider.notifier).set(save);
+      try {
+        await ref.read(dietaryPreferenceControllerProvider.notifier).set(save);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _saving = false);
+        context.showSnack(context.l10n.safetySyncError);
+        return;
+      }
       if (!mounted) return;
       setState(() => _saving = false);
     }

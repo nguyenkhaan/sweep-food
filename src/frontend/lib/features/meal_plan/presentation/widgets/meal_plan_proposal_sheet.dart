@@ -5,6 +5,7 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 
 class MealPlanProposalSheet extends ConsumerStatefulWidget {
   const MealPlanProposalSheet({required this.planId, required this.weekStart, required this.servings, super.key});
@@ -30,6 +31,7 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final proposal = ref.watch(mealPlanProposalControllerProvider);
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.8,
@@ -43,17 +45,25 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
               Text(l10n.mealPlanProposalReview),
               const SizedBox(height: Gap.sm),
               Expanded(
-                child: AsyncValueWidget<MealPlanProposal?>(
-                  value: proposal,
+                child: !allowed
+                    ? Center(child: Text(l10n.safetySyncPending))
+                    : AsyncValueWidget<MealPlanProposal?>(
+                  value: proposal.isLoading ? const AsyncLoading() : proposal,
                   onRetry: () => ref.read(mealPlanProposalControllerProvider.notifier).generate(widget.weekStart, widget.servings),
                   data: (value) {
-                    if (value == null) return const SizedBox.shrink();
+                    if (value == null) {
+                      return Center(child: TextButton(
+                        onPressed: () => ref.read(mealPlanProposalControllerProvider.notifier).generate(widget.weekStart, widget.servings),
+                        child: Text(l10n.safetySyncRetry),
+                      ));
+                    }
                     if (!value.canConfirm) {
-                      return Text(value.status == 'INFEASIBLE' ? l10n.mealPlanProposalInfeasible : l10n.mealPlanProposalUnknown);
+                      return Text(value.warnings.contains('NO_ACCOUNTABLE_SAFE_RECIPES') ? l10n.mealPlanNoAccountableRecipes : value.status == 'NO_DATES' ? l10n.mealPlanNoDates : value.status == 'INFEASIBLE' ? l10n.mealPlanProposalInfeasible : l10n.mealPlanProposalUnknown);
                     }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (value.warnings.contains('PARTIAL_NUTRITION_DATA')) Text(l10n.mealPlanPartialNutrition),
                         if (value.warnings.isNotEmpty) Text(l10n.mealPlanProposalWarnings),
                         Expanded(
                           child: ListView.builder(

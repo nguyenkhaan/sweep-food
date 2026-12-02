@@ -14,6 +14,8 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
+import '../../helpers/test_providers.dart';
+
 class _EmptySuggestionListController extends SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async => const [];
@@ -45,6 +47,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: confirmedSafetyOverrides(),
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -77,11 +80,12 @@ void main() {
   );
 
   testWidgets(
-    'shows filtered empty state with nutrition profile CTA when pantry has items',
+    'shows filtered empty state without suggesting weaker safety settings',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...confirmedSafetyOverrides(),
             aiServiceHealthProvider.overrideWith(
               (_) async => AiServiceHealthDto.fromJson({'status': 'ready'}),
             ),
@@ -106,7 +110,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chưa có món hợp với hồ sơ hiện tại'), findsOneWidget);
-      expect(find.text('Xem hồ sơ ăn uống'), findsOneWidget);
+      expect(find.text('Xem hồ sơ ăn uống'), findsNothing);
+      expect(find.textContaining('giữ thông tin dị ứng chính xác'), findsOneWidget);
       expect(
         find.text('Gợi ý tham khảo, không thay lời khuyên của bác sĩ'),
         findsOneWidget,

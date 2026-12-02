@@ -5,6 +5,7 @@ import 'package:sweepfood/features/personalization/domain/entities/personalizati
 import 'package:sweepfood/features/personalization/domain/entities/personalization_profile.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 
 @immutable
 class Stage2WizardState {
@@ -76,9 +77,13 @@ final stage2MealPlanWizardControllerProvider = NotifierProvider.autoDispose<
 >(Stage2MealPlanWizardController.new);
 
 class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
+  SafetyEditBase? _base;
+  late PersonalizationState _initial;
   @override
   Stage2WizardState build() {
+    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final current = ref.read(personalizationControllerProvider);
+    _initial = current;
     final bio = current.mealPlan.biometrics;
     final goal = current.personalization.primaryGoal;
     final computed = NutritionCalculator.computeTargets(
@@ -340,8 +345,9 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
   Future<bool> submit() async {
     if (state.isSaving) return false;
     state = state.copyWith(isSaving: true);
+    try {
 
-    final base = ref.read(personalizationControllerProvider);
+    final base = _initial;
     final updatedPers = base.personalization.copyWith(
       cookingStyles: state.cookingStyles,
       lovedIngredients: state.lovedIngredients,
@@ -361,13 +367,14 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
     final synced = await ref
         .read(personalizationControllerProvider.notifier)
         .saveStage2(
+          base: _base,
           mealPlan: mealPlan,
           personalization: updatedPers,
           nutrition: updatedNutrition,
         );
-    if (ref.mounted) {
-      state = state.copyWith(isSaving: false);
-    }
     return synced;
+    } finally {
+      if (ref.mounted) state = state.copyWith(isSaving: false);
+    }
   }
 }

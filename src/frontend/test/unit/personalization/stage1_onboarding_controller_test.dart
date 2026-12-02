@@ -3,9 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/features/personalization/domain/entities/meal_plan_profile.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_profile.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
+
+class _SafetySync extends SafetySyncController {
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+  @override
+  SafetyEditBase? captureBase() => null;
+}
 
 class _Personalization extends PersonalizationController {
   NutritionProfile? savedNutrition;
@@ -28,6 +36,7 @@ class _Personalization extends PersonalizationController {
     required NutritionProfile nutrition,
     BiometricsProfile? biometrics,
     NutritionTargets? targets,
+    required SafetyEditBase? base,
   }) async {
     savedNutrition = nutrition;
     savedBiometrics = biometrics;
@@ -41,6 +50,7 @@ void main() {
     final personalization = _Personalization();
     final container = ProviderContainer(
       overrides: [
+        safetySyncControllerProvider.overrideWith(_SafetySync.new),
         personalizationControllerProvider.overrideWith(() => personalization),
       ],
     );

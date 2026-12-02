@@ -25,12 +25,18 @@ class Stage2MealPlanWizardScreen extends ConsumerWidget {
   final bool isEditMode;
 
   Future<void> _completeAndReturn(BuildContext context, WidgetRef ref) async {
-    final synced = await ref
-        .read(stage2MealPlanWizardControllerProvider.notifier)
-        .submit();
+    bool synced;
+    try {
+      synced = await ref
+          .read(stage2MealPlanWizardControllerProvider.notifier)
+          .submit();
+    } catch (_) {
+      if (context.mounted) context.showSnack(context.l10n.safetySyncError);
+      return;
+    }
     if (!context.mounted) return;
     if (!synced) {
-      context.showSnack('Đã lưu trên máy, sẽ tự đồng bộ khi có mạng.');
+      context.showSnack(context.l10n.safetySyncPending);
     }
     context.pop(!isEditMode);
   }

@@ -133,7 +133,7 @@ class SessionController extends _$SessionController {
   /// change. No-op when signed out.
   void applyUpdatedUser(User user) {
     final session = currentSession;
-    if (session != null) {
+    if (session != null && session.user.id == user.id) {
       state = AsyncData(session.copyWith(user: user));
       unawaited(_cacheUser(user));
     }

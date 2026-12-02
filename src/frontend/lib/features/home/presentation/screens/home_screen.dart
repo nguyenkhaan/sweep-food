@@ -17,6 +17,7 @@ import 'package:sweepfood/features/home/presentation/widgets/upcoming_meal_spotl
 import 'package:sweepfood/features/home/presentation/widgets/weekly_plan_progress_card.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 
 /// H-01 — Home Personal Kitchen Pulse (Wave 2, Compact Emerald Header).
 class HomeScreen extends ConsumerWidget {
@@ -25,6 +26,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final homeAsync = ref.watch(homeDashboardProvider);
+    final safetyAllowed = ref.watch(safetyActionsAllowedProvider);
     final unread = ref.watch(unreadNotificationCountProvider);
     final userName = ref
         .watch(sessionControllerProvider)
@@ -58,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             data: (data) =>
-                _HomePulseBody(data: data, userName: userName, unread: unread),
+                _HomePulseBody(data: data, userName: userName, unread: unread, safetyAllowed: safetyAllowed && !homeAsync.isLoading && !homeAsync.hasError),
           ),
         ),
       ),
@@ -70,11 +72,13 @@ class _HomePulseBody extends StatelessWidget {
   const _HomePulseBody({
     required this.data,
     required this.unread,
+    required this.safetyAllowed,
     this.userName,
   });
 
   final HomeDashboardData data;
   final int unread;
+  final bool safetyAllowed;
   final String? userName;
 
   @override
@@ -111,7 +115,7 @@ class _HomePulseBody extends StatelessWidget {
     }
 
     final fallbackSuggestion =
-        data.suggestions.isNotEmpty ? data.suggestions.first : null;
+        safetyAllowed && data.suggestions.isNotEmpty ? data.suggestions.first : null;
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -136,7 +140,7 @@ class _HomePulseBody extends StatelessWidget {
                 const SizedBox(height: Gap.md),
               ],
               UpcomingMealSpotlightCard(
-                weeklyPlan: data.weeklyPlan,
+                weeklyPlan: safetyAllowed ? data.weeklyPlan : null,
                 fallbackSuggestion: fallbackSuggestion,
               ),
               const SizedBox(height: Gap.md),

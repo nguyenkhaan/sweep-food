@@ -10,6 +10,8 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
+import '../../helpers/test_providers.dart';
+
 class _FakePantryController extends PantryListController {
   @override
   Future<List<PantryItem>> build() async => [
@@ -70,6 +72,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...confirmedSafetyOverrides(),
             pantryListControllerProvider.overrideWith(
               () => _FakePantryController(),
             ),

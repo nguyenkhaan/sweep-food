@@ -57,9 +57,15 @@ class _NutritionProfileScreenState
 
   Future<void> _save() async {
     final l10n = context.l10n;
-    final ok = await ref
-        .read(nutritionProfileControllerProvider.notifier)
-        .save(l10n);
+    bool ok;
+    try {
+      ok = await ref
+          .read(nutritionProfileControllerProvider.notifier)
+          .save(l10n);
+    } catch (_) {
+      if (mounted) context.showSnack(l10n.safetySyncError);
+      return;
+    }
     if (!mounted) return;
     if (ok) {
       context.showSnack(l10n.nutritionProfileSaved);

@@ -2063,7 +2063,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get suggestionsEmptyFilteredBody =>
-      'Các bộ lọc sức khoẻ, dị ứng hoặc nguyên liệu không ăn đang loại hết món phù hợp với kho hiện tại. Hãy thử thêm nguyên liệu hoặc xem lại hồ sơ ăn uống.';
+      'Không tìm được món phù hợp với kho và tùy chọn đã lưu. Hãy thử thêm nguyên liệu và giữ thông tin dị ứng chính xác.';
 
   @override
   String get suggestionsReviewProfileCta => 'Xem hồ sơ ăn uống';
@@ -2195,4 +2195,98 @@ class AppL10nVi extends AppL10n {
   String settingsSavedStats(int count) {
     return '$count nguyên liệu đã cứu';
   }
+
+  @override
+  String get safetySyncPending =>
+      'Thay đổi chưa được máy chủ xác nhận. Hãy kết nối và thử lại trước khi dùng gợi ý hoặc thực đơn.';
+
+  @override
+  String get safetySyncLoading =>
+      'Đang kiểm tra tùy chọn an toàn. Gợi ý và thực đơn chưa khả dụng cho đến khi kiểm tra xong.';
+
+  @override
+  String get safetySyncConflict =>
+      'Tùy chọn trên máy và máy chủ khác nhau. Hãy xem các giá trị trước khi lựa chọn.';
+
+  @override
+  String get safetySyncRetry => 'Thử lại';
+
+  @override
+  String get safetySyncReview => 'Xem khác biệt';
+
+  @override
+  String get safetySyncServer => 'Máy chủ';
+
+  @override
+  String get safetySyncDevice => 'Thiết bị này';
+
+  @override
+  String get safetySyncMissing => '(chưa đặt)';
+
+  @override
+  String get safetySyncUseServer => 'Dùng giá trị máy chủ';
+
+  @override
+  String get safetySyncKeepDevice => 'Giữ giá trị trên máy';
+
+  @override
+  String get safetySyncClose => 'Đóng';
+
+  @override
+  String get mealPlanNoDates =>
+      'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.';
+
+  @override
+  String get safetySyncDiet => 'Chế độ ăn';
+
+  @override
+  String get safetySyncAllergies => 'Dị ứng';
+
+  @override
+  String get safetySyncConditions => 'Tình trạng sức khỏe';
+
+  @override
+  String get safetySyncHousehold => 'Số người trong gia đình';
+
+  @override
+  String get safetySyncDisliked => 'Nguyên liệu không thích';
+
+  @override
+  String get safetySyncNull => '(giá trị rỗng)';
+
+  @override
+  String get safetySyncError =>
+      'Không thể hoàn tất thao tác. Hãy kiểm tra kết nối và thử lại.';
+
+  @override
+  String get safetySyncDiscardPending => 'Bỏ thay đổi trên máy và tải lại';
+
+  @override
+  String get safetySyncUnpatchedNotice =>
+      'Các tùy chọn an toàn khác không được sửa trên thiết bị có thể đã thay đổi trên máy chủ và sẽ giữ giá trị máy chủ.';
+
+  @override
+  String get safetyAllergyQuestion => 'Bạn có dị ứng thực phẩm nào không?';
+
+  @override
+  String get safetyAllergyExplanation =>
+      'Chúng tôi lọc chất gây dị ứng đã biết dựa trên dữ liệu nguyên liệu hiện có. Dữ liệu thiếu hoặc chưa đầy đủ không thể xác nhận an toàn; hãy luôn kiểm tra nguyên liệu.';
+
+  @override
+  String get safetyNoAllergies => 'Không có dị ứng đã biết';
+
+  @override
+  String get safetyNoAllergiesDescription => 'Chưa chọn nhóm dị ứng';
+
+  @override
+  String get mealPlanNoAccountableRecipes =>
+      'Không có món nào có thể được kiểm tra theo tùy chọn an toàn với dữ liệu nguyên liệu hiện có.';
+
+  @override
+  String get mealPlanPartialNutrition =>
+      'Một số dữ liệu dinh dưỡng còn thiếu. Tổng dinh dưỡng có thể chưa đầy đủ.';
+
+  @override
+  String get safetyCookUnavailable =>
+      'Không thể kiểm tra món này theo tùy chọn an toàn của bạn. Hãy kiểm tra kết nối và thử lại.';
 }

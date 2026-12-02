@@ -1,10 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:sweepfood/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
-import 'package:sweepfood/features/onboarding/presentation/controllers/onboarding_controller.dart';
-import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -44,11 +41,13 @@ class NutritionProfileFormState {
 /// Manages editing & saving the 5-field Nutrition Profile via `PATCH /users/profile`.
 @riverpod
 class NutritionProfileController extends _$NutritionProfileController {
+  SafetyEditBase? _base;
   @override
   NutritionProfileFormState build() {
+    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final userProfile =
         ref
-            .watch(sessionControllerProvider)
+            .read(sessionControllerProvider)
             .asData
             ?.value
             ?.user
@@ -140,44 +139,20 @@ class NutritionProfileController extends _$NutritionProfileController {
     );
   }
 
-  /// Persists the nutrition profile to `PATCH /users/profile`, refreshes the
-  /// cached user, and invalidates suggestions so results reflect the changes.
   Future<bool> save(AppL10n l10n) async {
     if (state.isSaving) return false;
     state = state.copyWith(isSaving: true, clearError: true);
-
-    final result = await ref
-        .read(authRepositoryProvider)
-        .updateProfile(preferences: state.profile.toPreferencesMap());
-    if (!ref.mounted) return false;
-
-    return result.fold(
-      (failure) {
-        state = state.copyWith(
-          isSaving: false,
-          errorMessage: failure.localizedMessage(l10n),
-        );
-        return false;
-      },
-      (user) async {
-        ref.read(sessionControllerProvider.notifier).applyUpdatedUser(user);
-        await ref
-            .read(dietaryPreferenceControllerProvider.notifier)
-            .set(user.nutritionProfile.diet, syncRemote: false);
-        if (!ref.mounted) return true;
-
-        ref
-          ..invalidate(suggestionListControllerProvider)
-          ..invalidate(homeDashboardProvider);
-
-        state = state.copyWith(
-          profile: user.nutritionProfile,
-          isSaving: false,
-          hasChanges: false,
-          clearError: true,
-        );
-        return true;
-      },
-    );
+    try {
+      final base = _base;
+      final saved = base != null && await ref.read(safetySyncControllerProvider.notifier)
+          .submit(base, changedNutritionPreferences(base, state.profile));
+      if (!ref.mounted) return saved;
+      state = state.copyWith(isSaving: false, hasChanges: !saved);
+      if (saved) _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
+      return saved;
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isSaving: false);
+      rethrow;
+    }
   }
 }

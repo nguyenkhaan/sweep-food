@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/error/app_exception.dart';
@@ -26,6 +27,12 @@ class MockApiClient implements ApiClient {
   final Duration _latency;
   final _cache = <String, dynamic>{};
   var _autoId = 1000;
+  final Map<String, dynamic> _mockProfile = {
+    'user_id': 'mock-user-1',
+    'phone': '+84901234567',
+    'name': 'Huy',
+    'preferences': <String, dynamic>{},
+  };
 
   /// Path prefix → fixture asset (without `assets/mock/` or `.json`).
   ///
@@ -811,6 +818,9 @@ class MockApiClient implements ApiClient {
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK GET $path ${query ?? ''}');
+    if (path == ApiPaths.profile || path == ApiPaths.me) {
+      return _clone(_mockProfile);
+    }
     if (path == ApiPaths.notificationPreferences) {
       return Map<String, dynamic>.from(_notificationPreferences);
     }
@@ -1333,6 +1343,45 @@ class MockApiClient implements ApiClient {
   }) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK PATCH $path');
+    if (path == ApiPaths.conditionalProfile) {
+      final request = Map<String, dynamic>.from(body! as Map);
+      if (request['expected_user_id'] != _mockProfile['user_id']) {
+        throw const AppException('Wrong account', statusCode: 403);
+      }
+      final expected = Map<String, dynamic>.from(request['expected_preferences'] as Map);
+      final patch = Map<String, dynamic>.from(request['preferences'] as Map);
+      if (patch.containsKey('allergies')) {
+        const valid = {'shellfish', 'fish', 'peanut', 'egg', 'dairy', 'soy', 'gluten', 'sesame'};
+        final allergies = patch['allergies'];
+        if (allergies is! List || allergies.any((item) => item is! String || !valid.contains(item.trim().toLowerCase()))) {
+          throw const AppException('Invalid allergies', statusCode: 422);
+        }
+      }
+      final current = _mockProfile['preferences'] as Map<String, dynamic>;
+      const equality = DeepCollectionEquality();
+      final keys = <String>{...patch.keys, 'diet', 'dietary_preference',
+        'health_conditions', 'allergies', 'disliked_ingredients'};
+      bool equalKey(Map<String, dynamic> a, Map<String, dynamic> b, String key) =>
+          a.containsKey(key) == b.containsKey(key) && equality.equals(a[key], b[key]);
+      final unchanged = keys.every((key) => equalKey(expected, current, key));
+      final replay = patch.keys.every((key) => equalKey(patch, current, key)) &&
+          keys.where((key) => !patch.containsKey(key))
+              .every((key) => equalKey(expected, current, key));
+      if (!unchanged && !replay) {
+        throw const AppException('Conflicting preferences', statusCode: 409);
+      }
+      current.addAll(_clone(patch) as Map<String, dynamic>);
+      return _clone(_mockProfile);
+    }
+    if (path == ApiPaths.profile) {
+      final request = Map<String, dynamic>.from(body! as Map);
+      if (request.containsKey('name')) _mockProfile['name'] = request['name'];
+      if (request['preferences'] is Map) {
+        (_mockProfile['preferences'] as Map<String, dynamic>)
+            .addAll(Map<String, dynamic>.from(request['preferences'] as Map));
+      }
+      return _clone(_mockProfile);
+    }
     if (path == ApiPaths.notificationPreferences) {
       if (body is Map) {
         _notificationPreferences.addAll(Map<String, Object?>.from(body));

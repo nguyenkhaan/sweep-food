@@ -3,6 +3,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
@@ -25,6 +27,10 @@ typedef CookableSuggestionQuery = ({List<PantryItem> items, String prompt});
 /// the user's entire active pantry.
 final cookableSuggestionProvider = FutureProvider.autoDispose
     .family<List<DishSuggestion>, CookableSuggestionQuery>((ref, query) async {
+      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+      if (!ref.watch(safetyActionsAllowedProvider)) {
+        throw StateError('Safety preferences are not confirmed');
+      }
       final request = SuggestionRequest(
         pantryItems: query.items
             .where((item) => item.status == PantryItemStatus.active)
@@ -122,6 +128,10 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 class SuggestionListController extends _$SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async {
+    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+    if (!ref.watch(safetyActionsAllowedProvider)) {
+      throw StateError('Safety preferences are not confirmed');
+    }
     final filter = ref.watch(suggestionFilterControllerProvider);
     var drafts = const <RecommendationPantryItemDraft>[];
     try {

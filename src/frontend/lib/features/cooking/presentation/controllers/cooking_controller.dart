@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/data/repositories/cooking_repository_impl.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
@@ -12,6 +13,9 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
+import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
 part 'cooking_controller.g.dart';
@@ -24,8 +28,28 @@ part 'cooking_controller.g.dart';
 /// auto-dispose provider would be torn down mid-request.
 @Riverpod(keepAlive: true)
 class CookingController extends _$CookingController {
+  int _safetyRevision = 0;
+  int? _previewRevision;
+  CookingPreview? _reviewedPreview;
+
   @override
-  CookResult? build() => null;
+  CookResult? build() {
+    ref.listen(safetySyncControllerProvider, (_, __) {
+      _safetyRevision++;
+      _reviewedPreview = null;
+    });
+    ref.listen(sessionControllerProvider, (_, __) {
+      _safetyRevision++;
+      _reviewedPreview = null;
+    });
+    return null;
+  }
+
+  void _requireSafety(int revision) {
+    if (!ref.mounted || revision != _safetyRevision || !ref.read(safetyActionsAllowedProvider)) {
+      throw StateError('Safety preferences are not confirmed');
+    }
+  }
 
   /// The backend's `/cooking/*` endpoints only accept a `meal_plan_item_id` —
   /// there's no "cook this recipe right now" without one. The Dish-detail
@@ -37,13 +61,26 @@ class CookingController extends _$CookingController {
     required String dishId,
     required double servings,
   }) async {
+    final revision = _safetyRevision;
+    _requireSafety(revision);
     if (!isUuid(dishId)) {
-      return _buildLocalPreview(dishId, servings);
+      final profile = ref.read(sessionControllerProvider).asData!.value!.user.nutritionProfile;
+      if (profile.diet != DietaryPreference.balanced ||
+          profile.allergies.isNotEmpty || profile.healthConditions.isNotEmpty ||
+          profile.dislikedIngredients.isNotEmpty) {
+        throw StateError('Local recipe cannot be verified against safety preferences');
+      }
+      final preview = await _buildLocalPreview(dishId, servings);
+      _requireSafety(revision);
+      _reviewedPreview = preview;
+      _previewRevision = revision;
+      return preview;
     }
 
     final mealPlanRepo = ref.read(mealPlanRepositoryProvider);
     final weekStart = MealPlan.weekStartOf(DateTime.now());
     final planRes = await mealPlanRepo.forWeek(weekStart);
+    _requireSafety(revision);
     final plan = planRes.valueOrThrow;
     final today = DateTime.now();
 
@@ -89,7 +126,9 @@ class CookingController extends _$CookingController {
       created = true;
     }
 
+    _requireSafety(revision);
     final preview = await previewForItem(entry.id);
+    _requireSafety(revision);
     if (created && preview.hasMissingIngredients) {
       // Not cookable: don't leave a phantom planned meal behind.
       await mealPlanRepo.removeEntry(
@@ -103,10 +142,16 @@ class CookingController extends _$CookingController {
   /// Same as [previewForDish] but for an existing meal-plan item (M-01 →
   /// "Đã nấu" on a planned slot — not wired to any screen yet).
   Future<CookingPreview> previewForItem(String mealPlanItemId) async {
+    final revision = _safetyRevision;
+    _requireSafety(revision);
     final res = await ref
         .read(cookingRepositoryProvider)
         .preview(mealPlanItemId);
-    return res.valueOrThrow;
+    final preview = res.valueOrThrow;
+    _requireSafety(revision);
+    _reviewedPreview = preview;
+    _previewRevision = revision;
+    return preview;
   }
 
   Future<CookingPreview> _buildLocalPreview(
@@ -193,6 +238,11 @@ class CookingController extends _$CookingController {
     required String dishName,
     List<ConsumptionLine>? consumptions,
   }) async {
+    final revision = _safetyRevision;
+    _requireSafety(revision);
+    if (!identical(preview, _reviewedPreview) || _previewRevision != revision) {
+      throw StateError('Cooking preview is stale');
+    }
     String sessionId;
     if (!isUuid(preview.recipeId)) {
       sessionId = 'local-${DateTime.now().millisecondsSinceEpoch}';
@@ -200,6 +250,7 @@ class CookingController extends _$CookingController {
       final repo = ref.read(cookingRepositoryProvider);
       final sessionRes = await repo.createSession(preview.mealPlanItemId);
       sessionId = sessionRes.valueOrThrow;
+      _requireSafety(revision);
 
       final completeRes = await repo.complete(
         sessionId,
@@ -208,6 +259,7 @@ class CookingController extends _$CookingController {
       );
       completeRes.fold((f) => throw f, (_) {});
     }
+    _requireSafety(revision);
 
     final result = _buildResult(
       preview: preview,

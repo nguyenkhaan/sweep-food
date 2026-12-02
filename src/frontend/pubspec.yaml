@@ -29,6 +29,7 @@ dependencies:
   freezed_annotation: any
   json_annotation: any
   fpdart: any
+  collection: any
 
   # Local storage
   shared_preferences: any

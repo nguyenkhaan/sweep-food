@@ -3,10 +3,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/features/auth/domain/entities/session.dart';
+import 'package:sweepfood/features/auth/domain/entities/user.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
 import 'package:sweepfood/features/home/presentation/screens/home_screen.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_summary.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+
+class _Session extends SessionController {
+  @override
+  Future<Session?> build() async => const Session(
+    user: User(id: 'home-user', phone: '1', name: 'Test'),
+    accessToken: 'a', refreshToken: 'r',
+  );
+}
+
+class _Safety extends SafetySyncController {
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+}
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
@@ -24,6 +41,10 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            sessionControllerProvider.overrideWith(_Session.new),
+            safetySyncControllerProvider.overrideWith(_Safety.new),
+          ],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -54,6 +75,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sessionControllerProvider.overrideWith(_Session.new),
+          safetySyncControllerProvider.overrideWith(_Safety.new),
           homeDashboardProvider.overrideWith(
             (ref) async => const HomeDashboardData(
               summary: PantrySummary(

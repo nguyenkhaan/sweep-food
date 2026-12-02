@@ -3,6 +3,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/dishes/data/datasources/dish_remote_data_source.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/dishes/data/models/recipe_dto.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
@@ -360,8 +362,13 @@ void main() {
       });
 
       final container = createContainer(
-        overrides: [suggestionRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...confirmedSafetyOverrides(),
+          suggestionRepositoryProvider.overrideWithValue(repo),
+        ],
       );
+      await container.read(sessionControllerProvider.future);
+      await container.read(safetySyncControllerProvider.future);
 
       await container.read(suggestionListControllerProvider.future);
       expect(captured, isNotNull);

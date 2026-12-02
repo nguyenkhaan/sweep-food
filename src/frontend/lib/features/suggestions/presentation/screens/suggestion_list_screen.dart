@@ -18,6 +18,7 @@ import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
@@ -31,6 +32,7 @@ class SuggestionListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
     final aiHealth = ref.watch(aiServiceHealthProvider);
     final hasActivePantry =
@@ -42,7 +44,7 @@ class SuggestionListScreen extends ConsumerWidget {
         false;
     final cs = context.colors;
     final sweep = context.sweep;
-    final count = async.asData?.value.length;
+    final count = allowed && !async.isLoading ? async.asData?.value.length : null;
 
     return EmeraldSystemOverlay(
       child: Scaffold(
@@ -52,13 +54,15 @@ class SuggestionListScreen extends ConsumerWidget {
             _SuggestionsEmeraldHeader(count: count, health: aiHealth),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             Expanded(
-              child: RefreshIndicator(
+              child: !allowed
+                  ? Center(child: Text(context.l10n.safetySyncPending))
+                  : RefreshIndicator(
                 color: sweep.ctaWarm,
                 onRefresh: () => ref
                     .read(suggestionListControllerProvider.notifier)
                     .refresh(),
                 child: AsyncValueWidget<List<DishSuggestion>>(
-                  value: async,
+                  value: async.isLoading ? const AsyncLoading() : async,
                   onRetry: () =>
                       ref.invalidate(suggestionListControllerProvider),
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
@@ -245,13 +249,6 @@ class _ListState extends State<_List> {
               icon: AppIcons.filter,
               actionLabel: l10n.pantryAddIngredient,
               onAction: () => showAddEntryChooser(context),
-            ),
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: () => context.push(Routes.settingsNutritionProfile),
-                icon: const Icon(AppIcons.shield, size: 18),
-                label: Text(l10n.suggestionsReviewProfileCta),
-              ),
             ),
             Gap.gapMd,
             const _InlineDisclaimer(),

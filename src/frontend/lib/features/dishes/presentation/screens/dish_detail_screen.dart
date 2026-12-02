@@ -21,6 +21,7 @@ import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checkl
 import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
 import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 
 /// D-01 — Chi tiết món (Concept B · Format 1: Full-Bleed Photo Hero + Rising
@@ -725,6 +726,10 @@ Future<void> _previewCookDish(
   WidgetRef ref,
   Dish dish,
 ) async {
+  if (!ref.read(safetyActionsAllowedProvider)) {
+    context.showSnack(context.l10n.safetySyncPending);
+    return;
+  }
   try {
     final controller = ref.read(cookingControllerProvider.notifier);
     final servings = (ref.read(dishServingsProvider(dish.id)) ?? dish.servings)
@@ -756,9 +761,9 @@ Future<void> _previewCookDish(
       preview: preview,
       dishName: dish.name,
     );
-  } catch (e) {
+  } catch (_) {
     if (context.mounted) {
-      AppSnack.show(context, 'Có lỗi khi cập nhật kho: $e');
+      AppSnack.show(context, context.l10n.safetyCookUnavailable);
     }
   }
 }
@@ -777,6 +782,10 @@ class _CookBarState extends ConsumerState<_CookBar> {
   bool _busy = false;
 
   Future<void> _handleCook() async {
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      context.showSnack(context.l10n.safetySyncPending);
+      return;
+    }
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -815,9 +824,9 @@ class _CookBarState extends ConsumerState<_CookBar> {
           dishName: widget.dish.name,
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        AppSnack.show(context, 'Có lỗi khi cập nhật kho: $e');
+        AppSnack.show(context, context.l10n.safetyCookUnavailable);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -828,6 +837,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
   Widget build(BuildContext context) {
     final sweep = context.sweep;
     final cs = context.colors;
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cs.surfaceContainerLowest,
@@ -852,7 +862,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
                         borderRadius: Radii.brLg,
                       ),
                     ),
-                    onPressed: _busy ? null : widget.onGuidedCook,
+                    onPressed: _busy || !allowed ? null : widget.onGuidedCook,
                     icon: const Icon(AppIcons.timer, size: 17),
                     label: const Text(
                       'Từng bước',
@@ -878,7 +888,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
                       borderRadius: Radii.brLg,
                     ),
                   ),
-                  onPressed: _busy ? null : _handleCook,
+                  onPressed: _busy || !allowed ? null : _handleCook,
                   icon: _busy
                       ? SizedBox(
                           width: 17,

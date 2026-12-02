@@ -6,6 +6,7 @@ import 'package:sweepfood/app/router/app_router.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/app/theme/theme_mode_controller.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 /// Root widget. Owns the [MaterialApp.router], theme + theme-mode, and locale.
@@ -43,7 +44,12 @@ class SweepFoodApp extends ConsumerWidget {
         );
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: overlayStyle,
-          child: child ?? const SizedBox.shrink(),
+          child: Column(
+            children: [
+              const SafetySyncBanner(),
+              Expanded(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
         );
       },
       // Strings live in `lib/l10n/*.arb` (reach them via `context.l10n`).

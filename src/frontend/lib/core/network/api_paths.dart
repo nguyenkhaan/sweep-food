@@ -22,6 +22,7 @@ abstract final class ApiPaths {
   // Current user
   static const me = '/users/me';
   static const profile = '/users/profile';
+  static const conditionalProfile = '/users/profile/conditional';
   static const meEmailRequest = '/users/me/email/request-verification';
   static const meEmailVerify = '/users/me/email/verify';
   static const mePhoneRequest = '/users/me/phone/request-change';

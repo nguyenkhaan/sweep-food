@@ -8,12 +8,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:sweepfood/features/auth/domain/entities/session.dart';
+import 'package:sweepfood/features/auth/domain/entities/user.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+
+class _Session extends SessionController {
+  @override
+  Future<Session?> build() async => const Session(
+    user: User(id: 'mock-user-1', phone: '1', name: 'Test'),
+    accessToken: 'a', refreshToken: 'r',
+  );
+}
+class _Safety extends SafetySyncController {
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -24,8 +40,13 @@ void main() {
   testWidgets('add -> suggest -> open dish -> cook exact -> stock deducted', (
     tester,
   ) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: [
+      sessionControllerProvider.overrideWith(_Session.new),
+      safetySyncControllerProvider.overrideWith(_Safety.new),
+    ]);
     addTearDown(container.dispose);
+    await container.read(sessionControllerProvider.future);
+    await container.read(safetySyncControllerProvider.future);
 
     // Stand in for the mounted Pantry/Home widgets that keep these alive.
     container.listen(pantryListControllerProvider, (prev, next) {});

@@ -4,6 +4,7 @@ import 'package:sweepfood/features/personalization/domain/entities/meal_plan_pro
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
@@ -56,9 +57,13 @@ final stage1OnboardingControllerProvider =
     );
 
 class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
+  SafetyEditBase? _base;
+  late PersonalizationState _initial;
   @override
   Stage1OnboardingState build() {
+    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final current = ref.read(personalizationControllerProvider);
+    _initial = current;
     return Stage1OnboardingState(
       biometrics: current.mealPlan.biometrics,
       diet: current.nutrition.diet,
@@ -144,18 +149,17 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
   Future<bool> submit({bool skipped = false}) async {
     if (state.isSaving) return false;
     state = state.copyWith(isSaving: true);
+    try {
 
-    final base = ref.read(personalizationControllerProvider);
+    final base = _initial;
     if (skipped) {
       final synced = await ref
           .read(personalizationControllerProvider.notifier)
           .saveStage1(
+            base: _base,
             personalization: base.personalization,
             nutrition: base.nutrition,
           );
-      if (ref.mounted) {
-        state = state.copyWith(isSaving: false);
-      }
       return synced;
     }
     final chosenDiet = state.diet;
@@ -188,14 +192,15 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
     final synced = await ref
         .read(personalizationControllerProvider.notifier)
         .saveStage1(
+          base: _base,
           personalization: pers,
           nutrition: nutrition,
           biometrics: state.biometrics,
           targets: initialTargets,
         );
-    if (ref.mounted) {
-      state = state.copyWith(isSaving: false);
-    }
     return synced;
+    } finally {
+      if (ref.mounted) state = state.copyWith(isSaving: false);
+    }
   }
 }

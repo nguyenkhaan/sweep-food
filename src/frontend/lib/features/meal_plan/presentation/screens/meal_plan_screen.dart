@@ -19,6 +19,7 @@ import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
@@ -261,6 +262,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     String planId,
     DateTime weekStart,
   ) async {
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      context.showSnack(context.l10n.safetySyncPending);
+      return;
+    }
     final mealPlanState = ref.read(personalizationControllerProvider).mealPlan;
     if (!mealPlanState.completed) {
       final shouldGenerate = await context.push<bool>(Routes.mealPlanSetup);
@@ -283,6 +288,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     String planId,
     DateTime weekStart,
   ) {
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      context.showSnack(context.l10n.safetySyncPending);
+      return;
+    }
     final completed = ref.read(personalizationControllerProvider).mealPlan.completed;
     final servings = completed
         ? 1
@@ -305,19 +314,25 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     MealSlot slot,
     {String? itemId}
   ) async {
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      context.showSnack(context.l10n.safetySyncPending);
+      return;
+    }
     final picked = await DishPickerSheet.show(context);
     if (picked == null || !context.mounted) return;
-    await ref
-        .read(mealPlanControllerProvider.notifier)
-        .assign(
-          date: day,
-          slot: slot,
-          dishId: picked.dishId,
-          itemId: itemId,
-          servings: picked.servings,
-          dishName: picked.name,
-          dishImageUrl: picked.imageUrl,
-        );
+    try {
+      await ref.read(mealPlanControllerProvider.notifier).assign(
+        date: day,
+        slot: slot,
+        dishId: picked.dishId,
+        itemId: itemId,
+        servings: picked.servings,
+        dishName: picked.name,
+        dishImageUrl: picked.imageUrl,
+      );
+    } catch (_) {
+      if (context.mounted) context.showSnack(context.l10n.safetySyncError);
+    }
   }
 
   Future<void> _generateShoppingList(

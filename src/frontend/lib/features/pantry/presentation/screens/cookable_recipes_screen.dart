@@ -11,6 +11,7 @@ import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/suggestion_card.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
@@ -29,6 +30,7 @@ class CookableRecipesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final query = (items: selectedItems, prompt: initialPrompt);
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     final suggestions = ref.watch(cookableSuggestionProvider(query));
     final cs = context.colors;
 
@@ -44,11 +46,13 @@ class CookableRecipesScreen extends ConsumerWidget {
                   : null,
             ),
             Expanded(
-              child: RefreshIndicator(
+              child: !allowed
+                  ? Center(child: Text(context.l10n.safetySyncPending))
+                  : RefreshIndicator(
                 onRefresh: () =>
                     ref.refresh(cookableSuggestionProvider(query).future),
                 child: AsyncValueWidget<List<DishSuggestion>>(
-                  value: suggestions,
+                  value: suggestions.isLoading ? const AsyncLoading() : suggestions,
                   loading: const _CookableRecipesSkeleton(),
                   onRetry: () =>
                       ref.invalidate(cookableSuggestionProvider(query)),

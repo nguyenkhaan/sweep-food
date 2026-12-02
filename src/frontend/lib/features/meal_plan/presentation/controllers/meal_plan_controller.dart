@@ -2,6 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
@@ -27,6 +29,10 @@ class MealPlanWeekStart extends _$MealPlanWeekStart {
 class MealPlanController extends _$MealPlanController {
   @override
   Future<MealPlan> build() async {
+    final session = ref.watch(sessionControllerProvider);
+    if (session.isLoading || session.hasError || session.asData?.value == null) {
+      throw StateError('Authentication required');
+    }
     final weekStart = ref.watch(mealPlanWeekStartProvider);
     final res = await ref.watch(mealPlanRepositoryProvider).forWeek(weekStart);
     return res.valueOrThrow;
@@ -41,19 +47,23 @@ class MealPlanController extends _$MealPlanController {
     String? dishName,
     String? dishImageUrl,
   }) async {
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      throw StateError('Safety preferences are not confirmed');
+    }
+    final owner = ref.read(sessionControllerProvider).asData!.value!.user.id;
     final plan = state.asData?.value;
-    if (plan == null) return;
+    if (plan == null) throw StateError('Meal plan is not available');
     final existing = itemId == null
         ? plan.entryAt(date, slot)
         : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
-    if (itemId != null && existing == null) return;
+    if (itemId != null && existing == null) throw StateError('Meal plan item is no longer available');
 
     ref.read(analyticsProvider).log(AnalyticsEvents.mealPlanEntryAdded, {
       AnalyticsParams.dishId: dishId,
     });
 
     final repo = ref.read(mealPlanRepositoryProvider);
-    existing == null
+    final result = existing == null
         ? await repo.addEntry(
             weekStart: plan.weekStart,
             date: date,
@@ -71,11 +81,15 @@ class MealPlanController extends _$MealPlanController {
             dishName: dishName,
             dishImageUrl: dishImageUrl,
           );
+    result.valueOrThrow;
+    if (!ref.mounted || ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return;
 
     if (ref.mounted) ref.invalidateSelf();
   }
 
   Future<void> clear(DateTime date, MealSlot slot, {String? itemId}) async {
+    final owner = ref.read(sessionControllerProvider).asData?.value?.user.id;
+    if (owner == null) throw StateError('Authentication required');
     final plan = state.asData?.value;
     if (plan == null) return;
     final entry = itemId == null
@@ -83,10 +97,12 @@ class MealPlanController extends _$MealPlanController {
         : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
     if (entry == null) return;
 
-    await ref.read(mealPlanRepositoryProvider).removeEntry(
+    final result = await ref.read(mealPlanRepositoryProvider).removeEntry(
       weekStart: plan.weekStart,
       itemId: entry.id,
     );
+    result.valueOrThrow;
+    if (!ref.mounted || ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return;
     if (ref.mounted) ref.invalidateSelf();
   }
 }

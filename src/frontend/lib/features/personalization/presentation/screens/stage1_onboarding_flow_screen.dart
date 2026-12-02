@@ -28,12 +28,18 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
     WidgetRef ref, {
     required bool skipped,
   }) async {
-    final synced = await ref
-        .read(stage1OnboardingControllerProvider.notifier)
-        .submit(skipped: skipped);
+    bool synced;
+    try {
+      synced = await ref
+          .read(stage1OnboardingControllerProvider.notifier)
+          .submit(skipped: skipped);
+    } catch (_) {
+      if (context.mounted) context.showSnack(context.l10n.safetySyncError);
+      return;
+    }
     if (!context.mounted) return;
     if (!synced) {
-      context.showSnack('Đã lưu trên máy, sẽ tự đồng bộ khi có mạng.');
+      context.showSnack(context.l10n.safetySyncPending);
     }
     context.push(Routes.onboardingPantry);
   }
@@ -300,18 +306,18 @@ class _StepAllergies extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
         Text(
-          'Bạn có dị ứng thực phẩm nào không?',
+          l10n.safetyAllergyQuestion,
           style: context.text.headlineMedium,
         ),
         const SizedBox(height: Gap.xs),
         Text(
-          'Nguyên liệu dị ứng sẽ bị loại bỏ tuyệt đối khỏi mọi gợi ý và thực đơn.',
+          l10n.safetyAllergyExplanation,
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Gap.md),
         FoodIconGridTile(
-          title: 'Không có dị ứng',
-          subtitle: 'An toàn với mọi nhóm nguyên liệu',
+          title: l10n.safetyNoAllergies,
+          subtitle: l10n.safetyNoAllergiesDescription,
           foodIconKey: 'diet_balanced',
           selected: state.allergies.isEmpty,
           onTap: onClearAllergies,
