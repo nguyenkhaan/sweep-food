@@ -26,6 +26,8 @@ class MealPlanProposalRepository {
     int? targetDailyProteinG,
     List<String>? cookingStyles,
     List<String>? lovedIngredients,
+    bool? breakfastSelfManaged,
+    String? lunchStyle,
   }) =>
       runGuarded(() async {
         final response = await _api.post(ApiPaths.mealPlanProposals, body: {
@@ -40,6 +42,8 @@ class MealPlanProposalRepository {
           if (targetDailyProteinG != null) 'target_daily_protein_g': targetDailyProteinG,
           if (cookingStyles != null && cookingStyles.isNotEmpty) 'cooking_styles': cookingStyles,
           if (lovedIngredients != null && lovedIngredients.isNotEmpty) 'loved_ingredients': lovedIngredients,
+          if (breakfastSelfManaged != null) 'breakfast_self_managed': breakfastSelfManaged,
+          if (lunchStyle != null) 'lunch_style': lunchStyle,
         });
         final json = Map<String, dynamic>.from(response as Map);
         final items = (json['items'] as List).map((raw) {

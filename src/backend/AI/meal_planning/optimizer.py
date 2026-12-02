@@ -80,6 +80,7 @@ def solve(
     target_daily_kcal: int | None = None,
     target_daily_protein_g: int | None = None,
     recipe_nutrition: list[tuple[int, int] | None] | None = None,
+    lunch_scores: list[int] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     model = cp_model.CpModel()
     active_dates = planned_dates if planned_dates else [starts_on + timedelta(days=d) for d in range(days)]
@@ -103,12 +104,26 @@ def solve(
         model.add(repeated >= uses - 1)
         objective.append(repeat_penalty * repeated)
         objective.extend(score_int * x[p, r] for p in range(len(positions)))
+        if lunch_scores is not None:
+            objective.extend(
+                lunch_scores[r] * x[p, r]
+                for p, (_, slot) in enumerate(positions) if slot == "LUNCH"
+            )
 
     if (target_daily_kcal is not None or target_daily_protein_g is not None) and recipe_nutrition is not None:
         pos_by_day: dict[date, list[int]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             pos_by_day[day].append(p)
         for day_idx, (_, day_positions) in enumerate(pos_by_day.items()):
+            # Unknown selected nutrition is not zero: omit the day's nutrition
+            # penalties unless every selected recipe has usable evidence.
+            unknown = sum(
+                x[p, r] for p in day_positions for r in range(len(candidates))
+                if recipe_nutrition[r] is None
+            )
+            complete = model.new_bool_var(f"nutrition_complete_{day_idx}")
+            model.add(unknown == 0).only_enforce_if(complete)
+            model.add(unknown >= 1).only_enforce_if(complete.Not())
             if target_daily_kcal is not None:
                 day_kcal = sum(
                     recipe_nutrition[r][0] * x[p, r]
@@ -120,8 +135,10 @@ def solve(
                 high_band = int(target_daily_kcal * 1.12)
                 under_kcal = model.new_int_var(0, 6000, f"under_kcal_{day_idx}")
                 over_kcal = model.new_int_var(0, 6000, f"over_kcal_{day_idx}")
-                model.add(day_kcal + under_kcal >= low_band)
-                model.add(day_kcal - over_kcal <= high_band)
+                model.add(day_kcal + under_kcal >= low_band).only_enforce_if(complete)
+                model.add(day_kcal - over_kcal <= high_band).only_enforce_if(complete)
+                model.add(under_kcal == 0).only_enforce_if(complete.Not())
+                model.add(over_kcal == 0).only_enforce_if(complete.Not())
                 # Weight strictly smaller than FEFO urgency * grams
                 objective.append(-1 * under_kcal)
                 objective.append(-1 * over_kcal)
@@ -133,7 +150,8 @@ def solve(
                     if recipe_nutrition[r] is not None
                 )
                 under_prot = model.new_int_var(0, 500, f"under_prot_{day_idx}")
-                model.add(day_prot + under_prot >= target_daily_protein_g)
+                model.add(day_prot + under_prot >= target_daily_protein_g).only_enforce_if(complete)
+                model.add(under_prot == 0).only_enforce_if(complete.Not())
                 objective.append(-2 * under_prot)
     keys = set(k for req in needs for k in req)
     for key in keys:

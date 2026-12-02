@@ -1,5 +1,6 @@
 """Read-only meal proposals and atomic, revalidated confirmation."""
 from datetime import UTC, datetime, timedelta
+from math import isfinite
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -20,6 +21,48 @@ from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
 from src.module.meal_plans.meal_plan_dto import ConfirmProposalRequestDTO, MealPlanProposalDTO, MealPlanProposalRequestDTO
 from src.module.meal_plans.meal_plan_safety import load_plan_profile
+
+def _style_matches(recipe, rows, needs, available_codes, styles):
+    """Weak catalog-based taste proxies; none are dietary or price guarantees."""
+    text = " ".join(str(recipe.get(k) or "").casefold() for k in (
+        "name", "cooking_method", "dish_type", "diet_tags",
+    ))
+    ingredient_text = " ".join(
+        str(row.get(k) or "").casefold()
+        for row in rows for k in ("cleaned_name", "master_ingredient_name")
+    )
+    minutes = recipe.get("estimated_cooking_minutes")
+    servings = recipe.get("default_servings")
+    missing = {code for code, _ in needs if code not in available_codes}
+    matches = {
+        "home_rice": any(s in text for s in ("cơm gia đình", "món mặn", "canh", "rau")),
+        "quick_easy": isinstance(minutes, (int, float)) and 0 < minutes <= 30,
+        "batch_cooking": isinstance(servings, (int, float)) and servings >= 2,
+        "spicy_bold": any(s in text or s in ingredient_text for s in ("ớt", "tiêu", "sa tế")),
+        "light_veggie": any(s in text for s in ("luộc", "hấp", "canh", "rau")),
+        "eat_clean": any(s in text for s in ("luộc", "hấp", "salad", "eat clean")),
+        "noodle_soup": any(s in text for s in ("bún", "phở", "miến")),
+        # A shopping-gap proxy, not a price estimate.
+        "budget_friendly": 1 / (1 + len(missing)),
+    }
+    return sum(float(matches.get(style, 0)) for style in styles)
+
+
+def _nutrition(recipe):
+    """Only use sufficiently evidenced per-serving values in soft targets."""
+    kcal, protein = recipe.get("calories_per_serving"), recipe.get("protein_per_serving")
+    confidence = recipe.get("nutrition_confidence")
+    if any(str(recipe.get(flag, "")).strip().lower() not in ("0", "false") for flag in (
+        "incomplete_flag", "nutrition_anomaly_flag",
+    )):
+        return None
+    if not isinstance(confidence, (int, float)) or not isfinite(confidence) or confidence < 0.5:
+        return None
+    if not all(isinstance(v, (int, float)) and isfinite(v) for v in (kcal, protein)):
+        return None
+    if kcal <= 0 or protein < 0:
+        return None
+    return round(kcal), round(protein)
 
 
 class MealPlanProposalService:
@@ -63,36 +106,39 @@ class MealPlanProposalService:
             return MealPlanProposalDTO(status="INFEASIBLE", items=[], warnings=sorted(set(warnings + ["NO_ACCOUNTABLE_SAFE_RECIPES"])))
         scores, _ = engine.ranker.score_candidates({"items": pantry, "household_size": body.servings, "scenario_type": profile["scenario_type"]}, candidates, snapshot.ingredients_by_recipe)
         styles = set(body.cooking_styles or [])
-        loved = {s.strip().lower() for s in (body.loved_ingredients or []) if s.strip()}
+        loved = {s.strip().casefold() for s in (body.loved_ingredients or []) if s.strip()}
+        available_codes = {batch.code for batch in stock}
         boosted_scores = []
+        lunch_scores = []
         for idx, recipe in enumerate(candidates):
-            s = float(scores[idx])
-            if "quick_easy" in styles:
-                total_min = int(recipe.get("prep_time_minutes") or 0) + int(recipe.get("cook_time_minutes") or 0)
-                if 0 < total_min <= 25:
-                    s += 0.35
-            if loved:
-                rows = snapshot.ingredients_by_recipe.get(str(recipe.get("id")), [])
-                if any(str(row.get("name") or "").strip().lower() in loved for row in rows):
-                    s += 0.25
+            rows = snapshot.ingredients_by_recipe.get(str(recipe.get("id")), [])
+            # At most five score points after the optimizer's x100 scaling.
+            style_score = _style_matches(recipe, rows, needs[idx], available_codes, styles)
+            s = float(scores[idx]) + 0.05 * style_score / max(1, len(styles))
+            if loved and any(
+                str(row.get(key) or "").strip().casefold() in loved
+                for row in rows
+                for key in ("cleaned_name", "master_ingredient_name", "name")
+            ):
+                s += 0.02
             boosted_scores.append(s)
+            text = " ".join(str(recipe.get(k) or "").casefold() for k in (
+                "name", "cooking_method", "dish_type", "diet_tags",
+            ))
+            terms = (
+                ("salad", "gỏi", "sandwich") if body.lunch_style == "cold_quick"
+                else ("canh", "phở", "bún", "hấp", "luộc", "xào", "kho")
+                if body.lunch_style == "warm" else ()
+            )
+            lunch_scores.append(int(any(term in text for term in terms)))
 
         ordered = sorted(range(len(candidates)), key=lambda i: boosted_scores[i], reverse=True)
         if len(ordered) > 50:
             ordered = ordered[:50]
             warnings.append("CANDIDATES_LIMITED_TO_TOP_50")
 
-        recipe_nutrition = []
-        has_partial_nutrition = False
-        for i in ordered:
-            r = candidates[i]
-            kcal = r.get("calories_per_serving")
-            prot = r.get("protein_g_per_serving")
-            if isinstance(kcal, (int, float)) and isinstance(prot, (int, float)) and kcal > 0:
-                recipe_nutrition.append((round(float(kcal)), round(float(prot))))
-            else:
-                recipe_nutrition.append(None)
-                has_partial_nutrition = True
+        recipe_nutrition = [_nutrition(candidates[i]) for i in ordered]
+        has_partial_nutrition = any(value is None for value in recipe_nutrition)
         if has_partial_nutrition and (body.target_daily_kcal is not None or body.target_daily_protein_g is not None):
             warnings.append("PARTIAL_NUTRITION_DATA")
 
@@ -107,9 +153,10 @@ class MealPlanProposalService:
             body.servings,
             planned_dates=body.planned_dates,
             repeat_preference=body.repeat_preference or "balanced",
-            target_daily_kcal=body.target_daily_kcal,
-            target_daily_protein_g=body.target_daily_protein_g,
+            target_daily_kcal=round(body.target_daily_kcal * (0.8 if body.breakfast_self_managed else 1)) if body.target_daily_kcal is not None else None,
+            target_daily_protein_g=round(body.target_daily_protein_g * (0.8 if body.breakfast_self_managed else 1)) if body.target_daily_protein_g is not None else None,
             recipe_nutrition=recipe_nutrition,
+            lunch_scores=[lunch_scores[i] for i in ordered],
         )
         warnings.append("PURCHASES_MAY_BE_REQUIRED")
         return MealPlanProposalDTO(status=status, items=items, warnings=sorted(set(warnings)))

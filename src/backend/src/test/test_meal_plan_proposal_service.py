@@ -24,7 +24,103 @@ from src.service.fefo_service import FEFOService
 
 from src.model.enum_model import MealSlot
 from src.module.meal_plans.meal_plan_dto import ConfirmProposalRequestDTO
-from src.module.meal_plans.meal_plan_proposal_service import MealPlanProposalService
+from src.module.meal_plans.meal_plan_proposal_service import (
+    MealPlanProposalService, _nutrition, _style_matches,
+)
+from src.module.meal_plans.meal_plan_dto import MealPlanProposalRequestDTO
+
+
+def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
+    module = "src.module.meal_plans.meal_plan_proposal_service"
+    ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
+    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *args, **kwargs: SimpleNamespace(
+        ranker=ranker, categories_map={},
+    ))
+    monkeypatch.setattr(f"{module}.candidate_is_safe", lambda *args: True)
+    monkeypatch.setattr(f"{module}.requirements", lambda *args: {("x", "GRAM"): 1})
+    captured = {}
+
+    def capture_solve(candidates, needs, scores, *args, **kwargs):
+        captured["scores"] = scores
+        captured["nutrition"] = kwargs["recipe_nutrition"]
+        return "FEASIBLE", []
+
+    monkeypatch.setattr(f"{module}.solve", capture_solve)
+    snapshot = SimpleNamespace(
+        recipes=[{
+            "id": "r", "name": "Recipe", "estimated_cooking_minutes": 20,
+            "calories_per_serving": 500, "protein_per_serving": 30,
+            "nutrition_confidence": 0.8, "incomplete_flag": 0,
+            "nutrition_anomaly_flag": 0,
+        }],
+        ingredients_by_recipe={"r": [{"cleaned_name": "Cà rốt"}]},
+    )
+    body = MealPlanProposalRequestDTO(
+        starts_on=date(2026, 1, 1), days=1, slots=["LUNCH"], servings=1,
+        cooking_styles=["quick_easy"], loved_ingredients=["cà rốt"],
+        target_daily_protein_g=100,
+    )
+    result = MealPlanProposalService._solve(snapshot, {"scenario_type": "default"}, [], [], body, [])
+    assert captured["scores"] == pytest.approx([0.07])
+    assert captured["nutrition"] == [(500, 30)]
+    assert "PARTIAL_NUTRITION_DATA" not in result.warnings
+
+
+@pytest.mark.parametrize(("style", "recipe", "rows"), [
+    ("home_rice", {"diet_tags": "Món cơm gia đình"}, []),
+    ("quick_easy", {"estimated_cooking_minutes": 30}, []),
+    ("batch_cooking", {"default_servings": 4}, []),
+    ("spicy_bold", {}, [{"cleaned_name": "ớt"}]),
+    ("light_veggie", {"cooking_method": "Luộc"}, []),
+    ("eat_clean", {"name": "Salad rau"}, []),
+    ("noodle_soup", {"name": "Phở gà"}, []),
+    ("budget_friendly", {}, []),
+])
+def test_each_cooking_style_has_catalog_signal(style, recipe, rows):
+    assert _style_matches(recipe, rows, {("x", "GRAM"): 1}, {"x"}, {style}) > 0
+
+
+def test_quick_and_budget_proxy_boundaries():
+    needs = {("x", "GRAM"): 1, ("y", "GRAM"): 1}
+    assert _style_matches({"estimated_cooking_minutes": 30}, [], needs, set(), {"quick_easy"}) == 1
+    assert _style_matches({"estimated_cooking_minutes": 31}, [], needs, set(), {"quick_easy"}) == 0
+    assert _style_matches({}, [], needs, {"x", "y"}, {"budget_friendly"}) > _style_matches({}, [], needs, {"x"}, {"budget_friendly"}) > _style_matches({}, [], needs, set(), {"budget_friendly"})
+
+
+def test_nutrition_requires_complete_confident_finite_evidence():
+    recipe = {"calories_per_serving": 500, "protein_per_serving": 30,
+              "nutrition_confidence": 0.5, "incomplete_flag": 0, "nutrition_anomaly_flag": 0}
+    assert _nutrition(recipe) == (500, 30)
+    for patch in ({"nutrition_confidence": 0.49}, {"incomplete_flag": 1},
+                  {"nutrition_anomaly_flag": 1}, {"protein_per_serving": None},
+                  {"calories_per_serving": float("nan")}):
+        assert _nutrition({**recipe, **patch}) is None
+
+
+@pytest.mark.parametrize(("self_managed", "input_kcal", "input_protein", "kcal", "protein"), [
+    (False, 1000, 40, 1000, 40),
+    (True, 1000, 40, 800, 32),
+    (True, 4500, 250, 3600, 200),
+])
+def test_self_managed_breakfast_reserves_daily_target_share(monkeypatch, self_managed, input_kcal, input_protein, kcal, protein):
+    module = "src.module.meal_plans.meal_plan_proposal_service"
+    ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
+    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *a, **kw: SimpleNamespace(ranker=ranker, categories_map={}))
+    monkeypatch.setattr(f"{module}.candidate_is_safe", lambda *a: True)
+    monkeypatch.setattr(f"{module}.requirements", lambda *a: {("x", "GRAM"): 1})
+    captured = {}
+    def capture(*args, **kwargs):
+        captured.update(kwargs)
+        return "FEASIBLE", []
+    monkeypatch.setattr(f"{module}.solve", capture)
+    snapshot = SimpleNamespace(recipes=[{"id": "r", "name": "Canh"}], ingredients_by_recipe={"r": []})
+    body = MealPlanProposalRequestDTO(starts_on=date(2026, 1, 1), days=1, slots=["LUNCH"], servings=1,
+                                      target_daily_kcal=input_kcal, target_daily_protein_g=input_protein, breakfast_self_managed=self_managed,
+                                      lunch_style="warm")
+    MealPlanProposalService._solve(snapshot, {"scenario_type": "default"}, [], [], body, [])
+    assert captured["target_daily_kcal"] == kcal
+    assert captured["target_daily_protein_g"] == protein
+    assert captured["lunch_scores"] == [1]
 
 
 class _Result:

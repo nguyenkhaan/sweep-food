@@ -117,6 +117,8 @@ class MealPlanProposalRequestDTO(BaseModel):
     target_daily_protein_g: int | None = Field(default=None, ge=40, le=250)
     cooking_styles: list[str] | None = Field(default=None, max_length=3)
     loved_ingredients: list[str] | None = Field(default=None, max_length=50)
+    breakfast_self_managed: bool = False
+    lunch_style: Literal["warm", "cold_quick"] | None = None
 
     @field_validator("planned_dates")
     @classmethod
@@ -144,9 +146,15 @@ class MealPlanProposalRequestDTO(BaseModel):
     @model_validator(mode="after")
     def valid_end_date(self) -> "MealPlanProposalRequestDTO":
         try:
-            self.starts_on + timedelta(days=self.days - 1)
+            end_date = self.starts_on + timedelta(days=self.days - 1)
         except OverflowError as exc:
             raise ValueError("planning range exceeds supported dates") from exc
+        if self.planned_dates is not None and any(
+            day < self.starts_on or day > end_date for day in self.planned_dates
+        ):
+            raise ValueError("planned_dates must be within the planning range")
+        if self.breakfast_self_managed and MealSlot.BREAKFAST in self.slots:
+            raise ValueError("self-managed breakfast cannot also be planned")
         return self
 
 
