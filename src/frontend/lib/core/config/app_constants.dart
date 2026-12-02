@@ -23,6 +23,7 @@ abstract final class AppConstants {
   static const kDietaryPreference = 'pref.dietary_preference';
   static const kDefaultUnit = 'pref.default_unit';
   static const kOnboardingDone = 'pref.onboarding_done';
+  static const kPersonalizationCache = 'pref.personalization_cache';
   static const kNotificationPrefs = 'pref.notification_prefs';
   static const kMealPlanWeekStart = 'pref.meal_plan_week_start';
 
