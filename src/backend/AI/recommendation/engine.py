@@ -18,7 +18,7 @@ from AI.recommendation.ranking import (
     feasibility_rank_key,
     select_urgent_round_robin,
 )
-from AI.recommendation.scenario_rules import filter_candidate
+from AI.recommendation.scenario_rules import candidate_is_safe
 
 logger = logging.getLogger(__name__)
 
@@ -182,12 +182,12 @@ class RecommendationEngine:
             )
 
         # 2. Hard Constraint Filtering Layer
-        scenario_clean = scenario_type.lower().strip()
+        # Apply the same profile constraints used by the planner.
         filtered_candidates: list[dict[str, Any]] = []
         for cand in raw_candidates:
             r_id = str(cand["id"])
             r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
-            if filter_candidate(cand, scenario_clean, r_ings, self.categories_map):
+            if candidate_is_safe(cand, r_ings, self.categories_map, req_dict):
                 filtered_candidates.append(cand)
 
         if not filtered_candidates:

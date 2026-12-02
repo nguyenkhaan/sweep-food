@@ -1,13 +1,6 @@
-"""Scenario rules and hard constraint filters for recipe recommendation.
+"""Conservative profile constraints for recommendation and planning.
 
-Filters candidate recipes based on user health, dietary restrictions, and kitchen context:
-- Vegetarian (ăn chay / chay): strict elimination of animal meats, seafood, eggs, lard, fish sauce
-- Diabetes (người tiểu đường): sugar < 10g and carbs < 45g per serving
-- Hypertension (người cao huyết áp): sodium < 1000mg per serving
-- Gout (người bệnh gout): strict elimination of high-purine foods (red meats, seafood, organ meats)
-- Low-carb / Keto: carbs <= 20g per serving
-- Gastritis (người đau dạ dày): no deep-fried cooking methods
-- Data quality safety: exclude nutrition_anomaly_flag and incomplete_flag
+These filters do not constitute medical advice or product safety guarantees.
 """
 
 from __future__ import annotations
@@ -17,6 +10,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+
+from AI.recommendation.allergy import allergies_allow
 
 ROOT_DATA = Path(__file__).resolve().parent.parent / "data"
 MASTER_CSV = ROOT_DATA / "master_ingredients" / "master_ingredients_nutrition.csv"
@@ -34,7 +29,7 @@ ANIMAL_KEYWORDS: list[str] = [
     r"\bốc\b", r"\bhến\b", r"\bhàu\b", r"\blòng\b", r"\bgan\b", r"\bcật\b", r"\bdạ dày\b",
     r"\bnội tạng\b", r"\bdê\b", r"\bcừu\b", r"\bbê\b", r"\blươn\b", r"\bếch\b",
     r"\bchả lụa\b", r"\bpate\b", r"\blạp xưởng\b", r"\bbò viên\b", r"\bcá viên\b",
-    r"\bmắm tôm\b", r"\bmắm tép\b", r"\bmắm cá\b", r"\bmắm ruốc\b", r"\bmắm nêm\b",
+    r"\bmắm tôm\b", r"\bmắm tép\b", r"\bmắm cá\b", r"\bmắm ruốc\b", r"\bmắm nêm\b", r"\bdầu hào\b",
 ]
 
 GOUT_KEYWORDS: list[str] = [
@@ -57,6 +52,23 @@ def default_master_category_map() -> dict[str, str]:
         return {row["code"]: row.get("category_vi", "") for row in csv.DictReader(fh)}
 
 
+# Remove only complete plant/vegetarian ingredient phrases, never an entire
+# mixed ingredient line that may also name meat.
+_PLANT_PHRASES = re.compile(
+    r"\b(?:nấm (?:đùi gà|chân gà|mỡ)|đậu gà|tép tỏi|khoai mỡ|xà lách mỡ)\b"
+    r"|\b(?:nước mắm|dầu hào|mắm (?:tôm|tép|cá|ruốc|nêm)|"
+    r"thịt(?: (?:bò|gà|heo|lợn|vịt))?|cá(?: (?:hồi|thu|lóc))?|"
+    r"tôm|cua|mực|trứng|chả lụa|pate|lạp xưởng|bò viên|cá viên)\s+chay\b"
+)
+
+
+def _animal_texts(ing: dict[str, Any]) -> tuple[str, ...]:
+    return tuple(
+        _PLANT_PHRASES.sub(" ", str(ing.get(key) or "").strip().casefold())
+        for key in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
+    )
+
+
 def _texts(ing: dict[str, Any]) -> tuple[str, str]:
     return (ing.get("cleaned_name") or "").strip().lower(), (ing.get("raw_text") or "").strip().lower()
 
@@ -68,27 +80,15 @@ def has_animal_ingredients(
     """Return True if any recipe ingredient contains animal meat, seafood, eggs, or animal fat."""
     cat_map = default_master_category_map() if categories is None else categories
     for ing in recipe_ings:
-        clean_n, raw_t = _texts(ing)
         code = str(ing.get("master_ingredient_code") or "").strip()
-        if "chay" in clean_n or "chay" in raw_t:
-            continue
-        if "nấm" in clean_n or "nấm" in raw_t:
-            continue
-        if "đậu phụ" in clean_n or "tàu hũ" in clean_n or "đậu hũ" in clean_n:
-            continue
-        if "tép tỏi" in clean_n or "tép tỏi" in raw_t:
-            clean_n = clean_n.replace("tép tỏi", "")
-            raw_t = raw_t.replace("tép tỏi", "")
-        if "khoai mỡ" in clean_n or "xà lách mỡ" in clean_n:
-            clean_n = clean_n.replace("khoai mỡ", "").replace("xà lách mỡ", "")
         if cat_map.get(code, "") in ANIMAL_CATEGORIES:
             return True
-        for pat in ANIMAL_KEYWORDS:
-            if re.search(pat, clean_n) or re.search(pat, raw_t):
-                return True
-        if ("nước mắm" in clean_n or "nước mắm" in raw_t) and "chay" not in clean_n and "chay" not in raw_t:
+        texts = _animal_texts(ing)
+        if any(re.search(pat, text) for pat in ANIMAL_KEYWORDS for text in texts):
             return True
-        if re.search(r"\bmỡ\b", clean_n) and not ("khoai" in clean_n or "xà lách" in clean_n or "hành" in clean_n):
+        if any("nước mắm" in text for text in texts):
+            return True
+        if any(re.search(r"\bmỡ\b", text) for text in texts):
             return True
     return False
 
@@ -97,23 +97,15 @@ def has_gout_forbidden_ingredients(
     recipe_ings: list[dict[str, Any]],
     categories: dict[str, str] | None = None,
 ) -> bool:
-    """Return True if recipe contains high-purine ingredients forbidden for gout patients."""
+    """Detect coarse purine-related clues, not a clinical prohibition or clearance."""
     cat_map = default_master_category_map() if categories is None else categories
     for ing in recipe_ings:
-        clean_n, raw_t = _texts(ing)
         code = str(ing.get("master_ingredient_code") or "").strip()
-        if "chay" in clean_n or "chay" in raw_t:
-            continue
-        if "tép tỏi" in clean_n or "tép tỏi" in raw_t:
-            clean_n = clean_n.replace("tép tỏi", "")
-            raw_t = raw_t.replace("tép tỏi", "")
-        if "bắp cải" in clean_n or "bắp ngô" in clean_n:
-            clean_n = clean_n.replace("bắp cải", "").replace("bắp ngô", "")
+        texts = _animal_texts(ing)
         if cat_map.get(code, "") in {"Thịt và sản phẩm chế biến", "Thủy sản và sản phẩm chế biến"}:
             return True
-        for pat in GOUT_KEYWORDS:
-            if re.search(pat, clean_n) or re.search(pat, raw_t):
-                return True
+        if any(re.search(pat, text) for pat in GOUT_KEYWORDS for text in texts):
+            return True
     return False
 
 
@@ -128,47 +120,93 @@ def is_spicy(recipe_ings: list[dict[str, Any]]) -> bool:
     return False
 
 
-def filter_candidate(
+def candidate_is_safe(
     cand: dict[str, Any],
-    scenario: str,
     recipe_ings: list[dict[str, Any]],
-    categories: dict[str, str] | None = None,
+    categories: dict[str, str] | None,
+    request: dict[str, Any],
 ) -> bool:
-    """Return True if candidate passes data-quality and scenario hard filters."""
-    # a. Data Quality Safety Filter
-    if str(cand.get("nutrition_anomaly_flag", "0")) in ("1", "true", "True") or cand.get("nutrition_anomaly_flag") in (1, True):
+    """Apply every profile restriction; unknown evidence is not a negative finding."""
+    if not recipe_ings or any(not isinstance(ing, dict) for ing in recipe_ings):
         return False
-    if str(cand.get("incomplete_flag", "0")) in ("1", "true", "True") or cand.get("incomplete_flag") in (1, True):
+    if any(
+        str(cand.get(flag, "0")).strip().lower() in ("1", "true")
+        for flag in ("nutrition_anomaly_flag", "incomplete_flag")
+    ):
         return False
 
-    # b. Scenario Constraint Filter
-    if scenario in ("an_chay_ram_mung_mot", "an_chay", "chay") or "chay" in scenario:
-        diet_tags = (cand.get("diet_tags") or "").lower()
-        if "ăn chay" not in diet_tags:
+    def strings(key: str) -> list[str] | None:
+        value = request.get(key, [])
+        if not isinstance(value, (list, tuple)) or any(
+            not isinstance(item, str) or not item.strip() for item in value
+        ):
+            return None
+        return [item.strip().casefold() for item in value]
+
+    scenarios = strings("scenario_types")
+    allergies = strings("allergies")
+    dislikes = strings("disliked_ingredients")
+    restrictions = strings("dietary_restrictions")
+    if any(value is None for value in (scenarios, allergies, dislikes, restrictions)):
+        return False
+    assert scenarios is not None and allergies is not None
+    assert dislikes is not None and restrictions is not None
+    primary = request.get("scenario_type", "custom")
+    if not isinstance(primary, str) or not primary.strip():
+        return False
+    scenarios.append(primary.strip().casefold())
+
+    diet = request.get("diet")
+    if diet is not None:
+        if not isinstance(diet, str) or not diet.strip():
             return False
-        if has_animal_ingredients(recipe_ings, categories):
+        restrictions.append(diet.strip().casefold())
+    allowed_diets = {"balanced", "high_protein", "low_calorie", "more_veg", "vegetarian"}
+    if any(diet not in allowed_diets for diet in restrictions):
+        return False
+    if "vegetarian" in restrictions:
+        scenarios.append("an_chay")
+
+    # Every ingredient must have an identifiable record, including optional lines.
+    for ing in recipe_ings:
+        names = [
+            str(ing.get(key) or "").strip().casefold()
+            for key in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
+        ]
+        if not any(names):
             return False
-    elif scenario == "nguoi_tieu_duong":
-        sugar = float(cand.get("sugar_g_per_serving") or 0.0)
-        carbs = float(cand.get("carbs_per_serving") or 0.0)
-        if sugar >= 10.0 or carbs >= 45.0:
-            return False
-    elif scenario == "nguoi_cao_huyet_ap":
-        sodium = float(cand.get("sodium_mg_per_serving") or 0.0)
-        servings = max(1.0, float(cand.get("default_servings") or 4.0))
-        tot_sodium_per_serv = float(cand.get("total_sodium_mg") or 0.0) / servings
-        if sodium >= 1000.0 or tot_sodium_per_serv >= 1000.0:
-            return False
-    elif scenario == "nguoi_benh_gout":
-        if has_gout_forbidden_ingredients(recipe_ings, categories):
-            return False
-    elif scenario in ("an_kieng_keto_lowcarb", "keto", "lowcarb"):
-        carbs = float(cand.get("carbs_per_serving") or 0.0)
-        if carbs > 20.0:
-            return False
-    elif scenario == "nguoi_dau_da_day":
-        method = (cand.get("cooking_method") or "").strip().lower()
-        if method in ("chiên/rán", "chiên", "rán"):
+        if any(dislike in name for dislike in dislikes for name in names):
             return False
 
+    if not allergies_allow(allergies, recipe_ings):
+        return False
+
+    vegetarian = {"an_chay_ram_mung_mot", "an_chay", "chay"}
+    for scenario in scenarios:
+        if scenario == "custom":
+            continue
+        if scenario in vegetarian:
+            cat_map = default_master_category_map() if categories is None else categories
+            if "ăn chay" not in str(cand.get("diet_tags") or "").casefold():
+                return False
+            if any(
+                not cat_map.get(str(ing.get("master_ingredient_code") or "").strip())
+                for ing in recipe_ings
+            ):
+                return False
+            if has_animal_ingredients(recipe_ings, cat_map):
+                return False
+        else:
+            # Health profiles carry condition names but no validated, individual
+            # meal targets or GI triggers. Catalog nutrient estimates/coverage do
+            # not establish complete, validated ingredient-level provenance.
+            # Daily guidance cannot be turned into a per-recipe cutoff; neither
+            # zero nor an absent keyword proves suitability. Gout/GI keyword
+            # helpers above are clues, not complete clinical decision rules.
+            # Diabetes: https://www.niddk.nih.gov/health-information/diabetes/overview/healthy-living-with-diabetes
+            # Sodium: https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sodium/how-much-sodium-should-i-eat-per-day
+            # Keto: https://diabetes.org/food-nutrition/eating-for-diabetes-management
+            # Gout: https://rheumatology.org/patients/gout
+            # GI: https://www.niddk.nih.gov/health-information/digestive-diseases/indigestion-dyspepsia/eating-diet-nutrition
+            return False
     return True
