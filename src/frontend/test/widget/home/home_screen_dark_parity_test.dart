@@ -33,7 +33,7 @@ void main() {
         ),
       );
 
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 14; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
 
@@ -68,7 +68,7 @@ void main() {
         ),
       );
 
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 14; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
 
