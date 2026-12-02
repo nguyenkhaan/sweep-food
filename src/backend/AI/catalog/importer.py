@@ -604,6 +604,8 @@ def transform_recipe_ingredients(
         raw_qty = row.get("required_quantity", "").strip()
         raw_weight = row.get("estimated_weight_g", "").strip()
         raw_unit = row.get("unit", "").strip()
+        raw_unit_vi = row.get("unit_vi", "").strip()
+        unit_vi_lower = raw_unit_vi.lower()
 
         weight_parsed = decimal_value(raw_weight)
         has_weight = weight_parsed is not None and weight_parsed > 0
@@ -615,8 +617,21 @@ def transform_recipe_ingredients(
         if has_qty and (unit_is_measurable or not has_weight):
             req_qty = req_qty_parsed
             unit = MeasurementUnit(raw_unit) if raw_unit in VALID_MEASUREMENT_UNITS else MeasurementUnit.OTHER
+            # Guard against CSV rows where unit_vi is 'kg'/'lít' and estimated_weight_g is
+            # in the thousands, but raw_unit was mistakenly labeled 'GRAM'/'ML' (e.g. 1.0 GRAM for 1 kg).
+            if (
+                unit in {MeasurementUnit.GRAM, MeasurementUnit.ML}
+                and (
+                    (has_weight and weight_parsed >= req_qty_parsed * Decimal(100))
+                    or (not has_weight and req_qty_parsed < Decimal(20))
+                )
+            ):
+                if unit_vi_lower == "kg":
+                    unit = MeasurementUnit.KG
+                elif unit_vi_lower in {"l", "lít", "lit"}:
+                    unit = MeasurementUnit.LITER
             display_qty = req_qty
-            display_unit = row.get("unit_vi") or raw_unit or None
+            display_unit = raw_unit_vi or raw_unit or None
         else:
             # A count in a unit the DB cannot measure ("1 trái") is stored by its
             # estimated weight so scaling and pantry matching work in grams; the
@@ -628,7 +643,7 @@ def transform_recipe_ingredients(
                 req_qty = Decimal("1.000")
                 unit = MeasurementUnit(raw_unit) if raw_unit in VALID_MEASUREMENT_UNITS else MeasurementUnit.OTHER
             display_qty = req_qty_parsed if has_qty else None
-            display_unit = row.get("unit_vi") or None
+            display_unit = raw_unit_vi or None
 
         preparation_note = row.get("preparation_note", "").strip() or None
         ai_attributes: dict[str, object] = {
