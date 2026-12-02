@@ -112,6 +112,7 @@ abstract class UserProfileDto with _$UserProfileDto {
           ? DietaryPreference.fromWire(rawDiet)
           : null,
       nutritionProfile: profile,
+      rawPreferences: Map<String, dynamic>.unmodifiable(preferences),
       avatarUrl: rawAvatar is String ? rawAvatar : null,
     );
   }

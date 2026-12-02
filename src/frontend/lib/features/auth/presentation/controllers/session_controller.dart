@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/network/session_expired.dart';
 import 'package:sweepfood/core/notifications/push_registrar.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
@@ -31,7 +32,22 @@ class SessionController extends _$SessionController {
     ref.listen(sessionExpiredProvider, (_, __) => _onExpired());
 
     final repo = ref.watch(authRepositoryProvider);
-    if (!await repo.hasStoredSession()) return null;
+    if (!await repo.hasStoredSession()) {
+      final cfg = ref.read(appConfigProvider);
+      if (cfg.backend.isMock && cfg.mockAutoLogin) {
+        final meRes = await repo.me();
+        final user = meRes.getOrElse(
+          (_) => const User(id: 'mock-user-1', phone: '+84901234567', name: 'Huy'),
+        );
+        await _cacheUser(user);
+        return Session(
+          user: user,
+          accessToken: 'mock-access-token',
+          refreshToken: 'mock-refresh-token',
+        );
+      }
+      return null;
+    }
 
     final store = ref.read(secureStoreProvider);
     final cachedUser = _readCachedUser();
@@ -166,6 +182,10 @@ class SessionController extends _$SessionController {
               if (json['dietary_preference'] != null)
                 'diet': json['dietary_preference'],
             });
+      final rawPrefsMap = json['raw_preferences'];
+      final rawPreferences = rawPrefsMap is Map
+          ? Map<String, dynamic>.from(rawPrefsMap)
+          : const <String, dynamic>{};
       return User(
         id: json['id']?.toString() ?? '',
         phone: json['phone']?.toString() ?? '',
@@ -177,6 +197,7 @@ class SessionController extends _$SessionController {
                 json['dietary_preference']?.toString(),
               ),
         nutritionProfile: nutritionProfile,
+        rawPreferences: rawPreferences,
         avatarUrl: json['avatar_url']?.toString(),
       );
     } on Object {
@@ -195,6 +216,7 @@ class SessionController extends _$SessionController {
           'email': user.email,
           'dietary_preference': user.dietaryPreference?.wire,
           'nutrition_profile': user.nutritionProfile.toPreferencesMap(),
+          'raw_preferences': user.rawPreferences,
           'avatar_url': user.avatarUrl,
         }),
       );

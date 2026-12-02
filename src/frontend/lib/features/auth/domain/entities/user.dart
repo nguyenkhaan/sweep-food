@@ -21,6 +21,7 @@ abstract class User with _$User {
     String? email,
     DietaryPreference? dietaryPreference,
     @Default(NutritionProfile()) NutritionProfile nutritionProfile,
+    @Default(<String, dynamic>{}) Map<String, dynamic> rawPreferences,
     String? avatarUrl,
   }) = _User;
 

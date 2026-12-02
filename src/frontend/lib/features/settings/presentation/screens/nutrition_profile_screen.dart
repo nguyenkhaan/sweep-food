@@ -7,7 +7,9 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/primary_button.dart';
 import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
+import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/widgets/dietary_preference_selector.dart';
 import 'package:sweepfood/shared/widgets/nutrition_disclaimer_banner.dart';
@@ -112,6 +114,16 @@ class _NutritionProfileScreenState
                   ),
                   Gap.gapSm,
                   const NutritionDisclaimerBanner(),
+                  Gap.gapMd,
+                  _MealPlanPersonalizationSummaryCard(
+                    onAction: () => context.push(
+                      Routes.mealPlanSetup,
+                      extra: ref
+                          .read(personalizationControllerProvider)
+                          .mealPlan
+                          .completed,
+                    ),
+                  ),
                   Gap.gapLg,
 
                   // ── 1. Household size (1–10) ────────────────────────────────────────
@@ -247,6 +259,69 @@ class _NutritionProfileScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MealPlanPersonalizationSummaryCard extends ConsumerWidget {
+  const _MealPlanPersonalizationSummaryCard({required this.onAction});
+
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mp = ref.watch(personalizationControllerProvider).mealPlan;
+    final cs = context.colors;
+    final sweep = context.sweep;
+
+    return Container(
+      padding: const EdgeInsets.all(Gap.md),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest,
+        borderRadius: Radii.brLg,
+        border: Border.all(color: sweep.hairline),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: cs.primaryContainer,
+              borderRadius: Radii.brSm,
+            ),
+            child: Icon(AppIcons.sparkles, size: 18, color: cs.primary),
+          ),
+          Gap.gapSm,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hồ sơ Thực đơn tuần (1 người)',
+                  style: context.text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  mp.completed
+                      ? '${mp.targets.dailyKcal} kcal · ${mp.targets.dailyProteinG}g đạm · ${mp.schedule.plannedWeekdays.length} ngày'
+                      : 'Chưa thiết lập — chạm để cài đặt mục tiêu calo & lịch bữa ăn',
+                  style: context.text.bodySmall?.copyWith(
+                    color: sweep.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Gap.gapXs,
+          OutlinedButton(
+            onPressed: onAction,
+            child: Text(mp.completed ? 'Chỉnh sửa' : 'Thiết lập'),
+          ),
+        ],
       ),
     );
   }
