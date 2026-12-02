@@ -8,6 +8,10 @@ from pydantic import BaseModel, Field, field_validator
 from src.helper.contact import ContactEmail, PhoneNumber
 from src.module.user.nutrition_profile import validate_preferences_patch
 
+SAFETY_PREFERENCE_KEYS = frozenset(
+    {"diet", "dietary_preference", "health_conditions", "allergies", "disliked_ingredients"}
+)
+
 
 class CurrentUserDTO(BaseModel):
     """Minimal identity data required by the frontend after authentication."""
@@ -49,6 +53,22 @@ class UpdateUserProfileRequestDTO(BaseModel):
         """Validate and normalize nutrition profile fields inside preferences."""
         if value is None:
             return None
+        normalized = validate_preferences_patch(value)
+        if SAFETY_PREFERENCE_KEYS.intersection(normalized):
+            raise ValueError("Safety preferences require a conditional profile update")
+        return normalized
+
+
+class ConditionalUserProfileRequestDTO(BaseModel):
+    """Compare the editor's raw snapshot before applying a preference patch."""
+
+    expected_user_id: UUID
+    expected_preferences: dict[str, object]
+    preferences: dict[str, object] = Field(min_length=1)
+
+    @field_validator("preferences")
+    @classmethod
+    def normalize_preferences(cls, value: dict[str, object]) -> dict[str, object]:
         return validate_preferences_patch(value)
 
 

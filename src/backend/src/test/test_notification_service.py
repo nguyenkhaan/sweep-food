@@ -15,9 +15,11 @@ from src.model.enum_model import (
     NotificationType,
 )
 from src.model.notification_model import NotificationModel
+from src.model.user_model import UserModel
 from src.module.notification.notification_dto import (
     CreateNotificationData,
     RegisterDeviceRequestDTO,
+    UpdateNotificationPreferencesRequestDTO,
     UpdateNotificationRequestDTO,
 )
 from src.module.notification.notification_service import (
@@ -60,9 +62,11 @@ class FakeDatabaseSession:
         self.added: list[object] = []
         self.commits = 0
         self.rollbacks = 0
+        self.statements: list[object] = []
 
     async def execute(self, _statement: object) -> FakeScalarResult:
         """Return the next configured query result."""
+        self.statements.append(_statement)
         return FakeScalarResult(self.query_values.pop(0))
 
     def add(self, value: object) -> None:
@@ -104,6 +108,18 @@ def build_service(database: FakeDatabaseSession) -> NotificationService:
         FakeTokenCipher(),
         clock=lambda: NOW,
     )
+
+
+@pytest.mark.anyio
+async def test_notification_preference_writer_locks_and_preserves_other_keys() -> None:
+    user = UserModel(id=USER_ID, preferences={"allergies": ["peanut"]})
+    database = FakeDatabaseSession([user])
+    await build_service(database).update_preferences(
+        USER_ID, UpdateNotificationPreferencesRequestDTO()
+    )
+    assert getattr(database.statements[0], "_for_update_arg") is not None
+    assert user.preferences["allergies"] == ["peanut"]
+    assert database.commits == 1
 
 
 @pytest.mark.anyio

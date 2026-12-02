@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from src.app import app
+from src.db import get_db_session
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.model.enum_model import UserRole
 from src.module.user.user_dependency import get_user_service
@@ -170,6 +171,54 @@ async def test_patch_profile_rejects_invalid_nutrition_preferences_with_422(
 
     assert response.status_code == 422
     assert response.json()["path"] == "/api/users/profile"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": {}},
+        {"expected_user_id": str(USER_ID), "expected_preferences": None, "preferences": {"x": 1}},
+        {"expected_user_id": "bad", "expected_preferences": {}, "preferences": {"x": 1}},
+        {"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": []},
+    ],
+)
+async def test_conditional_profile_rejects_malformed_payloads(
+    api_client: httpx.AsyncClient, body: dict[str, object]
+) -> None:
+    async def get_fake_user_service() -> FakeUserService:
+        return FakeUserService()
+
+    async def get_authenticated_user() -> AuthenticatedUser:
+        return AuthenticatedUser(USER_ID, (UserRole.USER,))
+
+    app.dependency_overrides[get_user_service] = get_fake_user_service
+    app.dependency_overrides[require_authentication] = get_authenticated_user
+    try:
+        response = await api_client.patch("/api/users/profile/conditional", json=body)
+    finally:
+        app.dependency_overrides.pop(get_user_service, None)
+        app.dependency_overrides.pop(require_authentication, None)
+    assert response.status_code == 422
+
+
+@pytest.mark.anyio
+async def test_conditional_profile_requires_authentication(api_client: httpx.AsyncClient) -> None:
+    async def get_fake_user_service() -> FakeUserService:
+        return FakeUserService()
+
+    app.dependency_overrides[get_user_service] = get_fake_user_service
+    app.dependency_overrides[get_db_session] = lambda: None  # No bearer token: no DB read.
+    try:
+        response = await api_client.patch(
+            "/api/users/profile/conditional",
+            json={"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": {"x": 1}},
+        )
+    finally:
+        app.dependency_overrides.pop(get_user_service, None)
+        app.dependency_overrides.pop(get_db_session, None)
+    assert response.status_code == 401
 
 
 def test_user_openapi_marks_bearer_routes_and_otp_only_email_verification() -> None:

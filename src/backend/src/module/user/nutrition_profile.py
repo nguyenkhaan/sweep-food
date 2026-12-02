@@ -127,6 +127,8 @@ def validate_preferences_patch(
         )
     if "diet" in normalized:
         normalized["diet"] = _validate_diet(normalized["diet"])
+    if "dietary_preference" in normalized:
+        normalized["dietary_preference"] = _validate_diet(normalized["dietary_preference"])
     if "health_conditions" in normalized:
         normalized["health_conditions"] = _normalize_enum_list(
             normalized["health_conditions"],
