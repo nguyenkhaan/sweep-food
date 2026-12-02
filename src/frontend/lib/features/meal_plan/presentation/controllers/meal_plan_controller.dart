@@ -37,19 +37,23 @@ class MealPlanController extends _$MealPlanController {
     required MealSlot slot,
     required String dishId,
     required double servings,
+    String? itemId,
     String? dishName,
     String? dishImageUrl,
   }) async {
     final plan = state.asData?.value;
     if (plan == null) return;
-    final existing = plan.entryAt(date, slot);
+    final existing = itemId == null
+        ? plan.entryAt(date, slot)
+        : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
+    if (itemId != null && existing == null) return;
 
     ref.read(analyticsProvider).log(AnalyticsEvents.mealPlanEntryAdded, {
       AnalyticsParams.dishId: dishId,
     });
 
     final repo = ref.read(mealPlanRepositoryProvider);
-    final res = existing == null
+    existing == null
         ? await repo.addEntry(
             weekStart: plan.weekStart,
             date: date,
@@ -68,22 +72,21 @@ class MealPlanController extends _$MealPlanController {
             dishImageUrl: dishImageUrl,
           );
 
-    res.fold(
-      (_) => ref.invalidateSelf(),
-      (entry) => state = AsyncData(plan.withEntry(entry)),
-    );
+    if (ref.mounted) ref.invalidateSelf();
   }
 
-  Future<void> clear(DateTime date, MealSlot slot) async {
+  Future<void> clear(DateTime date, MealSlot slot, {String? itemId}) async {
     final plan = state.asData?.value;
     if (plan == null) return;
-    final entry = plan.entryAt(date, slot);
+    final entry = itemId == null
+        ? plan.entryAt(date, slot)
+        : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
     if (entry == null) return;
 
-    state = AsyncData(plan.withoutEntry(date, slot)); // optimistic
-    final res = await ref
-        .read(mealPlanRepositoryProvider)
-        .removeEntry(weekStart: plan.weekStart, itemId: entry.id);
-    res.fold((_) => ref.invalidateSelf(), (_) {});
+    await ref.read(mealPlanRepositoryProvider).removeEntry(
+      weekStart: plan.weekStart,
+      itemId: entry.id,
+    );
+    if (ref.mounted) ref.invalidateSelf();
   }
 }

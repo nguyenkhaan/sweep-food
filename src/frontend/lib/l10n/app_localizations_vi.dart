@@ -848,6 +848,31 @@ class AppL10nVi extends AppL10n {
   String get mealPlanGenerateShopping => 'Tạo danh sách mua sắm';
 
   @override
+  String get mealPlanProposalButton => 'Đề xuất thực đơn tuần';
+
+  @override
+  String get mealPlanProposalTitle => 'Thực đơn đề xuất';
+
+  @override
+  String get mealPlanProposalReview =>
+      'Kiểm tra trước khi xác nhận. Các bữa đã có món sẽ không bị thay thế.';
+
+  @override
+  String get mealPlanProposalInfeasible =>
+      'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.';
+
+  @override
+  String get mealPlanProposalUnknown =>
+      'Chưa thể tạo đề xuất lúc này. Hãy thử lại.';
+
+  @override
+  String get mealPlanProposalWarnings =>
+      'Một số dữ liệu chưa đủ để đánh giá. Hãy kiểm tra kỹ trước khi xác nhận.';
+
+  @override
+  String get mealPlanProposalConfirm => 'Xác nhận thực đơn';
+
+  @override
   String get mealPlanPickDish => 'Chọn món';
 
   @override

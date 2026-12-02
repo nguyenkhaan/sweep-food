@@ -1140,6 +1140,9 @@ class MockApiClient implements ApiClient {
     if (path == _inventoryBatchesPath) {
       return _createInventoryBatch(body as Map<String, dynamic>);
     }
+    if (path == ApiPaths.mealPlanProposals) {
+      return {'status': 'UNKNOWN', 'items': <Object>[], 'warnings': ['MOCK_OPTIMIZER_UNAVAILABLE']};
+    }
     if (path == ApiPaths.mealPlans) {
       return _createMealPlan(body as Map<String, dynamic>);
     }

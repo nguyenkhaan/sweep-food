@@ -83,6 +83,9 @@ abstract final class ApiPaths {
   // plan per viewed week and manages items individually. See api-contract.md §7.
   static const mealPlans = '/meal-plans'; // POST create (no trailing slash)
   static const mealPlansList = '/meal-plans/'; // GET list (trailing slash)
+  static const mealPlanProposals = '/meal-plans/proposals';
+  static String mealPlanProposalItems(String planId) =>
+      '/meal-plans/$planId/proposal-items';
   static String mealPlan(String id) => '/meal-plans/$id';
   static String mealPlanItems(String planId) => '/meal-plans/$planId/items';
   static String mealPlanItem(String planId, String itemId) =>

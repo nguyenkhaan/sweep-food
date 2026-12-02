@@ -10,6 +10,7 @@ MIN_HOUSEHOLD_SIZE = 1
 MAX_HOUSEHOLD_SIZE = 10
 MAX_DISLIKED_INGREDIENTS = 50
 MAX_DISLIKED_INGREDIENT_LENGTH = 100
+INVALID_STORED_SAFETY_VALUE = "__invalid_stored_profile__"
 
 DEFAULT_DIET = "balanced"
 VEGETARIAN_DIET = "vegetarian"
@@ -46,6 +47,45 @@ VALID_ALLERGIES: frozenset[str] = frozenset(
         "gluten",
         "sesame",
     }
+)
+
+VALID_PRIMARY_GOALS: frozenset[str] = frozenset(
+    {
+        "reduce_waste",
+        "save_money",
+        "stop_deciding",
+        "eat_healthier",
+        "lose_weight",
+        "build_muscle",
+        "unsure",
+    }
+)
+
+VALID_COOKING_STYLES: frozenset[str] = frozenset(
+    {
+        "home_rice",
+        "quick_easy",
+        "batch_cooking",
+        "spicy_bold",
+        "light_veggie",
+        "eat_clean",
+        "noodle_soup",
+        "budget_friendly",
+    }
+)
+
+VALID_ACTIVITY_LEVELS: frozenset[str] = frozenset(
+    {
+        "sedentary",
+        "lightly_active",
+        "moderately_active",
+        "very_active",
+        "athlete",
+    }
+)
+
+VALID_REPEAT_PREFERENCES: frozenset[str] = frozenset(
+    {"variety_high", "balanced", "batch_heavy"}
 )
 
 
@@ -105,6 +145,14 @@ def validate_preferences_patch(
         normalized["disliked_ingredients"] = _normalize_disliked_ingredients(
             normalized["disliked_ingredients"], strict=True
         )
+    if "personalization_v1" in normalized:
+        normalized["personalization_v1"] = _validate_personalization_v1(
+            normalized["personalization_v1"]
+        )
+    if "meal_plan_profile" in normalized:
+        normalized["meal_plan_profile"] = _validate_meal_plan_profile(
+            normalized["meal_plan_profile"]
+        )
 
     return normalized
 
@@ -119,25 +167,14 @@ def parse_nutrition_profile(
     household_size = _parse_household_size(preferences.get("household_size"))
     diet = _parse_diet(preferences)
     health_conditions = tuple(
-        _normalize_enum_list(
-            preferences.get("health_conditions"),
-            VALID_HEALTH_CONDITIONS,
-            field_name="health_conditions",
-            strict=False,
-        )
+        _stored_safety_values(preferences, "health_conditions", VALID_HEALTH_CONDITIONS)
     )
     allergies = tuple(
-        _normalize_enum_list(
-            preferences.get("allergies"),
-            VALID_ALLERGIES,
-            field_name="allergies",
-            strict=False,
-        )
+        _stored_safety_values(preferences, "allergies", VALID_ALLERGIES)
     )
     disliked_ingredients = tuple(
         _normalize_disliked_ingredients(preferences.get("disliked_ingredients"), strict=False)
     )
-
     return UserNutritionProfile(
         household_size=household_size,
         diet=diet,
@@ -145,6 +182,25 @@ def parse_nutrition_profile(
         allergies=allergies,
         disliked_ingredients=disliked_ingredients,
     )
+
+
+def _stored_safety_values(
+    preferences: dict[str, object], key: str, allowed: frozenset[str]
+) -> list[str]:
+    """Keep unsupported stored values visible to downstream fail-closed filters."""
+    if key not in preferences:
+        return []
+    value = preferences[key]
+    if not isinstance(value, list):
+        return [INVALID_STORED_SAFETY_VALUE]
+    values: dict[str, None] = {}
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            values[INVALID_STORED_SAFETY_VALUE] = None
+        else:
+            normalized = item.strip().lower()
+            values[normalized if normalized in allowed else INVALID_STORED_SAFETY_VALUE] = None
+    return list(values)
 
 
 def _validate_household_size(value: object) -> int:
@@ -228,11 +284,81 @@ def _parse_household_size(value: object) -> int:
 
 
 def _parse_diet(preferences: dict[str, object]) -> str:
-    raw = preferences.get("diet")
-    if not isinstance(raw, str):
-        raw = preferences.get("dietary_preference")
+    if "diet" in preferences:
+        raw = preferences["diet"]
+    elif "dietary_preference" in preferences:
+        raw = preferences["dietary_preference"]
+    else:
+        return DEFAULT_DIET
     if isinstance(raw, str):
         cleaned = raw.strip().lower()
         if cleaned in VALID_DIETS:
             return cleaned
-    return DEFAULT_DIET
+    return INVALID_STORED_SAFETY_VALUE
+
+
+def _validate_personalization_v1(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise ValueError("personalization_v1 must be an object")
+    out: dict[str, object] = dict(value)
+    if "primary_goal" in out:
+        goal = str(out["primary_goal"]).strip().lower()
+        if goal not in VALID_PRIMARY_GOALS:
+            raise ValueError(f"Unsupported primary_goal: {out['primary_goal']}")
+        out["primary_goal"] = goal
+    if "cooking_styles" in out:
+        styles = _normalize_enum_list(
+            out["cooking_styles"],
+            VALID_COOKING_STYLES,
+            field_name="cooking_styles",
+            strict=True,
+        )
+        if len(styles) > 3:
+            raise ValueError("cooking_styles cannot exceed 3 items")
+        out["cooking_styles"] = styles
+    if "loved_ingredients" in out:
+        out["loved_ingredients"] = _normalize_disliked_ingredients(
+            out["loved_ingredients"], strict=True
+        )
+    return out
+
+
+def _validate_meal_plan_profile(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise ValueError("meal_plan_profile must be an object")
+    out: dict[str, object] = dict(value)
+    bio = out.get("biometrics")
+    if isinstance(bio, dict):
+        age = bio.get("age")
+        if age is not None and (isinstance(age, bool) or not isinstance(age, int) or not 14 <= age <= 85):
+            raise ValueError("biometrics.age must be between 14 and 85")
+        height = bio.get("height_cm")
+        if height is not None and (isinstance(height, bool) or not isinstance(height, int) or not 120 <= height <= 230):
+            raise ValueError("biometrics.height_cm must be between 120 and 230")
+        weight = bio.get("weight_kg")
+        if weight is not None and (isinstance(weight, bool) or not isinstance(weight, int) or not 30 <= weight <= 200):
+            raise ValueError("biometrics.weight_kg must be between 30 and 200")
+        act = bio.get("activity_level")
+        if act is not None and str(act).strip().lower() not in VALID_ACTIVITY_LEVELS:
+            raise ValueError(f"Unsupported activity_level: {act}")
+    targets = out.get("targets")
+    if isinstance(targets, dict):
+        kcal = targets.get("daily_kcal")
+        if kcal is not None and (isinstance(kcal, bool) or not isinstance(kcal, int) or not 1000 <= kcal <= 4500):
+            raise ValueError("targets.daily_kcal must be between 1000 and 4500")
+        protein = targets.get("daily_protein_g")
+        if protein is not None and (isinstance(protein, bool) or not isinstance(protein, int) or not 40 <= protein <= 250):
+            raise ValueError("targets.daily_protein_g must be between 40 and 250")
+    sched = out.get("schedule")
+    if isinstance(sched, dict):
+        weekdays = sched.get("planned_weekdays")
+        if weekdays is not None:
+            if not isinstance(weekdays, list) or not all(
+                not isinstance(d, bool) and isinstance(d, int) and 1 <= d <= 7
+                for d in weekdays
+            ):
+                raise ValueError("schedule.planned_weekdays must contain integers 1..7")
+        rep = sched.get("repeat_preference")
+        if rep is not None and str(rep).strip().lower() not in VALID_REPEAT_PREFERENCES:
+            raise ValueError(f"Unsupported repeat_preference: {rep}")
+    return out

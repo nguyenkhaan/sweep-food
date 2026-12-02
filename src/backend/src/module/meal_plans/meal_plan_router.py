@@ -7,8 +7,12 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.module.meal_plans.meal_plan_dependency import get_meal_plan_service
+from src.module.meal_plans.meal_plan_dependency import get_meal_plan_proposal_service
 from src.module.meal_plans.meal_plan_dto import (
     CreateMealPlanItemRequestDTO,
+    ConfirmProposalRequestDTO,
+    MealPlanProposalDTO,
+    MealPlanProposalRequestDTO,
     CreateMealPlanRequestDTO,
     MealPlanDTO,
     MealPlanItemDTO,
@@ -16,8 +20,28 @@ from src.module.meal_plans.meal_plan_dto import (
     UpdateMealPlanItemRequestDTO,
 )
 from src.module.meal_plans.meal_plan_service import MealPlanService
+from src.module.meal_plans.meal_plan_proposal_service import MealPlanProposalService
 
 meal_plan_router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
+
+
+@meal_plan_router.post("/proposals", response_model=MealPlanProposalDTO)
+async def post_meal_plan_proposal(
+    body: MealPlanProposalRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[MealPlanProposalService, Depends(get_meal_plan_proposal_service)],
+) -> MealPlanProposalDTO:
+    return await service.propose(user.user_id, body)
+
+
+@meal_plan_router.post("/{meal_plan_id}/proposal-items")
+async def confirm_meal_plan_proposal(
+    meal_plan_id: UUID,
+    body: ConfirmProposalRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[MealPlanProposalService, Depends(get_meal_plan_proposal_service)],
+) -> dict:
+    return await service.confirm(user.user_id, meal_plan_id, body)
 
 
 @meal_plan_router.post("", response_model=MealPlanDTO, status_code=status.HTTP_201_CREATED)

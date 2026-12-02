@@ -853,6 +853,31 @@ class AppL10nEn extends AppL10n {
   String get mealPlanGenerateShopping => 'Create shopping list';
 
   @override
+  String get mealPlanProposalButton => 'Suggest a weekly plan';
+
+  @override
+  String get mealPlanProposalTitle => 'Suggested meal plan';
+
+  @override
+  String get mealPlanProposalReview =>
+      'Review before confirming. Existing meals will not be replaced.';
+
+  @override
+  String get mealPlanProposalInfeasible =>
+      'No plan satisfies the requirements. Some allergy or health requirements may lack sufficient data to verify.';
+
+  @override
+  String get mealPlanProposalUnknown =>
+      'A proposal could not be generated. Please try again.';
+
+  @override
+  String get mealPlanProposalWarnings =>
+      'Some information is unavailable. Review carefully before confirming.';
+
+  @override
+  String get mealPlanProposalConfirm => 'Confirm meal plan';
+
+  @override
   String get mealPlanPickDish => 'Pick a dish';
 
   @override

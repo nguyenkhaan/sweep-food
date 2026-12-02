@@ -1573,6 +1573,48 @@ abstract class AppL10n {
   /// **'Tạo danh sách mua sắm'**
   String get mealPlanGenerateShopping;
 
+  /// No description provided for @mealPlanProposalButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất thực đơn tuần'**
+  String get mealPlanProposalButton;
+
+  /// No description provided for @mealPlanProposalTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thực đơn đề xuất'**
+  String get mealPlanProposalTitle;
+
+  /// No description provided for @mealPlanProposalReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trước khi xác nhận. Các bữa đã có món sẽ không bị thay thế.'**
+  String get mealPlanProposalReview;
+
+  /// No description provided for @mealPlanProposalInfeasible.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.'**
+  String get mealPlanProposalInfeasible;
+
+  /// No description provided for @mealPlanProposalUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể tạo đề xuất lúc này. Hãy thử lại.'**
+  String get mealPlanProposalUnknown;
+
+  /// No description provided for @mealPlanProposalWarnings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một số dữ liệu chưa đủ để đánh giá. Hãy kiểm tra kỹ trước khi xác nhận.'**
+  String get mealPlanProposalWarnings;
+
+  /// No description provided for @mealPlanProposalConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận thực đơn'**
+  String get mealPlanProposalConfirm;
+
   /// No description provided for @mealPlanPickDish.
   ///
   /// In vi, this message translates to:

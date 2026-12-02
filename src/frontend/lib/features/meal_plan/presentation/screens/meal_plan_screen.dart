@@ -17,6 +17,10 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
+import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
+import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
 /// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
@@ -96,6 +100,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   final days = plan.days;
                   final safeIdx = _selectedDayIndex.clamp(0, days.length - 1);
                   final selectedDay = days[safeIdx];
+                  final rows = <({MealSlot slot, MealPlanEntry? entry})>[];
+                  for (final slot in MealSlot.values) {
+                    final entries = plan.entries.where((e) => e.isAt(selectedDay, slot)).toList();
+                    if (entries.isEmpty) {
+                      rows.add((slot: slot, entry: null));
+                    } else {
+                      rows.addAll(entries.map((entry) => (slot: slot, entry: entry)));
+                    }
+                  }
 
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
@@ -105,28 +118,93 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
-                      for (var i = 0; i < MealSlot.values.length; i++)
+                      TactileCard(
+                        color: cs.primaryContainer,
+                        borderColor: cs.primary.withValues(alpha: 0.35),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Gap.md,
+                          vertical: Gap.sm + 2,
+                        ),
+                        onTap: plan.id == null
+                            ? null
+                            : () => _openSmartProposal(
+                                context,
+                                ref,
+                                plan.id!,
+                                plan.weekStart,
+                              ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: cs.primary,
+                                borderRadius: Radii.brMd,
+                              ),
+                              child: Icon(
+                                AppIcons.sparkles,
+                                size: 19,
+                                color: cs.onPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: Gap.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.mealPlanProposalButton,
+                                    style: context.text.titleSmall?.copyWith(
+                                      color: cs.onPrimaryContainer,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    ref
+                                            .watch(
+                                              personalizationControllerProvider,
+                                            )
+                                            .mealPlan
+                                            .completed
+                                        ? 'Đã cá nhân hóa · Chạm để tạo nhanh'
+                                        : 'Thiết lập nhanh 1 lần theo mục tiêu của bạn',
+                                    style: context.text.bodySmall?.copyWith(
+                                      color: cs.onPrimaryContainer.withValues(
+                                        alpha: 0.8,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              AppIcons.chevronRight,
+                              size: 18,
+                              color: cs.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Gap.gapSm,
+                      for (var i = 0; i < rows.length; i++)
                         StaggeredReveal(
                           index: i,
                           child: _TimelineMealRow(
-                            slot: MealSlot.values[i],
-                            entry: plan.entryAt(
-                              selectedDay,
-                              MealSlot.values[i],
-                            ),
+                            slot: rows[i].slot,
+                            entry: rows[i].entry,
                             isFirst: i == 0,
-                            isLast: i == MealSlot.values.length - 1,
+                            isLast: i == rows.length - 1,
                             onTap: () => _assign(
-                              context,
-                              ref,
-                              selectedDay,
-                              MealSlot.values[i],
+                              context, ref, selectedDay, rows[i].slot,
+                              itemId: rows[i].entry?.id,
                             ),
                             onClear: () {
                               AppHaptics.light();
-                              ref
-                                  .read(mealPlanControllerProvider.notifier)
-                                  .clear(selectedDay, MealSlot.values[i]);
+                              ref.read(mealPlanControllerProvider.notifier).clear(
+                                selectedDay, rows[i].slot,
+                                itemId: rows[i].entry?.id,
+                              );
                             },
                           ),
                         ),
@@ -177,20 +255,65 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  Future<void> _openSmartProposal(
+    BuildContext context,
+    WidgetRef ref,
+    String planId,
+    DateTime weekStart,
+  ) async {
+    final mealPlanState = ref.read(personalizationControllerProvider).mealPlan;
+    if (!mealPlanState.completed) {
+      final shouldGenerate = await context.push<bool>(Routes.mealPlanSetup);
+      if (shouldGenerate != true || !context.mounted) return;
+      _showProposalSheet(context, ref, planId, weekStart);
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => MealPlanQuickGenerateSheet(
+        onGenerateNow: () => _showProposalSheet(context, ref, planId, weekStart),
+      ),
+    );
+  }
+
+  void _showProposalSheet(
+    BuildContext context,
+    WidgetRef ref,
+    String planId,
+    DateTime weekStart,
+  ) {
+    final completed = ref.read(personalizationControllerProvider).mealPlan.completed;
+    final servings = completed
+        ? 1
+        : ref.read(nutritionProfileControllerProvider).profile.householdSize;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => MealPlanProposalSheet(
+        planId: planId,
+        weekStart: weekStart,
+        servings: servings,
+      ),
+    );
+  }
+
   Future<void> _assign(
     BuildContext context,
     WidgetRef ref,
     DateTime day,
     MealSlot slot,
+    {String? itemId}
   ) async {
     final picked = await DishPickerSheet.show(context);
-    if (picked == null) return;
+    if (picked == null || !context.mounted) return;
     await ref
         .read(mealPlanControllerProvider.notifier)
         .assign(
           date: day,
           slot: slot,
           dishId: picked.dishId,
+          itemId: itemId,
           servings: picked.servings,
           dishName: picked.name,
           dishImageUrl: picked.imageUrl,
