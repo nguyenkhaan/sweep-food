@@ -11,11 +11,9 @@ final freshnessRemoteDataSourceProvider = Provider<FreshnessRemoteDataSource>((
   return FreshnessRemoteDataSource(ref.watch(apiClientProvider));
 });
 
-// Keep one result (including an unsupported/error result) per ingredient for
-// the app session. Review lists are lazy: auto-disposing rows would otherwise
-// request the same FreshCheck mapping again whenever they re-enter the viewport.
+// Keep a questionnaire only while at least one consumer is using it.
 final freshnessQuestionsProvider =
-    FutureProvider.family<FreshnessQuestionsResponseDto, String>((
+    FutureProvider.autoDispose.family<FreshnessQuestionsResponseDto, String>((
       ref,
       ingredientId,
     ) async {
@@ -44,6 +42,7 @@ class FreshnessController extends ValueNotifier<FreshnessAssessmentState> {
   FreshnessController(this._ref) : super(const FreshnessAssessmentState());
 
   final Ref _ref;
+  int _generation = 0;
 
   Future<FreshnessAssessmentResponseDto?> submit({
     required String batchId,
@@ -52,6 +51,7 @@ class FreshnessController extends ValueNotifier<FreshnessAssessmentState> {
     String? storageMode,
     DateTime? purchasedAt,
   }) async {
+    final generation = ++_generation;
     value = const FreshnessAssessmentState(isLoading: true);
 
     try {
@@ -63,15 +63,18 @@ class FreshnessController extends ValueNotifier<FreshnessAssessmentState> {
         storageMode: storageMode,
         purchasedAt: purchasedAt,
       );
+      if (generation != _generation) return null;
       value = FreshnessAssessmentState(result: res);
 
       // Invalidate pantry list so updated expiry is reflected immediately
       _ref.invalidate(pantryListControllerProvider);
       return res;
     } on FreshnessClarificationException catch (e) {
+      if (generation != _generation) return null;
       value = FreshnessAssessmentState(axisErrors: e.axisErrors);
       return null;
     } catch (e) {
+      if (generation != _generation) return null;
       final message = e.toString().contains('MAPPING_UNAVAILABLE')
           ? 'Nguyên liệu này chưa được ánh xạ trong cơ sở dữ liệu cảm quan FreshCheck.'
           : 'Không thể đánh giá độ tươi lúc này. Vui lòng thử lại sau.';
@@ -80,8 +83,20 @@ class FreshnessController extends ValueNotifier<FreshnessAssessmentState> {
     }
   }
 
+  /// Discard in-flight responses without notifying listeners during a build.
+  void invalidatePending() {
+    _generation++;
+  }
+
   void reset() {
+    _generation++;
     value = const FreshnessAssessmentState();
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    super.dispose();
   }
 }
 

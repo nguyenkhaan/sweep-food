@@ -39,6 +39,12 @@ class FreshnessAnswerSet {
       if (e.value.trim().isEmpty) e.key,
   ];
 
+  /// Questions without an explicit option or free-text selection.
+  List<String> missingAxes(Iterable<String> axes) => [
+    for (final axis in axes)
+      if (!selected.containsKey(axis) && !other.containsKey(axis)) axis,
+  ];
+
   /// Axes whose answer (option or "Khác" text) differs from [before].
   Set<String> changedAxesFrom(FreshnessAnswerSet before) => {
     for (final axis in {

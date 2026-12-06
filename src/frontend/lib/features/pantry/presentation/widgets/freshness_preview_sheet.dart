@@ -63,10 +63,27 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
 class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
   FreshnessAnswerSet _answers = const FreshnessAnswerSet();
   Map<String, String> _axisErrors = const {};
-  bool _initialized = false;
+  String? _questionIdentity;
+  bool _allowInitialAnswers = true;
+  int _requestGeneration = 0;
   bool _loading = false;
   String? _error;
   FreshnessPreviewDto? _result;
+
+  @override
+  void didUpdateWidget(covariant FreshnessPreviewSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.masterIngredientId != widget.masterIngredientId) {
+      _answers = const FreshnessAnswerSet();
+      _axisErrors = const {};
+      _questionIdentity = null;
+      _allowInitialAnswers = false;
+      _loading = false;
+      _error = null;
+      _result = null;
+      _requestGeneration++;
+    }
+  }
 
   void _onAnswersChanged(FreshnessAnswerSet next) {
     final stale = next.changedAxesFrom(_answers);
@@ -80,11 +97,13 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
     });
   }
 
-  Future<void> _preview() async {
+  Future<void> _preview(Iterable<String> axes) async {
     final empty = _answers.emptyOtherAxes;
-    if (empty.isNotEmpty) {
+    final missing = _answers.missingAxes(axes);
+    if (empty.isNotEmpty || (_answers.selected.isEmpty && _answers.other.isEmpty)) {
       setState(() {
         _axisErrors = {
+          for (final a in missing) a: 'Vui lòng chọn một quan sát.',
           for (final a in empty) a: 'Vui lòng nhập mô tả cho mục Khác.',
         };
       });
@@ -95,6 +114,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
       _error = null;
       _axisErrors = const {};
     });
+    final generation = ++_requestGeneration;
     try {
       final result = await ref
           .read(freshnessRemoteDataSourceProvider)
@@ -104,19 +124,19 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
             answers: _answers.selected,
             otherAnswers: _answers.otherToSend,
           );
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
         _result = result;
         _loading = false;
       });
     } on FreshnessClarificationException catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
         _axisErrors = e.axisErrors;
         _loading = false;
       });
     } on Object {
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
         _error = 'Không thể ước tính hạn lúc này. Vui lòng thử lại.';
         _loading = false;
@@ -162,20 +182,31 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                     'Bạn có thể nhập hạn sử dụng thủ công.',
               ),
               data: (kb) {
-                if (!_initialized) {
+                if (_questionIdentity != kb.identity) {
+                  final firstQuestionnaire = _questionIdentity == null && _allowInitialAnswers;
                   final other = <String, String>{
-                    ...?widget.initialOtherAnswers,
+                    if (firstQuestionnaire)
+                      for (final q in kb.questions)
+                        if (widget.initialOtherAnswers?.containsKey(q.axis) ?? false)
+                          q.axis: widget.initialOtherAnswers![q.axis]!,
                   };
                   _answers = FreshnessAnswerSet(
                     other: other,
                     selected: {
-                      for (final q in kb.questions)
-                        if (!other.containsKey(q.axis))
-                          q.axis:
-                              widget.initialAnswers?[q.axis] ?? q.defaultValue,
+                      if (firstQuestionnaire)
+                        for (final q in kb.questions)
+                          if (!other.containsKey(q.axis) &&
+                              q.options.any((o) => o.value == widget.initialAnswers?[q.axis]))
+                            q.axis: widget.initialAnswers![q.axis]!,
                     },
                   );
-                  _initialized = true;
+                  _axisErrors = const {};
+                  _result = null;
+                  _error = null;
+                  _loading = false;
+                  _requestGeneration++;
+                  _questionIdentity = kb.identity;
+                  _allowInitialAnswers = false;
                 }
                 if (kb.questions.isEmpty) {
                   return const _Message(
@@ -189,6 +220,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       FreshnessQuestionsForm(
+                        key: ValueKey('${widget.masterIngredientId}:${kb.identity}'),
                         questions: kb.questions,
                         answers: _answers,
                         axisErrors: _axisErrors,
@@ -217,7 +249,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                               ? 'Xem hạn ước tính'
                               : 'Tính lại',
                           loading: _loading,
-                          onPressed: _preview,
+                          onPressed: () => _preview(kb.questions.map((q) => q.axis)),
                         )
                       else
                         PrimaryButton(
@@ -242,17 +274,22 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blocked = result.blocked;
+    final spoiled = blocked && result.tier == 'tier_4_spoiled';
     final noEstimate = !blocked && result.expiresAt == null;
-    final color = blocked || noEstimate
+    final color = spoiled
         ? context.sweep.expired.fg
+        : (blocked || noEstimate || result.tier == 'tier_3_warning')
+        ? context.sweep.soon.fg
         : context.sweep.successFg;
     final min = result.remainingDaysMin;
     final max = result.remainingDaysMax;
 
-    final headline = blocked
-        ? 'Không nên sử dụng'
+    final headline = spoiled
+        ? 'Không nên sử dụng: có dấu hiệu hư hỏng'
+        : blocked
+        ? 'Chưa thể đánh giá đầy đủ'
         : noEstimate
-        ? 'Chưa đủ cơ sở để ước tính hạn'
+        ? 'Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng'
         : 'Hạn ước tính: ${result.expiresAt!.ddMMyyyy}';
 
     return Container(
@@ -273,6 +310,12 @@ class _ResultCard extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
+          if (!blocked && result.tier != null) ...[
+            Gap.gapXs,
+            Text('Mức cảm quan: ${result.tier}', style: context.text.bodyMedium),
+          ],
+          if (!blocked && result.score != null)
+            Text('Điểm cảm quan: ${result.score}', style: context.text.bodyMedium),
           if (!blocked && min != null && max != null) ...[
             Gap.gapXs,
             Text(
