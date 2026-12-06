@@ -13,6 +13,16 @@ source of truth. YAML is reviewed source material and
 - Create a Neon branch or restorable backup before migration and activation.
 - Keep the prior release artifact; rollback verifies its version and checksum.
 - Do not delete prior KB rows or FreshCheck assessments during a data rollback.
+- KB 0.5.0 is a curated scope cutover: exactly 100 catalog ingredients each
+  have their own `FOOD_<code>` rubric. Its manifest sets `reviewed_only: true`;
+  prior mappings outside that manifest and automatic exact-name candidates do
+  not enter the new active release. Historical versions and assessments remain.
+- All 100 reviewed catalog codes must resolve before activation. If one is
+  missing or ambiguous, repair the catalog/reviewed mapping first; do not map
+  it to another food or mark it optional just to complete a seed.
+- A missing reviewed storage basis is represented by an empty shelf-life
+  object and permits a sensory-only result, not an invented expiry. Verify
+  both this path and explicit unknown observations before activation.
 
 ## 1. Build and validate the artifact
 
@@ -56,13 +66,13 @@ secret store:
 uv run alembic upgrade head
 ```
 
-2. Build the immutable release artifact and dry-run to verify record counts, mapping preservation, and coverage:
+2. Build the immutable release artifact and dry-run to verify record counts, reviewed scope, and catalog-code resolution:
 
 ```bash
 uv run python src/seed_freshness.py --dry-run
 ```
 
-3. Atomically stage the release artifact, carry forward active mappings with reviewed manifest overrides, seed exact candidates, and activate the new release:
+3. Atomically stage the artifact, resolve its reviewed catalog identities, and activate the new release. Normal manifests preserve prior mappings; the curated 0.5.0 manifest explicitly limits coverage to its 100 reviewed ingredients:
 
 ```bash
 uv run python src/seed_freshness.py --apply --actor "release:<deployment-id>"
@@ -77,6 +87,11 @@ uv run python -m scripts.sync_freshcheck_kb \
   --artifact ../../data_freshness/build/freshcheck_kb.json \
   --dry-run
 ```
+
+The dry-run also accepts historical artifacts without per-option guidance so
+they can be inspected before rollback. Staging a new release rejects missing,
+empty, or whitespace-only `guidance_vi`; a successful dry-run alone does not
+guarantee that an old artifact can be staged.
 
 All production database writes must use `src/seed_freshness.py` to ensure that existing active mappings are carried forward and coverage is preserved.
 ## 4. Smoke verification

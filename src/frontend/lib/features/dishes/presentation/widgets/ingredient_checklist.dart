@@ -1,98 +1,89 @@
 import 'package:flutter/material.dart';
-import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish_ingredient.dart';
+import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
-/// D-01 ingredient rows: ✓ có sẵn / + cần mua, with a "cận hạn" or "cần mua" tag.
 class IngredientChecklist extends StatelessWidget {
-  const IngredientChecklist({required this.ingredients, super.key});
+  const IngredientChecklist({required this.ingredients, this.availability, super.key});
 
   final List<DishIngredient> ingredients;
+  final RecipeAvailability? availability;
 
   @override
   Widget build(BuildContext context) {
+    final items = availability?.items;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (i, ing) in ingredients.indexed)
-          Padding(
-            padding: EdgeInsets.only(
-              top: i == 0 ? 0 : Gap.xs,
-              bottom: i == ingredients.length - 1 ? 0 : Gap.xs,
+        if (items == null)
+          for (final ingredient in ingredients)
+            _IngredientRow(
+              name: ingredient.name,
+              requiredValue: ingredient.quantityKnown ? ingredient.quantityLabel : null,
+            )
+        else
+          for (final item in items)
+            _IngredientRow(
+              name: item.name,
+              requiredValue: _formatAmount(item.requiredQuantity, item.unit),
+              availableValue: _formatAmount(item.availableQuantity, item.unit),
+              missingValue: _formatAmount(item.missingQuantity, item.unit),
+              state: item.state,
             ),
-            child: _Row(ing: ing),
-          ),
       ],
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.ing});
+String? _formatAmount(double? value, String unit) {
+  if (value == null || !value.isFinite) return null;
+  const backendUnits = {'GRAM', 'KG', 'ML', 'LITER', 'PIECE', 'PACK'};
+  if (backendUnits.contains(unit) || MeasurementUnit.values.any((u) => u.wire == unit)) {
+    return formatQuantity(value, MeasurementUnit.fromWire(unit));
+  }
+  return '${value.toStringAsFixed(1).replaceAll('.', ',')} $unit';
+}
 
-  final DishIngredient ing;
+class _IngredientRow extends StatelessWidget {
+  const _IngredientRow({
+    required this.name,
+    this.requiredValue,
+    this.availableValue,
+    this.missingValue,
+    this.state = AvailabilityState.unknown,
+  });
+
+  final String name;
+  final String? requiredValue;
+  final String? availableValue;
+  final String? missingValue;
+  final AvailabilityState state;
 
   @override
   Widget build(BuildContext context) {
-    final available = ing.availableInPantry;
-    final (checkBg, checkFg) = available
-        ? (context.colors.primaryContainer, context.colors.primary)
-        : (context.sweep.subtleFill, context.sweep.textTertiary);
-
-    final (tagLabel, tagBg, tagFg) = switch ((available, ing.nearExpiry)) {
-      (true, true) => (
-        context.l10n.checklistNearExpiry,
-        context.sweep.soon.bg,
-        context.sweep.soon.fg,
-      ),
-      (false, _) => (
-        context.l10n.checklistToBuy,
-        context.sweep.subtleFill,
-        context.sweep.textSecondary,
-      ),
-      _ => (null, Colors.transparent, Colors.transparent),
+    final l10n = context.l10n;
+    final status = switch (state) {
+      AvailabilityState.sufficient => l10n.availabilitySufficient,
+      AvailabilityState.shortage => l10n.availabilityShortage,
+      AvailabilityState.unknown => l10n.availabilityUnknown,
     };
-
-    return Row(
-      children: [
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(color: checkBg, shape: BoxShape.circle),
-          child: Icon(
-            available ? AppIcons.check : AppIcons.add,
-            size: 13,
-            color: checkFg,
-          ),
-        ),
-        const SizedBox(width: Gap.sm),
-        Expanded(child: Text(ing.name, style: context.text.bodyMedium)),
-        const SizedBox(width: Gap.xs),
-        Text(
-          ing.quantityLabel,
-          style: context.text.bodyMedium?.copyWith(
-            color: context.sweep.textTertiary,
-          ),
-        ),
-        if (tagLabel != null) ...[
-          const SizedBox(width: Gap.xs),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: tagBg,
-              borderRadius: BorderRadius.circular(Radii.pill),
-            ),
-            child: Text(
-              tagLabel,
-              style: context.text.labelSmall?.copyWith(
-                letterSpacing: 0,
-                color: tagFg,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$name — $status', style: context.text.bodyMedium),
+          Text(
+            '${l10n.availabilityRequired}: ${requiredValue ?? l10n.availabilityUnknown} · '
+            '${l10n.availabilityPantry}: ${availableValue ?? l10n.availabilityUnknown} · '
+            '${l10n.availabilityMissing}: ${missingValue ?? l10n.availabilityUnknown}',
+            style: context.text.bodySmall,
           ),
         ],
-      ],
+      ),
     );
   }
 }

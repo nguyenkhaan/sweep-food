@@ -8,7 +8,6 @@ from secrets import token_urlsafe
 from typing import ClassVar, Protocol
 
 from src.core.setting import (
-    DEFAULT_OTP,
     OTP_CHALLENGE_TTL_SECONDS,
     OTP_DESTINATION_REQUEST_LIMIT,
     OTP_FAILED_ATTEMPT_COOLDOWN_SECONDS,
@@ -18,6 +17,7 @@ from src.core.setting import (
     OTP_REQUEST_WINDOW_SECONDS,
     OTP_RESEND_COOLDOWN_SECONDS,
 )
+from src.helper.contact import is_e164_phone
 from src.helper.otp import generate_otp
 from src.helper.pwd_hash import compare_hash, hashing
 from src.model.enum_model import OTPChannel, OTPPurpose
@@ -47,6 +47,14 @@ class OTPStore(Protocol):
         raise NotImplementedError
 
     @abstractmethod
+    async def compare_and_update(
+        self, key: str, expected: str, replacement: str | None,
+        cooldown_key: str | None = None, cooldown_seconds: int = 0,
+    ) -> bool:
+        """Atomically update a matching value while preserving its TTL."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def increment(self, key: str, ttl_seconds: int) -> int:
         """Increment a counter with TTL."""
         raise NotImplementedError
@@ -73,6 +81,12 @@ class OTPPurposeMismatchError(OTPDomainError):
     """Raised when OTP data is used with a different scope."""
 
     code = "OTP_PURPOSE_MISMATCH"
+
+
+class OTPInvalidDestinationError(OTPDomainError):
+    """Raised when an OTP destination is invalid for its delivery scope."""
+
+    code = "OTP_INVALID_DESTINATION"
 
 
 class OTPInvalidCodeError(OTPDomainError):
@@ -189,12 +203,10 @@ class OTPService:
         self,
         store: OTPStore,
         policy: OTPPolicy = DEFAULT_OTP_POLICY,
-        fixed_otp_code: str | None = DEFAULT_OTP,
     ) -> None:
         """Create an OTP service with a Redis-compatible store and policy."""
         self._store = store
         self._policy = policy
-        self._fixed_otp_code = fixed_otp_code
         self._validate_configuration()
 
     async def issue_otp(
@@ -205,6 +217,8 @@ class OTPService:
         ip_address: str | None,
     ) -> OTPIssue:
         """Generate and store a scoped OTP after enforcing request limits."""
+        if channel is OTPChannel.SMS and not is_e164_phone(destination):
+            raise OTPInvalidDestinationError()
         destination_hash = self._hash_destination(destination)
         scope_key = self._scope_key(channel, destination_hash, purpose)
         await self._enforce_request_limits(scope_key, destination_hash, ip_address)
@@ -234,31 +248,53 @@ class OTPService:
         otp: str,
     ) -> OTPVerificationGrant:
         """Consume the current scoped OTP and create a single-use grant."""
+        if channel is OTPChannel.SMS and not is_e164_phone(destination):
+            raise OTPInvalidDestinationError()
         destination_hash = self._hash_destination(destination)
         scope_key = self._scope_key(channel, destination_hash, purpose)
         otp_key = self._otp_key(scope_key)
-        raw_record = await self._store.get(otp_key)
-        if raw_record is None:
-            raise OTPChallengeNotFoundError()
+        challenge_hash: str | None = None
+        while True:
+            raw_record = await self._store.get(otp_key)
+            if raw_record is None:
+                raise OTPChallengeNotFoundError()
 
-        record = self._deserialize_challenge(raw_record)
-        if (
-            record.channel is not channel
-            or record.destination_hash != destination_hash
-            or record.purpose is not purpose
-        ):
-            raise OTPPurposeMismatchError()
+            record = self._deserialize_challenge(raw_record)
+            if challenge_hash is None:
+                challenge_hash = record.otp_hash
+            elif record.otp_hash != challenge_hash:
+                raise OTPChallengeNotFoundError()
+            if (
+                record.channel is not channel
+                or record.destination_hash != destination_hash
+                or record.purpose is not purpose
+            ):
+                raise OTPPurposeMismatchError()
 
-        is_stored_otp_valid = compare_hash(otp, record.otp_hash)
-        is_default_otp_valid = (
-            self._fixed_otp_code is not None and otp == self._fixed_otp_code
-        )
-        if not is_stored_otp_valid and not is_default_otp_valid:
-            await self._record_failed_attempt(otp_key, record)
-            raise OTPInvalidCodeError()
+            if compare_hash(otp, record.otp_hash):
+                if await self._store.compare_and_update(otp_key, raw_record, None):
+                    return await self._create_grant(channel, destination_hash, purpose)
+                continue
 
-        await self._store.delete(otp_key)
-        return await self._create_grant(channel, destination_hash, purpose)
+            attempts = record.attempts + 1
+            exceeded = attempts >= self._policy.max_verification_attempts
+            failed_record = _OTPChallengeRecord(
+                channel=record.channel,
+                destination_hash=record.destination_hash,
+                purpose=record.purpose,
+                otp_hash=record.otp_hash,
+                attempts=attempts,
+            )
+            if await self._store.compare_and_update(
+                otp_key,
+                raw_record,
+                None if exceeded else self._serialize_challenge(failed_record),
+                self._failed_attempt_cooldown_key(scope_key) if exceeded else None,
+                self._policy.failed_attempt_cooldown_seconds if exceeded else 0,
+            ):
+                if exceeded:
+                    raise OTPAttemptsExceededError()
+                raise OTPInvalidCodeError()
 
     async def consume_grant(
         self,
@@ -280,7 +316,8 @@ class OTPService:
             or record.purpose is not purpose
         ):
             raise OTPPurposeMismatchError()
-        await self._store.delete(grant_key)
+        if not await self._store.compare_and_update(grant_key, raw_record, None):
+            raise OTPGrantNotFoundError()
 
     async def _enforce_request_limits(
         self,
@@ -319,43 +356,6 @@ class OTPService:
         if ip_count > self._policy.request_rate_limit.ip_request_limit:
             await self._store.delete(cooldown_key)
             raise OTPRateLimitError()
-
-    async def _record_failed_attempt(
-        self,
-        challenge_key: str,
-        record: _OTPChallengeRecord,
-    ) -> None:
-        remaining_ttl = await self._store.ttl(challenge_key)
-        if remaining_ttl <= 0:
-            await self._store.delete(challenge_key)
-            raise OTPChallengeNotFoundError()
-
-        failed_record = _OTPChallengeRecord(
-            channel=record.channel,
-            destination_hash=record.destination_hash,
-            purpose=record.purpose,
-            otp_hash=record.otp_hash,
-            attempts=record.attempts + 1,
-        )
-        if failed_record.attempts >= self._policy.max_verification_attempts:
-            await self._store.delete(challenge_key)
-            await self._store.set(
-                self._failed_attempt_cooldown_key(
-                    self._scope_key(
-                        record.channel,
-                        record.destination_hash,
-                        record.purpose,
-                    )
-                ),
-                "1",
-                self._policy.failed_attempt_cooldown_seconds,
-            )
-            raise OTPAttemptsExceededError()
-        await self._store.set(
-            challenge_key,
-            self._serialize_challenge(failed_record),
-            remaining_ttl,
-        )
 
     async def _create_grant(
         self,
@@ -498,10 +498,6 @@ class OTPService:
         return f"otp:failed-attempt-cooldown:{scope_key}"
 
     def _validate_configuration(self) -> None:
-        if self._fixed_otp_code is not None and (
-            len(self._fixed_otp_code) != 6 or not self._fixed_otp_code.isdigit()
-        ):
-            raise ValueError("Default OTP code must be six numeric digits")
         if (
             min(
                 self._policy.challenge_ttl_seconds,

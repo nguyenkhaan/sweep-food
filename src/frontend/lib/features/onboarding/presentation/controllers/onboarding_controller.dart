@@ -3,9 +3,8 @@ import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
-import 'package:sweepfood/core/utils/logger.dart';
-import 'package:sweepfood/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 
 part 'onboarding_controller.g.dart';
@@ -43,8 +42,10 @@ class OnboardingController extends _$OnboardingController {
 /// `users.preferences.diet` via `PATCH /users/profile`.
 @Riverpod(keepAlive: true)
 class DietaryPreferenceController extends _$DietaryPreferenceController {
+  SafetyEditBase? _base;
   @override
   DietaryPreference? build() {
+    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final userDiet = ref
         .watch(sessionControllerProvider)
         .asData
@@ -64,34 +65,19 @@ class DietaryPreferenceController extends _$DietaryPreferenceController {
     DietaryPreference? preference, {
     bool syncRemote = true,
   }) async {
-    state = preference;
-    ref
-        .read(analyticsProvider)
-        .setUserProperty(
-          AnalyticsUserProps.dietaryPreference,
-          preference?.wire,
-        );
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (preference == null) {
-      await prefs.remove(AppConstants.kDietaryPreference);
-      return;
-    }
-    await prefs.setString(AppConstants.kDietaryPreference, preference.wire);
-
     if (!syncRemote) return;
-    final session = ref.read(sessionControllerProvider).asData?.value;
-    if (session == null) return;
-
-    final result = await ref
-        .read(authRepositoryProvider)
-        .updateProfile(preferences: {'diet': preference.wire});
+    if (preference == null) return;
+    final saved = await ref.read(safetySyncControllerProvider.notifier)
+        .submit(_base, {'diet': preference.wire});
+    if (!saved) return;
     if (!ref.mounted) return;
-    result.fold(
-      (failure) => log.w(
-        'Onboarding diet sync failed (kept locally): ${failure.message}',
-      ),
-      (user) =>
-          ref.read(sessionControllerProvider.notifier).applyUpdatedUser(user),
+    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
+    state = preference;
+    ref.read(analyticsProvider).setUserProperty(
+      AnalyticsUserProps.dietaryPreference, preference.wire,
+    );
+    await ref.read(sharedPreferencesProvider).setString(
+      AppConstants.kDietaryPreference, preference.wire,
     );
   }
 }

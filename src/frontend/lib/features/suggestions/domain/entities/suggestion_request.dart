@@ -50,6 +50,7 @@ class RecommendationPantryItemDraft {
 class SuggestionRequest {
   const SuggestionRequest({
     this.pantryItems = const [],
+    this.alternativeToRecipeId,
     this.request,
     this.prompt,
     this.dietaryPreference,
@@ -60,6 +61,7 @@ class SuggestionRequest {
   });
 
   final List<RecommendationPantryItemDraft> pantryItems;
+  final String? alternativeToRecipeId;
 
   /// Optional free-text query (preserved for backwards-compatibility).
   final String? request;
@@ -89,6 +91,7 @@ class SuggestionRequest {
   }) {
     return SuggestionRequest(
       pantryItems: pantryItems ?? this.pantryItems,
+      alternativeToRecipeId: alternativeToRecipeId,
       request: clearRequest ? null : request ?? this.request,
       prompt: clearPrompt ? null : prompt ?? this.prompt,
       dietaryPreference: clearDietaryPreference
@@ -107,6 +110,7 @@ class SuggestionRequest {
   /// size are read authoritatively from `users.preferences` on the backend.
   Map<String, dynamic> toBody() => {
     'items': pantryItems.map((e) => e.toJson()).toList(),
+    if (alternativeToRecipeId != null) 'alternative_to_recipe_id': alternativeToRecipeId,
   };
 
   String buildRequestText() {

@@ -18,8 +18,11 @@ import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/score_breakdown_sheet.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
@@ -31,18 +34,13 @@ class SuggestionListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
     final aiHealth = ref.watch(aiServiceHealthProvider);
-    final hasActivePantry =
-        ref
-            .watch(pantryListControllerProvider)
-            .asData
-            ?.value
-            .any((item) => item.status == PantryItemStatus.active) ??
-        false;
+    final pantry = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
     final cs = context.colors;
     final sweep = context.sweep;
-    final count = async.asData?.value.length;
+    final count = allowed && !async.isLoading ? async.asData?.value.length : null;
 
     return EmeraldSystemOverlay(
       child: Scaffold(
@@ -52,18 +50,20 @@ class SuggestionListScreen extends ConsumerWidget {
             _SuggestionsEmeraldHeader(count: count, health: aiHealth),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             Expanded(
-              child: RefreshIndicator(
+              child: !allowed
+                  ? Center(child: Text(context.l10n.safetySyncPending))
+                  : RefreshIndicator(
                 color: sweep.ctaWarm,
                 onRefresh: () => ref
                     .read(suggestionListControllerProvider.notifier)
                     .refresh(),
                 child: AsyncValueWidget<List<DishSuggestion>>(
-                  value: async,
+                  value: async.isLoading ? const AsyncLoading() : async,
                   onRetry: () =>
                       ref.invalidate(suggestionListControllerProvider),
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
                   data: (items) =>
-                      _List(items: items, hasActivePantry: hasActivePantry),
+                      _List(items: items, pantry: pantry),
                 ),
               ),
             ),
@@ -203,10 +203,10 @@ class _EngineStatusPill extends StatelessWidget {
 enum _QuickFilter { all, nearExpiry, readyToCook, quick }
 
 class _List extends StatefulWidget {
-  const _List({required this.items, required this.hasActivePantry});
+  const _List({required this.items, required this.pantry});
 
   final List<DishSuggestion> items;
-  final bool hasActivePantry;
+  final List<PantryItem> pantry;
 
   @override
   State<_List> createState() => _ListState();
@@ -235,7 +235,13 @@ class _ListState extends State<_List> {
     final items = widget.items;
 
     if (items.isEmpty) {
-      if (widget.hasActivePantry) {
+      final diagnostic = items is SuggestionResults ? items.safetyDiagnostic : null;
+      if (diagnostic != null) {
+        return PantryAlternativeSearch(
+          key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: widget.pantry,
+        );
+      }
+      if (widget.pantry.any((item) => item.status == PantryItemStatus.active)) {
         return ListView(
           padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.xxl),
           children: [
@@ -245,13 +251,6 @@ class _ListState extends State<_List> {
               icon: AppIcons.filter,
               actionLabel: l10n.pantryAddIngredient,
               onAction: () => showAddEntryChooser(context),
-            ),
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: () => context.push(Routes.settingsNutritionProfile),
-                icon: const Icon(AppIcons.shield, size: 18),
-                label: Text(l10n.suggestionsReviewProfileCta),
-              ),
             ),
             Gap.gapMd,
             const _InlineDisclaimer(),

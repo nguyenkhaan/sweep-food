@@ -1,0 +1,170 @@
+{
+  "archetype": "FOOD_8051",
+  "name_vi": "Tôm biển",
+  "applies_to_groups": [
+    "tôm biển"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ có màu tự nhiên, các đốt gắn với nhau",
+      "touch": "Đầu gắn với thân nếu còn, không thấy màng nhớt đục",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Các đốt lỏng hoặc vỏ xỉn rõ",
+      "touch": "Đầu gắn với thân nếu còn, không thấy màng nhớt đục",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Các đốt lỏng hoặc vỏ xỉn rõ",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc trên tôm",
+      "touch": "Thịt nhão rữa hoặc phủ nhớt đục",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Vỏ và các đốt tôm biển nếu còn nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Vỏ có màu tự nhiên, các đốt gắn với nhau",
+          "guidance_vi": "Nhìn vỏ màu tự nhiên và các đốt gắn nhau; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Các đốt lỏng hoặc vỏ xỉn rõ",
+          "guidance_vi": "Chọn khi các đốt lỏng hoặc vỏ xỉn rõ, khác với thấy mốc trên vỏ.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Vỏ hoặc các đốt tôm phủ mốc",
+          "guidance_vi": "Chọn khi thấy mốc trên vỏ hoặc các đốt tôm; không chạm vào vùng mốc.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ vỏ và các đốt, chẳng hạn tôm đã bóc vỏ.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Đầu tôm biển nếu còn và phần thịt nếu lộ sẵn thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Đầu gắn với thân nếu còn, không thấy màng nhớt đục",
+          "guidance_vi": "Nhìn đầu còn gắn nếu có và phần lộ sẵn không thấy nhớt đục; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Thịt nhão rữa hoặc phủ nhớt đục",
+          "guidance_vi": "Chọn khi thấy thịt nhão rữa hoặc phủ nhớt đục; không chạm để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi phần cần xem không lộ hoặc không nhìn rõ để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi trong xử lý thông thường; không thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa tôm sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

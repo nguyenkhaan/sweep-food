@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/features/pantry/data/datasources/freshness_remote_data_source.dart';
+import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
+import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -12,6 +14,53 @@ void main() {
   setUp(() {
     mockApi = _MockApiClient();
     dataSource = FreshnessRemoteDataSource(mockApi);
+  });
+  test('questionnaire identity changes when option guidance changes', () {
+    FreshnessQuestionsResponseDto response(String? guidance) =>
+        FreshnessQuestionsResponseDto(
+          kbVersion: '1',
+          freshcheckIngredientId: 'ingredient',
+          archetypeId: 'archetype',
+          questions: [
+            FreshnessQuestionDto(
+              axis: 'smell',
+              questionVi: 'Mùi?',
+              defaultValue: 'fresh',
+              options: [
+                FreshnessQuestionOptionDto(
+                  value: 'fresh',
+                  labelVi: 'Tươi',
+                  guidanceVi: guidance,
+                ),
+              ],
+            ),
+          ],
+        );
+
+    expect(response('Mùi nhẹ').identity, response('Mùi nhẹ').identity);
+    expect(response('Mùi nhẹ').identity, isNot(response('Mùi khác').identity));
+    expect(response(null).identity, isNot(response('Mùi nhẹ').identity));
+  });
+
+
+  test('missing observations differ from explicit unknown and free text', () {
+    const answers = FreshnessAnswerSet(
+      selected: {'appearance': 'not_observed'},
+      other: {'smell': ''},
+    );
+    expect(answers.missingAxes(['appearance', 'smell', 'touch']), ['touch']);
+    expect(answers.emptyOtherAxes, ['smell']);
+  });
+
+  test('preview parses a quality-only score without inventing an expiry', () {
+    final result = FreshnessPreviewDto.fromJson({
+      'blocked': false,
+      'tier': 'tier_2',
+      'score': 7,
+    });
+    expect(result.score, 7);
+    expect(result.tier, 'tier_2');
+    expect(result.expiresAt, isNull);
   });
 
   group('FreshnessRemoteDataSource', () {

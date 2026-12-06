@@ -178,7 +178,11 @@ def build_mapping_plan(
 
     # 2. Carry forward active mappings from prior active release, failing closed on dangling references
     available_freshcheck_ids = {item.freshcheck_ingredient_id for item in freshcheck_ingredients}
+    reviewed_only = reviewed_manifest is not None and reviewed_manifest.reviewed_only
     for active in active_mappings:
+        if reviewed_only and active.master_ingredient_id not in mapped_master_ids:
+            # Omit only from the new release; historical rows remain untouched.
+            continue
         if active.freshcheck_ingredient_id not in available_freshcheck_ids:
             if active.master_ingredient_id not in mapped_master_ids:
                 raise FreshnessSeedError(
@@ -205,18 +209,23 @@ def build_mapping_plan(
     # 3. Candidate exact-name matches from the new artifact for remaining catalog items
     candidates = build_mapping_candidates(catalog_ingredients, freshcheck_ingredients)
     for candidate in candidates.exact_name:
-        if candidate.master_ingredient_id not in mapped_master_ids:
+        if not reviewed_only and candidate.master_ingredient_id not in mapped_master_ids:
             mappings.append(_reviewed_mapping(candidate))
             mapped_master_ids.add(candidate.master_ingredient_id)
 
     ambiguous_count = sum(
         1 for item in candidates.ambiguous if item.master_ingredient_id not in mapped_master_ids
     )
-    unmapped_count = sum(
-        1 for item in candidates.unmapped if item.master_ingredient_id not in mapped_master_ids
+    unmapped_count = (
+        sum(item.master_ingredient_id not in mapped_master_ids for item in catalog_ingredients)
+        if reviewed_only
+        else sum(
+            item.master_ingredient_id not in mapped_master_ids
+            for item in candidates.unmapped
+        )
     )
     return MappingPlan(
-        MappingManifest(kb_version, tuple(mappings)),
+        MappingManifest(kb_version, tuple(mappings), reviewed_only),
         ambiguous_count,
         unmapped_count,
     )

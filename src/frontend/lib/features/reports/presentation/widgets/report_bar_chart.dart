@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
 
-/// R-01 weekly bars — "nguyên liệu cứu được theo tuần".
+/// R-01 weekly saved mass. Values are stored in grams.
 class ReportBarChart extends StatelessWidget {
   const ReportBarChart({required this.bars, super.key});
 
@@ -30,7 +30,7 @@ class ReportBarChart extends StatelessWidget {
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final b = bars[groupIndex];
                 return BarTooltipItem(
-                  '${b.label}: ${b.value}',
+                  '${b.label}: ${(b.value / 1000).toStringAsFixed(3)} kg',
                   context.text.labelMedium!.copyWith(
                     color: context.colors.onSurface,
                     fontWeight: FontWeight.w700,

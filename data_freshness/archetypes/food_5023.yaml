@@ -1,0 +1,166 @@
+{
+  "archetype": "FOOD_5023",
+  "name_vi": "Lê",
+  "applies_to_groups": [
+    "Lê"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên, hình dáng tự nhiên",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Lê nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hơi nhăn hoặc sẹo khô",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Lê tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vết bầm khô nhỏ; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Hõm cuống hoặc đáy mốc, rỉ dịch thối",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ và hình dáng quả lê thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên, hình dáng tự nhiên; hoặc vỏ hơi nhăn hoặc sẹo khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Vỏ nguyên, dáng tự nhiên hoặc vỏ hơi nhăn, có sẹo khô, không thấy mốc hay thối ướt. Hình thức không chứng minh an toàn.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vỏ có mốc hoặc mô mục ướt",
+          "guidance_vi": "Chọn khi thấy mốc trên vỏ hoặc mô mục ướt, khác với sẹo khô; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ vỏ hoặc hình dáng quả lê.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Vùng bầm quanh thân lê ra sao?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy vùng sụp ướt; hoặc vết bầm khô nhỏ; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi không thấy vùng sụp ướt, kể cả có vết bầm nhỏ khô và không thấy mốc hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vết bầm nhũn ướt lan rộng",
+          "guidance_vi": "Chọn khi vết bầm lan rộng, nhũn ướt, khác với vết bầm khô nhỏ; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ vùng có thể bị bầm quanh thân lê.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Hõm cuống và đáy lê có gì?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy mốc hoặc dịch; hoặc cuống khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Nhìn hõm cuống và đáy: cuống có thể khô, không thấy mốc, thối ướt hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Hõm cuống hoặc đáy mốc, rỉ dịch thối",
+          "guidance_vi": "Chọn khi hõm cuống hoặc đáy có mốc, rỉ dịch thối nhìn thấy; khác với cuống chỉ khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi hõm cuống hoặc đáy lê không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark",
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ lê nguyên quả chưa chín ở nơi sạch, thoáng mát, tránh nắng; khi chín có thể chuyển vào ngăn mát.",
+      "Nếu đã cắt hoặc đã mở để chế biến, giữ phần ăn được trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

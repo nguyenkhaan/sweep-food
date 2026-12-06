@@ -168,15 +168,16 @@ async def test_send_email_requires_a_recipient_and_known_template() -> None:
         )
 
 
+@pytest.mark.parametrize("environment", ["dev", "qa"])
 def test_development_transport_uses_mailpit_without_authentication(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, environment: str,
 ) -> None:
     client = MagicMock()
     connection = MagicMock()
     connection.__enter__.return_value = client
     smtp = MagicMock(return_value=connection)
     monkeypatch.setattr(email_service, "SMTP", smtp)
-    monkeypatch.setattr(email_service, "ENV", "dev")
+    monkeypatch.setattr(email_service, "ENV", environment)
     monkeypatch.setattr(email_service, "EMAIL_SMTP_HOST", "mailpit")
     monkeypatch.setattr(email_service, "EMAIL_SMTP_PORT", 1025)
 

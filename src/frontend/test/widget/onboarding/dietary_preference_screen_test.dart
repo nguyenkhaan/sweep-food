@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +12,7 @@ import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/dietary_preference_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
@@ -28,28 +28,31 @@ class _SignedInSessionController extends SessionController {
   @override
   Future<Session?> build() async => _session;
 }
+class _SafetySync extends SafetySyncController {
+  SafetyEditBase? submittedBase;
+  Map<String, dynamic>? submittedPatch;
+
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+
+  @override
+  Future<bool> submit(SafetyEditBase? base, Map<String, dynamic> patch) async {
+    submittedBase = base;
+    submittedPatch = patch;
+    return true;
+  }
+}
+
 
 void main() {
   testWidgets(
-    'Onboarding shows all 5 diets including Vegetarian, disclaimer, and syncs PATCH /users/profile',
+    'Onboarding shows all diets and submits a conditional safety edit',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final authRepo = _MockAuthRepository();
       const baseUser = User(id: 'u-1', phone: '+84901234567', name: 'An');
-      const updatedUser = User(
-        id: 'u-1',
-        phone: '+84901234567',
-        name: 'An',
-        dietaryPreference: DietaryPreference.vegetarian,
-        nutritionProfile: NutritionProfile(diet: DietaryPreference.vegetarian),
-      );
-      when(
-        () => authRepo.updateProfile(
-          name: any(named: 'name'),
-          preferences: any(named: 'preferences'),
-        ),
-      ).thenAnswer((_) async => const Right(updatedUser));
+      final sync = _SafetySync();
 
       final router = GoRouter(
         initialLocation: Routes.onboardingDiet,
@@ -68,21 +71,22 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(430, 932));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+      final container = ProviderContainer(overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(authRepo),
+        safetySyncControllerProvider.overrideWith(() => sync),
+        sessionControllerProvider.overrideWith(
+          () => _SignedInSessionController(const Session(
+            user: baseUser, accessToken: 'a', refreshToken: 'r',
+          )),
+        ),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(sessionControllerProvider.future);
+      await container.read(safetySyncControllerProvider.future);
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            authRepositoryProvider.overrideWithValue(authRepo),
-            sessionControllerProvider.overrideWith(
-              () => _SignedInSessionController(
-                const Session(
-                  user: baseUser,
-                  accessToken: 'a',
-                  refreshToken: 'r',
-                ),
-              ),
-            ),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: MaterialApp.router(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -107,9 +111,9 @@ void main() {
       await tester.tap(find.text('Tiếp tục'));
       await tester.pumpAndSettle();
 
-      verify(
-        () => authRepo.updateProfile(preferences: {'diet': 'vegetarian'}),
-      ).called(1);
+      expect(sync.submittedBase?.owner, 'u-1');
+      expect(sync.submittedBase?.preferences, isEmpty);
+      expect(sync.submittedPatch, {'diet': 'vegetarian'});
       expect(find.text('Next step'), findsOneWidget);
     },
   );

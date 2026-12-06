@@ -1,8 +1,9 @@
 """Pure cooking transformations and transactional inventory write helpers."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -33,6 +34,8 @@ from src.module.cooking.cooking_dto import (
     NutritionEstimateDTO,
     ProposedBatchDeductionDTO,
     ScaledRecipeIngredientDTO,
+    RecipeAvailabilityItemDTO,
+    RecipeAvailabilityResponseDTO,
     UpdatedInventoryBatchDTO,
 )
 from src.module.inventory.inventory_service import (
@@ -50,9 +53,16 @@ from src.service.fefo_service import (
     FEFOCandidate,
     FEFOService,
     are_units_compatible,
+    convert_quantity,
 )
 from src.service.ingredient_match import batch_matches_line
-from src.service.recipe_quantity import is_seasoning, scale_quantity
+from src.service.recipe_quantity import (
+    compute_recipe_nutrition,
+    is_excluded_line,
+    is_optional_line,
+    scale_recipe_display,
+    scale_recipe_ingredient_quantity,
+)
 
 _QUANTITY_EPSILON = 1e-9
 
@@ -156,12 +166,26 @@ class CookingHelper:
                 locked_batches,
                 request.consumption_mode,
             )
-        return self._resolve_explicit_consumptions(
+        resolved = self._resolve_explicit_consumptions(
             recipe_ingredients,
             locked_batches,
             request.consumptions,
             request.consumption_mode,
         )
+        scale = _serving_scale(cooking_session.servings, recipe.default_servings)
+        batch_by_id = {batch.id: batch for batch in locked_batches}
+        for line, ingredient in recipe_ingredients:
+            if is_excluded_line(line) or is_optional_line(line, ingredient):
+                continue
+            required = float(scale_recipe_ingredient_quantity(line, ingredient, scale))
+            consumed = sum(
+                convert_quantity(item.quantity, batch_by_id[item.inventory_batch_id].unit, line.unit)
+                for item in resolved
+                if item.recipe_ingredient_id == line.id
+            )
+            if required - consumed > _QUANTITY_EPSILON:
+                raise InsufficientInventoryError()
+        return resolved
 
     def apply_completion(
         self,
@@ -242,6 +266,7 @@ class CookingHelper:
             cooking_session,
             recipe,
             consumption_mode,
+            recipe_ingredients,
         )
         return CookingCompletionMutation(
             response=CookingCompletionResponseDTO(
@@ -250,6 +275,87 @@ class CookingHelper:
                 updated_batches=updated_batches,
             ),
             waste_reduction_snapshots=waste_reduction_snapshots,
+        )
+
+    def build_availability(
+        self,
+        recipe: RecipeModel,
+        recipe_ingredients: list[tuple[RecipeIngredientModel, MasterIngredientModel]],
+        batches: list[InventoryBatchModel],
+        servings: float,
+    ) -> RecipeAvailabilityResponseDTO:
+        """Allocate each line in order, preserving shared batch balances."""
+        scale = _serving_scale(servings, recipe.default_servings)
+        now = datetime.now(UTC)
+        remaining = {batch.id: batch.current_quantity for batch in batches}
+        items: list[RecipeAvailabilityItemDTO] = []
+        deductions: list[ProposedBatchDeductionDTO] = []
+        overall = "sufficient"
+        has_evaluable_line = False
+        for line, ingredient in recipe_ingredients:
+            if is_excluded_line(line):
+                continue
+            optional = is_optional_line(line, ingredient)
+            try:
+                source_quantity = Decimal(str(line.required_quantity))
+                if not source_quantity.is_finite() or source_quantity <= 0:
+                    raise ValueError("Invalid recipe quantity")
+                scaled = scale_recipe_ingredient_quantity(line, ingredient, scale)
+                required = float(scaled)
+                if not scaled.is_finite() or scaled <= 0 or not Decimal(str(required)).is_finite():
+                    raise ValueError("Invalid scaled recipe quantity")
+            except (InvalidOperation, TypeError, ValueError, OverflowError):
+                items.append(RecipeAvailabilityItemDTO(
+                    recipe_ingredient_id=line.id,
+                    ingredient_name=ingredient.name,
+                    required_quantity=None,
+                    unit=line.unit,
+                    available_quantity=None,
+                    missing_quantity=None,
+                    state="unknown",
+                    is_optional=optional,
+                ))
+                if not optional and overall != "shortage":
+                    overall = "unknown"
+                continue
+            has_evaluable_line = True
+            candidates = self._to_fefo_candidates(batches, line, ingredient, remaining)
+            allocation = self.fefo_service.allocate(required, line.unit, candidates, now)
+            available = sum(
+                convert_quantity(candidate.current_quantity, candidate.unit, line.unit)
+                for candidate in candidates
+                if (candidate.expires_at is None or candidate.expires_at > now)
+                and are_units_compatible(candidate.unit, line.unit)
+            )
+            for deduction in allocation.allocations:
+                remaining[deduction.batch_id] -= deduction.batch_quantity
+            deductions.extend(self._to_deduction_dtos(line, ingredient.id, allocation.allocations))
+            if allocation.missing_quantity <= _QUANTITY_EPSILON:
+                state = "sufficient"
+            elif allocation.incompatible_candidates:
+                state = "unknown"
+            else:
+                state = "shortage"
+            if not optional:
+                if state == "shortage":
+                    overall = "shortage"
+                elif state == "unknown" and overall == "sufficient":
+                    overall = "unknown"
+            items.append(RecipeAvailabilityItemDTO(
+                recipe_ingredient_id=line.id,
+                ingredient_name=ingredient.name,
+                required_quantity=required,
+                unit=line.unit,
+                available_quantity=None if state == "unknown" else available,
+                missing_quantity=None if state == "unknown" else allocation.missing_quantity,
+                state=state,
+                is_optional=optional,
+            ))
+        if not has_evaluable_line and overall != "shortage":
+            overall = "unknown"
+        return RecipeAvailabilityResponseDTO(
+            recipe_id=recipe.id, servings=servings, items=items, state=overall,
+            proposed_deductions=deductions,
         )
 
     def build_preview(
@@ -266,15 +372,23 @@ class CookingHelper:
         deductions: list[ProposedBatchDeductionDTO] = []
         missing_ingredients: list[MissingIngredientDTO] = []
         warnings: list[CookingPreviewWarningDTO] = []
+        remaining_by_batch = {batch.id: batch.current_quantity for batch in batches}
         for recipe_ingredient, ingredient in recipe_ingredients:
-            seasoning = recipe_ingredient.is_optional or is_seasoning(ingredient)
-            required_quantity = float(
-                scale_quantity(
-                    _as_decimal(recipe_ingredient.required_quantity),
-                    recipe_ingredient.unit,
-                    scale,
-                    seasoning=seasoning,
-                ),
+            if is_excluded_line(recipe_ingredient):
+                continue
+            seasoning = is_optional_line(recipe_ingredient, ingredient)
+            scaled_dec = scale_recipe_ingredient_quantity(
+                recipe_ingredient,
+                ingredient,
+                scale,
+            )
+            required_quantity = float(scaled_dec)
+            disp_qty, disp_unit = scale_recipe_display(
+                recipe_ingredient,
+                ingredient,
+                scaled_dec,
+                scale,
+                target_servings=Decimal(str(servings)),
             )
             scaled_ingredients.append(
                 ScaledRecipeIngredientDTO(
@@ -283,14 +397,20 @@ class CookingHelper:
                     ingredient_name=ingredient.name,
                     required_quantity=required_quantity,
                     unit=recipe_ingredient.unit,
+                    display_quantity=float(disp_qty) if disp_qty is not None else None,
+                    display_unit=disp_unit,
                 )
             )
             allocation_result = self.fefo_service.allocate(
                 required_quantity,
                 recipe_ingredient.unit,
-                self._to_fefo_candidates(batches, recipe_ingredient, ingredient),
+                self._to_fefo_candidates(
+                    batches, recipe_ingredient, ingredient, remaining_by_batch
+                ),
                 now,
             )
+            for allocation in allocation_result.allocations:
+                remaining_by_batch[allocation.batch_id] -= allocation.batch_quantity
             deductions.extend(
                 self._to_deduction_dtos(
                     recipe_ingredient,
@@ -298,10 +418,7 @@ class CookingHelper:
                     allocation_result.allocations,
                 )
             )
-            if allocation_result.missing_quantity > 0 and not _is_shortfall_ignorable(
-                allocation_result,
-                seasoning,
-            ):
+            if allocation_result.missing_quantity > _QUANTITY_EPSILON and not seasoning:
                 missing_ingredients.append(
                     MissingIngredientDTO(
                         recipe_ingredient_id=recipe_ingredient.id,
@@ -321,7 +438,9 @@ class CookingHelper:
             scaled_ingredients=scaled_ingredients,
             proposed_deductions=deductions,
             missing_ingredients=missing_ingredients,
-            nutrition_estimate=self.scale_nutrition(recipe, scale),
+            nutrition_estimate=self.scale_nutrition(
+                recipe, scale, recipe_ingredients
+            ),
             warnings=warnings,
         )
 
@@ -365,6 +484,10 @@ class CookingHelper:
         cooking_session: CookingSessionModel,
         recipe: RecipeModel,
         consumption_mode: CookingConsumptionMode,
+        recipe_ingredients: Sequence[
+            tuple[RecipeIngredientModel, MasterIngredientModel]
+        ]
+        | None = None,
     ) -> dict[str, object]:
         """Preserve normal nutrition or halve it for a HALF completion."""
         if consumption_mode is not CookingConsumptionMode.HALF:
@@ -373,6 +496,7 @@ class CookingHelper:
             recipe,
             _serving_scale(cooking_session.servings, recipe.default_servings)
             * Decimal("0.5"),
+            recipe_ingredients,
         )
         return nutrition.model_dump()
 
@@ -401,8 +525,33 @@ class CookingHelper:
         )
 
     @staticmethod
-    def scale_nutrition(recipe: RecipeModel, scale: Decimal) -> NutritionEstimateDTO:
-        """Scale denormalized recipe nutrition for the requested servings."""
+    def scale_nutrition(
+        recipe: RecipeModel,
+        scale: Decimal,
+        recipe_ingredients: Sequence[
+            tuple[RecipeIngredientModel, MasterIngredientModel]
+        ]
+        | None = None,
+    ) -> NutritionEstimateDTO:
+        """Scale recipe nutrition from ingredient lines when available, else totals."""
+        if recipe_ingredients is not None:
+            computed = compute_recipe_nutrition(recipe, recipe_ingredients, scale)
+            return NutritionEstimateDTO(
+                calories=float(computed.calories)
+                if computed.calories is not None
+                else None,
+                protein_g=float(computed.protein_g)
+                if computed.protein_g is not None
+                else None,
+                fat_g=float(computed.fat_g) if computed.fat_g is not None else None,
+                carbs_g=float(computed.carbs_g)
+                if computed.carbs_g is not None
+                else None,
+                sugar_g=float(computed.sugar_g)
+                if computed.sugar_g is not None
+                else None,
+                other_nutrients=computed.other_nutrients,
+            )
         return NutritionEstimateDTO(
             calories=_scale_optional_value(recipe.total_calories, scale),
             protein_g=_scale_optional_value(recipe.total_protein_g, scale),
@@ -430,25 +579,30 @@ class CookingHelper:
         )
         now = datetime.now(UTC)
         resolved: list[ResolvedConsumption] = []
+        remaining_by_batch = {
+            batch.id: batch.current_quantity for batch in locked_batches
+        }
         for recipe_ingredient, ingredient in recipe_ingredients:
-            seasoning = recipe_ingredient.is_optional or is_seasoning(ingredient)
+            if is_excluded_line(recipe_ingredient):
+                continue
+            seasoning = is_optional_line(recipe_ingredient, ingredient)
             allocation_result = self.fefo_service.allocate(
                 float(
-                    scale_quantity(
-                        _as_decimal(recipe_ingredient.required_quantity),
-                        recipe_ingredient.unit,
+                    scale_recipe_ingredient_quantity(
+                        recipe_ingredient,
+                        ingredient,
                         scale,
-                        seasoning=seasoning,
                     )
                 ),
                 recipe_ingredient.unit,
-                self._to_fefo_candidates(locked_batches, recipe_ingredient, ingredient),
+                self._to_fefo_candidates(
+                    locked_batches, recipe_ingredient, ingredient, remaining_by_batch
+                ),
                 now,
             )
-            if (
-                allocation_result.missing_quantity > _QUANTITY_EPSILON
-                and not _is_shortfall_ignorable(allocation_result, seasoning)
-            ):
+            for allocation in allocation_result.allocations:
+                remaining_by_batch[allocation.batch_id] -= allocation.batch_quantity
+            if allocation_result.missing_quantity > _QUANTITY_EPSILON and not seasoning:
                 raise InsufficientInventoryError()
             resolved.extend(
                 ResolvedConsumption(
@@ -470,6 +624,7 @@ class CookingHelper:
         line_by_recipe_ingredient_id = {
             recipe_ingredient.id: (recipe_ingredient, ingredient)
             for recipe_ingredient, ingredient in recipe_ingredients
+            if not is_excluded_line(recipe_ingredient)
         }
         batch_by_id = {batch.id: batch for batch in locked_batches}
         now = datetime.now(UTC)
@@ -542,17 +697,19 @@ class CookingHelper:
         batches: list[InventoryBatchModel],
         recipe_ingredient: RecipeIngredientModel,
         ingredient: MasterIngredientModel,
+        remaining_by_batch: dict[UUID, float],
     ) -> list[FEFOCandidate]:
         return [
             FEFOCandidate(
                 batch_id=batch.id,
-                current_quantity=batch.current_quantity,
+                current_quantity=remaining_by_batch[batch.id],
                 unit=batch.unit,
                 expires_at=batch.expires_at,
                 created_at=batch.created_at,
             )
             for batch in batches
-            if batch_matches_line(batch, recipe_ingredient, ingredient)
+            if remaining_by_batch[batch.id] > _QUANTITY_EPSILON
+            and batch_matches_line(batch, recipe_ingredient, ingredient)
         ]
 
     @staticmethod
@@ -619,22 +776,6 @@ def _as_decimal(value: Decimal | float) -> Decimal:
     """Normalize legacy floats and database Numeric values for calculation."""
     return Decimal(str(value))
 
-
-def _is_shortfall_ignorable(
-    allocation_result: FEFOAllocationResult,
-    seasoning: bool,
-) -> bool:
-    """Return whether an unallocated remainder must not block cooking.
-
-    Seasonings are pantry staples and never block. A line whose only stock is in
-    an unconvertible unit (e.g. recipe grams vs. pantry pieces) cannot be
-    compared, so existing stock counts as available rather than missing.
-    """
-    if seasoning:
-        return True
-    return not allocation_result.allocations and bool(
-        allocation_result.incompatible_candidates
-    )
 
 
 def _serving_scale(

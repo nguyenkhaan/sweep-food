@@ -21,14 +21,14 @@ enum ReportPeriod {
   );
 }
 
-/// One bar in the weekly chart (R-01).
+/// One weekly saved-mass bar, stored in grams.
 @freezed
 abstract class WasteReductionBar with _$WasteReductionBar {
   const factory WasteReductionBar({required String label, required int value}) =
       _WasteReductionBar;
 }
 
-/// One row of the "theo nhóm thực phẩm" breakdown.
+/// One top saved ingredient and its saved mass in grams.
 @freezed
 abstract class WasteReductionCategory with _$WasteReductionCategory {
   const factory WasteReductionCategory({
@@ -38,8 +38,7 @@ abstract class WasteReductionCategory with _$WasteReductionCategory {
   }) = _WasteReductionCategory;
 }
 
-/// R-01 "Chống lãng phí". Counts of ingredients used before expiry + kg avoided
-/// + dishes cooked. **No money** — price data isn't reliable (spec R-02 deferred).
+/// R-01 evidence-backed estimate of food mass saved.
 @freezed
 abstract class WasteReductionSummary with _$WasteReductionSummary {
   const WasteReductionSummary._();
@@ -55,10 +54,10 @@ abstract class WasteReductionSummary with _$WasteReductionSummary {
     List<WasteReductionCategory> byCategory,
   }) = _WasteReductionSummary;
 
-  bool get isEmpty => itemsUsedBeforeExpiry == 0 && dishesCooked == 0;
+  bool get isEmpty => wasteAvoidedKg == 0;
 
   String get wasteAvoidedLabel =>
-      '${wasteAvoidedKg.toStringAsFixed(1).replaceAll('.', ',')} kg';
+      '${wasteAvoidedKg.toStringAsFixed(3).replaceAll('.', ',')} kg';
 
   int get maxBar => weeklyBars.fold(1, (m, b) => b.value > m ? b.value : m);
 }

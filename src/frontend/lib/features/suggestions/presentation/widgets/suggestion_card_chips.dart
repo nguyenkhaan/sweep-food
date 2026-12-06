@@ -8,20 +8,11 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 /// (`home_screen`) so the two never show different chips for the same dish.
 extension SuggestionCardChips on DishSuggestion {
   List<SuggestionChip> cardChips(AppL10n l10n) => [
-    (
-      label: statusLabel,
-      tone: statusBadge == 'shopping'
-          ? SuggestionChipTone.toBuy
-          : SuggestionChipTone.available,
-    ),
+    (label: statusLabel, tone: SuggestionChipTone.toBuy),
     if (nearExpiryCount > 0)
       (
         label: l10n.chipUseNearExpiry(nearExpiryCount),
         tone: SuggestionChipTone.nearExpiry,
       ),
-    if (toBuyCount > 0)
-      (label: l10n.chipToBuy(toBuyCount), tone: SuggestionChipTone.toBuy)
-    else
-      (label: l10n.chipNoBuy, tone: SuggestionChipTone.available),
   ];
 }

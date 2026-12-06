@@ -1783,7 +1783,7 @@ $DishDtoCopyWith<$Res>? get dish {
 /// @nodoc
 mixin _$RecommendationListResponseDto {
 
-@JsonKey(fromJson: _asStringMap) Map<String, dynamic> get request;@JsonKey(name: 'contract_version') String get contractVersion;@JsonKey(name: 'model_version') String get modelVersion;@JsonKey(name: 'catalog_revision') String get catalogRevision;@JsonKey(name: 'ranker_model') String get rankerModel; RecommendationTimingsDto get timings; MockRecommendationAnalysisDto get analysis; List<RecommendationItemDto> get items; List<String> get warnings;
+@JsonKey(fromJson: _asStringMap) Map<String, dynamic> get request;@JsonKey(name: 'contract_version') String get contractVersion;@JsonKey(name: 'model_version') String get modelVersion;@JsonKey(name: 'catalog_revision') String get catalogRevision;@JsonKey(name: 'ranker_model') String get rankerModel; RecommendationTimingsDto get timings; MockRecommendationAnalysisDto get analysis; List<RecommendationItemDto> get items; List<String> get warnings;@JsonKey(name: 'safety_diagnostic') Map<String, dynamic>? get safetyDiagnostic;
 /// Create a copy of RecommendationListResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1794,16 +1794,16 @@ $RecommendationListResponseDtoCopyWith<RecommendationListResponseDto> get copyWi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationListResponseDto&&const DeepCollectionEquality().equals(other.request, request)&&(identical(other.contractVersion, contractVersion) || other.contractVersion == contractVersion)&&(identical(other.modelVersion, modelVersion) || other.modelVersion == modelVersion)&&(identical(other.catalogRevision, catalogRevision) || other.catalogRevision == catalogRevision)&&(identical(other.rankerModel, rankerModel) || other.rankerModel == rankerModel)&&(identical(other.timings, timings) || other.timings == timings)&&(identical(other.analysis, analysis) || other.analysis == analysis)&&const DeepCollectionEquality().equals(other.items, items)&&const DeepCollectionEquality().equals(other.warnings, warnings));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationListResponseDto&&const DeepCollectionEquality().equals(other.request, request)&&(identical(other.contractVersion, contractVersion) || other.contractVersion == contractVersion)&&(identical(other.modelVersion, modelVersion) || other.modelVersion == modelVersion)&&(identical(other.catalogRevision, catalogRevision) || other.catalogRevision == catalogRevision)&&(identical(other.rankerModel, rankerModel) || other.rankerModel == rankerModel)&&(identical(other.timings, timings) || other.timings == timings)&&(identical(other.analysis, analysis) || other.analysis == analysis)&&const DeepCollectionEquality().equals(other.items, items)&&const DeepCollectionEquality().equals(other.warnings, warnings)&&const DeepCollectionEquality().equals(other.safetyDiagnostic, safetyDiagnostic));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(request),contractVersion,modelVersion,catalogRevision,rankerModel,timings,analysis,const DeepCollectionEquality().hash(items),const DeepCollectionEquality().hash(warnings));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(request),contractVersion,modelVersion,catalogRevision,rankerModel,timings,analysis,const DeepCollectionEquality().hash(items),const DeepCollectionEquality().hash(warnings),const DeepCollectionEquality().hash(safetyDiagnostic));
 
 @override
 String toString() {
-  return 'RecommendationListResponseDto(request: $request, contractVersion: $contractVersion, modelVersion: $modelVersion, catalogRevision: $catalogRevision, rankerModel: $rankerModel, timings: $timings, analysis: $analysis, items: $items, warnings: $warnings)';
+  return 'RecommendationListResponseDto(request: $request, contractVersion: $contractVersion, modelVersion: $modelVersion, catalogRevision: $catalogRevision, rankerModel: $rankerModel, timings: $timings, analysis: $analysis, items: $items, warnings: $warnings, safetyDiagnostic: $safetyDiagnostic)';
 }
 
 
@@ -1814,7 +1814,7 @@ abstract mixin class $RecommendationListResponseDtoCopyWith<$Res>  {
   factory $RecommendationListResponseDtoCopyWith(RecommendationListResponseDto value, $Res Function(RecommendationListResponseDto) _then) = _$RecommendationListResponseDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: _asStringMap) Map<String, dynamic> request,@JsonKey(name: 'contract_version') String contractVersion,@JsonKey(name: 'model_version') String modelVersion,@JsonKey(name: 'catalog_revision') String catalogRevision,@JsonKey(name: 'ranker_model') String rankerModel, RecommendationTimingsDto timings, MockRecommendationAnalysisDto analysis, List<RecommendationItemDto> items, List<String> warnings
+@JsonKey(fromJson: _asStringMap) Map<String, dynamic> request,@JsonKey(name: 'contract_version') String contractVersion,@JsonKey(name: 'model_version') String modelVersion,@JsonKey(name: 'catalog_revision') String catalogRevision,@JsonKey(name: 'ranker_model') String rankerModel, RecommendationTimingsDto timings, MockRecommendationAnalysisDto analysis, List<RecommendationItemDto> items, List<String> warnings,@JsonKey(name: 'safety_diagnostic') Map<String, dynamic>? safetyDiagnostic
 });
 
 
@@ -1831,7 +1831,7 @@ class _$RecommendationListResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationListResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? request = null,Object? contractVersion = null,Object? modelVersion = null,Object? catalogRevision = null,Object? rankerModel = null,Object? timings = null,Object? analysis = null,Object? items = null,Object? warnings = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? request = null,Object? contractVersion = null,Object? modelVersion = null,Object? catalogRevision = null,Object? rankerModel = null,Object? timings = null,Object? analysis = null,Object? items = null,Object? warnings = null,Object? safetyDiagnostic = freezed,}) {
   return _then(_self.copyWith(
 request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,contractVersion: null == contractVersion ? _self.contractVersion : contractVersion // ignore: cast_nullable_to_non_nullable
@@ -1842,7 +1842,8 @@ as String,timings: null == timings ? _self.timings : timings // ignore: cast_nul
 as RecommendationTimingsDto,analysis: null == analysis ? _self.analysis : analysis // ignore: cast_nullable_to_non_nullable
 as MockRecommendationAnalysisDto,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<RecommendationItemDto>,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,safetyDiagnostic: freezed == safetyDiagnostic ? _self.safetyDiagnostic : safetyDiagnostic // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 /// Create a copy of RecommendationListResponseDto
@@ -1945,10 +1946,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings, @JsonKey(name: 'safety_diagnostic')  Map<String, dynamic>? safetyDiagnostic)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecommendationListResponseDto() when $default != null:
-return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings);case _:
+return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings,_that.safetyDiagnostic);case _:
   return orElse();
 
 }
@@ -1966,10 +1967,10 @@ return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.cat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings, @JsonKey(name: 'safety_diagnostic')  Map<String, dynamic>? safetyDiagnostic)  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationListResponseDto():
-return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings);case _:
+return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings,_that.safetyDiagnostic);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1986,10 +1987,10 @@ return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.cat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _asStringMap)  Map<String, dynamic> request, @JsonKey(name: 'contract_version')  String contractVersion, @JsonKey(name: 'model_version')  String modelVersion, @JsonKey(name: 'catalog_revision')  String catalogRevision, @JsonKey(name: 'ranker_model')  String rankerModel,  RecommendationTimingsDto timings,  MockRecommendationAnalysisDto analysis,  List<RecommendationItemDto> items,  List<String> warnings, @JsonKey(name: 'safety_diagnostic')  Map<String, dynamic>? safetyDiagnostic)?  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationListResponseDto() when $default != null:
-return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings);case _:
+return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.catalogRevision,_that.rankerModel,_that.timings,_that.analysis,_that.items,_that.warnings,_that.safetyDiagnostic);case _:
   return null;
 
 }
@@ -2001,7 +2002,7 @@ return $default(_that.request,_that.contractVersion,_that.modelVersion,_that.cat
 
 
 class _RecommendationListResponseDto extends RecommendationListResponseDto {
-  const _RecommendationListResponseDto({@JsonKey(fromJson: _asStringMap) final  Map<String, dynamic> request = const <String, dynamic>{}, @JsonKey(name: 'contract_version') this.contractVersion = '', @JsonKey(name: 'model_version') this.modelVersion = '', @JsonKey(name: 'catalog_revision') this.catalogRevision = '', @JsonKey(name: 'ranker_model') this.rankerModel = '', this.timings = const RecommendationTimingsDto(), this.analysis = const MockRecommendationAnalysisDto(), final  List<RecommendationItemDto> items = const <RecommendationItemDto>[], final  List<String> warnings = const <String>[]}): _request = request,_items = items,_warnings = warnings,super._();
+  const _RecommendationListResponseDto({@JsonKey(fromJson: _asStringMap) final  Map<String, dynamic> request = const <String, dynamic>{}, @JsonKey(name: 'contract_version') this.contractVersion = '', @JsonKey(name: 'model_version') this.modelVersion = '', @JsonKey(name: 'catalog_revision') this.catalogRevision = '', @JsonKey(name: 'ranker_model') this.rankerModel = '', this.timings = const RecommendationTimingsDto(), this.analysis = const MockRecommendationAnalysisDto(), final  List<RecommendationItemDto> items = const <RecommendationItemDto>[], final  List<String> warnings = const <String>[], @JsonKey(name: 'safety_diagnostic') final  Map<String, dynamic>? safetyDiagnostic}): _request = request,_items = items,_warnings = warnings,_safetyDiagnostic = safetyDiagnostic,super._();
   
 
  final  Map<String, dynamic> _request;
@@ -2031,6 +2032,15 @@ class _RecommendationListResponseDto extends RecommendationListResponseDto {
   return EqualUnmodifiableListView(_warnings);
 }
 
+ final  Map<String, dynamic>? _safetyDiagnostic;
+@override@JsonKey(name: 'safety_diagnostic') Map<String, dynamic>? get safetyDiagnostic {
+  final value = _safetyDiagnostic;
+  if (value == null) return null;
+  if (_safetyDiagnostic is EqualUnmodifiableMapView) return _safetyDiagnostic;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of RecommendationListResponseDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2042,16 +2052,16 @@ _$RecommendationListResponseDtoCopyWith<_RecommendationListResponseDto> get copy
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationListResponseDto&&const DeepCollectionEquality().equals(other._request, _request)&&(identical(other.contractVersion, contractVersion) || other.contractVersion == contractVersion)&&(identical(other.modelVersion, modelVersion) || other.modelVersion == modelVersion)&&(identical(other.catalogRevision, catalogRevision) || other.catalogRevision == catalogRevision)&&(identical(other.rankerModel, rankerModel) || other.rankerModel == rankerModel)&&(identical(other.timings, timings) || other.timings == timings)&&(identical(other.analysis, analysis) || other.analysis == analysis)&&const DeepCollectionEquality().equals(other._items, _items)&&const DeepCollectionEquality().equals(other._warnings, _warnings));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationListResponseDto&&const DeepCollectionEquality().equals(other._request, _request)&&(identical(other.contractVersion, contractVersion) || other.contractVersion == contractVersion)&&(identical(other.modelVersion, modelVersion) || other.modelVersion == modelVersion)&&(identical(other.catalogRevision, catalogRevision) || other.catalogRevision == catalogRevision)&&(identical(other.rankerModel, rankerModel) || other.rankerModel == rankerModel)&&(identical(other.timings, timings) || other.timings == timings)&&(identical(other.analysis, analysis) || other.analysis == analysis)&&const DeepCollectionEquality().equals(other._items, _items)&&const DeepCollectionEquality().equals(other._warnings, _warnings)&&const DeepCollectionEquality().equals(other._safetyDiagnostic, _safetyDiagnostic));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_request),contractVersion,modelVersion,catalogRevision,rankerModel,timings,analysis,const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_warnings));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_request),contractVersion,modelVersion,catalogRevision,rankerModel,timings,analysis,const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_warnings),const DeepCollectionEquality().hash(_safetyDiagnostic));
 
 @override
 String toString() {
-  return 'RecommendationListResponseDto(request: $request, contractVersion: $contractVersion, modelVersion: $modelVersion, catalogRevision: $catalogRevision, rankerModel: $rankerModel, timings: $timings, analysis: $analysis, items: $items, warnings: $warnings)';
+  return 'RecommendationListResponseDto(request: $request, contractVersion: $contractVersion, modelVersion: $modelVersion, catalogRevision: $catalogRevision, rankerModel: $rankerModel, timings: $timings, analysis: $analysis, items: $items, warnings: $warnings, safetyDiagnostic: $safetyDiagnostic)';
 }
 
 
@@ -2062,7 +2072,7 @@ abstract mixin class _$RecommendationListResponseDtoCopyWith<$Res> implements $R
   factory _$RecommendationListResponseDtoCopyWith(_RecommendationListResponseDto value, $Res Function(_RecommendationListResponseDto) _then) = __$RecommendationListResponseDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: _asStringMap) Map<String, dynamic> request,@JsonKey(name: 'contract_version') String contractVersion,@JsonKey(name: 'model_version') String modelVersion,@JsonKey(name: 'catalog_revision') String catalogRevision,@JsonKey(name: 'ranker_model') String rankerModel, RecommendationTimingsDto timings, MockRecommendationAnalysisDto analysis, List<RecommendationItemDto> items, List<String> warnings
+@JsonKey(fromJson: _asStringMap) Map<String, dynamic> request,@JsonKey(name: 'contract_version') String contractVersion,@JsonKey(name: 'model_version') String modelVersion,@JsonKey(name: 'catalog_revision') String catalogRevision,@JsonKey(name: 'ranker_model') String rankerModel, RecommendationTimingsDto timings, MockRecommendationAnalysisDto analysis, List<RecommendationItemDto> items, List<String> warnings,@JsonKey(name: 'safety_diagnostic') Map<String, dynamic>? safetyDiagnostic
 });
 
 
@@ -2079,7 +2089,7 @@ class __$RecommendationListResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationListResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? request = null,Object? contractVersion = null,Object? modelVersion = null,Object? catalogRevision = null,Object? rankerModel = null,Object? timings = null,Object? analysis = null,Object? items = null,Object? warnings = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? request = null,Object? contractVersion = null,Object? modelVersion = null,Object? catalogRevision = null,Object? rankerModel = null,Object? timings = null,Object? analysis = null,Object? items = null,Object? warnings = null,Object? safetyDiagnostic = freezed,}) {
   return _then(_RecommendationListResponseDto(
 request: null == request ? _self._request : request // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,contractVersion: null == contractVersion ? _self.contractVersion : contractVersion // ignore: cast_nullable_to_non_nullable
@@ -2090,7 +2100,8 @@ as String,timings: null == timings ? _self.timings : timings // ignore: cast_nul
 as RecommendationTimingsDto,analysis: null == analysis ? _self.analysis : analysis // ignore: cast_nullable_to_non_nullable
 as MockRecommendationAnalysisDto,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<RecommendationItemDto>,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,safetyDiagnostic: freezed == safetyDiagnostic ? _self._safetyDiagnostic : safetyDiagnostic // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 

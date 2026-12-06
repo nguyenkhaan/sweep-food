@@ -8,7 +8,6 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/animated_counter.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
-import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
@@ -38,7 +37,7 @@ class ReportsScreen extends ConsumerWidget {
             _ReportsEmeraldHero(
               title: l10n.reportsTitle,
               period: period,
-              summary: summary != null && !summary.isEmpty ? summary : null,
+              summary: summary,
               onPeriodChanged: (p) {
                 AppHaptics.selection();
                 ref.read(reportPeriodControllerProvider.notifier).set(p);
@@ -58,11 +57,9 @@ class ReportsScreen extends ConsumerWidget {
                         Gap.xxl,
                       ),
                       children: [
-                        EmptyState(
-                          illustrationAsset:
-                              'assets/illustrations/welcome_zero_waste.svg',
-                          title: l10n.reportsEmptyTitle,
-                          message: l10n.reportsEmptyBody,
+                        Text(
+                          'Chưa có khối lượng giải cứu được ghi nhận trong kỳ này.',
+                          style: context.text.bodyMedium,
                         ),
                       ],
                     );
@@ -84,7 +81,7 @@ class ReportsScreen extends ConsumerWidget {
                       StaggeredReveal(
                         index: 0,
                         child: _ReportSectionCard(
-                          title: l10n.reportsWeeklyCard,
+                          title: 'Khối lượng giải cứu theo tuần (kg)',
                           child: ReportBarChart(bars: r.weeklyBars),
                         ),
                       ),
@@ -93,7 +90,7 @@ class ReportsScreen extends ConsumerWidget {
                         StaggeredReveal(
                           index: 1,
                           child: _ReportSectionCard(
-                            title: l10n.reportsByCategoryCard,
+                            title: 'Nguyên liệu được giải cứu (kg)',
                             child: Column(
                               children: [
                                 for (final c in r.byCategory)
@@ -124,7 +121,7 @@ class ReportsScreen extends ConsumerWidget {
                                               ),
                                             ),
                                             Text(
-                                              l10n.ingredientCount(c.count),
+                                              '${(c.count / 1000).toStringAsFixed(3)} kg',
                                               style: AppTypography.tabular(
                                                 context.text.bodyMedium
                                                     ?.copyWith(
@@ -301,21 +298,11 @@ class _ReportsEmeraldHero extends StatelessWidget {
                     AnimatedCounter(
                       value: summary!.wasteAvoidedKg,
                       formatter: (v) =>
-                          '${v.toStringAsFixed(1).replaceAll('.', ',')} kg',
+                          '${v.toStringAsFixed(3).replaceAll('.', ',')} kg',
                       style: context.text.displayMedium?.copyWith(
                         color: sweep.onHeroSurface,
                         fontWeight: FontWeight.w800,
                         height: 1.05,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.reportsHeroDetail(
-                        summary!.wasteAvoidedLabel,
-                        summary!.dishesCooked,
-                      ),
-                      style: context.text.bodySmall?.copyWith(
-                        color: sweep.onHeroMuted,
                       ),
                     ),
                   ],

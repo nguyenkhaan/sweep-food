@@ -10,6 +10,7 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/dishes/data/repositories/dish_repository_impl.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 
@@ -81,13 +82,16 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
+    final allowed = ref.watch(safetyActionsAllowedProvider);
     final asyncSuggestions = ref.watch(suggestionListControllerProvider);
 
     return SheetBody(
       icon: AppIcons.chefHat,
       title: l10n.mealPlanPickDish,
       subtitle: l10n.mealPlanPickDishSub,
-      child: SizedBox(
+      child: !allowed
+          ? Padding(padding: const EdgeInsets.all(Gap.lg), child: Text(l10n.safetySyncPending))
+          : SizedBox(
         height: 460,
         child: Column(
           children: [

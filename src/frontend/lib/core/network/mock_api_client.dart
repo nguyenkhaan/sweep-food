@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/error/app_exception.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/logger.dart';
+import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
 
 /// [ApiClient] that serves canned JSON from `assets/mock/*.json` with a small
 /// artificial delay. Used when `AppConfig.backend == Backend.mock`.
@@ -26,6 +28,12 @@ class MockApiClient implements ApiClient {
   final Duration _latency;
   final _cache = <String, dynamic>{};
   var _autoId = 1000;
+  final Map<String, dynamic> _mockProfile = {
+    'user_id': 'mock-user-1',
+    'phone': '+84901234567',
+    'name': 'Huy',
+    'preferences': <String, dynamic>{},
+  };
 
   /// Path prefix → fixture asset (without `assets/mock/` or `.json`).
   ///
@@ -180,10 +188,10 @@ class MockApiClient implements ApiClient {
     return _clone(updated) as Map<String, dynamic>;
   }
 
-  Map<String, dynamic> _createInventoryBatch(Map<String, dynamic> body) {
+  Future<Map<String, dynamic>> _createInventoryBatch(Map<String, dynamic> body) async {
     final now = DateTime.now().toIso8601String();
     final quantity = body['quantity'];
-    return {
+    final batch = <String, dynamic>{
       'id': 'mock-${_autoId++}',
       'master_ingredient_id': body['master_ingredient_id'],
       'custom_name': body['custom_name'],
@@ -210,6 +218,276 @@ class MockApiClient implements ApiClient {
       'updated_at': now,
       'archived_at': null,
     };
+    (await _inventoryItems()).add(batch);
+    return _clone(batch) as Map<String, dynamic>;
+  }
+
+  static const _mockRecipeIdentities = <String, Map<String, String>>{
+    'd1': {'Ức gà': 'i5', 'Cà chua bi': 'i1', 'Bơ': 'i-avocado', 'Xà lách': 'i-lettuce'},
+    'd2': {'Cà chua bi': 'i1', 'Cải bó xôi': 'i6', 'Nước mắm': 'i10'},
+    'd3': {'Trứng gà': 'i2', 'Hành lá': 'i3', 'Nước mắm': 'i10'},
+    'd4': {'Thịt ba chỉ': 'i4', 'Nước mắm': 'i10'},
+    'd5': {'Đậu hũ non': 'i-tofu', 'Cà chua bi': 'i1', 'Hành lá': 'i3'},
+    'd6': {'Cải bó xôi': 'i6'},
+  };
+
+  static double? _mockUnitMultiplier(String from, String to) {
+    const units = {'g': ('mass', 1.0), 'GRAM': ('mass', 1.0), 'kg': ('mass', 1000.0), 'KG': ('mass', 1000.0), 'ml': ('volume', 1.0), 'ML': ('volume', 1.0), 'l': ('volume', 1000.0), 'LITER': ('volume', 1000.0), 'PIECE': ('piece', 1.0), 'cai': ('piece', 1.0), 'qua': ('fruit', 1.0), 'bo': ('bunch', 1.0), 'hop': ('box', 1.0), 'goi': ('pack', 1.0), 'PACK': ('pack', 1.0), 'chai': ('bottle', 1.0), 'lon': ('can', 1.0), 'lat': ('slice', 1.0), 'thia': ('spoon', 1.0)};
+    final a = units[from];
+    final b = units[to];
+    return a == null || b == null || a.$1 != b.$1 ? null : a.$2 / b.$2;
+  }
+
+  Future<Map<String, dynamic>> _recipeAvailability(Map<String, dynamic> body) async {
+    final recipeId = body['recipe_id'] as String;
+    final recipeIdentities = _mockRecipeIdentities[recipeId];
+    if (recipeIdentities == null) {
+      throw MockFixtureException('Mock recipe availability is unavailable for $recipeId');
+    }
+    final recipe = getLocalDish(recipeId);
+    final catalog = await _loadKey('ingredients') as Map<String, dynamic>;
+    final catalogIds = (catalog['items'] as List)
+        .map((item) => (item as Map<String, dynamic>)['id'])
+        .toSet();
+    final batches = [...await _inventoryItems()]..sort((a, b) =>
+        (a['expires_at'] as String? ?? '9999').compareTo(b['expires_at'] as String? ?? '9999'));
+    final remaining = <String, double>{};
+    final results = <Map<String, dynamic>>[];
+    final deductions = <Map<String, dynamic>>[];
+    final servings = (body['servings'] as num).toDouble();
+    final factor = servings / recipe.servings;
+    final now = DateTime.now();
+    for (final (index, ingredient) in recipe.ingredients.indexed) {
+      final id = recipeIdentities[ingredient.name];
+      final unit = ingredient.unit.wire;
+      final required = ingredient.quantityKnown ? ingredient.quantity * factor : null;
+      var unknown = id == null || !catalogIds.contains(id) || required == null;
+      var available = 0.0;
+      for (final batch in batches) {
+        if (batch['status'] != 'ACTIVE') continue;
+        if (batch['master_ingredient_id'] == null) {
+          unknown = true;
+          continue;
+        }
+        if (batch['master_ingredient_id'] != id) continue;
+        final expiry = DateTime.tryParse(batch['expires_at'] as String? ?? '');
+        if (expiry != null && expiry.isBefore(DateTime(now.year, now.month, now.day))) continue;
+        final conversion = _mockUnitMultiplier(batch['unit'] as String? ?? '', unit);
+        final stock = batch['current_quantity'] as num?;
+        if (conversion == null || stock == null) {
+          unknown = true;
+          continue;
+        }
+        final batchId = batch['id'] as String;
+        available += (remaining[batchId] ?? stock.toDouble()) * conversion;
+      }
+      final enough = required != null && available >= required;
+      final state = unknown ? 'unknown' : enough ? 'sufficient' : 'shortage';
+      if (required != null && state != 'unknown') {
+        var needed = required;
+        for (final batch in batches) {
+          if (needed <= 0 || batch['master_ingredient_id'] != id || batch['status'] != 'ACTIVE') continue;
+          final expiry = DateTime.tryParse(batch['expires_at'] as String? ?? '');
+          if (expiry != null && expiry.isBefore(DateTime(now.year, now.month, now.day))) continue;
+          final conversion = _mockUnitMultiplier(batch['unit'] as String? ?? '', unit);
+          final stock = batch['current_quantity'] as num?;
+          if (conversion == null || stock == null) continue;
+          final batchId = batch['id'] as String;
+          final current = remaining[batchId] ?? stock.toDouble();
+          final used = (needed / conversion).clamp(0.0, current);
+          if (used > 0) {
+            deductions.add({
+              'recipe_ingredient_id': '$recipeId-$index',
+              'master_ingredient_id': id,
+              'batch_id': batchId,
+              'quantity': used,
+              'unit': batch['unit'],
+              'recipe_quantity': used * conversion,
+              'recipe_unit': unit,
+              'expires_at': batch['expires_at'],
+            });
+          }
+          remaining[batchId] = current - used;
+          needed -= used * conversion;
+        }
+      }
+      results.add({
+        'recipe_ingredient_id': '$recipeId-$index',
+        'ingredient_name': ingredient.name,
+        'required_quantity': required,
+        'unit': unit,
+        'available_quantity': state == 'unknown' ? null : available,
+        'missing_quantity': state == 'unknown' ? null : (required! - available).clamp(0.0, double.infinity),
+        'state': state,
+        'is_optional': ingredient.isSeasoning,
+      });
+    }
+    final requiredItems = results.where((item) => item['is_optional'] != true);
+    return {
+      'recipe_id': body['recipe_id'],
+      'servings': servings,
+      'items': results,
+      'proposed_deductions': deductions,
+      'state': requiredItems.any((e) => e['state'] == 'unknown')
+          ? 'unknown'
+          : requiredItems.any((e) => e['state'] == 'shortage')
+              ? 'shortage'
+              : 'sufficient',
+    };
+  }
+
+  /// Mock-only transaction. Re-checks both the proposal and inventory snapshot
+  /// before updating any cached batch; unsupported modes never mutate stock.
+  Future<Map<String, dynamic>> _completeMockCooking(Map<String, dynamic> body) async {
+    final mode = body['consumption_mode'];
+    final explicit = mode == 'CUSTOM' || mode == 'USE_ALL_MATCHED';
+    if (!explicit && mode != 'EXACT' && mode != 'HALF') {
+      throw const AppException('Unsupported mock consumption mode', statusCode: 422);
+    }
+    final selections = body['consumptions'];
+    if (explicit ? selections is! List || selections.isEmpty : selections != null && (selections is! List || selections.isNotEmpty)) {
+      throw const AppException('Invalid mock consumption selections', statusCode: 422);
+    }
+    final expected = body['expected_deductions'];
+    if (expected is! List || body['recipe_id'] is! String ||
+        body['servings'] is! num || (body['servings'] as num) <= 0) {
+      throw const AppException('Invalid mock completion request', statusCode: 422);
+    }
+    final before = jsonEncode(await _inventoryItems());
+    final request = {'recipe_id': body['recipe_id'], 'servings': body['servings']};
+    final availability = await _recipeAvailability(request);
+    if (availability['state'] != 'sufficient') {
+      throw const AppException('Mock inventory is insufficient or unknown', statusCode: 409);
+    }
+    final actual = (availability['proposed_deductions'] as List).cast<Map<String, dynamic>>();
+    const fields = ['recipe_ingredient_id', 'master_ingredient_id', 'batch_id', 'quantity', 'unit'];
+    String key(Map item) => '${item['recipe_ingredient_id']}:${item['batch_id']}';
+    final byKey = <String, Map<String, dynamic>>{};
+    for (final item in actual) {
+      if (byKey.containsKey(key(item))) {
+        throw const AppException('Duplicate allocation', statusCode: 409);
+      }
+      byKey[key(item)] = item;
+    }
+    final seen = <String>{};
+    if (expected.length != actual.length) {
+      throw const AppException('Stale mock availability', statusCode: 409);
+    }
+    for (final entry in expected) {
+      if (entry is! Map || !seen.add(key(entry))) {
+        throw const AppException('Invalid expected allocation', statusCode: 409);
+      }
+      final current = byKey[key(entry)];
+      if (current == null || fields.any((field) => current[field] != entry[field])) {
+        throw const AppException('Stale mock availability', statusCode: 409);
+      }
+    }
+    final selected = mode == 'HALF'
+        ? await _recipeAvailability({'recipe_id': body['recipe_id'], 'servings': (body['servings'] as num) / 2})
+        : availability;
+    if (selected['state'] != 'sufficient') {
+      throw const AppException('Mock inventory is insufficient or unknown', statusCode: 409);
+    }
+    final items = await _inventoryItems();
+    if (jsonEncode(items) != before) {
+      throw const AppException('Mock inventory changed during completion', statusCode: 409);
+    }
+    final totals = <String, double>{};
+    final consumptions = <Map<String, dynamic>>[];
+    if (explicit) {
+      final recipeId = body['recipe_id'] as String;
+      final recipe = getLocalDish(recipeId);
+      final identities = _mockRecipeIdentities[recipeId]!;
+      final rows = (availability['items'] as List).cast<Map<String, dynamic>>();
+      final covered = <String, double>{};
+      final usedBatches = <String>{};
+      for (final raw in selections as List) {
+        if (raw is! Map || raw['recipe_ingredient_id'] is! String ||
+            raw['inventory_batch_id'] is! String) {
+          throw const AppException('Invalid mock consumption', statusCode: 422);
+        }
+        final lineId = raw['recipe_ingredient_id'] as String;
+        final batchId = raw['inventory_batch_id'] as String;
+        if (!usedBatches.add(batchId)) {
+          throw const AppException('Duplicate mock batch selection', statusCode: 422);
+        }
+        final lineIndex = rows.indexWhere((row) => row['recipe_ingredient_id'] == lineId);
+        final batchIndex = items.indexWhere((batch) => batch['id'] == batchId);
+        if (lineIndex < 0 || batchIndex < 0) {
+          throw const AppException('Unknown mock recipe line or batch', statusCode: 409);
+        }
+        final row = rows[lineIndex];
+        final batch = items[batchIndex];
+        final masterId = identities[recipe.ingredients[lineIndex].name];
+        final expiry = DateTime.tryParse(batch['expires_at'] as String? ?? '');
+        final conversion = _mockUnitMultiplier(batch['unit'] as String? ?? '', row['unit'] as String);
+        final current = batch['current_quantity'];
+        final requested = raw['quantity'];
+        if (masterId == null || row['state'] == 'unknown' ||
+            batch['master_ingredient_id'] != masterId || batch['status'] != 'ACTIVE' ||
+            (expiry != null && !expiry.isAfter(DateTime.now())) ||
+            conversion == null || current is! num || !current.isFinite ||
+            (raw.containsKey('unit') && raw['unit'] != batch['unit']) ||
+            (mode == 'CUSTOM' && (requested is! num || !requested.isFinite || requested <= 0)) ||
+            (mode == 'USE_ALL_MATCHED' && requested != null)) {
+          throw const AppException('Invalid or incompatible mock batch selection', statusCode: 409);
+        }
+        final quantity = mode == 'CUSTOM' ? (requested as num).toDouble() : current.toDouble();
+        if (quantity <= 0 || quantity > current) {
+          throw const AppException('Insufficient mock batch', statusCode: 409);
+        }
+        totals[batchId] = (totals[batchId] ?? 0) + quantity;
+        covered[lineId] = (covered[lineId] ?? 0) + quantity * conversion;
+        consumptions.add({
+          'recipe_ingredient_id': lineId,
+          'inventory_batch_id': batchId,
+          'quantity': quantity,
+          'unit': batch['unit'],
+        });
+      }
+      for (final row in rows) {
+        if (row['is_optional'] == true) continue;
+        final required = row['required_quantity'] as num?;
+        if (required == null || (covered[row['recipe_ingredient_id']] ?? 0) + 1e-9 < required) {
+          throw const AppException('Selected mock batches do not cover the recipe', statusCode: 409);
+        }
+      }
+    } else {
+      for (final deduction in selected['proposed_deductions'] as List) {
+        final line = deduction as Map<String, dynamic>;
+        final id = line['batch_id'] as String;
+        final quantity = (line['quantity'] as num).toDouble();
+        totals[id] = (totals[id] ?? 0) + quantity;
+        consumptions.add({
+          'recipe_ingredient_id': line['recipe_ingredient_id'],
+          'inventory_batch_id': id,
+          'quantity': quantity,
+          'unit': line['unit'],
+        });
+      }
+    }
+    final updates = <int, Map<String, dynamic>>{};
+    for (final entry in totals.entries) {
+      final index = items.indexWhere((item) => item['id'] == entry.key);
+      if (index < 0 || items[index]['status'] != 'ACTIVE') {
+        throw const AppException('Mock batch no longer available', statusCode: 409);
+      }
+      final current = (items[index]['current_quantity'] as num).toDouble();
+      if (entry.value <= 0 || current < entry.value) {
+        throw const AppException('Insufficient mock batch', statusCode: 409);
+      }
+      final balance = current - entry.value;
+      updates[index] = {
+        ...items[index],
+        'current_quantity': balance,
+        'status': balance == 0 ? 'DEPLETED' : 'ACTIVE',
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+    }
+    for (final entry in updates.entries) {
+      items[entry.key] = entry.value;
+    }
+    return {'updated_batches': _clone(updates.values.toList()), 'consumptions': consumptions};
   }
 
   /// `/inventory/batches/{id}[/action]` → the `{id}` segment, or null when the
@@ -811,6 +1089,9 @@ class MockApiClient implements ApiClient {
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK GET $path ${query ?? ''}');
+    if (path == ApiPaths.profile || path == ApiPaths.me) {
+      return _clone(_mockProfile);
+    }
     if (path == ApiPaths.notificationPreferences) {
       return Map<String, dynamic>.from(_notificationPreferences);
     }
@@ -1137,8 +1418,17 @@ class MockApiClient implements ApiClient {
   }) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK POST $path');
+    if (path == '/mock/cooking/complete') {
+      return _completeMockCooking(body as Map<String, dynamic>);
+    }
+    if (path == ApiPaths.recipeAvailability) {
+      return _recipeAvailability(body as Map<String, dynamic>);
+    }
     if (path == _inventoryBatchesPath) {
       return _createInventoryBatch(body as Map<String, dynamic>);
+    }
+    if (path == ApiPaths.mealPlanProposals) {
+      return {'status': 'UNKNOWN', 'items': <Object>[], 'warnings': ['MOCK_OPTIMIZER_UNAVAILABLE']};
     }
     if (path == ApiPaths.mealPlans) {
       return _createMealPlan(body as Map<String, dynamic>);
@@ -1305,6 +1595,10 @@ class MockApiClient implements ApiClient {
         'message': 'Cảm ơn bạn đã gửi đánh giá và góp ý!',
       };
     }
+    if (path == ApiPaths.recommendations && body is Map && body['alternative_to_recipe_id'] != null) {
+      // Demo fixtures have no reviewed alternative for a blocked recipe.
+      return {'analysis': {'is_mock': true}, 'items': []};
+    }
     final fixture = _postFixtureKey(path);
     if (fixture != null) return _clone(await _loadKey(fixture));
     return _echo(body);
@@ -1330,6 +1624,45 @@ class MockApiClient implements ApiClient {
   }) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK PATCH $path');
+    if (path == ApiPaths.conditionalProfile) {
+      final request = Map<String, dynamic>.from(body! as Map);
+      if (request['expected_user_id'] != _mockProfile['user_id']) {
+        throw const AppException('Wrong account', statusCode: 403);
+      }
+      final expected = Map<String, dynamic>.from(request['expected_preferences'] as Map);
+      final patch = Map<String, dynamic>.from(request['preferences'] as Map);
+      if (patch.containsKey('allergies')) {
+        const valid = {'shellfish', 'fish', 'peanut', 'egg', 'dairy', 'soy', 'gluten', 'sesame'};
+        final allergies = patch['allergies'];
+        if (allergies is! List || allergies.any((item) => item is! String || !valid.contains(item.trim().toLowerCase()))) {
+          throw const AppException('Invalid allergies', statusCode: 422);
+        }
+      }
+      final current = _mockProfile['preferences'] as Map<String, dynamic>;
+      const equality = DeepCollectionEquality();
+      final keys = <String>{...patch.keys, 'diet', 'dietary_preference',
+        'health_conditions', 'allergies', 'disliked_ingredients'};
+      bool equalKey(Map<String, dynamic> a, Map<String, dynamic> b, String key) =>
+          a.containsKey(key) == b.containsKey(key) && equality.equals(a[key], b[key]);
+      final unchanged = keys.every((key) => equalKey(expected, current, key));
+      final replay = patch.keys.every((key) => equalKey(patch, current, key)) &&
+          keys.where((key) => !patch.containsKey(key))
+              .every((key) => equalKey(expected, current, key));
+      if (!unchanged && !replay) {
+        throw const AppException('Conflicting preferences', statusCode: 409);
+      }
+      current.addAll(_clone(patch) as Map<String, dynamic>);
+      return _clone(_mockProfile);
+    }
+    if (path == ApiPaths.profile) {
+      final request = Map<String, dynamic>.from(body! as Map);
+      if (request.containsKey('name')) _mockProfile['name'] = request['name'];
+      if (request['preferences'] is Map) {
+        (_mockProfile['preferences'] as Map<String, dynamic>)
+            .addAll(Map<String, dynamic>.from(request['preferences'] as Map));
+      }
+      return _clone(_mockProfile);
+    }
     if (path == ApiPaths.notificationPreferences) {
       if (body is Map) {
         _notificationPreferences.addAll(Map<String, Object?>.from(body));

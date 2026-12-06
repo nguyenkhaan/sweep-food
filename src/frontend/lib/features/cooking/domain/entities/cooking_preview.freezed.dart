@@ -549,7 +549,7 @@ as MeasurementUnit,
 /// @nodoc
 mixin _$CookingPreview {
 
- String get mealPlanItemId; String get recipeId; String get recipeName; double get servings; List<ProposedDeduction> get proposedDeductions; List<MissingIngredientPreview> get missingIngredients;
+ String get mealPlanItemId; String get recipeId; String get recipeName; double get servings; List<ScaledPreviewIngredient> get scaledIngredients; List<ProposedDeduction> get proposedDeductions; List<MissingIngredientPreview> get missingIngredients;
 /// Create a copy of CookingPreview
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -560,16 +560,16 @@ $CookingPreviewCopyWith<CookingPreview> get copyWith => _$CookingPreviewCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CookingPreview&&(identical(other.mealPlanItemId, mealPlanItemId) || other.mealPlanItemId == mealPlanItemId)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.proposedDeductions, proposedDeductions)&&const DeepCollectionEquality().equals(other.missingIngredients, missingIngredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CookingPreview&&(identical(other.mealPlanItemId, mealPlanItemId) || other.mealPlanItemId == mealPlanItemId)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.scaledIngredients, scaledIngredients)&&const DeepCollectionEquality().equals(other.proposedDeductions, proposedDeductions)&&const DeepCollectionEquality().equals(other.missingIngredients, missingIngredients));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,mealPlanItemId,recipeId,recipeName,servings,const DeepCollectionEquality().hash(proposedDeductions),const DeepCollectionEquality().hash(missingIngredients));
+int get hashCode => Object.hash(runtimeType,mealPlanItemId,recipeId,recipeName,servings,const DeepCollectionEquality().hash(scaledIngredients),const DeepCollectionEquality().hash(proposedDeductions),const DeepCollectionEquality().hash(missingIngredients));
 
 @override
 String toString() {
-  return 'CookingPreview(mealPlanItemId: $mealPlanItemId, recipeId: $recipeId, recipeName: $recipeName, servings: $servings, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
+  return 'CookingPreview(mealPlanItemId: $mealPlanItemId, recipeId: $recipeId, recipeName: $recipeName, servings: $servings, scaledIngredients: $scaledIngredients, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
 }
 
 
@@ -580,7 +580,7 @@ abstract mixin class $CookingPreviewCopyWith<$Res>  {
   factory $CookingPreviewCopyWith(CookingPreview value, $Res Function(CookingPreview) _then) = _$CookingPreviewCopyWithImpl;
 @useResult
 $Res call({
- String mealPlanItemId, String recipeId, String recipeName, double servings, List<ProposedDeduction> proposedDeductions, List<MissingIngredientPreview> missingIngredients
+ String mealPlanItemId, String recipeId, String recipeName, double servings, List<ScaledPreviewIngredient> scaledIngredients, List<ProposedDeduction> proposedDeductions, List<MissingIngredientPreview> missingIngredients
 });
 
 
@@ -597,13 +597,14 @@ class _$CookingPreviewCopyWithImpl<$Res>
 
 /// Create a copy of CookingPreview
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mealPlanItemId = null,Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mealPlanItemId = null,Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? scaledIngredients = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
   return _then(_self.copyWith(
 mealPlanItemId: null == mealPlanItemId ? _self.mealPlanItemId : mealPlanItemId // ignore: cast_nullable_to_non_nullable
 as String,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: null == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as double,proposedDeductions: null == proposedDeductions ? _self.proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
+as double,scaledIngredients: null == scaledIngredients ? _self.scaledIngredients : scaledIngredients // ignore: cast_nullable_to_non_nullable
+as List<ScaledPreviewIngredient>,proposedDeductions: null == proposedDeductions ? _self.proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
 as List<ProposedDeduction>,missingIngredients: null == missingIngredients ? _self.missingIngredients : missingIngredients // ignore: cast_nullable_to_non_nullable
 as List<MissingIngredientPreview>,
   ));
@@ -690,10 +691,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ScaledPreviewIngredient> scaledIngredients,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CookingPreview() when $default != null:
-return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   return orElse();
 
 }
@@ -711,10 +712,10 @@ return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ScaledPreviewIngredient> scaledIngredients,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)  $default,) {final _that = this;
 switch (_that) {
 case _CookingPreview():
-return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -731,10 +732,10 @@ return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String mealPlanItemId,  String recipeId,  String recipeName,  double servings,  List<ScaledPreviewIngredient> scaledIngredients,  List<ProposedDeduction> proposedDeductions,  List<MissingIngredientPreview> missingIngredients)?  $default,) {final _that = this;
 switch (_that) {
 case _CookingPreview() when $default != null:
-return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   return null;
 
 }
@@ -746,13 +747,20 @@ return $default(_that.mealPlanItemId,_that.recipeId,_that.recipeName,_that.servi
 
 
 class _CookingPreview extends CookingPreview {
-  const _CookingPreview({required this.mealPlanItemId, required this.recipeId, required this.recipeName, required this.servings, final  List<ProposedDeduction> proposedDeductions = const <ProposedDeduction>[], final  List<MissingIngredientPreview> missingIngredients = const <MissingIngredientPreview>[]}): _proposedDeductions = proposedDeductions,_missingIngredients = missingIngredients,super._();
+  const _CookingPreview({required this.mealPlanItemId, required this.recipeId, required this.recipeName, required this.servings, final  List<ScaledPreviewIngredient> scaledIngredients = const <ScaledPreviewIngredient>[], final  List<ProposedDeduction> proposedDeductions = const <ProposedDeduction>[], final  List<MissingIngredientPreview> missingIngredients = const <MissingIngredientPreview>[]}): _scaledIngredients = scaledIngredients,_proposedDeductions = proposedDeductions,_missingIngredients = missingIngredients,super._();
   
 
 @override final  String mealPlanItemId;
 @override final  String recipeId;
 @override final  String recipeName;
 @override final  double servings;
+ final  List<ScaledPreviewIngredient> _scaledIngredients;
+@override@JsonKey() List<ScaledPreviewIngredient> get scaledIngredients {
+  if (_scaledIngredients is EqualUnmodifiableListView) return _scaledIngredients;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_scaledIngredients);
+}
+
  final  List<ProposedDeduction> _proposedDeductions;
 @override@JsonKey() List<ProposedDeduction> get proposedDeductions {
   if (_proposedDeductions is EqualUnmodifiableListView) return _proposedDeductions;
@@ -778,16 +786,16 @@ _$CookingPreviewCopyWith<_CookingPreview> get copyWith => __$CookingPreviewCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CookingPreview&&(identical(other.mealPlanItemId, mealPlanItemId) || other.mealPlanItemId == mealPlanItemId)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._proposedDeductions, _proposedDeductions)&&const DeepCollectionEquality().equals(other._missingIngredients, _missingIngredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CookingPreview&&(identical(other.mealPlanItemId, mealPlanItemId) || other.mealPlanItemId == mealPlanItemId)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._scaledIngredients, _scaledIngredients)&&const DeepCollectionEquality().equals(other._proposedDeductions, _proposedDeductions)&&const DeepCollectionEquality().equals(other._missingIngredients, _missingIngredients));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,mealPlanItemId,recipeId,recipeName,servings,const DeepCollectionEquality().hash(_proposedDeductions),const DeepCollectionEquality().hash(_missingIngredients));
+int get hashCode => Object.hash(runtimeType,mealPlanItemId,recipeId,recipeName,servings,const DeepCollectionEquality().hash(_scaledIngredients),const DeepCollectionEquality().hash(_proposedDeductions),const DeepCollectionEquality().hash(_missingIngredients));
 
 @override
 String toString() {
-  return 'CookingPreview(mealPlanItemId: $mealPlanItemId, recipeId: $recipeId, recipeName: $recipeName, servings: $servings, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
+  return 'CookingPreview(mealPlanItemId: $mealPlanItemId, recipeId: $recipeId, recipeName: $recipeName, servings: $servings, scaledIngredients: $scaledIngredients, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
 }
 
 
@@ -798,7 +806,7 @@ abstract mixin class _$CookingPreviewCopyWith<$Res> implements $CookingPreviewCo
   factory _$CookingPreviewCopyWith(_CookingPreview value, $Res Function(_CookingPreview) _then) = __$CookingPreviewCopyWithImpl;
 @override @useResult
 $Res call({
- String mealPlanItemId, String recipeId, String recipeName, double servings, List<ProposedDeduction> proposedDeductions, List<MissingIngredientPreview> missingIngredients
+ String mealPlanItemId, String recipeId, String recipeName, double servings, List<ScaledPreviewIngredient> scaledIngredients, List<ProposedDeduction> proposedDeductions, List<MissingIngredientPreview> missingIngredients
 });
 
 
@@ -815,13 +823,14 @@ class __$CookingPreviewCopyWithImpl<$Res>
 
 /// Create a copy of CookingPreview
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mealPlanItemId = null,Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mealPlanItemId = null,Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? scaledIngredients = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
   return _then(_CookingPreview(
 mealPlanItemId: null == mealPlanItemId ? _self.mealPlanItemId : mealPlanItemId // ignore: cast_nullable_to_non_nullable
 as String,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: null == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as double,proposedDeductions: null == proposedDeductions ? _self._proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
+as double,scaledIngredients: null == scaledIngredients ? _self._scaledIngredients : scaledIngredients // ignore: cast_nullable_to_non_nullable
+as List<ScaledPreviewIngredient>,proposedDeductions: null == proposedDeductions ? _self._proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
 as List<ProposedDeduction>,missingIngredients: null == missingIngredients ? _self._missingIngredients : missingIngredients // ignore: cast_nullable_to_non_nullable
 as List<MissingIngredientPreview>,
   ));

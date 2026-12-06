@@ -135,6 +135,8 @@ class RecipeIngredientDTO(BaseModel):
     name: str
     required_quantity: Decimal
     unit: MeasurementUnit
+    display_quantity: Decimal | None = None
+    display_unit: str | None = None
     is_optional: bool
     preparation_note: str | None
 

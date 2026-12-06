@@ -60,6 +60,16 @@ def to_recommendation_item(
             RecommendationIngredientDTO(**item.model_dump())
             for item in recommendation.optional_ingredients
         ],
+        staple_ingredients=[
+            RecommendationIngredientDTO(**item.model_dump())
+            for item in recommendation.staple_ingredients
+        ],
+        servings=recommendation.servings,
+        calories_total=recommendation.calories_total,
+        calories_per_serving=recommendation.calories_per_serving,
+        protein_g=recommendation.protein_g,
+        fat_g=recommendation.fat_g,
+        carbs_g=recommendation.carbs_g,
         rescued_items=_unique_names(recommendation.rescued_items),
         rescued_details=rescued_details,
         fit_reasons=_extract_fit_reasons(recommendation),

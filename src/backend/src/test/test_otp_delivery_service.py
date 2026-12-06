@@ -5,7 +5,6 @@ import json
 import httpx
 import pytest
 
-from src.core.setting import DEFAULT_OTP
 from src.service.otp_delivery_service import (
     OTPDeliveryMalformedResponseError,
     OTPDeliveryRejectedError,
@@ -19,7 +18,7 @@ def _request() -> OTPDeliveryRequest:
     return OTPDeliveryRequest(
         destination="+84901234567",
         template_id="VERIFY_EMAIL",
-        otp=DEFAULT_OTP,
+        otp="654321",
         expires_in_seconds=300,
         correlation_id="test-correlation-id",
     )
@@ -30,7 +29,7 @@ def _accepted_handler(request: httpx.Request) -> httpx.Response:
     assert request.method == "POST"
     assert request.url.path == "/mock/sms"
     assert isinstance(body, dict)
-    assert body["otp"] == DEFAULT_OTP
+    assert body["otp"] == "654321"
     return httpx.Response(
         202,
         json={"status": "accepted", "delivery_reference": "mock-sms-accepted"},
@@ -50,8 +49,8 @@ def _timeout_handler(request: httpx.Request) -> httpx.Response:
 
 
 @pytest.mark.anyio
-async def test_wiremock_sms_service_posts_default_otp() -> None:
-    """The local SMS adapter sends the configured default OTP to WireMock."""
+async def test_wiremock_sms_service_posts_issued_otp() -> None:
+    """Delivery preserves the issued challenge, not a provider-wide fixed code."""
     service = WireMockSMSService(
         base_url="https://wiremock.test",
         transport=httpx.MockTransport(_accepted_handler),

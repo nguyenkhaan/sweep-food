@@ -1,5 +1,11 @@
 {
   "items": [
+    { "id": "i-tofu", "name": "Đậu hũ non", "category": { "id": "c-protein", "name": "Đạm" }, "default_unit": "PIECE", "default_storage_mode": "REFRIGERATED", "aliases": [] },
+    { "id": "i-salmon-fillet", "name": "Cá hồi phi lê", "category": { "id": "c-seafood", "name": "Hải sản" }, "default_unit": "GRAM", "default_storage_mode": "FROZEN", "aliases": [] },
+    { "id": "i-rice-st25", "name": "Gạo ST25", "category": { "id": "c-grain", "name": "Ngũ cốc" }, "default_unit": "KG", "default_storage_mode": "DRY_SHELF", "aliases": [] },
+    { "id": "i-water-spinach", "name": "Rau muống", "category": { "id": "c-veg", "name": "Rau củ" }, "default_unit": "OTHER", "default_storage_mode": "REFRIGERATED", "aliases": [] },
+    { "id": "i-avocado", "name": "Bơ", "category": { "id": "c-veg", "name": "Rau củ" }, "default_unit": "PIECE", "default_storage_mode": "REFRIGERATED", "aliases": [] },
+    { "id": "i-lettuce", "name": "Xà lách", "category": { "id": "c-veg", "name": "Rau củ" }, "default_unit": "GRAM", "default_storage_mode": "REFRIGERATED", "aliases": [] },
     {
       "id": "i1",
       "name": "Cà chua bi",
@@ -81,7 +87,7 @@
       "aliases": []
     }
   ],
-  "total": 10,
+  "total": 16,
   "page": 1,
   "per_page": 20
 }

@@ -21,6 +21,7 @@ from src.module.meal_plans.meal_plan_dto import (
     MealPlanViewDTO,
     UpdateMealPlanItemRequestDTO,
 )
+from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
 
 
 class MealPlanNotFoundError(HTTPException):
@@ -137,6 +138,7 @@ class MealPlanService:
             self._ensure_date_in_plan(plan, body.planned_for)
             recipe = await self._find_recipe(body.recipe_id)
             await self._verify_recommendation_run(user_id, body.recommendation_run_id)
+            await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
             item = MealPlanItemModel(
                 meal_plan_id=plan.id,
                 recipe_id=recipe.id,
@@ -165,11 +167,12 @@ class MealPlanService:
             plan = await self._find_plan(user_id, plan_id, lock=True)
             item = await self._find_item(plan.id, item_id, lock=True)
             await self._ensure_item_is_unused(item)
-            recipe_name = (await self._find_recipe(item.recipe_id)).name
+            selected_recipe_id = body.recipe_id if body.recipe_id is not None else item.recipe_id
+            recipe = await self._find_recipe(selected_recipe_id)
+            await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
+            recipe_name = recipe.name
             if body.recipe_id is not None:
-                recipe = await self._find_recipe(body.recipe_id)
                 item.recipe_id = recipe.id
-                recipe_name = recipe.name
             if body.planned_for is not None:
                 self._ensure_date_in_plan(plan, body.planned_for)
                 item.planned_for = body.planned_for

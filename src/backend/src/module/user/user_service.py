@@ -13,11 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.model.enum_model import OTPChannel, OTPPurpose
 from src.model.user_model import UserModel
 from src.module.user.user_dto import (
+    ConditionalUserProfileRequestDTO,
     CurrentUserDTO,
     EmailRequestDTO,
     EmailVerificationRequestDTO,
     PhoneRequestDTO,
     PhoneVerificationRequestDTO,
+    SAFETY_PREFERENCE_KEYS,
     UpdateUserProfileRequestDTO,
     UserOTPIssueResponseDTO,
     UserProfileDTO,
@@ -124,6 +126,7 @@ class UserService:
         try:
             result = await self.db_session.execute(
                 select(UserModel).where(UserModel.id == user_id)
+                .with_for_update().execution_options(populate_existing=True)
             )
             user = result.scalar_one_or_none()
             if user is None:
@@ -138,6 +141,63 @@ class UserService:
                 )
                 existing_preferences.update(request.preferences)
                 user.preferences = existing_preferences
+            await self.db_session.commit()
+            return UserProfileDTO(
+                user_id=user.id,
+                name=user.name,
+                phone=user.phone_e164,
+                phone_verified_at=user.phone_verified_at,
+                email=user.email,
+                email_verified_at=user.email_verified_at,
+                preferences=user.preferences,
+            )
+        except SQLAlchemyError as error:
+            await self.db_session.rollback()
+            print(f"Database error: {error}")
+            raise
+
+    async def update_profile_conditional(
+        self,
+        user_id: UUID,
+        request: ConditionalUserProfileRequestDTO,
+    ) -> UserProfileDTO:
+        """Apply a patch only against the reviewed snapshot under a row lock."""
+        if request.expected_user_id != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wrong account")
+        try:
+            result = await self.db_session.execute(
+                select(UserModel).where(UserModel.id == user_id)
+                .with_for_update().execution_options(populate_existing=True)
+            )
+            user = result.scalar_one_or_none()
+            if user is None:
+                raise UserNotFoundError()
+            current = dict(user.preferences) if isinstance(user.preferences, dict) else {}
+            expected = request.expected_preferences
+            patch = request.preferences
+
+            def same(left: dict[str, object], right: dict[str, object], key: str) -> bool:
+                if (key in left) != (key in right):
+                    return False
+                return key not in left or json.dumps(
+                    left[key], sort_keys=True, separators=(",", ":")
+                ) == json.dumps(right[key], sort_keys=True, separators=(",", ":"))
+
+            safety_matches = all(
+                same(current, expected, key)
+                for key in SAFETY_PREFERENCE_KEYS - patch.keys()
+            )
+            base_matches = all(same(current, expected, key) for key in patch)
+            already_applied = all(same(current, patch, key) for key in patch)
+            if not safety_matches or not (base_matches or already_applied):
+                await self.db_session.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Profile preferences changed since they were reviewed",
+                )
+            if not already_applied:
+                current.update(patch)
+                user.preferences = current
             await self.db_session.commit()
             return UserProfileDTO(
                 user_id=user.id,

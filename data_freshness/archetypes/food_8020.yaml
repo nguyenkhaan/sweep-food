@@ -1,0 +1,213 @@
+{
+  "archetype": "FOOD_8020",
+  "name_vi": "Cá nục",
+  "applies_to_groups": [
+    "cá nục"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Da nguyên vẹn và bụng không rách bất thường",
+      "touch": "Thân cá còn nguyên",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Da xỉn hoặc bụng mềm rõ",
+      "touch": "Thân có thể mềm hơn",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Da xỉn hoặc bụng mềm rõ",
+      "touch": "Thân mềm, cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Da phủ nhớt đục hoặc bụng nhão rữa",
+      "touch": "Da phủ nhớt đục hoặc bụng nhão rữa",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "eyes",
+      "question_vi": "Mắt cá nục nếu nhìn thấy, không cần mở hoặc rã đông để kiểm tra, trông thế nào?",
+      "stop_if": [],
+      "options": [
+        {
+          "value": "clear",
+          "label_vi": "Mắt trong và không lõm rõ",
+          "guidance_vi": "Nhìn mắt nếu lộ sẵn: mắt trong, không lõm rõ; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Mắt có vẻ trong.",
+          "hard_stop": false,
+          "claim": "C-TCVN5277-EYES"
+        },
+        {
+          "value": "cloudy",
+          "label_vi": "Mắt hơi mờ hoặc lõm",
+          "guidance_vi": "Chọn khi mắt hơi mờ hoặc lõm; hiện tượng này cũng có thể gặp sau cấp đông.",
+          "penalty": 0.15,
+          "reason_vi": "Mắt mờ hoặc lõm cũng có thể gặp sau cấp đông; không tự xác định hư hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ mắt; không mở bao bì hay rã đông để kiểm tra.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "gills",
+      "question_vi": "Mang cá nục nếu tự nhìn thấy có màu và bề mặt thế nào?",
+      "stop_if": [
+        "slimy"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Mang có màu đỏ tự nhiên, không thấy nhớt đục",
+          "guidance_vi": "Chỉ nhìn mang tự lộ: màu đỏ tự nhiên và không thấy nhớt đục không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Mang không thấy nhớt đục.",
+          "hard_stop": false,
+          "claim": "C-TCVN5277-GILLS"
+        },
+        {
+          "value": "pale",
+          "label_vi": "Mang nhạt hoặc sẫm màu",
+          "guidance_vi": "Chọn khi mang nhìn thấy nhạt hoặc sẫm màu; riêng màu thay đổi không xác định hư hỏng.",
+          "penalty": 0.15,
+          "reason_vi": "Màu mang thay đổi không tự xác định hư hỏng, đặc biệt sau cấp đông.",
+          "hard_stop": false
+        },
+        {
+          "value": "slimy",
+          "label_vi": "Mang có nhớt đục rõ và mô phân rữa",
+          "guidance_vi": "Chọn khi thấy cả nhớt đục rõ và mô mang phân rữa; không chạm trực tiếp.",
+          "penalty": 1,
+          "reason_vi": "Mang nhớt đục kèm mô phân rữa là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN5277-GILLS"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi mang không tự lộ hoặc không nhìn rõ; không mở mang để kiểm tra.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "body",
+      "question_vi": "Da và bụng cá nục nhìn thấy thế nào?",
+      "stop_if": [
+        "spoiled"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Da nguyên vẹn và bụng không rách bất thường",
+          "guidance_vi": "Quan sát da còn nguyên và bụng không rách bất thường; vẻ ngoài không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Bề mặt và bụng còn nguyên.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Da xỉn hoặc bụng mềm rõ",
+          "guidance_vi": "Chọn khi da xỉn hoặc nhận thấy bụng mềm rõ trong xử lý thông thường, chưa thấy nhão rữa.",
+          "penalty": 0.2,
+          "reason_vi": "Hình thức thay đổi không tự chứng minh hư hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoiled",
+          "label_vi": "Da phủ nhớt đục hoặc bụng nhão rữa",
+          "guidance_vi": "Chọn khi thấy da phủ nhớt đục hoặc bụng nhão rữa; không chạm để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Mô phân rữa hoặc nhớt đục rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN5277-TOUCH"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ da và bụng hoặc không thể đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi trong xử lý thông thường; không thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa cá sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

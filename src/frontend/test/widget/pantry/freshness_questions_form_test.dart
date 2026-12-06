@@ -15,7 +15,11 @@ const _questions = [
     questionVi: 'Màu sắc phần nạc và mỡ?',
     defaultValue: 'red',
     options: [
-      FreshnessQuestionOptionDto(value: 'red', labelVi: 'Đỏ tươi'),
+      FreshnessQuestionOptionDto(
+        value: 'red',
+        labelVi: 'Đỏ tươi',
+        guidanceVi: 'Màu sắc không chứng minh an toàn.',
+      ),
       FreshnessQuestionOptionDto(value: 'pale', labelVi: _longLabel),
     ],
   ),
@@ -32,10 +36,9 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
   WidgetTester tester, {
   Map<String, String> axisErrors = const {},
   double width = 320,
+  List<FreshnessQuestionDto> questions = _questions,
 }) async {
-  final answers = ValueNotifier(
-    const FreshnessAnswerSet(selected: {'color': 'red', 'smell': 'fresh'}),
-  );
+  final answers = ValueNotifier(const FreshnessAnswerSet());
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
@@ -47,7 +50,7 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
               valueListenable: answers,
               builder: (_, value, _) => SingleChildScrollView(
                 child: FreshnessQuestionsForm(
-                  questions: _questions,
+                  questions: questions,
                   answers: value,
                   axisErrors: axisErrors,
                   onChanged: (next) => answers.value = next,
@@ -63,20 +66,79 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
 }
 
 void main() {
-  testWidgets('each question is a numbered card with radio options and "Khác"', (
+  testWidgets('hides observation hint when all options have guidance', (tester) async {
+    await _pump(tester, questions: const [
+      FreshnessQuestionDto(
+        axis: 'smell',
+        questionVi: 'Mùi?',
+        defaultValue: 'fresh',
+        options: [
+          FreshnessQuestionOptionDto(value: 'fresh', labelVi: 'Tươi', guidanceVi: 'Mùi nhẹ'),
+          FreshnessQuestionOptionDto(value: 'bad', labelVi: 'Hỏng', guidanceVi: 'Mùi lạ'),
+        ],
+      ),
+    ]);
+
+    expect(find.text('Mùi nhẹ'), findsOneWidget);
+    expect(find.text('Mùi lạ'), findsOneWidget);
+    expect(find.textContaining('Chỉ ghi nhận mùi tình cờ'), findsNothing);
+  });
+
+  for (final missing in <String?>[null, '', '  \t ']) {
+    testWidgets('keeps observation hint for missing guidance: $missing', (tester) async {
+      await _pump(tester, questions: [
+        FreshnessQuestionDto(
+          axis: 'smell',
+          questionVi: 'Mùi?',
+          defaultValue: 'fresh',
+          options: [
+            const FreshnessQuestionOptionDto(
+              value: 'fresh',
+              labelVi: 'Tươi',
+              guidanceVi: 'Mùi nhẹ',
+            ),
+            FreshnessQuestionOptionDto(
+              value: 'bad',
+              labelVi: 'Hỏng',
+              guidanceVi: missing,
+            ),
+          ],
+        ),
+      ]);
+
+      expect(find.textContaining('Chỉ ghi nhận mùi tình cờ'), findsOneWidget);
+      expect(find.text('Mùi nhẹ'), findsOneWidget);
+      final tile = tester.widget<RadioListTile<String>>(
+        find.ancestor(of: find.text('Hỏng'), matching: find.byType(RadioListTile<String>)),
+      );
+      expect(tile.subtitle, isNull);
+    });
+  }
+
+  testWidgets('questions navigate one at a time and preserve answers', (
     tester,
   ) async {
-    await _pump(tester);
-
+    final answers = await _pump(tester);
     expect(find.text('Màu sắc phần nạc và mỡ?'), findsOneWidget);
+    expect(find.text('Ngửi gần miếng thịt?'), findsNothing);
+    expect(find.text('Màu sắc không chứng minh an toàn.'), findsOneWidget);
+    expect(find.text('Câu 1/2'), findsOneWidget);
+    await tester.tap(find.text('Đỏ tươi'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Tiếp'));
+    await tester.tap(find.text('Tiếp'));
+    await tester.pump();
     expect(find.text('Ngửi gần miếng thịt?'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    // Two predefined options + "Khác" for the first question, one + "Khác" for
-    // the second: radios, not chips.
-    expect(find.byType(RadioListTile<String>), findsNWidgets(5));
-    expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('Khác'), findsNWidgets(2));
+    expect(
+      find.textContaining('không đưa thực phẩm sát mũi'),
+      findsOneWidget,
+    );
+    expect(find.text('Câu 2/2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Trước'));
+    await tester.tap(find.text('Trước'));
+    await tester.pump();
+    expect(answers.value.selected['color'], 'red');
+    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'red');
   });
 
   testWidgets('a long option wraps onto several lines instead of overflowing', (
@@ -115,7 +177,7 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(answers.value.usesOther('color'), isTrue);
     expect(answers.value.selected.containsKey('color'), isFalse);
-    expect(answers.value.selected['smell'], 'fresh'); // other axis untouched
+    expect(answers.value.selected['smell'], isNull); // other axis untouched
 
     await tester.enterText(find.byType(TextField), '  Màu hồng, hơi nhạt  ');
     await tester.pump();

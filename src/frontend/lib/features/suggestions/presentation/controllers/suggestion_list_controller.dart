@@ -3,12 +3,15 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
@@ -18,14 +21,21 @@ final aiServiceHealthProvider = FutureProvider.autoDispose(
   (ref) => SuggestionRemoteDataSource(ref.watch(apiClientProvider)).health(),
 );
 
-typedef CookableSuggestionQuery = ({List<PantryItem> items, String prompt});
+typedef CookableSuggestionQuery = ({
+  List<PantryItem> items, String prompt, String? alternativeToRecipeId,
+});
 
 /// Recommendations for the exact pantry selection made on the Pantry screen.
 /// This is separate from [suggestionListControllerProvider], which represents
 /// the user's entire active pantry.
 final cookableSuggestionProvider = FutureProvider.autoDispose
     .family<List<DishSuggestion>, CookableSuggestionQuery>((ref, query) async {
+      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+      if (!ref.watch(safetyActionsAllowedProvider)) {
+        throw StateError('Safety preferences are not confirmed');
+      }
       final request = SuggestionRequest(
+        alternativeToRecipeId: query.alternativeToRecipeId,
         pantryItems: query.items
             .where((item) => item.status == PantryItemStatus.active)
             .map(_pantryItemToRecommendationDraft)
@@ -122,6 +132,10 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 class SuggestionListController extends _$SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async {
+    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+    if (!ref.watch(safetyActionsAllowedProvider)) {
+      throw StateError('Safety preferences are not confirmed');
+    }
     final filter = ref.watch(suggestionFilterControllerProvider);
     var drafts = const <RecommendationPantryItemDraft>[];
     try {
@@ -145,12 +159,15 @@ class SuggestionListController extends _$SuggestionListController {
           .split(RegExp(r'\s+'))
           .where((k) => k.isNotEmpty)
           .toList();
-      return list.where((item) {
+      final filtered = list.where((item) {
         final text =
             '${item.dish.name} ${item.dish.cuisine} ${item.nearExpiryIngredients.join(" ")}'
                 .toLowerCase();
         return text.contains(q) || keywords.every((k) => text.contains(k));
       }).toList();
+      return list is SuggestionResults
+          ? SuggestionResults(filtered, safetyDiagnostic: list.safetyDiagnostic)
+          : filtered;
     });
   }
 

@@ -562,7 +562,7 @@ as String,
 /// @nodoc
 mixin _$CookingPreviewResponseDto {
 
-@JsonKey(name: 'recipe_id') String get recipeId;@JsonKey(name: 'recipe_name') String get recipeName; double get servings;@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> get proposedDeductions;@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> get missingIngredients;
+@JsonKey(name: 'recipe_id') String get recipeId;@JsonKey(name: 'recipe_name') String get recipeName; double get servings;@JsonKey(name: 'scaled_ingredients') List<Map<String, dynamic>> get scaledIngredients;@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> get proposedDeductions;@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> get missingIngredients;
 /// Create a copy of CookingPreviewResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -575,16 +575,16 @@ $CookingPreviewResponseDtoCopyWith<CookingPreviewResponseDto> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.proposedDeductions, proposedDeductions)&&const DeepCollectionEquality().equals(other.missingIngredients, missingIngredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.scaledIngredients, scaledIngredients)&&const DeepCollectionEquality().equals(other.proposedDeductions, proposedDeductions)&&const DeepCollectionEquality().equals(other.missingIngredients, missingIngredients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(proposedDeductions),const DeepCollectionEquality().hash(missingIngredients));
+int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(scaledIngredients),const DeepCollectionEquality().hash(proposedDeductions),const DeepCollectionEquality().hash(missingIngredients));
 
 @override
 String toString() {
-  return 'CookingPreviewResponseDto(recipeId: $recipeId, recipeName: $recipeName, servings: $servings, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
+  return 'CookingPreviewResponseDto(recipeId: $recipeId, recipeName: $recipeName, servings: $servings, scaledIngredients: $scaledIngredients, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
 }
 
 
@@ -595,7 +595,7 @@ abstract mixin class $CookingPreviewResponseDtoCopyWith<$Res>  {
   factory $CookingPreviewResponseDtoCopyWith(CookingPreviewResponseDto value, $Res Function(CookingPreviewResponseDto) _then) = _$CookingPreviewResponseDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String recipeName, double servings,@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> proposedDeductions,@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> missingIngredients
+@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String recipeName, double servings,@JsonKey(name: 'scaled_ingredients') List<Map<String, dynamic>> scaledIngredients,@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> proposedDeductions,@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> missingIngredients
 });
 
 
@@ -612,12 +612,13 @@ class _$CookingPreviewResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of CookingPreviewResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? scaledIngredients = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
   return _then(_self.copyWith(
 recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: null == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as double,proposedDeductions: null == proposedDeductions ? _self.proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
+as double,scaledIngredients: null == scaledIngredients ? _self.scaledIngredients : scaledIngredients // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,proposedDeductions: null == proposedDeductions ? _self.proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
 as List<ProposedDeductionDto>,missingIngredients: null == missingIngredients ? _self.missingIngredients : missingIngredients // ignore: cast_nullable_to_non_nullable
 as List<MissingIngredientPreviewDto>,
   ));
@@ -704,10 +705,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'scaled_ingredients')  List<Map<String, dynamic>> scaledIngredients, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CookingPreviewResponseDto() when $default != null:
-return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   return orElse();
 
 }
@@ -725,10 +726,10 @@ return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDed
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'scaled_ingredients')  List<Map<String, dynamic>> scaledIngredients, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)  $default,) {final _that = this;
 switch (_that) {
 case _CookingPreviewResponseDto():
-return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -745,10 +746,10 @@ return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDed
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String recipeName,  double servings, @JsonKey(name: 'scaled_ingredients')  List<Map<String, dynamic>> scaledIngredients, @JsonKey(name: 'proposed_deductions')  List<ProposedDeductionDto> proposedDeductions, @JsonKey(name: 'missing_ingredients')  List<MissingIngredientPreviewDto> missingIngredients)?  $default,) {final _that = this;
 switch (_that) {
 case _CookingPreviewResponseDto() when $default != null:
-return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDeductions,_that.missingIngredients);case _:
+return $default(_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngredients,_that.proposedDeductions,_that.missingIngredients);case _:
   return null;
 
 }
@@ -760,12 +761,19 @@ return $default(_that.recipeId,_that.recipeName,_that.servings,_that.proposedDed
 @JsonSerializable()
 
 class _CookingPreviewResponseDto extends CookingPreviewResponseDto {
-  const _CookingPreviewResponseDto({@JsonKey(name: 'recipe_id') required this.recipeId, @JsonKey(name: 'recipe_name') required this.recipeName, required this.servings, @JsonKey(name: 'proposed_deductions') final  List<ProposedDeductionDto> proposedDeductions = const <ProposedDeductionDto>[], @JsonKey(name: 'missing_ingredients') final  List<MissingIngredientPreviewDto> missingIngredients = const <MissingIngredientPreviewDto>[]}): _proposedDeductions = proposedDeductions,_missingIngredients = missingIngredients,super._();
+  const _CookingPreviewResponseDto({@JsonKey(name: 'recipe_id') required this.recipeId, @JsonKey(name: 'recipe_name') required this.recipeName, required this.servings, @JsonKey(name: 'scaled_ingredients') final  List<Map<String, dynamic>> scaledIngredients = const <Map<String, dynamic>>[], @JsonKey(name: 'proposed_deductions') final  List<ProposedDeductionDto> proposedDeductions = const <ProposedDeductionDto>[], @JsonKey(name: 'missing_ingredients') final  List<MissingIngredientPreviewDto> missingIngredients = const <MissingIngredientPreviewDto>[]}): _scaledIngredients = scaledIngredients,_proposedDeductions = proposedDeductions,_missingIngredients = missingIngredients,super._();
   factory _CookingPreviewResponseDto.fromJson(Map<String, dynamic> json) => _$CookingPreviewResponseDtoFromJson(json);
 
 @override@JsonKey(name: 'recipe_id') final  String recipeId;
 @override@JsonKey(name: 'recipe_name') final  String recipeName;
 @override final  double servings;
+ final  List<Map<String, dynamic>> _scaledIngredients;
+@override@JsonKey(name: 'scaled_ingredients') List<Map<String, dynamic>> get scaledIngredients {
+  if (_scaledIngredients is EqualUnmodifiableListView) return _scaledIngredients;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_scaledIngredients);
+}
+
  final  List<ProposedDeductionDto> _proposedDeductions;
 @override@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> get proposedDeductions {
   if (_proposedDeductions is EqualUnmodifiableListView) return _proposedDeductions;
@@ -794,16 +802,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._proposedDeductions, _proposedDeductions)&&const DeepCollectionEquality().equals(other._missingIngredients, _missingIngredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._scaledIngredients, _scaledIngredients)&&const DeepCollectionEquality().equals(other._proposedDeductions, _proposedDeductions)&&const DeepCollectionEquality().equals(other._missingIngredients, _missingIngredients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(_proposedDeductions),const DeepCollectionEquality().hash(_missingIngredients));
+int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(_scaledIngredients),const DeepCollectionEquality().hash(_proposedDeductions),const DeepCollectionEquality().hash(_missingIngredients));
 
 @override
 String toString() {
-  return 'CookingPreviewResponseDto(recipeId: $recipeId, recipeName: $recipeName, servings: $servings, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
+  return 'CookingPreviewResponseDto(recipeId: $recipeId, recipeName: $recipeName, servings: $servings, scaledIngredients: $scaledIngredients, proposedDeductions: $proposedDeductions, missingIngredients: $missingIngredients)';
 }
 
 
@@ -814,7 +822,7 @@ abstract mixin class _$CookingPreviewResponseDtoCopyWith<$Res> implements $Cooki
   factory _$CookingPreviewResponseDtoCopyWith(_CookingPreviewResponseDto value, $Res Function(_CookingPreviewResponseDto) _then) = __$CookingPreviewResponseDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String recipeName, double servings,@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> proposedDeductions,@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> missingIngredients
+@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String recipeName, double servings,@JsonKey(name: 'scaled_ingredients') List<Map<String, dynamic>> scaledIngredients,@JsonKey(name: 'proposed_deductions') List<ProposedDeductionDto> proposedDeductions,@JsonKey(name: 'missing_ingredients') List<MissingIngredientPreviewDto> missingIngredients
 });
 
 
@@ -831,12 +839,13 @@ class __$CookingPreviewResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of CookingPreviewResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? recipeId = null,Object? recipeName = null,Object? servings = null,Object? scaledIngredients = null,Object? proposedDeductions = null,Object? missingIngredients = null,}) {
   return _then(_CookingPreviewResponseDto(
 recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: null == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as double,proposedDeductions: null == proposedDeductions ? _self._proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
+as double,scaledIngredients: null == scaledIngredients ? _self._scaledIngredients : scaledIngredients // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,proposedDeductions: null == proposedDeductions ? _self._proposedDeductions : proposedDeductions // ignore: cast_nullable_to_non_nullable
 as List<ProposedDeductionDto>,missingIngredients: null == missingIngredients ? _self._missingIngredients : missingIngredients // ignore: cast_nullable_to_non_nullable
 as List<MissingIngredientPreviewDto>,
   ));

@@ -85,7 +85,7 @@ class AuthenticatedSMTPTransport:
 def create_smtp_transport() -> SMTPTransport:
     """Choose Mailpit in development and encrypted SMTP in production."""
     environment = ENV.strip().lower()
-    if environment in {"dev", "development", "test"}:
+    if environment in {"dev", "development", "test", "qa"}:
         return MailpitSMTPTransport(EMAIL_SMTP_HOST, EMAIL_SMTP_PORT)
     if environment in {"production", "prod"}:
         if not (

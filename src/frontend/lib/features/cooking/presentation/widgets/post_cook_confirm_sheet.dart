@@ -101,6 +101,22 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.preview.scaledIngredients.isNotEmpty) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 160),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final ingredient in widget.preview.scaledIngredients)
+                    ListTile(
+                      title: Text(ingredient.ingredientName),
+                      trailing: Text(ingredient.quantityLabel),
+                    ),
+                ],
+              ),
+            ),
+            Gap.gapSm,
+          ],
           SheetGroupCard(
             child: Column(
               children: [

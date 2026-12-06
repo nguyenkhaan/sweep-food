@@ -37,8 +37,8 @@ def test_kb_version_and_metadata(kb):
     )
     assert "generated_at" in kb, "Thiếu trường generated_at"
     stats = kb.get("stats", {})
-    assert stats.get("total_archetypes") >= 8
-    assert stats.get("total_ingredients") >= 30
+    assert stats.get("total_archetypes") == 100
+    assert stats.get("total_ingredients") == 100
     assert stats.get("total_claims") >= 60
 
 
@@ -89,7 +89,7 @@ def test_every_number_has_reviewed_claim(kb):
     claims = {c["id"]: c for c in kb.get("claims", [])}
     for ing_id, ing in kb.get("ingredients", {}).items():
         shelf = ing.get("base_shelf_life_hours", {})
-        assert len(shelf) > 0, f"Nguyên liệu {ing_id} không có shelf-life"
+        assert isinstance(shelf, dict), f"Nguyên liệu {ing_id} thiếu shelf-life object"
         for env_name, env_data in shelf.items():
             cid = env_data.get("claim")
             assert cid in claims, (
@@ -195,120 +195,88 @@ def test_quality_metrics_thresholds(kb):
     )
 
 
-def test_seafood_archetypes_distinctness(kb):
-    """Các rubric thủy sản (cá nguyên con, phi lê, tôm, mực) phải phân biệt giải phẫu rõ ràng."""
-    archetypes = kb.get("archetypes", {})
-    assert "WHOLE_FISH" in archetypes, "Thiếu archetype WHOLE_FISH"
-    assert "FISH_FILLET" in archetypes, "Thiếu archetype FISH_FILLET"
-    assert "SHRIMP" in archetypes, "Thiếu archetype SHRIMP"
-    assert "SQUID" in archetypes, "Thiếu archetype SQUID"
-
-    whole_fish_axes = {
-        axis["axis"] for axis in archetypes["WHOLE_FISH"].get("inspection_rubric", [])
-    }
-    fillet_axes = {
-        axis["axis"] for axis in archetypes["FISH_FILLET"].get("inspection_rubric", [])
-    }
-    shrimp_axes = {
-        axis["axis"] for axis in archetypes["SHRIMP"].get("inspection_rubric", [])
-    }
-    squid_axes = {
-        axis["axis"] for axis in archetypes["SQUID"].get("inspection_rubric", [])
-    }
-
-    # Cá nguyên con có nắp mang và mắt
-    assert "gills" in whole_fish_axes
-    assert "eyes" in whole_fish_axes
-
-    # Phi lê KHÔNG có mang và mắt cá
-    assert "gills" not in fillet_axes
-    assert "eyes" not in fillet_axes
-    assert "appearance" in fillet_axes
-    assert "texture" in fillet_axes
-
-    # Tôm KHÔNG có mang và mắt cá; có vỏ/đầu và độ trong ngọc trai
-    assert "gills" not in shrimp_axes
-    assert "eyes" not in shrimp_axes
-    assert "shell_head" in shrimp_axes
-    assert "flesh_color" in shrimp_axes
-
-    # Mực/bạch tuộc KHÔNG có mang và mắt cá; có thân áo và đầu/râu tua
-    assert "gills" not in squid_axes
-    assert "eyes" not in squid_axes
-    assert "skin_mantle" in squid_axes
-    assert "head_tentacles" in squid_axes
-
-    # Kiểm tra melanosis tôm không phải hard_stop
-    shrimp_shell = next(
-        axis
-        for axis in archetypes["SHRIMP"]["inspection_rubric"]
-        if axis["axis"] == "shell_head"
-    )
-    melanosis_opt = next(
-        opt for opt in shrimp_shell["options"] if opt["value"] == "hoi_long_dom_den_nhe"
-    )
-    assert melanosis_opt.get("hard_stop") is not True, (
-        "Đốm đen melanosis không được dùng làm hard stop"
-    )
-
-    # Kiểm tra lựa chọn cho dạng sơ chế (tôm không đầu, mực làm sạch/lột da) mang penalty 0.0
-    processed_shrimp = next(
-        opt for opt in shrimp_shell["options"] if opt["value"] == "da_so_che_khong_dau"
-    )
-    assert processed_shrimp.get("penalty") == 0.0
-    assert processed_shrimp.get("hard_stop") is not True
-
-    squid_skin = next(
-        axis
-        for axis in archetypes["SQUID"]["inspection_rubric"]
-        if axis["axis"] == "skin_mantle"
-    )
-    processed_squid_skin = next(
-        opt for opt in squid_skin["options"] if opt["value"] == "da_so_che_lot_da"
-    )
-    assert processed_squid_skin.get("penalty") == 0.0
-    assert processed_squid_skin.get("hard_stop") is not True
-
-    squid_head = next(
-        axis
-        for axis in archetypes["SQUID"]["inspection_rubric"]
-        if axis["axis"] == "head_tentacles"
-    )
-    processed_squid_head = next(
-        opt for opt in squid_head["options"] if opt["value"] == "da_so_che_cat_khuc"
-    )
-    assert processed_squid_head.get("penalty") == 0.0
-    assert processed_squid_head.get("hard_stop") is not True
+def test_each_ingredient_has_its_own_rubric_and_catalog_identity(kb):
+    ingredients = kb["ingredients"]
+    assert len(ingredients) == 100
+    assert len({item["code"] for item in ingredients.values()}) == 100
+    assert len({item["archetype"] for item in ingredients.values()}) == 100
+    assert {item["archetype"] for item in ingredients.values()} == set(kb["archetypes"])
+    for item in ingredients.values():
+        assert item["archetype"] == f"FOOD_{item['code']}"
 
 
-def test_seafood_ingredient_applicability(kb):
-    """Nguyên liệu thủy sản phải map đúng archetype giải phẫu, không còn FISH_SEAFOOD."""
-    ingredients = kb.get("ingredients", {})
-    assert "FISH_SEAFOOD" not in kb.get("archetypes", {})
+def test_every_question_can_be_reported_as_not_observed(kb):
+    for archetype in kb["archetypes"].values():
+        axes = archetype["inspection_rubric"]
+        assert 3 <= len(axes) <= 5
+        assert len({axis["axis"] for axis in axes}) == len(axes)
+        for axis in axes:
+            options = axis["options"]
+            assert len({option["value"] for option in options}) == len(options)
+            unknown = [
+                option for option in options if option["value"] == "not_observed"
+            ]
+            assert len(unknown) == 1
+            assert unknown[0]["penalty"] == 0
+            assert not unknown[0].get("hard_stop", False)
+            assert "not_observed" not in axis.get("stop_if", [])
 
-    # Bạch tuộc và mực phải map về SQUID (thân mềm chân đầu, không mang/mắt cá)
-    if "bach_tuoc_tuoi" in ingredients:
-        assert ingredients["bach_tuoc_tuoi"]["archetype"] == "SQUID"
-    if "muc_tuoi" in ingredients:
-        assert ingredients["muc_tuoi"]["archetype"] == "SQUID"
 
-    # Tôm map về SHRIMP
-    if "tom_bien" in ingredients:
-        assert ingredients["tom_bien"]["archetype"] == "SHRIMP"
-
-    # Cá nguyên con map về WHOLE_FISH
-    if "ca_loc" in ingredients:
-        assert ingredients["ca_loc"]["archetype"] == "WHOLE_FISH"
-
-    # Phi lê cá map về FISH_FILLET
-    if "phi_le_ca_loc" in ingredients:
-        assert ingredients["phi_le_ca_loc"]["archetype"] == "FISH_FILLET"
-
-    # Bất biến: Không nguyên liệu WHOLE_FISH nào được chứa alias phi lê/fillet
-    for ing_id, ing in ingredients.items():
-        if ing.get("archetype") == "WHOLE_FISH":
-            for name in ing.get("names_vi", []):
-                lower_name = name.lower()
-                assert "phi lê" not in lower_name and "fillet" not in lower_name, (
-                    f"Nguyên liệu WHOLE_FISH {ing_id} chứa alias phi lê: '{name}'"
+def test_every_answer_has_guidance(kb):
+    for name, archetype in kb["archetypes"].items():
+        for axis in archetype["inspection_rubric"]:
+            for option in axis["options"]:
+                guidance = option.get("guidance_vi")
+                assert isinstance(guidance, str) and guidance.strip(), (
+                    f"{name}/{axis['axis']}/{option['value']} thiếu hướng dẫn"
                 )
+
+
+@pytest.mark.parametrize("guidance", [None, "", " \t\n", 42])
+def test_build_and_schema_reject_missing_or_blank_guidance(guidance):
+    from jsonschema import ValidationError
+
+    from scripts.build_kb import load_knowledge_base, validate_kb
+
+    knowledge_base = load_knowledge_base()
+    option = next(iter(knowledge_base.archetypes.values()))["inspection_rubric"][0][
+        "options"
+    ][0]
+    if guidance is None:
+        option.pop("guidance_vi")
+    else:
+        option["guidance_vi"] = guidance
+
+    schema = json.loads(
+        (ROOT / "schema/freshcheck_kb.schema.json").read_text(encoding="utf-8")
+    )
+    option_schema = schema["properties"]["archetypes"]["additionalProperties"][
+        "properties"
+    ]["inspection_rubric"]["items"]["properties"]["options"]["items"]
+    with pytest.raises(ValidationError):
+        validate(instance=option, schema=option_schema)
+    with pytest.raises(AssertionError, match="guidance_vi"):
+        validate_kb(knowledge_base)
+
+
+def test_food_questionnaires_are_not_reused_between_ingredients(kb):
+    questionnaires = [
+        tuple(axis["question_vi"] for axis in archetype["inspection_rubric"])
+        for archetype in kb["archetypes"].values()
+    ]
+    assert len(set(questionnaires)) == len(questionnaires)
+
+
+def test_fish_fillets_and_mince_do_not_require_missing_anatomy(kb):
+    for code in ("8063", "8011", "8019", "8026"):
+        rubric = kb["archetypes"][f"FOOD_{code}"]["inspection_rubric"]
+        assert not {"eyes", "gills"} & {axis["axis"] for axis in rubric}
+    mince = kb["archetypes"]["FOOD_20354"]["inspection_rubric"]
+    assert "elasticity" not in {axis["axis"] for axis in mince}
+
+
+def test_empty_storage_evidence_is_not_replaced_by_a_generic_food_estimate(kb):
+    fruit = kb["ingredients"]
+    for code in ("5055", "5061", "5054"):
+        ingredient = next(item for item in fruit.values() if item["code"] == code)
+        assert ingredient["base_shelf_life_hours"] == {}

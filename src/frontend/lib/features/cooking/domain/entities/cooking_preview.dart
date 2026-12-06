@@ -1,7 +1,34 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/features/dishes/domain/entities/dish_ingredient.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
 part 'cooking_preview.freezed.dart';
+
+/// The full recipe requirement, separate from missing and deducted amounts.
+class ScaledPreviewIngredient {
+  const ScaledPreviewIngredient({
+    required this.recipeIngredientId,
+    required this.ingredientName,
+    required this.quantity,
+    required this.unit,
+    this.displayQuantity,
+    this.displayUnit,
+  });
+
+  final String recipeIngredientId;
+  final String ingredientName;
+  final double? quantity;
+  final MeasurementUnit unit;
+  final double? displayQuantity;
+  final String? displayUnit;
+
+  String get quantityLabel => formatRecipeIngredientQuantity(
+    displayQuantity,
+    displayUnit,
+    quantity,
+    unit,
+  );
+}
 
 /// One `proposed_deductions` line from `POST /cooking/preview` — the specific
 /// inventory batch the backend would deduct from for one recipe ingredient.
@@ -43,6 +70,8 @@ abstract class CookingPreview with _$CookingPreview {
     required String recipeId,
     required String recipeName,
     required double servings,
+    @Default(<ScaledPreviewIngredient>[])
+    List<ScaledPreviewIngredient> scaledIngredients,
     @Default(<ProposedDeduction>[]) List<ProposedDeduction> proposedDeductions,
     @Default(<MissingIngredientPreview>[])
     List<MissingIngredientPreview> missingIngredients,

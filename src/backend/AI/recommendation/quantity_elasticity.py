@@ -83,7 +83,7 @@ def compute_quantity_elasticity(
         elif ratio >= 0.20:
             score = 0.90 + 0.10 * ((ratio - 0.20) / 0.30)
         else:
-            score = 0.85 * (ratio / 0.20)
+            score = 0.90 * (ratio / 0.20)
         usable = True
 
     # 2. HIGH (Vegetables, Herbs, Mushrooms)

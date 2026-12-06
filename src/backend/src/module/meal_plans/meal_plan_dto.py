@@ -1,12 +1,14 @@
 """Request and response DTOs for meal-plan persistence."""
 
-from datetime import date
+from datetime import date, timedelta
 from math import isfinite
 from uuid import UUID
+from typing import Literal
 from datetime import datetime 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.model.enum_model import MealPlanItemStatus, MealSlot
+from src.module.safety_dto import SafetyDiagnosticDTO
 
 
 class CreateMealPlanRequestDTO(BaseModel):
@@ -102,3 +104,76 @@ class MealPlanDTO(BaseModel):
     starts_on: date
     ends_on: date
     items: list[MealPlanItemDTO]
+
+
+class MealPlanProposalRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    starts_on: date
+    days: int = Field(ge=1, le=7)
+    slots: list[MealSlot] = Field(min_length=1, max_length=4)
+    servings: float = Field(gt=0)
+    planned_dates: list[date] | None = Field(default=None, min_length=1, max_length=7)
+    repeat_preference: Literal["variety_high", "balanced", "batch_heavy"] | None = None
+    target_daily_kcal: int | None = Field(default=None, ge=1000, le=4500)
+    target_daily_protein_g: int | None = Field(default=None, ge=40, le=250)
+    cooking_styles: list[str] | None = Field(default=None, max_length=3)
+    loved_ingredients: list[str] | None = Field(default=None, max_length=50)
+    breakfast_self_managed: bool = False
+    lunch_style: Literal["warm", "cold_quick"] | None = None
+
+    @field_validator("planned_dates")
+    @classmethod
+    def unique_planned_dates(cls, value: list[date] | None) -> list[date] | None:
+        if value is None:
+            return None
+        if len(set(value)) != len(value):
+            raise ValueError("planned_dates must be unique")
+        return sorted(value)
+
+    @field_validator("servings")
+    @classmethod
+    def finite_servings(cls, value: float) -> float:
+        if not isfinite(value):
+            raise ValueError("servings must be finite")
+        return value
+
+    @field_validator("slots")
+    @classmethod
+    def unique_slots(cls, value: list[MealSlot]) -> list[MealSlot]:
+        if len(set(value)) != len(value):
+            raise ValueError("slots must be unique")
+        return value
+
+    @model_validator(mode="after")
+    def valid_end_date(self) -> "MealPlanProposalRequestDTO":
+        try:
+            end_date = self.starts_on + timedelta(days=self.days - 1)
+        except OverflowError as exc:
+            raise ValueError("planning range exceeds supported dates") from exc
+        if self.planned_dates is not None and any(
+            day < self.starts_on or day > end_date for day in self.planned_dates
+        ):
+            raise ValueError("planned_dates must be within the planning range")
+        if self.breakfast_self_managed and MealSlot.BREAKFAST in self.slots:
+            raise ValueError("self-managed breakfast cannot also be planned")
+        return self
+
+
+class MealPlanProposalItemDTO(BaseModel):
+    recipe_id: UUID
+    recipe_name: str
+    planned_for: date
+    meal_slot: MealSlot
+    servings: float
+
+
+class MealPlanProposalDTO(BaseModel):
+    status: Literal["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN"]
+    items: list[MealPlanProposalItemDTO]
+    warnings: list[str]
+    safety_diagnostic: SafetyDiagnosticDTO | None = None
+
+
+class ConfirmProposalRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[CreateMealPlanItemRequestDTO] = Field(min_length=1, max_length=112)

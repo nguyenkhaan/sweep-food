@@ -1,4 +1,10 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
+import 'package:sweepfood/core/config/app_config_provider.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/dishes/data/repositories/recipe_availability_repository.dart';
+import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/dishes/data/repositories/dish_repository_impl.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
@@ -34,3 +40,20 @@ Dish? scaledDish(Ref ref, String dishId) {
   final chosen = ref.watch(dishServingsProvider(dishId)) ?? dish.servings;
   return dish.scaledTo(chosen);
 }
+
+final recipeAvailabilityProvider = FutureProvider.autoDispose
+    .family<RecipeAvailability?, (String, int)>((ref, key) async {
+      if (!isUuid(key.$1) && !ref.watch(appConfigProvider).backend.isMock) return null;
+      final session = ref.watch(sessionControllerProvider);
+      ref.watch(pantryListControllerProvider);
+      if (session.isLoading || session.hasError || session.asData?.value == null) {
+        return null;
+      }
+      final result = await ref.watch(recipeAvailabilityRepositoryProvider).fetch(key.$1, key.$2);
+      return result.fold((failure) => throw failure, (value) {
+        if (value.recipeId != key.$1 || value.servings != key.$2) {
+          throw StateError('Availability response does not match request');
+        }
+        return value;
+      });
+    });

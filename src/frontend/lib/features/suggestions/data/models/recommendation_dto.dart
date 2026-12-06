@@ -373,6 +373,7 @@ abstract class RecommendationListResponseDto
     MockRecommendationAnalysisDto analysis,
     @Default(<RecommendationItemDto>[]) List<RecommendationItemDto> items,
     @Default(<String>[]) List<String> warnings,
+    @JsonKey(name: 'safety_diagnostic') Map<String, dynamic>? safetyDiagnostic,
   }) = _RecommendationListResponseDto;
 
   factory RecommendationListResponseDto.fromJson(Map<String, dynamic> json) {
@@ -396,6 +397,9 @@ abstract class RecommendationListResponseDto
       items: itemsList
           .map((e) => RecommendationItemDto.fromJson(e as Map<String, dynamic>))
           .toList(),
+      safetyDiagnostic: json['safety_diagnostic'] is Map
+          ? Map<String, dynamic>.from(json['safety_diagnostic'] as Map)
+          : null,
       warnings:
           (json['warnings'] as List<dynamic>?)
               ?.map((e) => e.toString())
@@ -417,17 +421,41 @@ DishDto? _dishFromRecommendation(Map<String, dynamic> json) {
   final nutrition = map['nutrition'] is Map
       ? Map<String, dynamic>.from(map['nutrition'] as Map)
       : const <String, dynamic>{};
+  final scaledServings = _asDoubleDefault(json['servings']);
+  final hasScaledNutrition = json.containsKey('calories_per_serving');
+  final scaledAvailable = json['calories_per_serving'] != null &&
+      json['protein_g'] != null &&
+      json['carbs_g'] != null &&
+      json['fat_g'] != null &&
+      scaledServings > 0;
+  final summaryAvailable = nutrition['calories'] != null &&
+      nutrition['protein_g'] != null &&
+      nutrition['carbs_g'] != null &&
+      nutrition['fat_g'] != null;
   return DishDto(
     id: (map['id'] ?? json['recipe_id'] ?? '').toString(),
     name: (map['name'] ?? json['recipe_name'] ?? '').toString(),
-    servings: divisor.round().clamp(1, 1000),
+    servings: (scaledServings > 0 ? scaledServings : divisor)
+        .round()
+        .clamp(1, 1000),
     cookTimeMin: (map['estimated_cooking_minutes'] as num?)?.toInt() ?? 0,
     imageUrl: map['media_url']?.toString(),
-    nutritionPerServing: MacrosDto(
-      energyKcal: _asDoubleDefault(nutrition['calories']) / divisor,
-      proteinG: _asDoubleDefault(nutrition['protein_g']) / divisor,
-      carbG: _asDoubleDefault(nutrition['carbs_g']) / divisor,
-      lipidG: _asDoubleDefault(nutrition['fat_g']) / divisor,
-    ),
+    nutritionPerServing: hasScaledNutrition
+        ? (scaledAvailable
+              ? MacrosDto(
+                  energyKcal: _asDoubleDefault(json['calories_per_serving']),
+                  proteinG: _asDoubleDefault(json['protein_g']) / scaledServings,
+                  carbG: _asDoubleDefault(json['carbs_g']) / scaledServings,
+                  lipidG: _asDoubleDefault(json['fat_g']) / scaledServings,
+                )
+              : null)
+        : (summaryAvailable
+              ? MacrosDto(
+                  energyKcal: _asDoubleDefault(nutrition['calories']) / divisor,
+                  proteinG: _asDoubleDefault(nutrition['protein_g']) / divisor,
+                  carbG: _asDoubleDefault(nutrition['carbs_g']) / divisor,
+                  lipidG: _asDoubleDefault(nutrition['fat_g']) / divisor,
+                )
+              : null),
   );
 }

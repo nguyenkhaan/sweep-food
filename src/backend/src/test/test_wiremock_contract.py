@@ -5,9 +5,6 @@ from typing import cast
 import httpx
 import pytest
 
-from src.core.setting import DEFAULT_OTP
-
-
 @pytest.mark.wiremock
 def test_wiremock_sms_fixture(
     wiremock_is_available: bool,
@@ -22,7 +19,7 @@ def test_wiremock_sms_fixture(
         json={
             "destination": "+84901234567",
             "template_id": "register",
-            "otp": DEFAULT_OTP,
+            "otp": "654321",
             "expires_in_seconds": 300,
             "correlation_id": "wiremock-contract-test",
         },

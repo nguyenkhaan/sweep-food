@@ -623,7 +623,7 @@ as double?,
 /// @nodoc
 mixin _$RecipeIngredientDto {
 
-@JsonKey(name: 'recipe_ingredient_id') String? get recipeIngredientId;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId; String get name;@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? get requiredQuantity; String get unit;@JsonKey(name: 'is_optional') bool get isOptional;@JsonKey(name: 'preparation_note') String? get preparationNote;
+@JsonKey(name: 'recipe_ingredient_id') String? get recipeIngredientId;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId; String get name;@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? get requiredQuantity;@JsonKey(name: 'display_quantity', fromJson: _asDouble) double? get displayQuantity;@JsonKey(name: 'display_unit') String? get displayUnit; String get unit;@JsonKey(name: 'is_optional') bool get isOptional;@JsonKey(name: 'preparation_note') String? get preparationNote;
 /// Create a copy of RecipeIngredientDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -636,16 +636,16 @@ $RecipeIngredientDtoCopyWith<RecipeIngredientDto> get copyWith => _$RecipeIngred
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeIngredientDto&&(identical(other.recipeIngredientId, recipeIngredientId) || other.recipeIngredientId == recipeIngredientId)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.isOptional, isOptional) || other.isOptional == isOptional)&&(identical(other.preparationNote, preparationNote) || other.preparationNote == preparationNote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeIngredientDto&&(identical(other.recipeIngredientId, recipeIngredientId) || other.recipeIngredientId == recipeIngredientId)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.displayQuantity, displayQuantity) || other.displayQuantity == displayQuantity)&&(identical(other.displayUnit, displayUnit) || other.displayUnit == displayUnit)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.isOptional, isOptional) || other.isOptional == isOptional)&&(identical(other.preparationNote, preparationNote) || other.preparationNote == preparationNote));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,recipeIngredientId,masterIngredientId,name,requiredQuantity,unit,isOptional,preparationNote);
+int get hashCode => Object.hash(runtimeType,recipeIngredientId,masterIngredientId,name,requiredQuantity,displayQuantity,displayUnit,unit,isOptional,preparationNote);
 
 @override
 String toString() {
-  return 'RecipeIngredientDto(recipeIngredientId: $recipeIngredientId, masterIngredientId: $masterIngredientId, name: $name, requiredQuantity: $requiredQuantity, unit: $unit, isOptional: $isOptional, preparationNote: $preparationNote)';
+  return 'RecipeIngredientDto(recipeIngredientId: $recipeIngredientId, masterIngredientId: $masterIngredientId, name: $name, requiredQuantity: $requiredQuantity, displayQuantity: $displayQuantity, displayUnit: $displayUnit, unit: $unit, isOptional: $isOptional, preparationNote: $preparationNote)';
 }
 
 
@@ -656,7 +656,7 @@ abstract mixin class $RecipeIngredientDtoCopyWith<$Res>  {
   factory $RecipeIngredientDtoCopyWith(RecipeIngredientDto value, $Res Function(RecipeIngredientDto) _then) = _$RecipeIngredientDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'recipe_ingredient_id') String? recipeIngredientId,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String name,@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? requiredQuantity, String unit,@JsonKey(name: 'is_optional') bool isOptional,@JsonKey(name: 'preparation_note') String? preparationNote
+@JsonKey(name: 'recipe_ingredient_id') String? recipeIngredientId,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String name,@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? requiredQuantity,@JsonKey(name: 'display_quantity', fromJson: _asDouble) double? displayQuantity,@JsonKey(name: 'display_unit') String? displayUnit, String unit,@JsonKey(name: 'is_optional') bool isOptional,@JsonKey(name: 'preparation_note') String? preparationNote
 });
 
 
@@ -673,13 +673,15 @@ class _$RecipeIngredientDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecipeIngredientDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? recipeIngredientId = freezed,Object? masterIngredientId = freezed,Object? name = null,Object? requiredQuantity = freezed,Object? unit = null,Object? isOptional = null,Object? preparationNote = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? recipeIngredientId = freezed,Object? masterIngredientId = freezed,Object? name = null,Object? requiredQuantity = freezed,Object? displayQuantity = freezed,Object? displayUnit = freezed,Object? unit = null,Object? isOptional = null,Object? preparationNote = freezed,}) {
   return _then(_self.copyWith(
 recipeIngredientId: freezed == recipeIngredientId ? _self.recipeIngredientId : recipeIngredientId // ignore: cast_nullable_to_non_nullable
 as String?,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
 as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,requiredQuantity: freezed == requiredQuantity ? _self.requiredQuantity : requiredQuantity // ignore: cast_nullable_to_non_nullable
-as double?,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as double?,displayQuantity: freezed == displayQuantity ? _self.displayQuantity : displayQuantity // ignore: cast_nullable_to_non_nullable
+as double?,displayUnit: freezed == displayUnit ? _self.displayUnit : displayUnit // ignore: cast_nullable_to_non_nullable
+as String?,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String,isOptional: null == isOptional ? _self.isOptional : isOptional // ignore: cast_nullable_to_non_nullable
 as bool,preparationNote: freezed == preparationNote ? _self.preparationNote : preparationNote // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -767,10 +769,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity, @JsonKey(name: 'display_quantity', fromJson: _asDouble)  double? displayQuantity, @JsonKey(name: 'display_unit')  String? displayUnit,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecipeIngredientDto() when $default != null:
-return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.unit,_that.isOptional,_that.preparationNote);case _:
+return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.displayQuantity,_that.displayUnit,_that.unit,_that.isOptional,_that.preparationNote);case _:
   return orElse();
 
 }
@@ -788,10 +790,10 @@ return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity, @JsonKey(name: 'display_quantity', fromJson: _asDouble)  double? displayQuantity, @JsonKey(name: 'display_unit')  String? displayUnit,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)  $default,) {final _that = this;
 switch (_that) {
 case _RecipeIngredientDto():
-return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.unit,_that.isOptional,_that.preparationNote);case _:
+return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.displayQuantity,_that.displayUnit,_that.unit,_that.isOptional,_that.preparationNote);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -808,10 +810,10 @@ return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'recipe_ingredient_id')  String? recipeIngredientId, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String name, @JsonKey(name: 'required_quantity', fromJson: _asDouble)  double? requiredQuantity, @JsonKey(name: 'display_quantity', fromJson: _asDouble)  double? displayQuantity, @JsonKey(name: 'display_unit')  String? displayUnit,  String unit, @JsonKey(name: 'is_optional')  bool isOptional, @JsonKey(name: 'preparation_note')  String? preparationNote)?  $default,) {final _that = this;
 switch (_that) {
 case _RecipeIngredientDto() when $default != null:
-return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.unit,_that.isOptional,_that.preparationNote);case _:
+return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_that.requiredQuantity,_that.displayQuantity,_that.displayUnit,_that.unit,_that.isOptional,_that.preparationNote);case _:
   return null;
 
 }
@@ -823,13 +825,15 @@ return $default(_that.recipeIngredientId,_that.masterIngredientId,_that.name,_th
 @JsonSerializable()
 
 class _RecipeIngredientDto extends RecipeIngredientDto {
-  const _RecipeIngredientDto({@JsonKey(name: 'recipe_ingredient_id') this.recipeIngredientId, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId, this.name = '', @JsonKey(name: 'required_quantity', fromJson: _asDouble) this.requiredQuantity, this.unit = 'GRAM', @JsonKey(name: 'is_optional') this.isOptional = false, @JsonKey(name: 'preparation_note') this.preparationNote}): super._();
+  const _RecipeIngredientDto({@JsonKey(name: 'recipe_ingredient_id') this.recipeIngredientId, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId, this.name = '', @JsonKey(name: 'required_quantity', fromJson: _asDouble) this.requiredQuantity, @JsonKey(name: 'display_quantity', fromJson: _asDouble) this.displayQuantity, @JsonKey(name: 'display_unit') this.displayUnit, this.unit = 'GRAM', @JsonKey(name: 'is_optional') this.isOptional = false, @JsonKey(name: 'preparation_note') this.preparationNote}): super._();
   factory _RecipeIngredientDto.fromJson(Map<String, dynamic> json) => _$RecipeIngredientDtoFromJson(json);
 
 @override@JsonKey(name: 'recipe_ingredient_id') final  String? recipeIngredientId;
 @override@JsonKey(name: 'master_ingredient_id') final  String? masterIngredientId;
 @override@JsonKey() final  String name;
 @override@JsonKey(name: 'required_quantity', fromJson: _asDouble) final  double? requiredQuantity;
+@override@JsonKey(name: 'display_quantity', fromJson: _asDouble) final  double? displayQuantity;
+@override@JsonKey(name: 'display_unit') final  String? displayUnit;
 @override@JsonKey() final  String unit;
 @override@JsonKey(name: 'is_optional') final  bool isOptional;
 @override@JsonKey(name: 'preparation_note') final  String? preparationNote;
@@ -847,16 +851,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeIngredientDto&&(identical(other.recipeIngredientId, recipeIngredientId) || other.recipeIngredientId == recipeIngredientId)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.isOptional, isOptional) || other.isOptional == isOptional)&&(identical(other.preparationNote, preparationNote) || other.preparationNote == preparationNote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeIngredientDto&&(identical(other.recipeIngredientId, recipeIngredientId) || other.recipeIngredientId == recipeIngredientId)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.displayQuantity, displayQuantity) || other.displayQuantity == displayQuantity)&&(identical(other.displayUnit, displayUnit) || other.displayUnit == displayUnit)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.isOptional, isOptional) || other.isOptional == isOptional)&&(identical(other.preparationNote, preparationNote) || other.preparationNote == preparationNote));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,recipeIngredientId,masterIngredientId,name,requiredQuantity,unit,isOptional,preparationNote);
+int get hashCode => Object.hash(runtimeType,recipeIngredientId,masterIngredientId,name,requiredQuantity,displayQuantity,displayUnit,unit,isOptional,preparationNote);
 
 @override
 String toString() {
-  return 'RecipeIngredientDto(recipeIngredientId: $recipeIngredientId, masterIngredientId: $masterIngredientId, name: $name, requiredQuantity: $requiredQuantity, unit: $unit, isOptional: $isOptional, preparationNote: $preparationNote)';
+  return 'RecipeIngredientDto(recipeIngredientId: $recipeIngredientId, masterIngredientId: $masterIngredientId, name: $name, requiredQuantity: $requiredQuantity, displayQuantity: $displayQuantity, displayUnit: $displayUnit, unit: $unit, isOptional: $isOptional, preparationNote: $preparationNote)';
 }
 
 
@@ -867,7 +871,7 @@ abstract mixin class _$RecipeIngredientDtoCopyWith<$Res> implements $RecipeIngre
   factory _$RecipeIngredientDtoCopyWith(_RecipeIngredientDto value, $Res Function(_RecipeIngredientDto) _then) = __$RecipeIngredientDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'recipe_ingredient_id') String? recipeIngredientId,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String name,@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? requiredQuantity, String unit,@JsonKey(name: 'is_optional') bool isOptional,@JsonKey(name: 'preparation_note') String? preparationNote
+@JsonKey(name: 'recipe_ingredient_id') String? recipeIngredientId,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String name,@JsonKey(name: 'required_quantity', fromJson: _asDouble) double? requiredQuantity,@JsonKey(name: 'display_quantity', fromJson: _asDouble) double? displayQuantity,@JsonKey(name: 'display_unit') String? displayUnit, String unit,@JsonKey(name: 'is_optional') bool isOptional,@JsonKey(name: 'preparation_note') String? preparationNote
 });
 
 
@@ -884,13 +888,15 @@ class __$RecipeIngredientDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecipeIngredientDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? recipeIngredientId = freezed,Object? masterIngredientId = freezed,Object? name = null,Object? requiredQuantity = freezed,Object? unit = null,Object? isOptional = null,Object? preparationNote = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? recipeIngredientId = freezed,Object? masterIngredientId = freezed,Object? name = null,Object? requiredQuantity = freezed,Object? displayQuantity = freezed,Object? displayUnit = freezed,Object? unit = null,Object? isOptional = null,Object? preparationNote = freezed,}) {
   return _then(_RecipeIngredientDto(
 recipeIngredientId: freezed == recipeIngredientId ? _self.recipeIngredientId : recipeIngredientId // ignore: cast_nullable_to_non_nullable
 as String?,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
 as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,requiredQuantity: freezed == requiredQuantity ? _self.requiredQuantity : requiredQuantity // ignore: cast_nullable_to_non_nullable
-as double?,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as double?,displayQuantity: freezed == displayQuantity ? _self.displayQuantity : displayQuantity // ignore: cast_nullable_to_non_nullable
+as double?,displayUnit: freezed == displayUnit ? _self.displayUnit : displayUnit // ignore: cast_nullable_to_non_nullable
+as String?,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String,isOptional: null == isOptional ? _self.isOptional : isOptional // ignore: cast_nullable_to_non_nullable
 as bool,preparationNote: freezed == preparationNote ? _self.preparationNote : preparationNote // ignore: cast_nullable_to_non_nullable
 as String?,

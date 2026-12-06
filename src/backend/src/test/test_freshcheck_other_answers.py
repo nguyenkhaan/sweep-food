@@ -62,6 +62,7 @@ def _sensory_cache() -> FreshCheckKnowledgeBaseCache:
                 "axis": "color",
                 "question_vi": "Màu sắc miếng thịt?",
                 "options": [
+                    {"value": "not_observed", "label_vi": "Chưa quan sát", "penalty": 0.0},
                     {"value": "red", "label_vi": "Đỏ tươi", "penalty": 0.0},
                     {"value": "pale", "label_vi": "Nhạt", "penalty": 0.4},
                     {
@@ -178,6 +179,9 @@ async def test_inferred_axis_combines_with_selected_axis_and_persists_replay(
         assert preview.other_answer_scores["color"].score == 9.0
         assert preview.score == pytest.approx(5.4)
         assert preview.expires_at == NOW + timedelta(hours=14.4)
+        sent = json.loads(calls[0].content)
+        anchors = json.loads(sent["messages"][1]["content"])["axes"]["color"]["anchors"]
+        assert all(anchor["value"] != "not_observed" for anchor in anchors)
         assert preview_session.added == []
 
         batch = _batch()
@@ -356,10 +360,25 @@ async def test_unknown_axis_is_rejected_before_llm_and_selected_answers_need_no_
             other_answer_service=inference,
         )
         response = await service.preview(
-            _preview(answers={"color": "red"}, other_answers={}), now=NOW
+            _preview(answers={"color": "red", "smell": "fresh"}, other_answers={}), now=NOW
         )
     assert response.score == 10.0
     assert response.other_answer_scores == {}
+    assert calls == []
+
+
+@pytest.mark.anyio
+async def test_partial_selected_answers_remain_incomplete_without_llm(
+    sensory_cache: FreshCheckKnowledgeBaseCache,
+) -> None:
+    inference, http_client, calls = _inference({}, status_code=503)
+    async with http_client:
+        response = await FreshnessQuestionService(
+            cast(AsyncSession, _session(preview=True)), sensory_cache,
+            other_answer_service=inference,
+        ).preview(_preview(answers={"color": "red"}, other_answers={}), now=NOW)
+    assert response.reason_code == "incomplete_observation"
+    assert response.score is None and response.expires_at is None
     assert calls == []
 
 

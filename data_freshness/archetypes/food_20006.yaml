@@ -1,0 +1,187 @@
+{
+  "archetype": "FOOD_20006",
+  "name_vi": "Nấm kim châm",
+  "applies_to_groups": [
+    "Nấm kim châm"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Cuống dài và chùm còn nguyên. Không thấy mảng phân hủy; hơi nước đọng không tự nó là hỏng.",
+      "touch": "Nếu có thể cầm nhẹ: mũ màu tự nhiên, còn nguyên.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm kim châm trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Một số cuống héo hoặc gãy; mũ có chỗ dập ướt nhìn thấy.",
+      "touch": "Nếu có thể cầm nhẹ nấm đã mở để chế biến: mũ hơi héo hoặc dập.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm kim châm trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Nấm kim châm: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Chùm nhũn thối hoặc có mốc; thấy nấm nhũn thối hoặc mốc trong bao.",
+      "touch": "Nếu vô tình nhận thấy: mũ nhũn thối hoặc mốc. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Chùm nấm kim châm nhìn thấy thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Cuống dài và chùm còn nguyên",
+          "guidance_vi": "Quan sát cuống dài và chùm còn nguyên; hình dáng không xác nhận danh tính hay độ an toàn của nấm.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Một số cuống héo hoặc gãy",
+          "guidance_vi": "Chọn khi một số cuống héo hoặc gãy, khác với chùm nhũn thối hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Chùm nhũn thối hoặc có mốc",
+          "guidance_vi": "Chọn nếu thấy chùm nhũn thối hoặc có mốc; không chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu chùm bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Mũ nhỏ nấm kim châm thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Mũ màu tự nhiên, còn nguyên",
+          "guidance_vi": "Quan sát mũ nhỏ còn nguyên và có màu tự nhiên; hình thức không chứng minh nấm an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Mũ hơi héo hoặc dập",
+          "guidance_vi": "Chọn khi mũ hơi héo hoặc dập, khác với nhũn thối hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Mũ nhũn thối hoặc mốc",
+          "guidance_vi": "Chọn nếu thấy mũ nhũn thối hoặc mốc; không chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu mũ bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Nếu nhìn qua bao bì, vùng ẩm nấm kim châm thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy nấm dập ướt hay phân hủy; có thể có hơi nước đọng trên bao",
+          "guidance_vi": "Nhìn qua bao thấy không có nấm dập ướt hay phân hủy; hơi nước đọng riêng nó không phải dấu hiệu hỏng hay bằng chứng an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Mũ nấm nhìn thấy có chỗ dập ướt, chưa thấy thối hoặc mốc",
+          "guidance_vi": "Chọn khi thấy mũ có chỗ dập ướt nhưng chưa thấy thối hoặc mốc, không chỉ có hơi nước đọng trên bao.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Thấy nấm nhũn thối hoặc mốc trong bao",
+          "guidance_vi": "Chọn nếu nhìn qua bao thấy nấm nhũn thối hoặc mốc; không mở bao để kiểm tra.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu bao bị mờ hoặc vùng ẩm bị che khiến không thể quan sát; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến.",
+      "Chỉ dùng nấm ăn được nuôi trồng và có nguồn gốc rõ ràng; hình dáng không xác nhận danh tính hay độ an toàn."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

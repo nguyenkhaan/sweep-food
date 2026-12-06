@@ -1,0 +1,211 @@
+{
+  "archetype": "FOOD_8063",
+  "name_vi": "Cá basa phi lê",
+  "applies_to_groups": [
+    "cá basa phi lê"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Mặt thịt sáng tự nhiên, miếng còn nguyên",
+      "touch": "Bề mặt ẩm tự nhiên, không phủ nhớt đục",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Mặt thịt xỉn hoặc rìa miếng khô",
+      "touch": "Bề mặt ẩm tự nhiên, không phủ nhớt đục",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Mặt thịt xỉn hoặc rìa miếng khô",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc trên miếng cá",
+      "touch": "Dịch đục kèm màng nhớt hoặc thịt nhão rữa",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Mặt cắt miếng cá basa phi lê nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Mặt thịt sáng tự nhiên, miếng còn nguyên",
+          "guidance_vi": "Nhìn mặt thịt sáng tự nhiên và miếng còn nguyên; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Mặt thịt xỉn hoặc rìa miếng khô",
+          "guidance_vi": "Chọn khi mặt thịt xỉn hoặc rìa khô, khác với thấy mốc trên miếng cá.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có mốc trên miếng cá",
+          "guidance_vi": "Chọn khi nhìn thấy mốc trên miếng phi lê; không chạm vào vùng mốc.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi mặt cắt không lộ hoặc không nhìn rõ; không mở bao bì chỉ để kiểm tra.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "edges",
+      "question_vi": "Rìa miếng phi lê basa nếu nhìn thấy có trạng thái gì?",
+      "stop_if": [
+        "falling_apart"
+      ],
+      "options": [
+        {
+          "value": "intact",
+          "label_vi": "Rìa miếng còn nguyên, các thớ gắn với nhau",
+          "guidance_vi": "Nhìn rìa còn nguyên và các thớ gắn nhau; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Rìa và thớ nhìn thấy còn nguyên.",
+          "hard_stop": false
+        },
+        {
+          "value": "dry",
+          "label_vi": "Rìa hơi khô hoặc tách nhẹ",
+          "guidance_vi": "Chọn khi rìa hơi khô hoặc tách nhẹ, chưa nhão rữa và tách nát rõ.",
+          "penalty": 0.15,
+          "reason_vi": "Rìa khô hoặc tách nhẹ không tự chứng minh hư hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "falling_apart",
+          "label_vi": "Rìa thịt nhão rữa và tách nát rõ",
+          "guidance_vi": "Chọn khi rìa thịt nhìn nhão rữa và tách nát rõ; không chạm để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Phần thịt nhão rữa rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ rìa hoặc thớ thịt để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Dịch và bề mặt phi lê basa nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Bề mặt ẩm tự nhiên, không phủ nhớt đục",
+          "guidance_vi": "Bề mặt nhìn ẩm tự nhiên nhưng không phủ nhớt đục; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Dịch đục kèm màng nhớt hoặc thịt nhão rữa",
+          "guidance_vi": "Chọn khi thấy dịch đục kèm màng nhớt hoặc thịt nhão rữa; không chạm.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ bề mặt hoặc dịch quanh miếng phi lê.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi khi xử lý thông thường; không nhận thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa cá sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

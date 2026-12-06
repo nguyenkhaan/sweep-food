@@ -200,9 +200,10 @@ Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` tr�
 
 ## 4. Cooking — `/cooking`
 
-Luồng nấu gồm ba bước và cần một `meal_plan_item_id`; chỉ `recipe_id` là không đủ.
+Kiểm tra nguyên liệu theo món và khẩu phần không tạo thực đơn. Các bước bắt đầu và hoàn tất nấu vẫn cần `meal_plan_item_id`.
 
 ```text
+POST /cooking/recipe-availability                      (auth) { recipe_id, servings } -> đối chiếu kho, KHÔNG ghi dữ liệu
 POST /cooking/preview                                  (auth) { meal_plan_item_id } -> xem trước, KHÔNG ghi dữ liệu
 POST /cooking/sessions                                  (auth) { meal_plan_item_id } -> tạo session PLANNED (201) hoặc 409 nếu thiếu nguyên liệu
 POST /cooking/sessions/{id}/complete                    (auth, Idempotency-Key header) { consumption_mode, consumptions? } -> hoàn tất, trừ kho
@@ -210,6 +211,8 @@ POST /cooking/sessions/{id}/leftovers                   (auth) { quantity, unit,
 GET  /cooking/history                                   (auth) -> danh sách session đã hoàn tất
 GET  /cooking/history/{id}                              (auth) -> chi tiết 1 session
 ```
+
+**`recipe-availability` response:** `recipe_id`, `servings`, `state`, `items` và `proposed_deductions`. Mỗi item gồm `recipe_ingredient_id`, `ingredient_name`, `required_quantity`, `unit`, `available_quantity`, `missing_quantity`, `state` và `is_optional`. Các lượng có thể là `null` nếu chưa xác định, không được hiểu là 0. `state` là `sufficient`, `shortage` hoặc `unknown`; trạng thái tổng chỉ xét nguyên liệu bắt buộc. `proposed_deductions` dùng cùng cấu trúc FEFO như `preview` và có thể chỉ là phân bổ một phần khi thiếu hoặc chưa xác định; không coi nó là xác nhận có thể nấu. Kết quả là ảnh chụp tại thời điểm gọi, phải kiểm lại sau khi thay khẩu phần hoặc kho và trước khi xác nhận nấu.
 
 `consumption_mode` ∈ `EXACT|HALF|USE_ALL_MATCHED|CUSTOM`. `EXACT`/`HALF` không cần `consumptions`; `USE_ALL_MATCHED`/`CUSTOM` bắt buộc mảng `consumptions: [{ recipe_ingredient_id, inventory_batch_id, quantity? }]` (`quantity` bắt buộc khi `CUSTOM`).
 
@@ -684,9 +687,9 @@ Hồ sơ ăn uống lưu trong cột JSONB `users.preferences`. Các màn hình 
 | `disliked_ingredients` | `string[]` (tối đa 50 mục, mỗi mục trim không rỗng ≤ 100 ký tự, tự loại trùng không phân biệt hoa/thường) | `[]` | Bộ lọc cứng mới theo tên/nguyên liệu catalog |
 
 ### Quy trình Onboarding & Cài đặt phía Client:
-1. **Onboarding bước 1 (Chế độ ăn):** Người dùng chọn 1 trong 5 chế độ ăn (`balanced`, `high_protein`, `low_calorie`, `more_veg`, `vegetarian`). Bấm Tiếp tục lưu cục bộ và gửi `PATCH /users/profile` với `{"preferences": {"diet": "..."}}` (best-effort khi offline).
+1. **Onboarding bước 1 (Chế độ ăn):** khi sửa chế độ ăn, gửi bản vá có điều kiện bên dưới. Bản chờ trên thiết bị không đồng nghĩa với hồ sơ đã được máy chủ áp dụng.
 2. **Onboarding bước 2 (Khởi tạo kho):** Giới thiệu 3 phương thức quét nhãn / giọng nói / thủ công.
-3. **Cài đặt → Hồ sơ ăn uống:** Người dùng xem/chỉnh đủ 5 trường và lưu qua `PATCH /users/profile`.
+3. **Cài đặt → Hồ sơ ăn uống / wizard:** dùng tài khoản và `preferences` gốc khi mở trình chỉnh sửa. Không lấy một bản mới ngay trước khi gửi để ghi đè xung đột.
 
 ### GET `/users/profile`
 
@@ -715,14 +718,17 @@ Hồ sơ ăn uống lưu trong cột JSONB `users.preferences`. Các màn hình 
 
 ### PATCH `/users/profile`
 
-Cập nhật `name` và/hoặc **shallow-merge** `preferences` (chỉ ghi đè các key xuất hiện trong body gửi lên; các key sẵn có như `locale`, `avatar_url`, `onboarding_completed` được giữ nguyên).
+Cập nhật tên hoặc sở thích thông thường theo kiểu shallow merge, ví dụ `{"name":"An"}`. Endpoint cũ từ chối (`422`) mọi bản vá có `diet`, `dietary_preference`, `health_conditions`, `allergies` hoặc `disliked_ingredients`. Không gửi lại bản chờ qua endpoint này khi máy chủ cũ trả `404` cho endpoint mới.
 
-- Nếu bất kỳ trường nào trong 5 trường hồ sơ ăn uống có giá trị không hợp lệ (`household_size` ngoài `1..10` hoặc kiểu boolean/float, enum sai, không phải list string, quá giới hạn `disliked_ingredients`), BE trả `422` theo error envelope chung.
-- `disliked_ingredients` được BE chuẩn hoá (trim, bỏ chuỗi rỗng, loại trùng không phân biệt hoa/thường) trước khi lưu.
+### PATCH `/users/profile/conditional`
 
-**Request Body (ví dụ cập nhật đầy đủ hồ sơ ăn uống):**
+**Headers:** `Authorization: Bearer <token>`. `expected_user_id` là UUID của người tạo bản vá; `expected_preferences` là JSON thô đọc từ profile, không chèn mặc định cho khóa thiếu. `preferences` là các khóa cần thay đổi (ít nhất một khóa), không phải hồ sơ thay thế toàn bộ.
+
+Ví dụ tài khoản mới có `preferences: {}`:
 ```json
 {
+  "expected_user_id": "12345678-1234-4123-8123-123456789abc",
+  "expected_preferences": {},
   "preferences": {
     "household_size": 2,
     "diet": "vegetarian",
@@ -733,7 +739,14 @@ Cập nhật `name` và/hoặc **shallow-merge** `preferences` (chỉ ghi đè c
 }
 ```
 
-**Response 200:** Trả về `UserProfileDTO` đã cập nhật.
+| HTTP | Ý nghĩa |
+|---|---|
+| `200` | `UserProfileDTO` đã commit. Gửi lại sau khi mất phản hồi có thể thành công mà không ghi thêm nếu toàn bộ patch đã khớp và các khóa an toàn ngoài patch chưa đổi. |
+| `403` | JWT không thuộc tài khoản dự kiến. Không ghi vào tài khoản hiện hành. |
+| `409` | Dưới khóa dòng `users`, giá trị một khóa an toàn hoặc một khóa trong patch không còn khớp với bản đã đọc. Khóa thiếu khác `null`. Không ghi một phần; giữ bản chờ và cho người dùng đối chiếu. |
+| `422` | Dữ liệu đầu vào sai (UUID/enum, định lượng hoặc dạng object/list, patch rỗng…). Không đánh dấu đã lưu. |
+
+Máy khách chỉ thử lại với cùng điều kiện, trừ khi người dùng chọn áp dụng bản thiết bị sau khi xem bản máy chủ. Nếu có lần sửa thứ ba sau đối chiếu, phép ghi mới vẫn phải kiểm tra điều kiện. Cần nâng cấp đồng bộ máy khách cũ: endpoint cũ không còn cho sửa các trường an toàn.
 
 ## 13. Đánh giá ứng dụng — `/rating`
 

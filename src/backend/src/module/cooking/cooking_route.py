@@ -18,10 +18,25 @@ from src.module.cooking.cooking_dto import (
     CookingSessionDTO,
     CreateCookedLeftoverRequestDTO,
     CreateCookingSessionRequestDTO,
+    RecipeAvailabilityRequestDTO,
+    RecipeAvailabilityResponseDTO,
 )
 from src.module.cooking.cooking_service import CookingService
 
 cooking_router = APIRouter(prefix="/cooking", tags=["cooking"])
+
+
+@cooking_router.post(
+    "/recipe-availability",
+    response_model=RecipeAvailabilityResponseDTO,
+    summary="Check recipe availability without creating a meal plan",
+)
+async def post_recipe_availability(
+    body: RecipeAvailabilityRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[CookingService, Depends(get_cooking_service)],
+) -> RecipeAvailabilityResponseDTO:
+    return await service.recipe_availability(user.user_id, body)
 
 
 @cooking_router.post(

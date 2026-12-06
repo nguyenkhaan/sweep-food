@@ -55,14 +55,25 @@ abstract class RecipeDto with _$RecipeDto {
       difficulty: '',
       imageUrl: mediaUrl,
       nutritionPerServing: _perServing(servingCount),
-      ingredients: [for (final i in ingredients) i.toDishIngredient()],
+      ingredients: [
+        for (final i in ingredients)
+          i.toDishIngredient(
+            displayMatchesServings: servings != null && servings == servingCount,
+          ),
+      ],
       steps: _steps(),
     );
   }
 
   NutritionInfo _perServing(int servingCount) {
     final n = nutrition;
-    if (n == null) return const NutritionInfo.zero();
+    if (n == null ||
+        n.calories == null ||
+        n.proteinG == null ||
+        n.carbsG == null ||
+        n.fatG == null) {
+      return const NutritionInfo.unavailable();
+    }
     final divisor = servingCount <= 0 ? 1 : servingCount;
     return NutritionInfo(
       energyKcal: (n.calories ?? 0) / divisor,
@@ -118,6 +129,9 @@ abstract class RecipeIngredientDto with _$RecipeIngredientDto {
     @Default('') String name,
     @JsonKey(name: 'required_quantity', fromJson: _asDouble)
     double? requiredQuantity,
+    @JsonKey(name: 'display_quantity', fromJson: _asDouble)
+    double? displayQuantity,
+    @JsonKey(name: 'display_unit') String? displayUnit,
     @Default('GRAM') String unit,
     @JsonKey(name: 'is_optional') @Default(false) bool isOptional,
     @JsonKey(name: 'preparation_note') String? preparationNote,
@@ -129,10 +143,13 @@ abstract class RecipeIngredientDto with _$RecipeIngredientDto {
   /// The backend does not join inventory, so pantry availability is unknown
   /// here — every ingredient renders as "còn thiếu" until the inventory
   /// feature is wired. Optional ingredients render as seasoning chips.
-  DishIngredient toDishIngredient() => DishIngredient(
+  DishIngredient toDishIngredient({bool displayMatchesServings = true}) => DishIngredient(
     name: name,
     quantity: requiredQuantity ?? 0,
     unit: MeasurementUnit.fromWire(unit),
+    displayQuantity: displayMatchesServings ? displayQuantity : null,
+    displayUnit: displayMatchesServings ? displayUnit : null,
+    quantityKnown: requiredQuantity != null,
     isSeasoning: isOptional,
     availableInPantry: false,
     missingQty: 0,

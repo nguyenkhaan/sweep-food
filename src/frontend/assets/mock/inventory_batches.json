@@ -2,6 +2,7 @@
   "items": [
     {
       "id": "b1",
+      "master_ingredient_id": "i6",
       "custom_name": "Cải bó xôi",
       "ingredient_name": "Cải bó xôi",
       "current_quantity": 1,
@@ -15,6 +16,7 @@
     },
     {
       "id": "b2",
+      "master_ingredient_id": "i1",
       "custom_name": "Cà chua bi",
       "ingredient_name": "Cà chua bi",
       "current_quantity": 500,
@@ -29,6 +31,7 @@
     },
     {
       "id": "b3",
+      "master_ingredient_id": "i5",
       "custom_name": "Ức gà",
       "ingredient_name": "Ức gà",
       "current_quantity": 300,
@@ -43,6 +46,7 @@
     {
       "id": "b4",
       "custom_name": "Sữa tươi",
+      "master_ingredient_id": "i7",
       "ingredient_name": "Sữa tươi",
       "current_quantity": 1,
       "unit": "l",
@@ -55,6 +59,7 @@
     {
       "id": "b5",
       "custom_name": "Đậu hũ non",
+      "master_ingredient_id": "i-tofu",
       "ingredient_name": "Đậu hũ non",
       "current_quantity": 2,
       "unit": "hop",
@@ -67,6 +72,7 @@
     {
       "id": "b6",
       "custom_name": "Trứng gà",
+      "master_ingredient_id": "i2",
       "ingredient_name": "Trứng gà",
       "current_quantity": 10,
       "unit": "qua",
@@ -80,6 +86,7 @@
     {
       "id": "b7",
       "custom_name": "Cá hồi phi lê",
+      "master_ingredient_id": "i-salmon-fillet",
       "ingredient_name": "Cá hồi phi lê",
       "current_quantity": 400,
       "unit": "g",
@@ -93,6 +100,7 @@
     {
       "id": "b8",
       "custom_name": "Gạo ST25",
+      "master_ingredient_id": "i-rice-st25",
       "ingredient_name": "Gạo ST25",
       "current_quantity": 5,
       "unit": "kg",
@@ -105,6 +113,7 @@
     {
       "id": "b9",
       "custom_name": "Nước mắm",
+      "master_ingredient_id": "i10",
       "ingredient_name": "Nước mắm",
       "current_quantity": 500,
       "unit": "ml",
@@ -117,6 +126,7 @@
     {
       "id": "b10",
       "custom_name": "Rau muống",
+      "master_ingredient_id": "i-water-spinach",
       "ingredient_name": "Rau muống",
       "current_quantity": 1,
       "unit": "bo",
@@ -128,6 +138,7 @@
     },
     {
       "id": "b11",
+      "master_ingredient_id": "i-avocado",
       "custom_name": "Bơ",
       "ingredient_name": "Bơ",
       "current_quantity": 3,
@@ -140,6 +151,7 @@
     },
     {
       "id": "b12",
+      "master_ingredient_id": "i-lettuce",
       "custom_name": "Xà lách",
       "ingredient_name": "Xà lách",
       "current_quantity": 300,

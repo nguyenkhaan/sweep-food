@@ -64,7 +64,7 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
               double.tryParse(item['saved_kg']?.toString() ?? '0') ?? 0.0;
           byCategory.add({
             'category': name,
-            'count': (savedKg * 10).round().clamp(1, 999),
+            'count': (savedKg * 1000).round(),
           });
         }
       }
@@ -79,16 +79,16 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
             : 'T${i + 1}';
         weeklyBars.add({
           'label': label.length > 5 ? label.substring(label.length - 5) : label,
-          'value': (val * 10).round(),
+          'value': (val * 1000).round(),
         });
       }
 
       return {
         'period': periodStr,
         'period_label': periodLabel,
-        'items_used_before_expiry': topSaved.length,
+        'items_used_before_expiry': 0,
         'waste_avoided_kg': wasteKg,
-        'dishes_cooked': topSaved.length,
+        'dishes_cooked': 0,
         'weekly_bars': weeklyBars,
         'by_category': byCategory,
       };

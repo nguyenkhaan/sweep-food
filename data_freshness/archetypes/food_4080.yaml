@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_4080",
+  "name_vi": "Rau mồng tơi",
+  "applies_to_groups": [
+    "Rau mồng tơi"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Lá nguyên, màu tự nhiên; chất nhầy tự nhiên không tự nó là hỏng. Thân còn căng và nguyên.",
+      "touch": "Nếu có thể cầm nhẹ: lá gắn với cuống, không úng.",
+      "smell": "Không nhận thấy mùi thối lạ từ rau mồng tơi trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Lá hơi rũ hoặc dập khô; thân héo mềm nhẹ.",
+      "touch": "Nếu có thể cầm nhẹ: vài lá rời hoặc cuống héo.",
+      "smell": "Không nhận thấy mùi thối lạ từ rau mồng tơi trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Rau mồng tơi: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Lá úng nhũn, thối hoặc có mốc; thân nhũn rữa, có mùi thối.",
+      "touch": "Nếu vô tình nhận thấy: chỗ gắn cuống thối nhũn, rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Phiến lá mồng tơi quan sát thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Lá nguyên, màu tự nhiên; chất nhầy tự nhiên không tự nó là hỏng",
+          "guidance_vi": "Lá nguyên, màu tự nhiên; chất nhầy tự nhiên riêng nó không có nghĩa là hỏng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Lá hơi rũ hoặc dập khô",
+          "guidance_vi": "Lá hơi rũ hoặc có vết dập khô, chưa úng nhũn.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Lá úng nhũn, thối hoặc có mốc",
+          "guidance_vi": "Lá úng nhũn, thối hoặc có mốc; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi phiến lá bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Lá mồng tơi bám cuống thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Lá gắn với cuống, không úng",
+          "guidance_vi": "Lá còn gắn với cuống, chỗ gắn không thấy úng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vài lá rời hoặc cuống héo",
+          "guidance_vi": "Vài lá rời cuống hoặc cuống héo, chưa thấy chỗ gắn thối nhũn.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Chỗ gắn cuống thối nhũn, rỉ dịch",
+          "guidance_vi": "Chỗ lá gắn cuống thối nhũn và rỉ dịch; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn thấy chỗ lá gắn với cuống.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Dây và thân mồng tơi thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Thân còn căng và nguyên",
+          "guidance_vi": "Dây và thân còn căng, nguyên vẹn, không thấy nhũn rữa.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Thân héo mềm nhẹ",
+          "guidance_vi": "Thân hơi héo mềm nhưng chưa nhũn rữa.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Thân nhũn rữa, có mùi thối",
+          "guidance_vi": "Thân nhũn rữa và có mùi thối nhận thấy khi xử lý thông thường; không đưa sát để ngửi, không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không quan sát được thân hoặc không đủ thông tin về dấu hiệu này.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

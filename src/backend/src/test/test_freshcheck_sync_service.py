@@ -1,11 +1,15 @@
 """Unit tests for FreshCheck artifact validation and sync planning."""
 
+import asyncio
+import json
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from scripts import sync_freshcheck_kb
 from src.model.enum_model import FreshCheckKBVersionStatus
 from src.model.freshcheck_model import FreshCheckKBVersionModel
 from src.service.freshcheck_sync_service import (
@@ -57,7 +61,9 @@ def _artifact() -> dict[str, object]:
                 "name_vi": "Archetype",
                 "applies_to_groups": ["group"],
                 "sensory_tiers": {},
-                "inspection_rubric": [],
+                "inspection_rubric": [
+                    {"options": [{"guidance_vi": "Quan sát kỹ."}]}
+                ],
                 "preservation_protocols": {},
                 "business_rules": [],
             }
@@ -116,6 +122,125 @@ def test_parse_freshcheck_artifact_rejects_a_claim_without_its_source() -> None:
 
     with pytest.raises(ArtifactValidationError, match="source"):
         parse_freshcheck_artifact(artifact)
+
+
+@pytest.mark.parametrize("guidance", [None, "", " \t\n", 123])
+def test_parse_rejects_missing_or_blank_guidance(guidance: object) -> None:
+    artifact = _artifact()
+    archetypes = artifact["archetypes"]
+    assert isinstance(archetypes, dict)
+    option = archetypes["ARCH-1"]["inspection_rubric"][0]["options"][0]
+    if guidance is None:
+        del option["guidance_vi"]
+    else:
+        option["guidance_vi"] = guidance
+    artifact["checksum"] = calculate_artifact_checksum(artifact)
+
+    with pytest.raises(ArtifactValidationError, match="guidance_vi"):
+        parse_freshcheck_artifact(artifact)
+
+
+@pytest.mark.anyio
+async def test_stage_rejects_legacy_artifact_even_if_parsed_for_rollback() -> None:
+    payload = _artifact()
+    archetypes = payload["archetypes"]
+    assert isinstance(archetypes, dict)
+    del archetypes["ARCH-1"]["inspection_rubric"][0]["options"][0]["guidance_vi"]
+    payload["checksum"] = calculate_artifact_checksum(payload)
+    artifact = parse_freshcheck_artifact(payload, require_guidance=False)
+    session = AsyncMock(spec=AsyncSession)
+
+    with pytest.raises(ArtifactValidationError, match="guidance_vi"):
+        await FreshCheckSyncService(session).stage(artifact, "unit-test")
+    session.get.assert_not_awaited()
+
+
+def test_cli_dry_run_accepts_legacy_but_stage_rejects_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = _artifact()
+    archetypes = payload["archetypes"]
+    assert isinstance(archetypes, dict)
+    del archetypes["ARCH-1"]["inspection_rubric"][0]["options"][0]["guidance_vi"]
+    payload["checksum"] = calculate_artifact_checksum(payload)
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    create_engine = Mock()
+    monkeypatch.setattr(sync_freshcheck_kb, "create_async_engine", create_engine)
+
+    def arguments(operation: str):
+        return sync_freshcheck_kb.parse_arguments(["--artifact", str(path), operation])
+
+    assert asyncio.run(sync_freshcheck_kb.synchronize(arguments("--dry-run"))) == "dry_run"
+    with pytest.raises(ArtifactValidationError, match="guidance_vi"):
+        asyncio.run(sync_freshcheck_kb.synchronize(arguments("--stage")))
+    create_engine.assert_not_called()
+
+
+def test_cli_rollback_rejects_tampered_legacy_artifact(tmp_path: Path) -> None:
+    payload = _artifact()
+    archetypes = payload["archetypes"]
+    assert isinstance(archetypes, dict)
+    del archetypes["ARCH-1"]["inspection_rubric"][0]["options"][0]["guidance_vi"]
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    arguments = sync_freshcheck_kb.parse_arguments(
+        ["--artifact", str(path), "--rollback"]
+    )
+
+    with pytest.raises(ArtifactValidationError, match="checksum"):
+        asyncio.run(sync_freshcheck_kb.synchronize(arguments))
+
+
+def test_cli_rolls_back_exact_legacy_artifact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = _artifact()
+    archetypes = payload["archetypes"]
+    assert isinstance(archetypes, dict)
+    del archetypes["ARCH-1"]["inspection_rubric"][0]["options"][0]["guidance_vi"]
+    payload["checksum"] = calculate_artifact_checksum(payload)
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    target = FreshCheckKBVersionModel(
+        kb_version="1.2.3",
+        status=FreshCheckKBVersionStatus.RETIRED,
+        checksum=payload["checksum"],
+        source_commit=payload["source_commit"],
+        stats=payload["stats"],
+        artifact=payload,
+    )
+    current = FreshCheckKBVersionModel(
+        kb_version="1.2.4",
+        status=FreshCheckKBVersionStatus.ACTIVE,
+        checksum=f"sha256:{'b' * 64}",
+        source_commit="b" * 40,
+        stats={},
+        artifact={},
+    )
+    session = AsyncMock(spec=AsyncSession)
+    session.get.return_value = target
+    session.scalar.return_value = current
+    session.begin = Mock(return_value=AsyncMock())
+    session_context = AsyncMock()
+    session_context.__aenter__.return_value = session
+    engine = AsyncMock()
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost/test")
+    monkeypatch.setattr(sync_freshcheck_kb, "create_async_engine", Mock(return_value=engine))
+    monkeypatch.setattr(
+        sync_freshcheck_kb, "async_sessionmaker",
+        Mock(return_value=Mock(return_value=session_context)),
+    )
+
+    result = asyncio.run(sync_freshcheck_kb.synchronize(
+        sync_freshcheck_kb.parse_arguments(["--artifact", str(path), "--rollback"])
+    ))
+
+    assert result == "rolled_back"
+    assert target.status is FreshCheckKBVersionStatus.ACTIVE
+    assert current.status is FreshCheckKBVersionStatus.RETIRED
+    session.get.assert_awaited_once()
+    engine.dispose.assert_awaited_once()
 
 
 @pytest.mark.anyio

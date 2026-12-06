@@ -140,20 +140,30 @@ def parse_quantity_and_clean_name(
 
     # 2. Check standard number + unit pattern: e.g. 500g, 0.5 kg, 2 lạng, 3 quả
     if qty_g is None:
-        m_qty = re.search(
-            r"(\d+(?:[.,]\d+)?)\s*(kg|kí|ký|ki|ky|g|gr|gram|lạng|lang|cân|can|quả|qua|trái|trai|bó|bo|củ|cu|con|bìa|bia|hộp|hop|vỉ|vi|khay|gói|goi)?\b",
+        m_qty = None
+        for match in re.finditer(
+            r"(?<!\w)(\d+(?:[.,]\d+)?)\s*(kg|kí|ký|ki|ky|g|gr|gram|lạng|lang|cân|can|quả|qua|trái|trai|bó|bo|củ|cu|con|bìa|bia|hộp|hop|vỉ|vi|khay|gói|goi)?\b",
             text,
             re.IGNORECASE,
-        )
+        ):
+            if match.group(2):
+                m_qty = match
+                break
+            # Bare numbers inside a name (\"thịt 3 chỉ\", \"cá 1 nắng\") are
+            # identity, not weight. Only consider a bare number at either edge.
+            if m_qty is None and (
+                not text[:match.start()].strip() or not text[match.end():].strip()
+            ):
+                m_qty = match
         if m_qty:
             raw_val_str = m_qty.group(1).replace(",", ".")
             try:
                 val = float(raw_val_str)
                 unit = (m_qty.group(2) or "").lower()
-                if unit in ("kg", "kí", "ký", "cân"):
+                if unit in ("kg", "kí", "ký", "ki", "ky", "cân", "can"):
                     qty_g = val * 1000.0
                     qty_source = "extracted"
-                elif unit == "lạng":
+                elif unit in ("lạng", "lang"):
                     qty_g = val * 100.0
                     qty_source = "extracted"
                 elif unit in ("g", "gr", "gram"):
@@ -172,9 +182,14 @@ def parse_quantity_and_clean_name(
                     qty_g = round(val * base_unit_weight, 1)
                     qty_source = "estimated"
                 elif 0.0 < val <= 5.0 and not unit:
-                    # Likely kg in supermarket OCR (e.g. '0.70' or '0,298')
-                    qty_g = round(val * 1000.0, 1)
-                    qty_source = "extracted"
+                    if "." in raw_val_str:
+                        # Retain the decimal supermarket OCR convention (0.70 kg).
+                        qty_g = round(val * 1000.0, 1)
+                        qty_source = "extracted"
+                    else:
+                        # A count without a unit cannot establish a gram weight.
+                        qty_g = fallback_g
+                        qty_source = "estimated"
                 else:
                     qty_g = val
                     qty_source = "extracted"

@@ -16,6 +16,7 @@ from src.model.enum_model import AccountStatus, OTPChannel, OTPPurpose, UserRole
 from src.model.user_model import UserModel
 from src.module.auth.auth_dto import (
     LoginRequestDTO,
+    PasswordOTPRequestDTO,
     PasswordOTPVerificationPurpose,
     RegisterRequestDTO,
     VerifyPasswordRequestDTO,
@@ -29,7 +30,11 @@ from src.module.auth.auth_service import (
 )
 from src.service.jwt_service import JwtService
 from src.service.otp_delivery_service import OTPDeliveryRequest
-from src.service.otp_service import OTPInvalidCodeError, OTPService
+from src.service.otp_service import (
+    OTPInvalidDestinationError,
+    OTPInvalidCodeError,
+    OTPService,
+)
 from src.test.test_otp_service import FakeOTPStore
 
 
@@ -119,7 +124,7 @@ def _service(
     """Build the service using deterministic OTP/DB/delivery boundaries."""
     return AuthService(
         db_session=cast(AsyncSession, database),
-        otp_service=OTPService(FakeOTPStore(), fixed_otp_code="123456"),
+        otp_service=OTPService(FakeOTPStore()),
         otp_delivery_service=sms_delivery,
         email_delivery_service=email_delivery or FakeOTPDeliveryService(),
     )
@@ -188,6 +193,63 @@ async def test_register_rejects_a_duplicate_email_before_database_insert() -> No
 
 
 @pytest.mark.anyio
+async def test_invalid_stored_phone_never_receives_password_change_sms() -> None:
+    user = _user()
+    user.phone_e164 = "01234991"
+    delivery = FakeOTPDeliveryService()
+    service = _service(FakeDatabaseSession(query_values=[user]), delivery)
+    with pytest.raises(OTPInvalidDestinationError):
+        await service.request_password_change(user.id)
+    assert not delivery.requests
+
+
+@pytest.mark.anyio
+async def test_e164_registration_delivers_normally(monkeypatch: pytest.MonkeyPatch) -> None:
+    phone = "+84901234991"
+    monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
+    sms_delivery = FakeOTPDeliveryService()
+    email_delivery = FakeOTPDeliveryService()
+    service = _service(FakeDatabaseSession(query_values=[None, None]), sms_delivery, email_delivery)
+    await service.register(
+        RegisterRequestDTO(phone=phone, password="new-password", email="qa@example.com")
+    )
+    assert sms_delivery.requests[0].otp == "654321"
+    assert email_delivery.requests[0].otp == "654321"
+    with pytest.raises(OTPInvalidCodeError):
+        await service.verify_register(VerifyRegisterRequestDTO(phone=phone, otp="123456"))
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("purpose", [OTPPurpose.RESET_PASSWORD, OTPPurpose.CHANGE_PASSWORD])
+async def test_password_otps_require_delivered_code(
+    purpose: OTPPurpose, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    phone = "+84901234991"
+    monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
+    user = _user()
+    user.phone_e164 = phone
+    database = FakeDatabaseSession(query_values=[user, user])
+    delivery = FakeOTPDeliveryService()
+    service = _service(database, delivery)
+    if purpose is OTPPurpose.RESET_PASSWORD:
+        await service.request_password_reset(PasswordOTPRequestDTO(phone=phone))
+    else:
+        await service.request_password_change(user.id)
+    assert delivery.requests[0].otp == "654321"
+    verification = dict(
+        phone=phone,
+        purpose=PasswordOTPVerificationPurpose(purpose.value),
+        new_password="replacement-password",
+    )
+    with pytest.raises(OTPInvalidCodeError):
+        await service.verify_change_password(VerifyPasswordRequestDTO(otp="123456", **verification))
+    await service.verify_change_password(
+        VerifyPasswordRequestDTO(otp=delivery.requests[0].otp, **verification)
+    )
+    assert compare_hash("replacement-password", user.password_hash)
+
+
+@pytest.mark.anyio
 async def test_resend_register_otp_replaces_the_previous_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -206,7 +268,7 @@ async def test_resend_register_otp_replaces_the_previous_code(
     store = FakeOTPStore()
     service = AuthService(
         db_session=cast(AsyncSession, database),
-        otp_service=OTPService(store, fixed_otp_code="123456"),
+        otp_service=OTPService(store),
         otp_delivery_service=sms_delivery,
         email_delivery_service=email_delivery,
     )
@@ -246,7 +308,7 @@ async def test_verify_register_activates_user_without_creating_tokens() -> None:
     await service.verify_register(
         VerifyRegisterRequestDTO(
             phone="+84901234567",
-            otp="123456",
+            otp=delivery.requests[0].otp,
         ),
     )
 
@@ -270,7 +332,7 @@ async def test_verify_change_password_revokes_existing_sessions() -> None:
     await service.verify_change_password(
         VerifyPasswordRequestDTO(
             phone="+84901234567",
-            otp="123456",
+            otp=delivery.requests[0].otp,
             purpose=PasswordOTPVerificationPurpose.RESET_PASSWORD,
             new_password="replacement-password",
         )

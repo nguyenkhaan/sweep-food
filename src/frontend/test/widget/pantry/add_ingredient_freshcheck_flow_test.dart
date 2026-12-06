@@ -178,6 +178,8 @@ void main() {
       // FreshCheck: answer, preview, accept.
       await tester.tap(find.text('Kiểm tra hạn nhanh'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Bình thường'));
+      await tester.pump();
       await tester.tap(find.text('Xem hạn ước tính'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dùng hạn này (04/01/2030)'));

@@ -194,3 +194,49 @@ def test_build_mapping_plan_fails_closed_on_dangling_active_reference() -> None:
             active_mappings=[active_mapping],  # type: ignore[arg-type]
             prior_active_kb_version="0.3.0",
         )
+
+
+def test_curated_scope_omits_prior_mappings_without_mutating_history() -> None:
+    excluded_id = UUID("00000000-0000-0000-0000-000000000001")
+    retained_id = UUID("00000000-0000-0000-0000-000000000002")
+    active = SimpleNamespace(
+        master_ingredient_id=excluded_id,
+        freshcheck_ingredient_id="old_herb",
+    )
+    reviewed = ReviewedMapping(
+        retained_id, "ca_rot", "EXACT_CODE", "reviewed-fixture", None, "4007"
+    )
+    plan = build_mapping_plan(
+        "0.5.0",
+        (
+            CatalogIngredient(excluded_id, "Rau thơm"),
+            CatalogIngredient(retained_id, "Cà rốt"),
+        ),
+        (FreshCheckIngredientReference("ca_rot", ("Cà rốt",)),),
+        reviewed_manifest=MappingManifest("0.5.0", (reviewed,), reviewed_only=True),
+        active_mappings=[active],  # type: ignore[arg-type]
+        prior_active_kb_version="0.4.0",
+    )
+    assert plan.mapping_manifest.mappings == (reviewed,)
+    assert active.freshcheck_ingredient_id == "old_herb"
+    assert plan.unmapped_count == 1
+
+
+def test_curated_scope_does_not_admit_unreviewed_alias_masters() -> None:
+    reviewed_id = UUID("00000000-0000-0000-0000-000000000001")
+    alias_id = UUID("00000000-0000-0000-0000-000000000002")
+    reviewed = ReviewedMapping(
+        reviewed_id, "ca_rot", "EXACT_CODE", "reviewed-fixture", None, "4007"
+    )
+    active = SimpleNamespace(
+        master_ingredient_id=alias_id, freshcheck_ingredient_id="ca_rot"
+    )
+    plan = build_mapping_plan(
+        "0.5.0",
+        (CatalogIngredient(reviewed_id, "Cà rốt"), CatalogIngredient(alias_id, "cà rốt")),
+        (FreshCheckIngredientReference("ca_rot", ("Cà rốt",)),),
+        reviewed_manifest=MappingManifest("0.5.0", (reviewed,), reviewed_only=True),
+        active_mappings=[active],  # type: ignore[arg-type]
+    )
+    assert plan.mapping_manifest.mappings == (reviewed,)
+    assert plan.unmapped_count == 1

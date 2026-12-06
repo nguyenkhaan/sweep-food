@@ -2,9 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/reports/presentation/screens/reports_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+
+class _MealPlan extends MealPlanController {
+  @override
+  Future<MealPlan> build() async {
+    final weekStart = MealPlan.weekStartOf(DateTime.now());
+    return MealPlan(
+      id: 'plan',
+      weekStart: weekStart,
+      entries: [
+        MealPlanEntry(
+          id: 'thursday-lunch',
+          date: weekStart.add(const Duration(days: 3)),
+          slot: MealSlot.lunch,
+          dishId: 'dish',
+          dishName: 'Canh rau thứ năm',
+          servings: 1,
+        ),
+      ],
+    );
+  }
+}
 
 void main() {
   testWidgets(
@@ -15,6 +39,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [mealPlanControllerProvider.overrideWith(_MealPlan.new)],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -30,9 +55,17 @@ void main() {
 
       expect(find.text('Thực đơn tuần'), findsOneWidget);
       expect(find.text('Tạo danh sách mua sắm'), findsOneWidget);
+      final shoppingButton = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Tạo danh sách mua sắm'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(shoppingButton.onPressed, isNotNull);
 
       await tester.tap(find.text('T5'));
       await tester.pumpAndSettle();
+      expect(find.text('Canh rau thứ năm'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     },

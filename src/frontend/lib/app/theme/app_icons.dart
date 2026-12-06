@@ -89,6 +89,20 @@ abstract final class AppIcons {
   static const badgeCheck = LucideIcons.badgeCheck;
   static const packagePlus = LucideIcons.packagePlus;
 
+  // Personalization (Stage 1 & Stage 2)
+  static const wallet = LucideIcons.wallet;
+  static const sparkles = LucideIcons.sparkles;
+  static const trendingDown = LucideIcons.trendingDown;
+  static const dumbbell = LucideIcons.dumbbell;
+  static const compass = LucideIcons.compass;
+  static const armchair = LucideIcons.armchair;
+  static const footprints = LucideIcons.footprints;
+  static const activity = LucideIcons.activity;
+  static const trophy = LucideIcons.trophy;
+  static const layoutGrid = LucideIcons.layoutGrid;
+  static const layers = LucideIcons.layers;
+  static const refrigerator = LucideIcons.refrigerator;
+
   // Multimodal capture
   static const camera = LucideIcons.camera;
   static const scan = LucideIcons.scanLine;

@@ -21,7 +21,7 @@ ARCHETYPES_DIR = REPO_ROOT / "archetypes"
 INGREDIENTS_DIR = REPO_ROOT / "ingredients"
 CLAIMS_DIR = REPO_ROOT / "claims"
 
-KB_VERSION = "0.4.0"
+KB_VERSION = "0.5.0"
 CHECKSUM_EXCLUDED_KEYS = frozenset({"checksum", "generated_at"})
 COMMIT_SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 
@@ -112,9 +112,7 @@ def validate_kb(knowledge_base: KnowledgeBase) -> None:
         assert c.get("status") == "reviewed", f"Claim {cid} chưa có status: reviewed"
 
     # 3. Kiểm tra Archetypes
-    assert len(archetypes) >= 8, (
-        f"Yêu cầu tối thiểu 8 archetypes, hiện có {len(archetypes)}"
-    )
+    assert len(archetypes) == 100, "Bản tuyển chọn phải có đúng 100 rubric riêng"
     for arch_name, arch in archetypes.items():
         tiers = arch.get("sensory_tiers", {})
         assert len(tiers) == 4, f"{arch_name} thiếu tier (yêu cầu 4 tier)"
@@ -134,6 +132,10 @@ def validate_kb(knowledge_base: KnowledgeBase) -> None:
         assert len(rubric) > 0, f"{arch_name} thiếu inspection_rubric"
         for axis in rubric:
             for opt in axis.get("options", []):
+                guidance = opt.get("guidance_vi")
+                assert isinstance(guidance, str) and guidance.strip(), (
+                    f"{arch_name}/{axis.get('axis')}/{opt.get('value')}: thiếu guidance_vi"
+                )
                 if opt.get("hard_stop"):
                     has_hard_stop = True
                 cid = opt.get("claim")
@@ -142,11 +144,27 @@ def validate_kb(knowledge_base: KnowledgeBase) -> None:
                         f"Option {opt.get('value')} trong {arch_name} thiếu claim: {cid}"
                     )
         assert has_hard_stop, f"{arch_name} thiếu luật dừng (hard_stop: true)"
+        axes = [axis.get("axis") for axis in rubric]
+        assert 3 <= len(axes) <= 5 and len(set(axes)) == len(axes), (
+            f"{arch_name}: cần 3–5 trục quan sát không trùng nhau"
+        )
+        for axis in rubric:
+            options = axis.get("options", [])
+            values = [option.get("value") for option in options]
+            assert len(values) == len(set(values)), f"{arch_name}: đáp án trùng"
+            unknown = [
+                option for option in options if option.get("value") == "not_observed"
+            ]
+            assert len(unknown) == 1, f"{arch_name}: thiếu đáp án chưa quan sát"
+            assert unknown[0].get("hard_stop") is not True
+            assert unknown[0].get("penalty") == 0
 
-    # 4. Kiểm tra Ingredients
-    assert len(ingredients) >= 30, (
-        f"Yêu cầu tối thiểu 30-35 nguyên liệu P0, hiện có {len(ingredients)}"
-    )
+    assert len(ingredients) == 100, "Bản tuyển chọn phải có đúng 100 nguyên liệu"
+    codes = [ingredient.get("code") for ingredient in ingredients.values()]
+    assert len(set(codes)) == 100, "Mỗi nguyên liệu phải có một mã catalog riêng"
+    assigned = [ingredient.get("archetype") for ingredient in ingredients.values()]
+    assert len(set(assigned)) == 100, "Không được dùng chung rubric giữa nguyên liệu"
+    assert set(assigned) == set(archetypes), "Rubric và nguyên liệu phải tương ứng 1–1"
     for ing_id, ing in ingredients.items():
         ingredient_archetype = ing.get("archetype")
         assert ingredient_archetype in archetypes, (
@@ -155,9 +173,12 @@ def validate_kb(knowledge_base: KnowledgeBase) -> None:
         assert not ing.get("needs_review", False), (
             f"Nguyên liệu {ing_id} còn mang cờ needs_review"
         )
+        assert ingredient_archetype == f"FOOD_{ing.get('code')}", (
+            f"Rubric của {ing_id} không khớp mã catalog"
+        )
 
         shelf = ing.get("base_shelf_life_hours", {})
-        assert len(shelf) > 0, f"Nguyên liệu {ing_id} thiếu base_shelf_life_hours"
+        assert isinstance(shelf, dict), f"{ing_id}: shelf-life phải là object"
 
         for env_name, env_data in shelf.items():
             cid = env_data.get("claim")

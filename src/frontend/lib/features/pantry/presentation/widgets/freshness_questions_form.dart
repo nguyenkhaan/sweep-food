@@ -10,11 +10,8 @@ const _otherValue = '__other__';
 /// Longest "Khác" description the backend accepts.
 const freshnessOtherMaxLength = 500;
 
-/// The FreshCheck sensory questions as a Google-Form-style survey: one card per
-/// question with a prominent numbered title, radio options that wrap onto
-/// further lines when the text is long, and a final "Khác" option that opens a
-/// text box for the user's own description. [axisErrors] are shown directly
-/// under the box of the axis they belong to.
+/// Displays the sensory questions one at a time while preserving their answers.
+/// [axisErrors] are shown on the question they belong to.
 class FreshnessQuestionsForm extends StatefulWidget {
   const FreshnessQuestionsForm({
     required this.questions,
@@ -39,6 +36,22 @@ class FreshnessQuestionsForm extends StatefulWidget {
 
 class _FreshnessQuestionsFormState extends State<FreshnessQuestionsForm> {
   final Map<String, TextEditingController> _texts = {};
+  int _currentQuestion = 0;
+
+  @override
+  void didUpdateWidget(covariant FreshnessQuestionsForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_currentQuestion >= widget.questions.length) {
+      _currentQuestion = 0;
+    }
+    if (widget.axisErrors != oldWidget.axisErrors &&
+        widget.axisErrors.isNotEmpty) {
+      final index = widget.questions.indexWhere(
+        (question) => widget.axisErrors.containsKey(question.axis),
+      );
+      if (index >= 0) _currentQuestion = index;
+    }
+  }
 
   TextEditingController _textFor(String axis) => _texts.putIfAbsent(
     axis,
@@ -66,26 +79,52 @@ class _FreshnessQuestionsFormState extends State<FreshnessQuestionsForm> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.questions.isEmpty) return const SizedBox.shrink();
+    final question = widget.questions[_currentQuestion];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < widget.questions.length; i++) ...[
-          _QuestionCard(
-            index: i + 1,
-            question: widget.questions[i],
-            groupValue: widget.answers.usesOther(widget.questions[i].axis)
-                ? _otherValue
-                : widget.answers.selected[widget.questions[i].axis],
-            textController: _textFor(widget.questions[i].axis),
-            errorText: widget.axisErrors[widget.questions[i].axis],
-            enabled: widget.enabled,
-            onRadio: (v) => _onRadio(widget.questions[i].axis, v),
-            onText: (t) => widget.onChanged(
-              widget.answers.describe(widget.questions[i].axis, t),
-            ),
+        Text('Câu ${_currentQuestion + 1}/${widget.questions.length}'),
+        Gap.gapXs,
+        _QuestionCard(
+          index: _currentQuestion + 1,
+          question: question,
+          groupValue: widget.answers.usesOther(question.axis)
+              ? _otherValue
+              : widget.answers.selected[question.axis],
+          textController: _textFor(question.axis),
+          errorText: widget.axisErrors[question.axis],
+          enabled: widget.enabled,
+          onRadio: (v) => _onRadio(question.axis, v),
+          onText: (t) => widget.onChanged(
+            widget.answers.describe(question.axis, t),
           ),
-          if (i < widget.questions.length - 1) Gap.gapSm,
-        ],
+        ),
+        Gap.gapXs,
+        Text(
+          'Quan sát cảm quan chỉ mang tính tham khảo, không đảm bảo thực phẩm an toàn.',
+          style: context.text.bodySmall,
+        ),
+        if (widget.questions.length > 1) Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton.icon(
+              onPressed: widget.enabled && _currentQuestion > 0
+                  ? () => setState(() => _currentQuestion--)
+                  : null,
+              icon: const Icon(Icons.chevron_left),
+              label: const Text('Trước'),
+            ),
+            TextButton.icon(
+              onPressed: widget.enabled &&
+                      _currentQuestion < widget.questions.length - 1
+                  ? () => setState(() => _currentQuestion++)
+                  : null,
+              icon: const Icon(Icons.chevron_right),
+              label: const Text('Tiếp'),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -116,6 +155,25 @@ class _QuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final hasError = errorText != null;
+    final observationHint = switch (question.axis) {
+      'smell' =>
+        'Chỉ ghi nhận mùi tình cờ nhận thấy khi xử lý; không đưa thực phẩm sát mũi hoặc mở bao bì chỉ để ngửi.',
+      'surface' =>
+        'Quan sát bề mặt dưới ánh sáng đủ rõ; không cần chạm tay trực tiếp vào thực phẩm.',
+      'eyes' =>
+        'Nhìn phần mắt có thể quan sát được và đối chiếu với các mô tả bên dưới. Nếu không thấy rõ, chọn chưa quan sát.',
+      'gills' =>
+        'Chỉ quan sát mang nếu đã nhìn thấy trong quá trình xử lý thông thường; không cần mở hoặc chạm trực tiếp để kiểm tra.',
+      'body' =>
+        'Quan sát phần thân nhìn thấy dưới ánh sáng đủ rõ; đối chiếu với mô tả bên dưới mà không cần chạm trực tiếp.',
+      'shell_closure' || 'shell_integrity' || 'shell' =>
+        'Quan sát vỏ và tình trạng đóng mở nhìn thấy được; không cố mở vỏ để kiểm tra.',
+      'movement' =>
+        'Chỉ ghi nhận chuyển động nhìn thấy được; nếu không quan sát được, chọn chưa quan sát.',
+      'edges' || 'cut_face' =>
+        'Quan sát vùng được hỏi nếu đã lộ ra trong quá trình xử lý thông thường; không cần cắt thêm để kiểm tra.',
+      _ => null,
+    };
 
     return Container(
       width: double.infinity,
@@ -165,6 +223,13 @@ class _QuestionCard extends StatelessWidget {
               ),
             ],
           ),
+          if (observationHint != null &&
+              !question.options.every(
+                (option) => option.guidanceVi?.trim().isNotEmpty ?? false,
+              )) ...[
+            Gap.gapXs,
+            Text(observationHint, style: context.text.bodySmall),
+          ],
           Gap.gapXs,
           // ListTile paints its ink on the nearest Material; the card's coloured
           // DecoratedBox would hide it, so give the tiles their own.
@@ -186,6 +251,9 @@ class _QuestionCard extends StatelessWidget {
                         option.labelVi,
                         style: context.text.bodyMedium,
                       ),
+                      subtitle: option.guidanceVi?.trim().isNotEmpty ?? false
+                          ? Text(option.guidanceVi!)
+                          : null,
                     ),
                   RadioListTile<String>(
                     value: _otherValue,
@@ -199,6 +267,11 @@ class _QuestionCard extends StatelessWidget {
               ),
             ),
           ),
+          if (hasError && groupValue != _otherValue)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.sm),
+              child: Text(errorText!, style: context.text.bodySmall?.copyWith(color: scheme.error)),
+            ),
           if (groupValue == _otherValue)
             Padding(
               padding: const EdgeInsets.only(bottom: Gap.sm),

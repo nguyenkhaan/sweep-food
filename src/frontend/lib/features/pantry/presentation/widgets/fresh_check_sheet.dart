@@ -31,16 +31,51 @@ class FreshCheckSheet extends ConsumerStatefulWidget {
 class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
   FreshnessAnswerSet _answers = const FreshnessAnswerSet();
   Map<String, String> _axisErrors = const {};
-  bool _initialized = false;
+  String? _questionIdentity;
+  String? _assessmentIdentity;
+
+  void _clearAssessment(FreshnessController controller) {
+    _assessmentIdentity = null;
+    controller.invalidatePending();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _assessmentIdentity == null) controller.reset();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant FreshCheckSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.ingredientId != widget.item.ingredientId) {
+      _answers = const FreshnessAnswerSet();
+      _axisErrors = const {};
+      _questionIdentity = null;
+      _clearAssessment(ref.read(freshnessControllerProvider));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final controller = ref.watch(freshnessControllerProvider);
+    final questionsAsync = item.ingredientId == null
+        ? null
+        : ref.watch(freshnessQuestionsProvider(item.ingredientId!));
+    final questionnaire = questionsAsync?.asData?.value;
+    if (questionnaire != null && _questionIdentity != questionnaire.identity) {
+      if (_questionIdentity != null) _clearAssessment(controller);
+      _answers = const FreshnessAnswerSet();
+      _axisErrors = const {};
+      _questionIdentity = questionnaire.identity;
+    }
 
     return ValueListenableBuilder<FreshnessAssessmentState>(
       valueListenable: controller,
-      builder: (context, assessmentState, _) {
+      builder: (context, controllerState, _) {
+        final assessmentState = _assessmentIdentity != null &&
+                _assessmentIdentity == questionnaire?.identity
+            ? controllerState
+            : const FreshnessAssessmentState();
         if (item.ingredientId == null) {
           return SheetBody(
             icon: AppIcons.shield,
@@ -92,11 +127,15 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
         // If assessment result is already available, show the summary result
         if (assessmentState.result != null) {
           final res = assessmentState.result!;
-          final tierColor = res.blocked
+          final spoiled = res.blocked && res.tier == 'tier_4_spoiled';
+          final attention = res.blocked ||
+              res.expiresAt == null ||
+              res.tier == 'tier_3_warning';
+          final tierColor = spoiled
               ? context.sweep.expired.fg
-              : (res.tier == 'USE_SOON'
-                    ? context.sweep.soon.fg
-                    : context.sweep.successFg);
+              : attention
+              ? context.sweep.soon.fg
+              : context.sweep.successFg;
 
           return SheetBody(
             icon: AppIcons.shield,
@@ -120,19 +159,23 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                         Row(
                           children: [
                             Icon(
-                              res.blocked
+                              attention
                                   ? AppIcons.warning
                                   : AppIcons.checkCircle,
                               color: tierColor,
                             ),
                             Gap.gapSm,
-                            Text(
-                              res.blocked
-                                  ? 'KHÔNG NÊN SỬ DỤNG'
-                                  : (res.tier ?? 'AN TOÀN'),
-                              style: context.text.titleMedium?.copyWith(
-                                color: tierColor,
-                                fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Text(
+                                spoiled
+                                    ? 'KHÔNG NÊN SỬ DỤNG'
+                                    : res.blocked
+                                    ? 'CHƯA THỂ ĐÁNH GIÁ ĐẦY ĐỦ'
+                                    : (res.tier ?? 'ĐÁNH GIÁ CẢM QUAN'),
+                                style: context.text.titleMedium?.copyWith(
+                                  color: tierColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
@@ -140,10 +183,16 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                         if (res.remainingDaysMax != null) ...[
                           Gap.gapXs,
                           Text(
-                            'Thời gian an toàn còn lại: ${res.remainingDaysMin ?? 0} - ${res.remainingDaysMax} ngày',
+                            'Thời gian bảo quản ước tính còn lại: ${res.remainingDaysMin ?? 0} - ${res.remainingDaysMax} ngày',
                             style: context.text.bodyMedium,
                           ),
                         ],
+                        if (!res.blocked && res.expiresAt == null) ...[
+                          Gap.gapXs,
+                          const Text('Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng.'),
+                        ],
+                        if (!res.blocked && res.score != null)
+                          Text('Điểm cảm quan: ${res.score}'),
                       ],
                     ),
                   ),
@@ -203,7 +252,7 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                   ],
                   Gap.gapLg,
                   PrimaryButton(
-                    label: 'Hoàn tất và Cập nhật kho',
+                    label: 'Hoàn tất',
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -212,15 +261,12 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
           );
         }
 
-        final questionsAsync = ref.watch(
-          freshnessQuestionsProvider(item.ingredientId!),
-        );
 
         return SheetBody(
           icon: AppIcons.shield,
           title: 'Đánh giá độ tươi (FreshCheck)',
           subtitle: 'Kiểm tra trạng thái cảm quan của "${item.name}"',
-          child: questionsAsync.when(
+          child: questionsAsync!.when(
             loading: () => const SizedBox(
               height: 200,
               child: Center(child: CircularProgressIndicator.adaptive()),
@@ -249,13 +295,11 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
               ),
             ),
             data: (kb) {
-              if (!_initialized) {
-                _answers = FreshnessAnswerSet(
-                  selected: {
-                    for (final q in kb.questions) q.axis: q.defaultValue,
-                  },
-                );
-                _initialized = true;
+              if (_questionIdentity != kb.identity) {
+                if (_questionIdentity != null) _clearAssessment(controller);
+                _answers = const FreshnessAnswerSet();
+                _axisErrors = const {};
+                _questionIdentity = kb.identity;
               }
 
               if (kb.questions.isEmpty) {
@@ -274,6 +318,7 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       FreshnessQuestionsForm(
+                        key: ValueKey('${item.ingredientId}:${kb.identity}'),
                         questions: kb.questions,
                         answers: _answers,
                         axisErrors: _axisErrors,
@@ -304,15 +349,19 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                         loading: assessmentState.isLoading,
                         onPressed: () async {
                           final empty = _answers.emptyOtherAxes;
-                          if (empty.isNotEmpty) {
+                          final missing = _answers.missingAxes(kb.questions.map((q) => q.axis));
+                          if (empty.isNotEmpty || (_answers.selected.isEmpty && _answers.other.isEmpty)) {
                             setState(() {
                               _axisErrors = {
+                                for (final a in missing)
+                                  a: 'Vui lòng chọn một quan sát.',
                                 for (final a in empty)
                                   a: 'Vui lòng nhập mô tả cho mục Khác.',
                               };
                             });
                             return;
                           }
+                          _assessmentIdentity = kb.identity;
                           final res = await controller.submit(
                             batchId: item.id,
                             answers: _answers.selected,
@@ -320,7 +369,7 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                             storageMode: item.storageTier.backendWire,
                             purchasedAt: item.addedAt,
                           );
-                          if (!context.mounted) return;
+                          if (!context.mounted || _assessmentIdentity != kb.identity) return;
                           if (res == null) {
                             // Per-axis feedback from the backend, if any, goes
                             // under the matching "Khác" box.
@@ -329,10 +378,9 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                             });
                             return;
                           }
-                          AppSnack.show(
-                            context,
-                            'Đã cập nhật hạn dùng cho lô thực phẩm.',
-                          );
+                          if (!res.blocked && res.expiresAt != null) {
+                            AppSnack.show(context, 'Đã cập nhật hạn dùng cho lô thực phẩm.');
+                          }
                         },
                       ),
                     ],

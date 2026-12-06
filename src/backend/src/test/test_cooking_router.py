@@ -10,6 +10,7 @@ from src.middleware.auth_middleware import AuthenticatedUser, require_authentica
 from src.model.enum_model import (
     CookingConsumptionMode,
     CookingSessionStatus,
+    MeasurementUnit,
     UserRole,
 )
 from src.module.cooking.cooking_dependency import get_cooking_service
@@ -21,6 +22,9 @@ from src.module.cooking.cooking_dto import (
     CookingSessionDTO,
     CreateCookingSessionRequestDTO,
     NutritionEstimateDTO,
+    RecipeAvailabilityItemDTO,
+    RecipeAvailabilityRequestDTO,
+    RecipeAvailabilityResponseDTO,
 )
 
 USER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a021")
@@ -351,3 +355,57 @@ def test_cooking_preview_openapi_uses_bearer_security() -> None:
     assert isinstance(application_json, dict)
     request_schema = application_json["schema"]
     assert request_schema == {"$ref": "#/components/schemas/CookingPreviewRequestDTO"}
+
+
+@pytest.mark.anyio
+async def test_recipe_availability_returns_unknown_and_validates_servings(
+    api_client: httpx.AsyncClient,
+) -> None:
+    """A missing quantity remains null over HTTP; invalid servings are rejected."""
+    class AvailabilityService:
+        async def recipe_availability(
+            self, user_id: UUID, request: RecipeAvailabilityRequestDTO
+        ) -> RecipeAvailabilityResponseDTO:
+            assert user_id == USER_ID
+            return RecipeAvailabilityResponseDTO(
+                recipe_id=request.recipe_id,
+                servings=request.servings,
+                state="unknown",
+                items=[RecipeAvailabilityItemDTO(
+                    recipe_ingredient_id=MEAL_PLAN_ITEM_ID,
+                    ingredient_name="Unknown quantity",
+                    required_quantity=None,
+                    unit=MeasurementUnit.GRAM,
+                    available_quantity=None,
+                    missing_quantity=None,
+                    state="unknown",
+                    is_optional=False,
+                )],
+            )
+
+    async def service() -> AvailabilityService:
+        return AvailabilityService()
+
+    async def user() -> AuthenticatedUser:
+        return AuthenticatedUser(USER_ID, (UserRole.USER,))
+
+    app.dependency_overrides[get_cooking_service] = service
+    app.dependency_overrides[require_authentication] = user
+    try:
+        response = await api_client.post(
+            "/api/cooking/recipe-availability",
+            json={"recipe_id": str(RECIPE_ID), "servings": 2},
+        )
+        invalid = await api_client.post(
+            "/api/cooking/recipe-availability",
+            json={"recipe_id": str(RECIPE_ID), "servings": 0},
+        )
+    finally:
+        app.dependency_overrides.pop(get_cooking_service, None)
+        app.dependency_overrides.pop(require_authentication, None)
+
+    assert response.status_code == 200
+    assert response.json()["state"] == "unknown"
+    assert response.json()["items"][0]["required_quantity"] is None
+    assert response.json()["items"][0]["missing_quantity"] is None
+    assert invalid.status_code == 422

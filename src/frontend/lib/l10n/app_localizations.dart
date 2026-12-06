@@ -97,6 +97,48 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @availabilityRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần'**
+  String get availabilityRequired;
+
+  /// No description provided for @availabilityPantry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong tủ'**
+  String get availabilityPantry;
+
+  /// No description provided for @availabilityMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu'**
+  String get availabilityMissing;
+
+  /// No description provided for @availabilityUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác định'**
+  String get availabilityUnknown;
+
+  /// No description provided for @availabilitySufficient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ'**
+  String get availabilitySufficient;
+
+  /// No description provided for @availabilityShortage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu nguyên liệu'**
+  String get availabilityShortage;
+
+  /// No description provided for @availabilityDemo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu minh họa — không phải tủ thực tế'**
+  String get availabilityDemo;
+
   /// No description provided for @appName.
   ///
   /// In vi, this message translates to:
@@ -1572,6 +1614,48 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Tạo danh sách mua sắm'**
   String get mealPlanGenerateShopping;
+
+  /// No description provided for @mealPlanProposalButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất thực đơn tuần'**
+  String get mealPlanProposalButton;
+
+  /// No description provided for @mealPlanProposalTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thực đơn đề xuất'**
+  String get mealPlanProposalTitle;
+
+  /// No description provided for @mealPlanProposalReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trước khi xác nhận. Các bữa đã có món sẽ không bị thay thế.'**
+  String get mealPlanProposalReview;
+
+  /// No description provided for @mealPlanProposalInfeasible.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.'**
+  String get mealPlanProposalInfeasible;
+
+  /// No description provided for @mealPlanProposalUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể tạo đề xuất lúc này. Hãy thử lại.'**
+  String get mealPlanProposalUnknown;
+
+  /// No description provided for @mealPlanProposalWarnings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một số dữ liệu chưa đủ để đánh giá. Hãy kiểm tra kỹ trước khi xác nhận.'**
+  String get mealPlanProposalWarnings;
+
+  /// No description provided for @mealPlanProposalConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận thực đơn'**
+  String get mealPlanProposalConfirm;
 
   /// No description provided for @mealPlanPickDish.
   ///
@@ -3742,7 +3826,7 @@ abstract class AppL10n {
   /// No description provided for @suggestionsEmptyFilteredBody.
   ///
   /// In vi, this message translates to:
-  /// **'Các bộ lọc sức khoẻ, dị ứng hoặc nguyên liệu không ăn đang loại hết món phù hợp với kho hiện tại. Hãy thử thêm nguyên liệu hoặc xem lại hồ sơ ăn uống.'**
+  /// **'Không tìm được món phù hợp với kho và tùy chọn đã lưu. Hãy thử thêm nguyên liệu và giữ thông tin dị ứng chính xác.'**
   String get suggestionsEmptyFilteredBody;
 
   /// No description provided for @suggestionsReviewProfileCta.
@@ -3960,6 +4044,222 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'{count} nguyên liệu đã cứu'**
   String settingsSavedStats(int count);
+
+  /// No description provided for @safetySyncPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi chưa được máy chủ xác nhận. Hãy kết nối và thử lại trước khi dùng gợi ý hoặc thực đơn.'**
+  String get safetySyncPending;
+
+  /// No description provided for @safetySyncLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra tùy chọn an toàn. Gợi ý và thực đơn chưa khả dụng cho đến khi kiểm tra xong.'**
+  String get safetySyncLoading;
+
+  /// No description provided for @safetySyncConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tùy chọn trên máy và máy chủ khác nhau. Hãy xem các giá trị trước khi lựa chọn.'**
+  String get safetySyncConflict;
+
+  /// No description provided for @safetySyncRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get safetySyncRetry;
+
+  /// No description provided for @safetySyncReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem khác biệt'**
+  String get safetySyncReview;
+
+  /// No description provided for @safetySyncServer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ'**
+  String get safetySyncServer;
+
+  /// No description provided for @safetySyncDevice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị này'**
+  String get safetySyncDevice;
+
+  /// No description provided for @safetySyncMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'(chưa đặt)'**
+  String get safetySyncMissing;
+
+  /// No description provided for @safetySyncUseServer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng giá trị máy chủ'**
+  String get safetySyncUseServer;
+
+  /// No description provided for @safetySyncKeepDevice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ giá trị trên máy'**
+  String get safetySyncKeepDevice;
+
+  /// No description provided for @safetySyncClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get safetySyncClose;
+
+  /// No description provided for @mealPlanNoDates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.'**
+  String get mealPlanNoDates;
+
+  /// No description provided for @safetySyncDiet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ ăn'**
+  String get safetySyncDiet;
+
+  /// No description provided for @safetySyncAllergies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dị ứng'**
+  String get safetySyncAllergies;
+
+  /// No description provided for @safetySyncConditions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng sức khỏe'**
+  String get safetySyncConditions;
+
+  /// No description provided for @safetySyncHousehold.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số người trong gia đình'**
+  String get safetySyncHousehold;
+
+  /// No description provided for @safetySyncDisliked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu không thích'**
+  String get safetySyncDisliked;
+
+  /// No description provided for @safetySyncNull.
+  ///
+  /// In vi, this message translates to:
+  /// **'(giá trị rỗng)'**
+  String get safetySyncNull;
+
+  /// No description provided for @safetySyncError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể hoàn tất thao tác. Hãy kiểm tra kết nối và thử lại.'**
+  String get safetySyncError;
+
+  /// No description provided for @safetySyncDiscardPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ thay đổi trên máy và tải lại'**
+  String get safetySyncDiscardPending;
+
+  /// No description provided for @safetySyncUnpatchedNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các tùy chọn an toàn khác không được sửa trên thiết bị có thể đã thay đổi trên máy chủ và sẽ giữ giá trị máy chủ.'**
+  String get safetySyncUnpatchedNotice;
+
+  /// No description provided for @safetyAllergyQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có dị ứng thực phẩm nào không?'**
+  String get safetyAllergyQuestion;
+
+  /// No description provided for @safetyAllergyExplanation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chúng tôi lọc chất gây dị ứng đã biết dựa trên dữ liệu nguyên liệu hiện có. Dữ liệu thiếu hoặc chưa đầy đủ không thể xác nhận an toàn; hãy luôn kiểm tra nguyên liệu.'**
+  String get safetyAllergyExplanation;
+
+  /// No description provided for @safetyNoAllergies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có dị ứng đã biết'**
+  String get safetyNoAllergies;
+
+  /// No description provided for @safetyNoAllergiesDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa chọn nhóm dị ứng'**
+  String get safetyNoAllergiesDescription;
+
+  /// No description provided for @mealPlanNoAccountableRecipes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có món nào có thể được kiểm tra theo tùy chọn an toàn với dữ liệu nguyên liệu hiện có.'**
+  String get mealPlanNoAccountableRecipes;
+
+  /// No description provided for @mealPlanPartialNutrition.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một số dữ liệu dinh dưỡng còn thiếu. Tổng dinh dưỡng có thể chưa đầy đủ.'**
+  String get mealPlanPartialNutrition;
+
+  /// No description provided for @safetyCookUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể kiểm tra món này theo tùy chọn an toàn của bạn. Hãy kiểm tra kết nối và thử lại.'**
+  String get safetyCookUnavailable;
+
+  /// No description provided for @findPantryAlternative.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm món khác từ cùng tủ'**
+  String get findPantryAlternative;
+
+  /// No description provided for @noPantryAlternative.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tìm thấy món khác đủ điều kiện'**
+  String get noPantryAlternative;
+
+  /// No description provided for @noPantryAlternativeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.'**
+  String get noPantryAlternativeBody;
+
+  /// No description provided for @safetyDiagnosticIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.'**
+  String get safetyDiagnosticIntro;
+
+  /// No description provided for @safetyDiagnosticConstraint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn chế'**
+  String get safetyDiagnosticConstraint;
+
+  /// No description provided for @safetyDiagnosticConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một nguyên liệu trong công thức xung đột với hạn chế này.'**
+  String get safetyDiagnosticConflict;
+
+  /// No description provided for @safetyDiagnosticUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.'**
+  String get safetyDiagnosticUnknown;
+
+  /// No description provided for @safetyDiagnosticIngredient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu trong công thức'**
+  String get safetyDiagnosticIngredient;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

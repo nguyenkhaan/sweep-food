@@ -8,6 +8,7 @@ from fastapi.responses import PlainTextResponse
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.module.user.user_dependency import get_user_service
 from src.module.user.user_dto import (
+    ConditionalUserProfileRequestDTO,
     CurrentUserDTO,
     EmailRequestDTO,
     EmailVerificationRequestDTO,
@@ -63,6 +64,20 @@ async def patch_profile(
 ) -> UserProfileDTO:
     """Update only fields owned by the authenticated user."""
     return await service.update_profile(user.user_id, body)
+
+
+@user_router.patch(
+    "/profile/conditional",
+    response_model=UserProfileDTO,
+    summary="Conditionally update my preferences",
+)
+async def patch_profile_conditional(
+    body: ConditionalUserProfileRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[UserService, Depends(get_user_service)],
+) -> UserProfileDTO:
+    """Apply an authenticated preference patch against its reviewed snapshot."""
+    return await service.update_profile_conditional(user.user_id, body)
 
 
 @user_router.post(

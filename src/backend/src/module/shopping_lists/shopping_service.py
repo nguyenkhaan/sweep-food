@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from src.model.enum_model import (
     InventoryBatchStatus,
@@ -44,6 +45,10 @@ from src.module.shopping_lists.shopping_dto import (
     UpdateShoppingListItemRequestDTO,
 )
 from src.service.fefo_service import are_units_compatible, convert_quantity
+from src.service.recipe_quantity import (
+    is_optional_line,
+    scale_recipe_ingredient_quantity,
+)
 
 
 class ShoppingListNotFoundError(HTTPException):
@@ -619,6 +624,7 @@ class ShoppingService:
                 MasterIngredientModel,
                 MasterIngredientModel.id == RecipeIngredientModel.master_ingredient_id,
             )
+            .options(joinedload(MasterIngredientModel.category))
             .where(
                 MealPlanItemModel.meal_plan_id == plan_id,
                 MealPlanItemModel.status == MealPlanItemStatus.PLANNED,
@@ -626,12 +632,14 @@ class ShoppingService:
         )
         requirements: list[_Requirement] = []
         for item, recipe, ingredient, master in result.tuples().all():
-            if ingredient.is_optional:
+            if is_optional_line(ingredient, master):
                 continue
             quantity = float(
-                ingredient.required_quantity
-                * Decimal(str(item.servings))
-                / recipe.default_servings
+                scale_recipe_ingredient_quantity(
+                    ingredient,
+                    master,
+                    Decimal(str(item.servings)) / recipe.default_servings,
+                )
             )
             self._merge_requirement(
                 requirements,

@@ -30,8 +30,9 @@ import 'package:sweepfood/features/ingest/presentation/screens/voice_capture_scr
 import 'package:sweepfood/features/ingest/presentation/screens/voice_review_screen.dart';
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/notifications/presentation/screens/notification_center_screen.dart';
-import 'package:sweepfood/features/onboarding/presentation/screens/dietary_preference_screen.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/onboarding_pantry_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/add_ingredient_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
@@ -106,7 +107,7 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: Routes.onboardingDiet,
-        builder: (context, state) => const DietaryPreferenceScreen(),
+        builder: (context, state) => const Stage1OnboardingFlowScreen(),
       ),
       GoRoute(
         path: Routes.onboardingPantry,
@@ -301,6 +302,13 @@ GoRouter appRouter(Ref ref) {
         path: Routes.mealPlan,
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const MealPlanScreen(),
+      ),
+      GoRoute(
+        path: Routes.mealPlanSetup,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => Stage2MealPlanWizardScreen(
+          isEditMode: state.extra == true,
+        ),
       ),
       GoRoute(
         path: Routes.favorites,

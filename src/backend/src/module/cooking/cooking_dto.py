@@ -17,6 +17,36 @@ from src.model.enum_model import (
 )
 
 
+class RecipeAvailabilityRequestDTO(BaseModel):
+    """Select a recipe and serving count without creating a meal plan."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe_id: UUID
+    servings: float = Field(gt=0, allow_inf_nan=False)
+
+
+class RecipeAvailabilityItemDTO(BaseModel):
+    """Availability of one scaled recipe ingredient."""
+
+    recipe_ingredient_id: UUID
+    ingredient_name: str
+    required_quantity: float | None
+    unit: MeasurementUnit
+    available_quantity: float | None
+    missing_quantity: float | None
+    state: str
+    is_optional: bool
+
+
+class RecipeAvailabilityResponseDTO(BaseModel):
+    recipe_id: UUID
+    servings: float
+    items: list[RecipeAvailabilityItemDTO]
+    state: str
+    proposed_deductions: list[ProposedBatchDeductionDTO] = Field(default_factory=list)
+
+
 class CookingPreviewRequestDTO(BaseModel):
     """Select one planned meal for a read-only cooking preview."""
 
@@ -33,6 +63,8 @@ class ScaledRecipeIngredientDTO(BaseModel):
     ingredient_name: str
     required_quantity: float
     unit: MeasurementUnit
+    display_quantity: float | None = None
+    display_unit: str | None = None
 
 
 class ProposedBatchDeductionDTO(BaseModel):

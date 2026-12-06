@@ -14,6 +14,7 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
 from sqlalchemy import select
@@ -76,6 +77,18 @@ def load_snapshot_from_bundle(
     ings_csv = root / "catalog" / "recipe_ingredients.csv"
     ingredients = _load_json_or_csv(ings_json, ings_csv)
 
+    media_path = root / "catalog" / "recipe_media.json"
+    if media_path.is_file():
+        with media_path.open(encoding="utf-8") as fh:
+            media = json.load(fh)
+        media_by_id = {str(entry["id"]): entry for entry in media if isinstance(entry, dict) and entry.get("id")}
+        for recipe in recipes:
+            entry = media_by_id.get(str(recipe.get("id")))
+            if entry is not None:
+                recipe["instructions"] = {"steps": entry.get("steps")}
+    else:
+        media = []
+
     master_json = root / "master_ingredients" / "master_ingredients_nutrition.json"
     master_csv = root / "master_ingredients" / "master_ingredients_nutrition.csv"
     master_rows = _load_json_or_csv(master_json, master_csv)
@@ -115,6 +128,9 @@ def load_snapshot_from_bundle(
         hash_data = f"{len(recipes)}:{len(ingredients)}:{len(master_rows)}"
         rev_hash = hashlib.sha256(hash_data.encode("utf-8")).hexdigest()[:12]
         revision = f"catalog-bundle-{rev_hash}"
+    revision += "-" + hashlib.sha256(
+        json.dumps(media, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:12]
 
     return CatalogSnapshot(
         recipes=recipes,
@@ -156,7 +172,6 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         select(RecipeIngredientModel)
         .where(
             RecipeIngredientModel.recipe_id.in_(ai_recipe_ids),
-            RecipeIngredientModel.ai_attributes != text("'{}'::jsonb"),
         )
         .order_by(RecipeIngredientModel.id)
     )
@@ -198,18 +213,19 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         r_id = str(r.id)
         ai_features = getattr(r, "ai_features", None) or {}
         r_dict: dict[str, Any] = {
+            **ai_features,
             "id": r_id,
             "name": r.name,
             "source_platform": getattr(r, "source_platform", "internal"),
             "source_url": getattr(r, "source_url", ""),
+            "instructions": getattr(r, "instructions", None),
             "default_servings": float(r.default_servings) if r.default_servings is not None else 4.0,
             "estimated_cooking_minutes": int(r.estimated_cooking_minutes) if r.estimated_cooking_minutes is not None else 30,
-            "total_calories": float(r.total_calories) if getattr(r, "total_calories", None) is not None else 0.0,
-            "total_protein_g": float(r.total_protein_g) if getattr(r, "total_protein_g", None) is not None else 0.0,
-            "total_fat_g": float(r.total_fat_g) if getattr(r, "total_fat_g", None) is not None else 0.0,
-            "total_carbs_g": float(r.total_carbs_g) if getattr(r, "total_carbs_g", None) is not None else 0.0,
-            "total_sugar_g": float(r.total_sugar_g) if getattr(r, "total_sugar_g", None) is not None else 0.0,
-            **ai_features,
+            "total_calories": float(r.total_calories) if getattr(r, "total_calories", None) is not None else None,
+            "total_protein_g": float(r.total_protein_g) if getattr(r, "total_protein_g", None) is not None else None,
+            "total_fat_g": float(r.total_fat_g) if getattr(r, "total_fat_g", None) is not None else None,
+            "total_carbs_g": float(r.total_carbs_g) if getattr(r, "total_carbs_g", None) is not None else None,
+            "total_sugar_g": float(r.total_sugar_g) if getattr(r, "total_sugar_g", None) is not None else None,
         }
         recipes.append(r_dict)
         recipes_by_id[r_id] = r_dict
@@ -225,11 +241,16 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         else:
             unit_str = str(unit_val)
         ing_dict: dict[str, Any] = {
+            **ai_attrs,
             "id": str(ing.id),
             "recipe_id": r_id,
             "required_quantity": float(ing.required_quantity) if getattr(ing, "required_quantity", None) is not None else 0.0,
             "unit": unit_str,
-            **ai_attrs,
+            "display_quantity": (
+                float(ing.display_quantity)
+                if getattr(ing, "display_quantity", None) is not None else None
+            ),
+            "display_unit": getattr(ing, "display_unit", None),
         }
         ingredients.append(ing_dict)
         ingredients_by_recipe[r_id].append(ing_dict)
@@ -240,7 +261,7 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         m_id = str(m.id)
         source_code = getattr(m, "source_code", None)
         other_nutrients = getattr(m, "other_nutrients", None) or {}
-        code = str(source_code or other_nutrients.get("code") or "")
+        code = str(source_code or "")
         db_aliases = aliases_by_master_id.get(m_id, [])
         csv_aliases = other_nutrients.get("aliases") or ""
         all_aliases_set = set(filter(None, [a.strip() for a in str(csv_aliases).split(";")]))
@@ -250,13 +271,19 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         combined_aliases = ";".join(sorted(all_aliases_set))
 
         m_dict: dict[str, Any] = {
+            **other_nutrients,
             "id": m_id,
             "code": code,
             "name_vi": m.name,
             "name_en": other_nutrients.get("name_en", ""),
             "category_vi": other_nutrients.get("category_vi", ""),
             "aliases": combined_aliases,
-            **other_nutrients,
+            "energy_kcal": float(m.calories) if getattr(m, "calories", None) is not None else None,
+            "protein_g": float(m.protein_g) if getattr(m, "protein_g", None) is not None else None,
+            "fat_g": float(m.fat_g) if getattr(m, "fat_g", None) is not None else None,
+            "carbs_g": float(m.carbs_g) if getattr(m, "carbs_g", None) is not None else None,
+            "sugar_g": float(m.sugar_g) if getattr(m, "sugar_g", None) is not None else None,
+            "sodium_mg": float(m.sodium_mg) if getattr(m, "sodium_mg", None) is not None else None,
         }
         master_rows.append(m_dict)
         if code:
@@ -266,28 +293,9 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
 
     content_canonical = json.dumps(
         {
-            "recipes": [
-                {
-                    "id": str(r.id),
-                    "ai_features": getattr(r, "ai_features", None) or {},
-                }
-                for r in sorted(recipe_models, key=lambda r: str(r.id))
-            ],
-            "ingredients": [
-                {
-                    "id": str(ing.id),
-                    "recipe_id": str(ing.recipe_id),
-                    "ai_attributes": getattr(ing, "ai_attributes", None) or {},
-                }
-                for ing in sorted(ing_models, key=lambda i: str(i.id))
-            ],
-            "masters": [
-                {
-                    "id": str(m.id),
-                    "source_code": getattr(m, "source_code", None) or "",
-                }
-                for m in sorted(master_models, key=lambda m: str(m.id))
-            ],
+            "recipes": sorted(recipes, key=lambda row: row["id"]),
+            "ingredients": sorted(ingredients, key=lambda row: row["id"]),
+            "masters": sorted(master_rows, key=lambda row: row["id"]),
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -310,19 +318,33 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
 
 # Process-wide cached singleton
 _SNAPSHOT_CACHE: CatalogSnapshot | None = None
+_SNAPSHOT_LOADED_AT: float | None = None
+_SNAPSHOT_REFRESH_INTERVAL_SECONDS = 60.0
 _SNAPSHOT_LOCK = asyncio.Lock()
 
 
 async def get_catalog_snapshot(
     session: AsyncSession | None = None,
 ) -> CatalogSnapshot:
-    """Return process-wide cached snapshot. Lazily loads from DB if not initialized."""
-    global _SNAPSHOT_CACHE
-    if _SNAPSHOT_CACHE is not None:
+    """Return the cache, refreshing after 60 seconds when a DB session is supplied."""
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
+    if _SNAPSHOT_CACHE is not None and (
+        session is None
+        or (
+            _SNAPSHOT_LOADED_AT is not None
+            and monotonic() - _SNAPSHOT_LOADED_AT < _SNAPSHOT_REFRESH_INTERVAL_SECONDS
+        )
+    ):
         return _SNAPSHOT_CACHE
 
     async with _SNAPSHOT_LOCK:
-        if _SNAPSHOT_CACHE is not None:
+        if _SNAPSHOT_CACHE is not None and (
+            session is None
+            or (
+                _SNAPSHOT_LOADED_AT is not None
+                and monotonic() - _SNAPSHOT_LOADED_AT < _SNAPSHOT_REFRESH_INTERVAL_SECONDS
+            )
+        ):
             return _SNAPSHOT_CACHE
 
         if session is None:
@@ -335,22 +357,27 @@ async def get_catalog_snapshot(
             raise CatalogNotLoadedError()
 
         _SNAPSHOT_CACHE = snapshot
+        _SNAPSHOT_LOADED_AT = monotonic()
         return _SNAPSHOT_CACHE
 
 
 def invalidate_catalog_snapshot() -> None:
     """Clear process-wide cached snapshot so next request reloads."""
-    global _SNAPSHOT_CACHE
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
     _SNAPSHOT_CACHE = None
+    _SNAPSHOT_LOADED_AT = None
 
 
 async def warm_up(session: AsyncSession) -> None:
     """Lifespan warm-up: loads snapshot from DB if available, else stays lazy."""
     try:
-        snapshot = await load_snapshot(session)
+        async with _SNAPSHOT_LOCK:
+            snapshot = await load_snapshot(session)
+            if snapshot.recipes:
+                global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
+                _SNAPSHOT_CACHE = snapshot
+                _SNAPSHOT_LOADED_AT = monotonic()
         if snapshot.recipes:
-            global _SNAPSHOT_CACHE
-            _SNAPSHOT_CACHE = snapshot
             logger.info(
                 "Catalog snapshot warmed up from database (%d recipes, revision %s).",
                 len(snapshot.recipes),

@@ -3,9 +3,11 @@
 from dataclasses import dataclass, field
 from datetime import date
 from typing import cast
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.model.cooking_session_model import CookingSessionModel
@@ -17,7 +19,10 @@ from src.model.enum_model import (
 from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
 from src.model.recipe_model import RecipeModel
-from src.module.meal_plans.meal_plan_dto import UpdateMealPlanItemRequestDTO
+from src.module.meal_plans.meal_plan_dto import (
+    CreateMealPlanItemRequestDTO,
+    UpdateMealPlanItemRequestDTO,
+)
 from src.module.meal_plans.meal_plan_service import (
     MealPlanConflictError,
     MealPlanService,
@@ -143,7 +148,7 @@ async def test_delete_rejects_a_completed_meal_plan_item() -> None:
 
 
 @pytest.mark.anyio
-async def test_update_keeps_an_unused_planned_item_editable() -> None:
+async def test_update_keeps_an_unused_planned_item_editable(monkeypatch) -> None:
     """The lifecycle guard leaves the existing planned-item CRUD path unchanged."""
     item = _item()
     database = _MealPlanSession(
@@ -152,8 +157,13 @@ async def test_update_keeps_an_unused_planned_item_editable() -> None:
             _ScalarResult(item),
             _ScalarResult(None),
             _ScalarResult(_recipe()),
+            _ScalarResult({}),
         ]
     )
+    async def load_snapshot(_session):
+        return SimpleNamespace(recipes_by_id={}, ingredients_by_recipe={}, master_by_code={})
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
     service = MealPlanService(cast(AsyncSession, database))
 
     response = await service.update_item(
@@ -167,3 +177,118 @@ async def test_update_keeps_an_unused_planned_item_editable() -> None:
     assert item.servings == 3.0
     assert database.commit_count == 1
     assert database.rollback_count == 0
+
+
+def _safety_snapshot():
+    return SimpleNamespace(
+        recipes_by_id={str(RECIPE_ID): {"id": str(RECIPE_ID)}},
+        ingredients_by_recipe={str(RECIPE_ID): [{"cleaned_name": "carrot"}]},
+        master_by_code={},
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["add", "update"])
+@pytest.mark.parametrize("profile", [
+    {"allergies": ["sesame"]},
+    {"health_conditions": ["nguoi_tieu_duong"]},
+])
+async def test_manual_plan_write_rechecks_saved_restrictions(monkeypatch, operation, profile):
+    item = _item()
+    responses = (
+        [_ScalarResult(_plan()), _ScalarResult(_recipe()), _ScalarResult(profile)]
+        if operation == "add"
+        else [
+            _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
+            _ScalarResult(_recipe()), _ScalarResult(profile),
+        ]
+    )
+    database = _MealPlanSession(responses)
+
+    async def load_snapshot(_session):
+        return _safety_snapshot()
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    service = MealPlanService(cast(AsyncSession, database))
+    with pytest.raises(HTTPException) as error:
+        if operation == "add":
+            await service.add_item(
+                USER_ID, PLAN_ID,
+                CreateMealPlanItemRequestDTO(
+                    recipe_id=RECIPE_ID, planned_for=date(2026, 9, 7),
+                    meal_slot=MealSlot.DINNER, servings=2,
+                ),
+            )
+        else:
+            await service.update_item(
+                USER_ID, PLAN_ID, ITEM_ID,
+                UpdateMealPlanItemRequestDTO(servings=3),
+            )
+    assert error.value.status_code == 409
+    assert database.commit_count == 0
+    assert database.rollback_count == 1
+    assert item.servings == 2
+
+
+@pytest.mark.anyio
+async def test_swap_rejects_recipe_after_allergy_change_without_mutation(monkeypatch):
+    replacement_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5c106")
+    replacement = _recipe()
+    replacement.id = replacement_id
+    item = _item()
+    database = _MealPlanSession([
+        _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
+        _ScalarResult(replacement), _ScalarResult({"allergies": ["sesame"]}),
+    ])
+
+    async def load_snapshot(_session):
+        return SimpleNamespace(
+            recipes_by_id={str(replacement_id): {"id": str(replacement_id)}},
+            ingredients_by_recipe={
+                str(replacement_id): [{"id": "sauce", "cleaned_name": "dầu mè"}],
+            },
+            master_by_code={},
+        )
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    service = MealPlanService(cast(AsyncSession, database))
+    with pytest.raises(HTTPException) as error:
+        await service.update_item(
+            USER_ID, PLAN_ID, ITEM_ID,
+            UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
+        )
+    assert error.value.status_code == 409
+    assert item.recipe_id == RECIPE_ID
+    assert database.commit_count == 0
+    assert database.rollback_count == 1
+
+
+@pytest.mark.anyio
+async def test_swap_rechecks_avoided_ingredient_in_steps(monkeypatch):
+    replacement_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5c106")
+    replacement = _recipe()
+    replacement.id = replacement_id
+    item = _item()
+    database = _MealPlanSession([
+        _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
+        _ScalarResult(replacement), _ScalarResult({"disliked_ingredients": ["tương ớt"]}),
+    ])
+
+    async def load_snapshot(_session):
+        return SimpleNamespace(
+            recipes_by_id={str(replacement_id): {
+                "id": str(replacement_id),
+                "instructions": {"steps": [{"text": "Pha sốt với tương ớt."}]},
+            }},
+            ingredients_by_recipe={str(replacement_id): [{"cleaned_name": "carrot"}]},
+            master_by_code={},
+        )
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    with pytest.raises(HTTPException) as error:
+        await MealPlanService(cast(AsyncSession, database)).update_item(
+            USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
+        )
+    assert error.value.status_code == 409
+    assert "tương ớt" in error.value.detail
+    assert item.recipe_id == RECIPE_ID and database.commit_count == 0

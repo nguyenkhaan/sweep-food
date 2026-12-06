@@ -22,6 +22,7 @@ abstract final class ApiPaths {
   // Current user
   static const me = '/users/me';
   static const profile = '/users/profile';
+  static const conditionalProfile = '/users/profile/conditional';
   static const meEmailRequest = '/users/me/email/request-verification';
   static const meEmailVerify = '/users/me/email/verify';
   static const mePhoneRequest = '/users/me/phone/request-change';
@@ -46,6 +47,7 @@ abstract final class ApiPaths {
   // Cooking (real backend) — the 3-step flow: preview -> session -> complete.
   // Always requires a meal_plan_item_id. See api-contract.md §6.
   static const cookingPreview = '/cooking/preview';
+  static const recipeAvailability = '/cooking/recipe-availability';
   static const cookingSessions = '/cooking/sessions';
   static String cookingSessionComplete(String id) =>
       '/cooking/sessions/$id/complete';
@@ -83,6 +85,9 @@ abstract final class ApiPaths {
   // plan per viewed week and manages items individually. See api-contract.md §7.
   static const mealPlans = '/meal-plans'; // POST create (no trailing slash)
   static const mealPlansList = '/meal-plans/'; // GET list (trailing slash)
+  static const mealPlanProposals = '/meal-plans/proposals';
+  static String mealPlanProposalItems(String planId) =>
+      '/meal-plans/$planId/proposal-items';
   static String mealPlan(String id) => '/meal-plans/$id';
   static String mealPlanItems(String planId) => '/meal-plans/$planId/items';
   static String mealPlanItem(String planId, String itemId) =>

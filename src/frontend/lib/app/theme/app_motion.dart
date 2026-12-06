@@ -35,6 +35,16 @@ class AppMotion extends ThemeExtension<AppMotion> {
     springCurve: Curves.easeOutBack,
   );
 
+  // Emil Kowalski craft curves & durations for personalization & tactile UI
+  static const Curve easeOutEmil = Cubic(0.23, 1.0, 0.32, 1.0);
+  static const Curve easeInOutEmil = Cubic(0.77, 0.0, 0.175, 1.0);
+  static const Curve easeDrawer = Cubic(0.32, 0.72, 0.0, 1.0);
+
+  static const Duration pressFeedback = Duration(milliseconds: 120);
+  static const Duration stateSnap = Duration(milliseconds: 180);
+  static const Duration stepExit = Duration(milliseconds: 180);
+  static const Duration stepEnter = Duration(milliseconds: 240);
+
   static AppMotion of(BuildContext context) {
     final ext = Theme.of(context).extension<AppMotion>();
     assert(

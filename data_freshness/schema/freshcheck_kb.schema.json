@@ -87,7 +87,8 @@
     },
     "archetypes": {
       "type": "object",
-      "minProperties": 8,
+      "minProperties": 100,
+      "maxProperties": 100,
       "additionalProperties": {
         "type": "object",
         "required": [
@@ -137,10 +138,11 @@
                   "minItems": 2,
                   "items": {
                     "type": "object",
-                    "required": ["value", "label_vi", "penalty"],
+                    "required": ["value", "label_vi", "penalty", "guidance_vi"],
                     "properties": {
                       "value": { "type": "string" },
                       "label_vi": { "type": "string" },
+                      "guidance_vi": { "type": "string", "minLength": 1, "pattern": "\\S" },
                       "penalty": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
                       "reason_vi": { "type": "string" },
                       "hard_stop": { "type": "boolean" },
@@ -169,7 +171,8 @@
     },
     "ingredients": {
       "type": "object",
-      "minProperties": 30,
+      "minProperties": 100,
+      "maxProperties": 100,
       "additionalProperties": {
         "type": "object",
         "required": ["id", "code", "names_vi", "archetype", "base_shelf_life_hours"],
@@ -180,7 +183,7 @@
           "archetype": { "type": "string" },
           "base_shelf_life_hours": {
             "type": "object",
-            "minProperties": 1,
+            "description": "Chỉ chứa thời hạn có nguồn phù hợp; object rỗng nếu chưa có cơ sở ước tính hạn.",
             "additionalProperties": {
               "type": "object",
               "required": ["value", "claim"],

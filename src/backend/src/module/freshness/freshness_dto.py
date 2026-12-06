@@ -13,10 +13,11 @@ class FreshnessQuestionOptionDTO(BaseModel):
 
     value: str = Field(min_length=1)
     label_vi: str = Field(min_length=1)
+    guidance_vi: str | None = None
 
 
 class FreshnessQuestionDTO(BaseModel):
-    """One rubric axis and its safe default answer."""
+    """One rubric axis and its compatibility default, not an observed answer."""
 
     axis: str = Field(min_length=1)
     question_vi: str = Field(min_length=1)

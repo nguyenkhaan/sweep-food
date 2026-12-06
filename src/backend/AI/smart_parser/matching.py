@@ -141,6 +141,12 @@ def _position_weight(index: int) -> float:
     return 1.0 / (1.0 + POSITION_DECAY * index)
 
 
+def _contains_in_order(tokens: list[str], sequence: tuple[str, ...]) -> bool:
+    """Whether every query token appears in order in an alias."""
+    remaining = iter(sequence)
+    return all(any(token == candidate for candidate in remaining) for token in tokens)
+
+
 def _ordered_overlap(
     q_acc: list[str],
     q_un: list[str],
@@ -427,7 +433,17 @@ class PantryMatcher:
         if (
             best_partial is not None
             and best_partial[2] >= MIN_PARTIAL_SCORE
-            and (chosen is None or best_partial[2] >= chosen[2] + PARTIAL_MARGIN)
+            and (
+                chosen is None
+                or best_partial[2] >= chosen[2] + PARTIAL_MARGIN
+                # An otherwise competitive partial alias can explain every query
+                # word, while a shorter full alias ignores a distinguishing word.
+                or (
+                    best_partial[2] >= AMBIGUITY_RATIO * chosen[2]
+                    and _contains_in_order(q_un, best_partial[1].un)
+                    and not _contains_in_order(q_un, chosen[1].un)
+                )
+            )
         ):
             chosen = best_partial
         if chosen is None:

@@ -103,6 +103,54 @@ async def test_register_route_returns_the_generated_otp(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("path", "extra"),
+    [
+        ("/api/auth/register", {"password": "new-password"}),
+        ("/api/auth/register/resend-otp", {}),
+        ("/api/auth/verify/register", {"otp": "123456"}),
+        ("/api/auth/login", {"password": "new-password"}),
+    ],
+)
+async def test_registration_and_login_reject_non_e164_phone(
+    api_client: httpx.AsyncClient, path: str, extra: dict,
+) -> None:
+    async def get_fake_auth_service() -> FakeAuthService:
+        return FakeAuthService()
+
+    app.dependency_overrides[get_auth_service] = get_fake_auth_service
+    try:
+        response = await api_client.post(path, json={"phone": "00001991", **extra})
+    finally:
+        app.dependency_overrides.pop(get_auth_service, None)
+    assert response.status_code == 422
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("path", "extra"),
+    [
+        ("/api/auth/password/reset", {}),
+        ("/api/auth/verify/change-password", {
+            "otp": "123456", "purpose": "RESET_PASSWORD", "new_password": "new-password",
+        }),
+    ],
+)
+async def test_password_http_endpoints_reject_synthetic_identifier(
+    api_client: httpx.AsyncClient, path: str, extra: dict,
+) -> None:
+    async def get_fake_auth_service() -> FakeAuthService:
+        return FakeAuthService()
+
+    app.dependency_overrides[get_auth_service] = get_fake_auth_service
+    try:
+        response = await api_client.post(path, json={"phone": "01234991", **extra})
+    finally:
+        app.dependency_overrides.pop(get_auth_service, None)
+    assert response.status_code == 422
+
+
+@pytest.mark.anyio
 async def test_register_rejects_an_invalid_email_with_a_clear_422_error(
     api_client: httpx.AsyncClient,
 ) -> None:

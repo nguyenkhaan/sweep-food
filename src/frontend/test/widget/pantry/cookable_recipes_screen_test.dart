@@ -13,6 +13,8 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
+import '../../helpers/test_providers.dart';
+
 void main() {
   testWidgets(
     'CookableRecipesScreen shows skeletons instead of hard-coded recipes',
@@ -50,6 +52,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...confirmedSafetyOverrides(),
             cookableSuggestionProvider.overrideWith(
               (ref, query) => Completer<List<DishSuggestion>>().future,
             ),
@@ -65,7 +68,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Công thức có thể nấu'), findsOneWidget);
+      expect(find.text('Gợi ý từ tủ'), findsOneWidget);
       expect(
         find.byKey(const Key('cookable-recipes-skeleton')),
         findsOneWidget,
@@ -85,6 +88,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...confirmedSafetyOverrides(),
             cookableSuggestionProvider.overrideWith(
               (ref, query) => Completer<List<DishSuggestion>>().future,
             ),

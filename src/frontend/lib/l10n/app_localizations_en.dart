@@ -9,6 +9,27 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get availabilityRequired => 'Required';
+
+  @override
+  String get availabilityPantry => 'In pantry';
+
+  @override
+  String get availabilityMissing => 'Missing';
+
+  @override
+  String get availabilityUnknown => 'Unknown';
+
+  @override
+  String get availabilitySufficient => 'Sufficient';
+
+  @override
+  String get availabilityShortage => 'Shortage';
+
+  @override
+  String get availabilityDemo => 'Demo data — not your real pantry';
+
+  @override
   String get appName => 'SweepFood';
 
   @override
@@ -851,6 +872,31 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get mealPlanGenerateShopping => 'Create shopping list';
+
+  @override
+  String get mealPlanProposalButton => 'Suggest a weekly plan';
+
+  @override
+  String get mealPlanProposalTitle => 'Suggested meal plan';
+
+  @override
+  String get mealPlanProposalReview =>
+      'Review before confirming. Existing meals will not be replaced.';
+
+  @override
+  String get mealPlanProposalInfeasible =>
+      'No plan satisfies the requirements. Some allergy or health requirements may lack sufficient data to verify.';
+
+  @override
+  String get mealPlanProposalUnknown =>
+      'A proposal could not be generated. Please try again.';
+
+  @override
+  String get mealPlanProposalWarnings =>
+      'Some information is unavailable. Review carefully before confirming.';
+
+  @override
+  String get mealPlanProposalConfirm => 'Confirm meal plan';
 
   @override
   String get mealPlanPickDish => 'Pick a dish';
@@ -2052,7 +2098,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get suggestionsEmptyFilteredBody =>
-      'Your health, allergy, or excluded-ingredient filters removed all dishes for your current pantry. Try adding ingredients or reviewing your nutrition profile.';
+      'No matching dishes could be returned for your pantry and saved preferences. Try adding ingredients; keep your allergy information accurate.';
 
   @override
   String get suggestionsReviewProfileCta => 'Review nutrition profile';
@@ -2184,4 +2230,126 @@ class AppL10nEn extends AppL10n {
   String settingsSavedStats(int count) {
     return '$count saved';
   }
+
+  @override
+  String get safetySyncPending =>
+      'Your changes are not confirmed by the server. Connect and retry before using recommendations or meal planning.';
+
+  @override
+  String get safetySyncLoading =>
+      'Checking safety preferences. Recommendations and meal planning are unavailable until this finishes.';
+
+  @override
+  String get safetySyncConflict =>
+      'Your device and server preferences differ. Review the values before choosing which to keep.';
+
+  @override
+  String get safetySyncRetry => 'Retry';
+
+  @override
+  String get safetySyncReview => 'Review differences';
+
+  @override
+  String get safetySyncServer => 'Server';
+
+  @override
+  String get safetySyncDevice => 'This device';
+
+  @override
+  String get safetySyncMissing => '(not set)';
+
+  @override
+  String get safetySyncUseServer => 'Use server values';
+
+  @override
+  String get safetySyncKeepDevice => 'Keep device values';
+
+  @override
+  String get safetySyncClose => 'Close';
+
+  @override
+  String get mealPlanNoDates =>
+      'No selected days remain in this week after your chosen start date.';
+
+  @override
+  String get safetySyncDiet => 'Diet';
+
+  @override
+  String get safetySyncAllergies => 'Allergies';
+
+  @override
+  String get safetySyncConditions => 'Health conditions';
+
+  @override
+  String get safetySyncHousehold => 'Household size';
+
+  @override
+  String get safetySyncDisliked => 'Disliked ingredients';
+
+  @override
+  String get safetySyncNull => '(null)';
+
+  @override
+  String get safetySyncError =>
+      'Could not complete this action. Check your connection and try again.';
+
+  @override
+  String get safetySyncDiscardPending => 'Discard device changes and refresh';
+
+  @override
+  String get safetySyncUnpatchedNotice =>
+      'Other safety preferences not changed on this device may have changed on the server and will retain the server values.';
+
+  @override
+  String get safetyAllergyQuestion => 'Do you have food allergies?';
+
+  @override
+  String get safetyAllergyExplanation =>
+      'We filter known allergens using available ingredient data. Missing or incomplete data cannot establish safety; always check ingredients.';
+
+  @override
+  String get safetyNoAllergies => 'No known allergies';
+
+  @override
+  String get safetyNoAllergiesDescription => 'No allergy groups selected';
+
+  @override
+  String get mealPlanNoAccountableRecipes =>
+      'No recipes could be verified against your safety preferences with the available ingredient data.';
+
+  @override
+  String get mealPlanPartialNutrition =>
+      'Some nutrition information is missing. Totals may be incomplete.';
+
+  @override
+  String get safetyCookUnavailable =>
+      'Could not verify this dish for your safety preferences. Check your connection and try again.';
+
+  @override
+  String get findPantryAlternative => 'Find another dish from this pantry';
+
+  @override
+  String get noPantryAlternative => 'No eligible alternative found';
+
+  @override
+  String get noPantryAlternativeBody =>
+      'With these pantry ingredients and your restrictions, there is not enough evidence to suggest another dish.';
+
+  @override
+  String get safetyDiagnosticIntro =>
+      'An evaluated recipe was excluded for the following restriction. This does not establish the safety of any recipe.';
+
+  @override
+  String get safetyDiagnosticConstraint => 'Restriction';
+
+  @override
+  String get safetyDiagnosticConflict =>
+      'A recipe ingredient conflicts with this restriction.';
+
+  @override
+  String get safetyDiagnosticUnknown =>
+      'There is not enough reviewed evidence to assess this restriction.';
+
+  @override
+  String get safetyDiagnosticIngredient => 'Ingredient in the recipe';
 }

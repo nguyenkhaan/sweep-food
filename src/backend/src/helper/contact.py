@@ -7,11 +7,13 @@ from pydantic import AfterValidator, Field
 
 _PHONE_E164_PATTERN = re.compile(r"^\+[1-9][0-9]{7,14}$")
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+def is_e164_phone(value: str) -> bool:
+    return _PHONE_E164_PATTERN.fullmatch(value) is not None
 
 
 def _normalize_phone(value: str) -> str:
     phone = value.strip()
-    if not _PHONE_E164_PATTERN.fullmatch(phone):
+    if not is_e164_phone(phone):
         raise ValueError("Phone must use E.164 format")
     return phone
 

@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_2008",
+  "name_vi": "Khoai lang",
+  "applies_to_groups": [
+    "Khoai lang"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên, màu tự nhiên. Hai đầu không úng.",
+      "touch": "Nếu có thể cầm nhẹ: củ còn chắc.",
+      "smell": "Không nhận thấy mùi thối lạ từ khoai lang trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ trầy hoặc bầm khô; đầu củ khô hoặc thâm nhẹ.",
+      "touch": "Nếu có thể cầm nhẹ: củ hơi nhăn hoặc héo.",
+      "smell": "Không nhận thấy mùi thối lạ từ khoai lang trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Khoai lang: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ mốc hoặc thối ướt; đầu củ thối ướt hoặc mốc.",
+      "touch": "Nếu vô tình nhận thấy: củ nhũn rữa, rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ khoai lang thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên, màu tự nhiên",
+          "guidance_vi": "Quan sát vỏ còn nguyên, màu tự nhiên; hình thức này không chứng minh khoai an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vỏ trầy hoặc bầm khô",
+          "guidance_vi": "Chọn khi vỏ có vết trầy hoặc bầm khô, khác với vùng thối ướt hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Vỏ mốc hoặc thối ướt",
+          "guidance_vi": "Chọn nếu thấy vỏ mốc hoặc thối ướt; không chạm vào vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu vỏ bị che hoặc không thể nhìn rõ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Thân củ khoai lang khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Củ còn chắc",
+          "guidance_vi": "Nếu có thể cầm nhẹ phần lành, chọn khi củ còn chắc; không cần chạm vùng nghi hỏng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Củ hơi nhăn hoặc héo",
+          "guidance_vi": "Chọn khi thấy củ hơi nhăn hoặc héo, khác với nhũn rữa và rỉ dịch.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Củ nhũn rữa, rỉ dịch",
+          "guidance_vi": "Chọn nếu thấy củ nhũn rữa, rỉ dịch; không cần chạm vào vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu không thể đánh giá thân củ mà không chạm vùng nghi hỏng hoặc mở bao bì.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Hai đầu củ khoai lang thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Hai đầu không úng",
+          "guidance_vi": "Quan sát hai đầu củ không thấy úng; riêng đặc điểm này không chứng minh an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Đầu củ khô hoặc thâm nhẹ",
+          "guidance_vi": "Chọn khi đầu củ khô hoặc thâm nhẹ, khác với thối ướt hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Đầu củ thối ướt hoặc mốc",
+          "guidance_vi": "Chọn nếu thấy đầu củ thối ướt hoặc mốc; không chạm vào vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu hai đầu củ bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark"
+    ],
+    "prep": [
+      "Giữ nguyên củ hoặc quả ở nơi khô, thoáng và tránh ánh sáng trực tiếp.",
+      "Tránh làm dập; chỉ rửa ngay trước khi chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}
