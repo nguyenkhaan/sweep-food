@@ -564,13 +564,23 @@ class MockApiClient implements ApiClient {
       if (batchId != null && e['inventory_batch_id'] != batchId) return false;
       if (eventType != null && e['event_type'] != eventType) return false;
       return true;
-    }).toList();
+    }).toList()..sort((a, b) {
+      final time = DateTime.parse(b['created_at'] as String)
+          .compareTo(DateTime.parse(a['created_at'] as String));
+      return time != 0 ? time : (b['id'] as String).compareTo(a['id'] as String);
+    });
     final start = (page - 1) * perPage;
     final slice = start >= filtered.length
         ? <Map<String, dynamic>>[]
         : filtered.sublist(start, (start + perPage).clamp(0, filtered.length));
+    final batches = {for (final b in await _inventoryItems()) b['id']: b};
     return {
-      'items': _clone(slice),
+      'items': [for (final row in slice) {
+        ...row,
+        'ingredient_id': batches[row['inventory_batch_id']]?['master_ingredient_id'],
+        'ingredient_name': batches[row['inventory_batch_id']]?['ingredient_name'] ??
+            batches[row['inventory_batch_id']]?['custom_name'],
+      }],
       'total': filtered.length,
       'page': page,
       'per_page': perPage,

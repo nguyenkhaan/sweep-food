@@ -321,6 +321,8 @@ GET    /inventory/waste                            (auth, ?limit=&offset=&sort_b
 GET    /inventory/ledger                           (auth, ?batch_id=&event_type=&created_from=&created_to=&page=&per_page=) -> lịch sử ghi bất biến
 ```
 
+`GET /inventory/ledger` giữ nguyên định lượng từng lô và bổ sung các trường đọc tùy chọn: `ingredient_id`, `ingredient_name`, `recipe_id`, `recipe_name`, `shopping_session_id`. `cooking_session_id` nhận diện lần nấu; `inventory_batch_id` chỉ nhận diện lô, không phải lần thao tác. Chỉ tra cứu lô và phiên nấu thuộc tài khoản hiện tại.
+
 **Tạo batch:**
 ```json
 {

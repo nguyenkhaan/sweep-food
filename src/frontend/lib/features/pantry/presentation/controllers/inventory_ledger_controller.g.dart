@@ -65,7 +65,7 @@ final class InventoryLedgerControllerProvider
 }
 
 String _$inventoryLedgerControllerHash() =>
-    r'4a35020c08487843fd9f940cebf4c058bba62d12';
+    r'6be6baa3048c44a6218fed3734eb0d9105dc2b00';
 
 /// K-04 — the inventory ledger (`GET /inventory/ledger`). Pass `batchId` to
 /// scope it to one batch, or `null` for the whole pantry. Supports

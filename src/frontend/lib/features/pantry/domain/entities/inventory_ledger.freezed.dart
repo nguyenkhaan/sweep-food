@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$InventoryLedgerEntry {
 
- String get id; String get inventoryBatchId; LedgerEventType get eventType; double get quantityBefore; double get quantityDelta; double get quantityAfter; MeasurementUnit get unit; String? get cookingSessionId; String? get reason; DateTime get createdAt;
+ String get id; String get inventoryBatchId; LedgerEventType get eventType; double get quantityBefore; double get quantityDelta; double get quantityAfter; MeasurementUnit get unit; String? get cookingSessionId; String? get ingredientId; String? get ingredientName; String? get recipeId; String? get recipeName; String? get shoppingSessionId; String? get reason; DateTime get createdAt;
 /// Create a copy of InventoryLedgerEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $InventoryLedgerEntryCopyWith<InventoryLedgerEntry> get copyWith => _$InventoryL
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InventoryLedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.quantityBefore, quantityBefore) || other.quantityBefore == quantityBefore)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.quantityAfter, quantityAfter) || other.quantityAfter == quantityAfter)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.cookingSessionId, cookingSessionId) || other.cookingSessionId == cookingSessionId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InventoryLedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.quantityBefore, quantityBefore) || other.quantityBefore == quantityBefore)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.quantityAfter, quantityAfter) || other.quantityAfter == quantityAfter)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.cookingSessionId, cookingSessionId) || other.cookingSessionId == cookingSessionId)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.ingredientName, ingredientName) || other.ingredientName == ingredientName)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.shoppingSessionId, shoppingSessionId) || other.shoppingSessionId == shoppingSessionId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,inventoryBatchId,eventType,quantityBefore,quantityDelta,quantityAfter,unit,cookingSessionId,reason,createdAt);
+int get hashCode => Object.hash(runtimeType,id,inventoryBatchId,eventType,quantityBefore,quantityDelta,quantityAfter,unit,cookingSessionId,ingredientId,ingredientName,recipeId,recipeName,shoppingSessionId,reason,createdAt);
 
 @override
 String toString() {
-  return 'InventoryLedgerEntry(id: $id, inventoryBatchId: $inventoryBatchId, eventType: $eventType, quantityBefore: $quantityBefore, quantityDelta: $quantityDelta, quantityAfter: $quantityAfter, unit: $unit, cookingSessionId: $cookingSessionId, reason: $reason, createdAt: $createdAt)';
+  return 'InventoryLedgerEntry(id: $id, inventoryBatchId: $inventoryBatchId, eventType: $eventType, quantityBefore: $quantityBefore, quantityDelta: $quantityDelta, quantityAfter: $quantityAfter, unit: $unit, cookingSessionId: $cookingSessionId, ingredientId: $ingredientId, ingredientName: $ingredientName, recipeId: $recipeId, recipeName: $recipeName, shoppingSessionId: $shoppingSessionId, reason: $reason, createdAt: $createdAt)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $InventoryLedgerEntryCopyWith<$Res>  {
   factory $InventoryLedgerEntryCopyWith(InventoryLedgerEntry value, $Res Function(InventoryLedgerEntry) _then) = _$InventoryLedgerEntryCopyWithImpl;
 @useResult
 $Res call({
- String id, String inventoryBatchId, LedgerEventType eventType, double quantityBefore, double quantityDelta, double quantityAfter, MeasurementUnit unit, String? cookingSessionId, String? reason, DateTime createdAt
+ String id, String inventoryBatchId, LedgerEventType eventType, double quantityBefore, double quantityDelta, double quantityAfter, MeasurementUnit unit, String? cookingSessionId, String? ingredientId, String? ingredientName, String? recipeId, String? recipeName, String? shoppingSessionId, String? reason, DateTime createdAt
 });
 
 
@@ -62,7 +62,7 @@ class _$InventoryLedgerEntryCopyWithImpl<$Res>
 
 /// Create a copy of InventoryLedgerEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? inventoryBatchId = null,Object? eventType = null,Object? quantityBefore = null,Object? quantityDelta = null,Object? quantityAfter = null,Object? unit = null,Object? cookingSessionId = freezed,Object? reason = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? inventoryBatchId = null,Object? eventType = null,Object? quantityBefore = null,Object? quantityDelta = null,Object? quantityAfter = null,Object? unit = null,Object? cookingSessionId = freezed,Object? ingredientId = freezed,Object? ingredientName = freezed,Object? recipeId = freezed,Object? recipeName = freezed,Object? shoppingSessionId = freezed,Object? reason = freezed,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,inventoryBatchId: null == inventoryBatchId ? _self.inventoryBatchId : inventoryBatchId // ignore: cast_nullable_to_non_nullable
@@ -72,6 +72,11 @@ as double,quantityDelta: null == quantityDelta ? _self.quantityDelta : quantityD
 as double,quantityAfter: null == quantityAfter ? _self.quantityAfter : quantityAfter // ignore: cast_nullable_to_non_nullable
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as MeasurementUnit,cookingSessionId: freezed == cookingSessionId ? _self.cookingSessionId : cookingSessionId // ignore: cast_nullable_to_non_nullable
+as String?,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,ingredientName: freezed == ingredientName ? _self.ingredientName : ingredientName // ignore: cast_nullable_to_non_nullable
+as String?,recipeId: freezed == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
+as String?,recipeName: freezed == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
+as String?,shoppingSessionId: freezed == shoppingSessionId ? _self.shoppingSessionId : shoppingSessionId // ignore: cast_nullable_to_non_nullable
 as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -159,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? reason,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? ingredientId,  String? ingredientName,  String? recipeId,  String? recipeName,  String? shoppingSessionId,  String? reason,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InventoryLedgerEntry() when $default != null:
-return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.reason,_that.createdAt);case _:
+return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.ingredientId,_that.ingredientName,_that.recipeId,_that.recipeName,_that.shoppingSessionId,_that.reason,_that.createdAt);case _:
   return orElse();
 
 }
@@ -180,10 +185,10 @@ return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? reason,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? ingredientId,  String? ingredientName,  String? recipeId,  String? recipeName,  String? shoppingSessionId,  String? reason,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _InventoryLedgerEntry():
-return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.reason,_that.createdAt);case _:
+return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.ingredientId,_that.ingredientName,_that.recipeId,_that.recipeName,_that.shoppingSessionId,_that.reason,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +205,10 @@ return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? reason,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String inventoryBatchId,  LedgerEventType eventType,  double quantityBefore,  double quantityDelta,  double quantityAfter,  MeasurementUnit unit,  String? cookingSessionId,  String? ingredientId,  String? ingredientName,  String? recipeId,  String? recipeName,  String? shoppingSessionId,  String? reason,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _InventoryLedgerEntry() when $default != null:
-return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.reason,_that.createdAt);case _:
+return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBefore,_that.quantityDelta,_that.quantityAfter,_that.unit,_that.cookingSessionId,_that.ingredientId,_that.ingredientName,_that.recipeId,_that.recipeName,_that.shoppingSessionId,_that.reason,_that.createdAt);case _:
   return null;
 
 }
@@ -215,7 +220,7 @@ return $default(_that.id,_that.inventoryBatchId,_that.eventType,_that.quantityBe
 
 
 class _InventoryLedgerEntry extends InventoryLedgerEntry {
-  const _InventoryLedgerEntry({required this.id, required this.inventoryBatchId, required this.eventType, required this.quantityBefore, required this.quantityDelta, required this.quantityAfter, required this.unit, this.cookingSessionId, this.reason, required this.createdAt}): super._();
+  const _InventoryLedgerEntry({required this.id, required this.inventoryBatchId, required this.eventType, required this.quantityBefore, required this.quantityDelta, required this.quantityAfter, required this.unit, this.cookingSessionId, this.ingredientId, this.ingredientName, this.recipeId, this.recipeName, this.shoppingSessionId, this.reason, required this.createdAt}): super._();
   
 
 @override final  String id;
@@ -226,6 +231,11 @@ class _InventoryLedgerEntry extends InventoryLedgerEntry {
 @override final  double quantityAfter;
 @override final  MeasurementUnit unit;
 @override final  String? cookingSessionId;
+@override final  String? ingredientId;
+@override final  String? ingredientName;
+@override final  String? recipeId;
+@override final  String? recipeName;
+@override final  String? shoppingSessionId;
 @override final  String? reason;
 @override final  DateTime createdAt;
 
@@ -239,16 +249,16 @@ _$InventoryLedgerEntryCopyWith<_InventoryLedgerEntry> get copyWith => __$Invento
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InventoryLedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.quantityBefore, quantityBefore) || other.quantityBefore == quantityBefore)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.quantityAfter, quantityAfter) || other.quantityAfter == quantityAfter)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.cookingSessionId, cookingSessionId) || other.cookingSessionId == cookingSessionId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InventoryLedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.quantityBefore, quantityBefore) || other.quantityBefore == quantityBefore)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.quantityAfter, quantityAfter) || other.quantityAfter == quantityAfter)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.cookingSessionId, cookingSessionId) || other.cookingSessionId == cookingSessionId)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.ingredientName, ingredientName) || other.ingredientName == ingredientName)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.shoppingSessionId, shoppingSessionId) || other.shoppingSessionId == shoppingSessionId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,inventoryBatchId,eventType,quantityBefore,quantityDelta,quantityAfter,unit,cookingSessionId,reason,createdAt);
+int get hashCode => Object.hash(runtimeType,id,inventoryBatchId,eventType,quantityBefore,quantityDelta,quantityAfter,unit,cookingSessionId,ingredientId,ingredientName,recipeId,recipeName,shoppingSessionId,reason,createdAt);
 
 @override
 String toString() {
-  return 'InventoryLedgerEntry(id: $id, inventoryBatchId: $inventoryBatchId, eventType: $eventType, quantityBefore: $quantityBefore, quantityDelta: $quantityDelta, quantityAfter: $quantityAfter, unit: $unit, cookingSessionId: $cookingSessionId, reason: $reason, createdAt: $createdAt)';
+  return 'InventoryLedgerEntry(id: $id, inventoryBatchId: $inventoryBatchId, eventType: $eventType, quantityBefore: $quantityBefore, quantityDelta: $quantityDelta, quantityAfter: $quantityAfter, unit: $unit, cookingSessionId: $cookingSessionId, ingredientId: $ingredientId, ingredientName: $ingredientName, recipeId: $recipeId, recipeName: $recipeName, shoppingSessionId: $shoppingSessionId, reason: $reason, createdAt: $createdAt)';
 }
 
 
@@ -259,7 +269,7 @@ abstract mixin class _$InventoryLedgerEntryCopyWith<$Res> implements $InventoryL
   factory _$InventoryLedgerEntryCopyWith(_InventoryLedgerEntry value, $Res Function(_InventoryLedgerEntry) _then) = __$InventoryLedgerEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String inventoryBatchId, LedgerEventType eventType, double quantityBefore, double quantityDelta, double quantityAfter, MeasurementUnit unit, String? cookingSessionId, String? reason, DateTime createdAt
+ String id, String inventoryBatchId, LedgerEventType eventType, double quantityBefore, double quantityDelta, double quantityAfter, MeasurementUnit unit, String? cookingSessionId, String? ingredientId, String? ingredientName, String? recipeId, String? recipeName, String? shoppingSessionId, String? reason, DateTime createdAt
 });
 
 
@@ -276,7 +286,7 @@ class __$InventoryLedgerEntryCopyWithImpl<$Res>
 
 /// Create a copy of InventoryLedgerEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? inventoryBatchId = null,Object? eventType = null,Object? quantityBefore = null,Object? quantityDelta = null,Object? quantityAfter = null,Object? unit = null,Object? cookingSessionId = freezed,Object? reason = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? inventoryBatchId = null,Object? eventType = null,Object? quantityBefore = null,Object? quantityDelta = null,Object? quantityAfter = null,Object? unit = null,Object? cookingSessionId = freezed,Object? ingredientId = freezed,Object? ingredientName = freezed,Object? recipeId = freezed,Object? recipeName = freezed,Object? shoppingSessionId = freezed,Object? reason = freezed,Object? createdAt = null,}) {
   return _then(_InventoryLedgerEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,inventoryBatchId: null == inventoryBatchId ? _self.inventoryBatchId : inventoryBatchId // ignore: cast_nullable_to_non_nullable
@@ -286,6 +296,11 @@ as double,quantityDelta: null == quantityDelta ? _self.quantityDelta : quantityD
 as double,quantityAfter: null == quantityAfter ? _self.quantityAfter : quantityAfter // ignore: cast_nullable_to_non_nullable
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as MeasurementUnit,cookingSessionId: freezed == cookingSessionId ? _self.cookingSessionId : cookingSessionId // ignore: cast_nullable_to_non_nullable
+as String?,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,ingredientName: freezed == ingredientName ? _self.ingredientName : ingredientName // ignore: cast_nullable_to_non_nullable
+as String?,recipeId: freezed == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
+as String?,recipeName: freezed == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
+as String?,shoppingSessionId: freezed == shoppingSessionId ? _self.shoppingSessionId : shoppingSessionId // ignore: cast_nullable_to_non_nullable
 as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
