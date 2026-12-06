@@ -261,7 +261,7 @@ void main() {
         expect(rescued.rescuedG, 200);
         expect(rescued.expiringG, 200);
         expect(rescued.expiresAt, DateTime.utc(2026, 10, 22, 8).toLocal());
-        expect(suggestion.statusLabel, 'Thiếu nhẹ, có thể linh hoạt');
+        expect(suggestion.statusLabel, 'Kiểm tra nguyên liệu');
         expect(suggestion.modelVersion, 'lgbm-contextual-v1');
         expect(suggestion.rankerModel, 'LightGBM LambdaMART');
         expect(suggestion.dish.imageUrl, 'https://example.test/bo.jpg');

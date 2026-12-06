@@ -74,12 +74,7 @@ abstract class DishSuggestion with _$DishSuggestion {
 
   bool get isTopChoice => rank == 1;
 
-  String get statusLabel => switch (statusBadge) {
-    'ready' => 'Sẵn sàng nấu',
-    'elastic' => 'Thiếu nhẹ, có thể linh hoạt',
-    'shopping' => 'Cần mua thêm',
-    _ => toBuyCount == 0 ? 'Sẵn sàng nấu' : 'Cần mua thêm',
-  };
+  String get statusLabel => 'Kiểm tra nguyên liệu';
 }
 
 /// Exact contextual feature vector exposed by SweepFood AI contract v2.

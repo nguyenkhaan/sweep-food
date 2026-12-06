@@ -30,6 +30,8 @@ void main() {
 
       final chips = suggestion.cardChips(l10n);
       final labels = chips.map((c) => c.label).toList();
+      expect(labels, contains('Kiểm tra nguyên liệu'));
+      expect(labels, isNot(contains('Không cần mua')));
 
       for (final label in labels) {
         expect(
