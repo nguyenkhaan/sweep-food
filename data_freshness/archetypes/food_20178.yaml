@@ -1,0 +1,170 @@
+{
+  "archetype": "FOOD_20178",
+  "name_vi": "Thịt bò xay",
+  "applies_to_groups": [
+    "thịt bò xay"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Hạt thịt còn phân biệt được, đỏ đến nâu tự nhiên",
+      "touch": "Không thấy dịch đục hay màng nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Thịt xỉn màu rõ nhưng không có dấu hiệu khác",
+      "touch": "Không thấy dịch đục hay màng nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Thịt xỉn màu rõ nhưng không có dấu hiệu khác",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc hoặc vùng thịt xanh lục bất thường",
+      "touch": "Có dịch đục kèm màng nhớt rõ",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Các hạt bò xay và phần nạc nhìn thấy trông thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Hạt thịt còn phân biệt được, đỏ đến nâu tự nhiên",
+          "guidance_vi": "Quan sát hạt bò xay còn phân biệt được, màu đỏ đến nâu tự nhiên; màu sắc không chứng minh thịt an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Thịt xỉn màu rõ nhưng không có dấu hiệu khác",
+          "guidance_vi": "Chọn khi thịt xỉn màu rõ nhưng không có dấu hiệu khác; riêng đổi màu không xác định an toàn.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có mốc hoặc vùng thịt xanh lục bất thường",
+          "guidance_vi": "Chọn nếu thấy mốc hoặc vùng thịt xanh lục bất thường, không chỉ xỉn màu.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu không nhìn rõ hoặc không thể quan sát các hạt bò xay và phần nạc.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Dịch trong khay bò xay nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không thấy dịch đục hay màng nhớt",
+          "guidance_vi": "Quan sát dịch trong khay và bề mặt thịt, không thấy dịch đục hay màng nhớt; không cần chạm.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có dịch đục kèm màng nhớt rõ",
+          "guidance_vi": "Chọn nếu thấy dịch đục kèm màng nhớt rõ; không chạm trực tiếp để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu không nhìn rõ hoặc không thể quan sát dịch và bề mặt bò xay.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận khi xử lý thông thường; không thấy mùi bất thường không chứng minh thịt an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn nếu nhận thấy mùi chua, ôi, khai hoặc thối rõ khi xử lý thông thường; không đưa thịt sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu chưa hoặc không thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

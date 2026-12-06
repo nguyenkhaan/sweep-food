@@ -1,0 +1,191 @@
+{
+  "archetype": "FOOD_2014",
+  "name_vi": "Khoai tây",
+  "applies_to_groups": [
+    "Khoai tây"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ không xanh, không mọc mầm. Vết sẹo khô hoặc vỏ nguyên.",
+      "touch": "Nếu có thể cầm nhẹ: củ còn chắc.",
+      "smell": "Không nhận thấy mùi thối lạ từ khoai tây trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hơi nhăn; có vết trầy khô.",
+      "touch": "Nếu có thể cầm nhẹ: củ hơi nhăn mềm.",
+      "smell": "Không nhận thấy mùi thối lạ từ khoai tây trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Khoai tây: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ xanh hoặc có mầm; có mốc hoặc vùng thối ướt.",
+      "touch": "Nếu vô tình nhận thấy: củ nhũn rữa hoặc rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ và mắt mầm khoai tây thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ không xanh, không mọc mầm; có thể có sẹo khô lành",
+          "guidance_vi": "Chọn khi vỏ không xanh, không mọc mầm; sẹo khô đã lành có thể hiện diện.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vỏ hơi nhăn, không xanh và không mọc mầm",
+          "guidance_vi": "Chọn khi vỏ hơi nhăn nhưng không xanh và không mọc mầm.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Vỏ xanh hoặc có mầm",
+          "guidance_vi": "Chọn khi vỏ có màu xanh hoặc củ đã mọc mầm; không dùng củ này.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Khoai tây xanh hoặc mọc mầm có nguy cơ glycoalkaloid; không sử dụng.",
+          "claim": "C-FRIEDMAN-SOLANINE"
+        },
+        {
+          "value": "not_observed",
+          "guidance_vi": "Chọn khi không nhìn đủ vỏ và mắt mầm, chẳng hạn do bao bì che; không mở bao chỉ để kiểm tra.",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Thân củ khoai tây khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "guidance_vi": "Nếu có thể cầm nhẹ, chọn khi củ còn chắc, không nhăn mềm.",
+          "label_vi": "Củ còn chắc",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "guidance_vi": "Chọn khi củ hơi nhăn mềm, chưa nhũn rữa hoặc rỉ dịch.",
+          "label_vi": "Củ hơi nhăn mềm",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "guidance_vi": "Chọn khi củ nhũn rữa hoặc rỉ dịch; không chạm vùng hỏng, loại bỏ củ.",
+          "label_vi": "Củ nhũn rữa hoặc rỉ dịch",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "guidance_vi": "Chọn khi không thể đánh giá độ chắc mà không mở bao hoặc chạm vùng nghi hỏng.",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Các vết trên vỏ khoai tây thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "guidance_vi": "Chọn khi vỏ nguyên hoặc chỉ có sẹo khô đã lành, không thấy mốc hay thối ướt.",
+          "label_vi": "Vết sẹo khô hoặc vỏ nguyên",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "guidance_vi": "Chọn khi có vết trầy khô trên vỏ, chưa thấy mốc hay thối ướt.",
+          "label_vi": "Có vết trầy khô",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "guidance_vi": "Chọn khi thấy mốc hoặc vùng thối ướt trên vỏ; không cần chạm, loại bỏ củ.",
+          "label_vi": "Có mốc hoặc vùng thối ướt",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "guidance_vi": "Chọn khi các vết trên vỏ bị che hoặc không nhìn đủ rõ để đánh giá.",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark"
+    ],
+    "prep": [
+      "Giữ nguyên củ hoặc quả ở nơi khô, thoáng và tránh ánh sáng trực tiếp.",
+      "Tránh làm dập; chỉ rửa ngay trước khi chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc.",
+      "Tránh ánh sáng và không sử dụng khoai tây đã xanh hoặc mọc mầm.",
+      "Tránh bảo quản lạnh khoai tây nếu có nơi khô mát tối phù hợp vì củ có thể bị ngọt hóa.",
+      "Không trữ khoai tây cùng hành tây."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard",
+    "solanine_risk_hard_stop"
+  ]
+}

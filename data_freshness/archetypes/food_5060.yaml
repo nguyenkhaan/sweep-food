@@ -1,0 +1,166 @@
+{
+  "archetype": "FOOD_5060",
+  "name_vi": "Dưa lưới",
+  "applies_to_groups": [
+    "Dưa lưới"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vân lưới khô tự nhiên, vỏ nguyên",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Dưa lưới nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Có vết sẹo khô trên lưới",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Dưa lưới tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vết tì khô nhỏ; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Đầu cuống mốc hoặc rỉ dịch thối",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Lớp vân lưới và vỏ dưa lưới thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vân lưới khô tự nhiên, vỏ nguyên; hoặc có vết sẹo khô trên lưới; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Vân lưới khô tự nhiên, vỏ nguyên hoặc có sẹo khô, không thấy mốc hay thối ướt. Hình thức không chứng minh an toàn.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vỏ lưới có mốc lan hoặc mục ướt",
+          "guidance_vi": "Chọn khi thấy mốc lan hoặc vỏ lưới mục ướt, không chỉ là vân hay sẹo khô; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ lớp lưới và vỏ dưa.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Quan sát vùng tì của quả dưa lưới?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy vết sụp ướt; hoặc vết tì khô nhỏ; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi không thấy vết sụp ướt, kể cả có vết tì khô nhỏ và không thấy mốc hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vùng tì sụp nhũn và ướt",
+          "guidance_vi": "Chọn khi vùng tì trông sụp nhũn và ướt, khác với vết tì khô nhỏ; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vùng tì bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Đầu cuống dưa lưới có dấu hiệu gì?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Đầu cuống không thấy mốc hay dịch; hoặc cuống hoặc sẹo cuống khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Nhìn đầu cuống: cuống hoặc sẹo cuống có thể khô, không thấy mốc, thối ướt hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Đầu cuống mốc hoặc rỉ dịch thối",
+          "guidance_vi": "Chọn khi đầu cuống có mốc hoặc rỉ dịch thối, khác với sẹo cuống khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi đầu cuống dưa lưới không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark",
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ dưa lưới nguyên quả chưa chín ở nơi sạch, thoáng mát, tránh nắng; khi chín có thể chuyển vào ngăn mát.",
+      "Nếu đã cắt hoặc đã mở để chế biến, giữ phần ăn được trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

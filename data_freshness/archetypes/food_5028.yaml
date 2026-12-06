@@ -1,0 +1,166 @@
+{
+  "archetype": "FOOD_5028",
+  "name_vi": "Mít dai",
+  "applies_to_groups": [
+    "Mít dai"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ gai nguyên, màu theo độ chín",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Mít dai nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Gai hoặc vỏ có sẹo khô",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Mít dai tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Nứt khô nhưng chưa thấy mô ướt; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Cuống thối ướt hoặc mốc",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ gai mít dai còn nguyên thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ gai nguyên, màu theo độ chín; hoặc gai hoặc vỏ có sẹo khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi vỏ gai còn nguyên hoặc chỉ có sẹo khô; màu thay đổi theo độ chín và không thấy mốc hay thối ướt.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vỏ mục ướt, mốc lan",
+          "guidance_vi": "Chọn khi vỏ nhìn thấy mục ướt và mốc lan; không cần chạm vào chỗ hỏng.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ gai bị che hoặc không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Quan sát đường nứt tự nhiên trên vỏ mít?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ kín hoặc đường nứt khô; hoặc vỏ gần đường nứt có vết trầy khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi vỏ kín hoặc khe nứt và vết trầy quanh đó khô, không thấy mốc hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Khe nứt rỉ dịch thối hoặc có mốc",
+          "guidance_vi": "Chọn khi thấy mốc hoặc dịch thối rỉ ra từ khe nứt, khác với đường nứt khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không quan sát rõ phần vỏ hoặc đường nứt cần kiểm tra.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Vùng cuống mít có biểu hiện gì?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Cuống và vùng quanh khô; hoặc cuống khô sẫm; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi cuống và vùng quanh khô, kể cả cuống sẫm màu, không thấy mốc hay thối ướt.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Cuống thối ướt hoặc mốc",
+          "guidance_vi": "Chọn khi thấy cuống mốc hoặc thối ướt, không chỉ đơn thuần khô sẫm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi cuống bị che hoặc không nhìn rõ để đánh giá.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark",
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mít dai nguyên quả ở nơi sạch, thoáng mát, tránh nắng và va đập; nếu đã bổ để chế biến, chuyển múi vào hộp sạch và làm lạnh.",
+      "Nếu đã cắt hoặc đã mở để chế biến, giữ phần ăn được trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

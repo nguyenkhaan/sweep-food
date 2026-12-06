@@ -1,0 +1,187 @@
+{
+  "archetype": "FOOD_20007",
+  "name_vi": "Nấm đùi gà",
+  "applies_to_groups": [
+    "Nấm đùi gà"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Mũ màu nâu tự nhiên và còn nguyên. Gốc cắt không úng.",
+      "touch": "Nếu có thể cầm nhẹ: thân còn chắc, nguyên.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm đùi gà trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Mũ hơi khô hoặc trầy; gốc hơi khô hoặc thâm.",
+      "touch": "Nếu có thể cầm nhẹ: thân hơi mềm hoặc héo.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm đùi gà trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Nấm đùi gà: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Mũ thối nhũn hoặc mốc; gốc nhũn thối hoặc mốc.",
+      "touch": "Nếu vô tình nhận thấy: thân nhũn rữa, rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Mũ nấm đùi gà thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Mũ màu nâu tự nhiên và còn nguyên",
+          "guidance_vi": "Chọn khi mũ còn nguyên, có màu nâu tự nhiên, không thấy mốc hoặc thối nhũn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Mũ hơi khô hoặc trầy",
+          "guidance_vi": "Chọn khi mũ hơi khô hoặc trầy, chưa thấy mốc hay thối nhũn.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Mũ thối nhũn hoặc mốc",
+          "guidance_vi": "Chọn khi mũ thối nhũn hoặc mốc; không chạm vùng hỏng, loại bỏ nấm.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi mũ bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Thân dày nấm đùi gà khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Thân còn chắc, nguyên",
+          "guidance_vi": "Nếu có thể cầm nhẹ, chọn khi thân dày còn nguyên và chắc, không mềm héo.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Thân hơi mềm hoặc héo",
+          "guidance_vi": "Chọn khi thân hơi mềm hoặc héo nhưng chưa nhũn rữa, rỉ dịch.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Thân nhũn rữa, rỉ dịch",
+          "guidance_vi": "Chọn khi thấy thân nhũn rữa, rỉ dịch; không chạm vùng hỏng, loại bỏ nấm.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể đánh giá thân mà không mở bao hoặc chạm vùng nghi hỏng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Gốc cắt nấm đùi gà thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Gốc cắt không úng",
+          "guidance_vi": "Chọn khi nhìn thấy gốc cắt không úng, không nhũn thối hoặc mốc.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Gốc hơi khô hoặc thâm",
+          "guidance_vi": "Chọn khi gốc hơi khô hoặc thâm, chưa thấy nhũn thối hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Gốc nhũn thối hoặc mốc",
+          "guidance_vi": "Chọn khi gốc nhũn thối hoặc mốc; không cần chạm, loại bỏ nấm.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi gốc cắt bị che hoặc không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến.",
+      "Chỉ dùng nấm ăn được nuôi trồng và có nguồn gốc rõ ràng; hình dáng không xác nhận danh tính hay độ an toàn."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

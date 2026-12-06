@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_4027",
+  "name_vi": "Dưa chuột",
+  "applies_to_groups": [
+    "Dưa chuột"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên, màu tự nhiên. Thân quả còn chắc.",
+      "touch": "Nếu có thể cầm nhẹ: hai đầu còn nguyên.",
+      "smell": "Không nhận thấy mùi thối lạ từ dưa chuột trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hơi nhăn hoặc xước khô; quả hơi mềm do héo.",
+      "touch": "Nếu có thể cầm nhẹ: đầu quả hơi khô, héo.",
+      "smell": "Không nhận thấy mùi thối lạ từ dưa chuột trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Dưa chuột: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ thối ướt hoặc có mốc; có vùng mềm nhũn, thối ướt.",
+      "touch": "Nếu vô tình nhận thấy: đầu quả nhũn thối hoặc rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ dưa chuột thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên, màu tự nhiên",
+          "guidance_vi": "Vỏ nguyên, màu tự nhiên, không thấy mốc hay thối ướt.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vỏ hơi nhăn hoặc xước khô",
+          "guidance_vi": "Vỏ hơi nhăn hoặc có vết xước khô, chưa thấy vùng thối ướt.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Vỏ thối ướt hoặc có mốc",
+          "guidance_vi": "Vỏ thối ướt hoặc có mốc; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ vỏ quả.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Hai đầu dưa chuột thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Hai đầu còn nguyên",
+          "guidance_vi": "Hai đầu quả còn nguyên, không thấy nhũn thối hay rỉ dịch.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Đầu quả hơi khô, héo",
+          "guidance_vi": "Đầu quả hơi khô, héo nhưng chưa nhũn thối.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Đầu quả nhũn thối hoặc rỉ dịch",
+          "guidance_vi": "Đầu quả nhũn thối hoặc rỉ dịch; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn thấy hai đầu quả đủ rõ.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Thân dưa chuột khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Thân quả còn chắc",
+          "guidance_vi": "Thân quả còn chắc khi cầm nhẹ phần lành, không thấy vùng úng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Quả hơi mềm do héo",
+          "guidance_vi": "Quả hơi mềm do héo, chưa thấy vùng mềm nhũn thối ướt.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Có vùng mềm nhũn, thối ướt",
+          "guidance_vi": "Thân quả có vùng mềm nhũn, thối ướt; không chạm vùng hỏng, không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể quan sát hoặc cầm nhẹ phần lành để đánh giá thân quả.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

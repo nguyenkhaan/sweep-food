@@ -1,0 +1,211 @@
+{
+  "archetype": "FOOD_8026",
+  "name_vi": "Cá thu",
+  "applies_to_groups": [
+    "cá thu"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Mặt thịt màu tự nhiên, da nếu còn nguyên vẹn",
+      "touch": "Mép thịt còn nguyên, phần quanh xương không nhão rữa",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Mặt thịt xỉn hoặc da khô nhẹ",
+      "touch": "Mép hơi khô hoặc thịt tách nhẹ",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Mặt thịt xỉn hoặc da khô nhẹ",
+      "touch": "Mép hơi khô hoặc thịt tách nhẹ",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Mặt thịt hoặc da phủ mốc",
+      "touch": "Thịt quanh xương nhão rữa hoặc phủ nhớt đục",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "cut_face",
+      "question_vi": "Mặt cắt cá thu và phần da nếu còn nhìn thấy thế nào?",
+      "stop_if": [
+        "spoiled"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Mặt thịt màu tự nhiên, da nếu còn nguyên vẹn",
+          "guidance_vi": "Quan sát mặt cắt màu tự nhiên và da còn nguyên nếu có; vẻ ngoài không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Mặt cắt còn nguyên và có màu tự nhiên.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Mặt thịt xỉn hoặc da khô nhẹ",
+          "guidance_vi": "Chọn khi thịt xỉn hoặc da khô nhẹ, không chỉ dựa vào thay đổi này để kết luận an toàn.",
+          "penalty": 0.15,
+          "reason_vi": "Thay đổi màu nhẹ hoặc khô không tự xác định hư hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoiled",
+          "label_vi": "Mặt thịt hoặc da phủ mốc",
+          "guidance_vi": "Chọn khi thấy mốc trên mặt thịt hoặc da; không chạm vào vùng mốc.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy nấm mốc hoặc vùng đổi màu bất thường rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ mặt cắt hoặc không thể đánh giá phần cần xem.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "edges",
+      "question_vi": "Mép khúc cá thu và phần thịt quanh xương nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "spoiled"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Mép thịt còn nguyên, phần quanh xương không nhão rữa",
+          "guidance_vi": "Nhìn mép còn nguyên và phần quanh xương nếu lộ ra không nhão rữa; không cần chạm.",
+          "penalty": 0,
+          "reason_vi": "Quan sát thấy mép và thớ thịt còn nguyên.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Mép hơi khô hoặc thịt tách nhẹ",
+          "guidance_vi": "Chọn khi mép hơi khô hoặc thịt tách nhẹ, khác với phần quanh xương nhão rữa.",
+          "penalty": 0.15,
+          "reason_vi": "Mép khô hoặc tách nhẹ không tự xác định hư hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoiled",
+          "label_vi": "Thịt quanh xương nhão rữa hoặc phủ nhớt đục",
+          "guidance_vi": "Chọn khi thấy thịt quanh xương nhão rữa hoặc phủ nhớt đục; không chạm kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Thịt nhão rữa hoặc nhớt đục rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi mép hoặc phần quanh xương không nhìn rõ để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Bề mặt hoặc dịch quanh miếng cá thu nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "spoiled"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Bề mặt hơi ẩm tự nhiên, không thấy màng nhớt đục",
+          "guidance_vi": "Bề mặt nhìn hơi ẩm nhưng không phủ màng nhớt đục; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không thấy màng nhớt đục.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoiled",
+          "label_vi": "Bề mặt phủ màng nhớt đục rõ hoặc mô nhão rữa",
+          "guidance_vi": "Chọn khi thấy màng nhớt đục rõ hoặc mô nhão rữa, không cần chạm.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy màng nhớt đục hoặc mô nhão rữa.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ bề mặt hoặc dịch quanh miếng cá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi khi xử lý thông thường; không nhận thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa cá sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_4099",
+  "name_vi": "Súp lơ trắng",
+  "applies_to_groups": [
+    "Súp lơ trắng"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Cụm hoa màu trắng hoặc kem tự nhiên, còn kết chặt. Lá bao và gốc nhìn thấy không úng.",
+      "touch": "Nếu có thể cầm nhẹ: bề mặt không úng.",
+      "smell": "Không nhận thấy mùi thối lạ từ súp lơ trắng trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Cụm hoa hơi tơi hoặc có đốm khô; lá bao héo hoặc gốc hơi khô.",
+      "touch": "Nếu có thể cầm nhẹ: có chỗ ngả màu khô nhẹ.",
+      "smell": "Không nhận thấy mùi thối lạ từ súp lơ trắng trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Súp lơ trắng: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Cụm hoa thối ướt hoặc mốc; gốc hoặc lá bao thối nhũn, mốc.",
+      "touch": "Nếu vô tình nhận thấy: có vùng nhũn ướt hoặc mốc. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Cụm hoa súp lơ trắng thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Cụm hoa màu trắng hoặc kem tự nhiên, còn kết chặt",
+          "guidance_vi": "Chọn khi cụm hoa kết chặt, màu trắng hoặc kem tự nhiên, không thấy thối ướt hay mốc.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Cụm hoa hơi tơi hoặc có đốm khô",
+          "guidance_vi": "Chọn khi cụm hoa hơi tơi hoặc có đốm khô, chưa thấy thối ướt hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Cụm hoa thối ướt hoặc mốc",
+          "guidance_vi": "Chọn khi cụm hoa thối ướt hoặc mốc; không chạm vùng hỏng, loại bỏ súp lơ.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi cụm hoa bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Mặt cụm hoa súp lơ trắng thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Bề mặt không úng",
+          "guidance_vi": "Chọn khi bề mặt cụm hoa nhìn thấy không bị úng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Có chỗ ngả màu khô nhẹ",
+          "guidance_vi": "Chọn khi bề mặt có chỗ ngả màu khô nhẹ, chưa thấy vùng nhũn ướt hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Có vùng nhũn ướt hoặc mốc",
+          "guidance_vi": "Chọn khi bề mặt có vùng nhũn ướt hoặc mốc; không cần chạm, loại bỏ súp lơ.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi mặt cụm hoa bị che, không nhìn đủ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Lá bao và gốc cắt súp lơ trắng thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Lá bao và gốc nhìn thấy không úng",
+          "guidance_vi": "Chọn khi lá bao và gốc nhìn thấy không bị úng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Lá bao héo hoặc gốc hơi khô",
+          "guidance_vi": "Chọn khi lá bao héo hoặc gốc hơi khô, chưa thấy thối nhũn hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Gốc hoặc lá bao thối nhũn, mốc",
+          "guidance_vi": "Chọn khi gốc hoặc lá bao thối nhũn, mốc; không chạm vùng hỏng, loại bỏ súp lơ.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi lá bao hoặc gốc bị che, không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_4036",
+  "name_vi": "Giá đậu xanh",
+  "applies_to_groups": [
+    "Giá đậu xanh"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Thân mầm căng, nguyên. Rễ và lá mầm có màu tự nhiên.",
+      "touch": "Nếu có thể cầm nhẹ: không thấy mảng phân hủy.",
+      "smell": "Không nhận thấy mùi thối lạ từ giá đậu xanh trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Thân mầm hơi héo hoặc dập; rễ hơi thâm khô hoặc lá mầm héo.",
+      "touch": "Nếu có thể cầm nhẹ: có hơi ẩm nhưng không thấy úng.",
+      "smell": "Không nhận thấy mùi thối lạ từ giá đậu xanh trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Giá đậu xanh: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Thân mầm nhũn thối hoặc mốc; rễ hoặc lá mầm thối ướt, mốc.",
+      "touch": "Nếu vô tình nhận thấy: có mảng nhũn nhớt kèm mùi thối hoặc mốc. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Thân mầm giá đậu xanh thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Thân mầm căng, nguyên",
+          "guidance_vi": "Chọn khi thân mầm còn căng và nguyên, không thấy nhũn thối hay mốc.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Thân mầm hơi héo hoặc dập",
+          "guidance_vi": "Chọn khi thân mầm hơi héo hoặc dập, chưa thấy nhũn thối hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Thân mầm nhũn thối hoặc mốc",
+          "guidance_vi": "Chọn khi thân mầm nhũn thối hoặc mốc; không chạm vùng hỏng, loại bỏ giá.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi thân mầm bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Vùng ẩm trong giá đậu xanh thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy mảng phân hủy",
+          "guidance_vi": "Chọn khi vùng giá nhìn thấy không có mảng phân hủy; quan sát không xác nhận an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Có hơi ẩm nhưng không thấy úng",
+          "guidance_vi": "Chọn khi thấy giá hơi ẩm nhưng không úng, chưa thấy mảng nhũn nhớt thối hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Có mảng nhũn nhớt kèm mùi thối hoặc mốc",
+          "guidance_vi": "Chọn khi có mảng nhũn nhớt kèm mốc hoặc mùi thối nhận thấy lúc xử lý thông thường; không ngửi sát hay chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vùng ẩm bị che hoặc không nhìn đủ để đánh giá, không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Rễ và lá mầm giá đậu xanh thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Rễ và lá mầm có màu tự nhiên",
+          "guidance_vi": "Chọn khi rễ và lá mầm có màu tự nhiên, không thấy thối ướt hoặc mốc.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Rễ hơi thâm khô hoặc lá mầm héo",
+          "guidance_vi": "Chọn khi rễ hơi thâm khô hoặc lá mầm héo, chưa thấy thối ướt hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Rễ hoặc lá mầm thối ướt, mốc",
+          "guidance_vi": "Chọn khi rễ hoặc lá mầm thối ướt, mốc; không cần chạm, loại bỏ giá.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi rễ hoặc lá mầm bị che, không nhìn đủ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

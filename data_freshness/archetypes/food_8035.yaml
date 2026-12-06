@@ -1,0 +1,204 @@
+{
+  "archetype": "FOOD_8035",
+  "name_vi": "Ghẹ",
+  "applies_to_groups": [
+    "ghẹ"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Chân bơi hoặc càng có cử động",
+      "touch": "Mai và khớp còn nguyên, không thấy mô phân rữa",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Chưa thấy cử động",
+      "touch": "Mai và khớp còn nguyên, không thấy mô phân rữa",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Chưa thấy cử động",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc hoặc mô phân rữa rõ trên ghẹ",
+      "touch": "Mô phân rữa hoặc phủ mốc",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "movement",
+      "question_vi": "Chân bơi và càng ghẹ sống nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "dead"
+      ],
+      "options": [
+        {
+          "value": "moving",
+          "label_vi": "Chân bơi hoặc càng có cử động",
+          "guidance_vi": "Chọn khi quan sát thấy chân bơi hoặc càng ghẹ cử động; cử động không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Quan sát thấy cử động.",
+          "hard_stop": false
+        },
+        {
+          "value": "not_seen",
+          "label_vi": "Chưa thấy cử động",
+          "guidance_vi": "Chọn khi đã quan sát nhưng chưa thấy cử động; riêng điều này chưa xác định ghẹ chết.",
+          "penalty": 0.2,
+          "reason_vi": "Chưa quan sát thấy cử động không đủ xác định trạng thái.",
+          "hard_stop": false
+        },
+        {
+          "value": "dead",
+          "label_vi": "Đã quan sát rõ con cua hoặc ghẹ chết",
+          "guidance_vi": "Chỉ chọn khi đã quan sát rõ ghẹ chết, không suy ra chỉ vì tạm thời chưa thấy cử động.",
+          "penalty": 1,
+          "reason_vi": "Giáp xác được bán sống đã chết.",
+          "hard_stop": true,
+          "claim": "C-FDA-VIBRIO-DEAD"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể quan sát chân bơi hoặc càng, chẳng hạn bị che khuất.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "shell",
+      "question_vi": "Mai và các khớp chân nhìn thấy còn nguyên hay có dấu hiệu phân rữa?",
+      "stop_if": [
+        "decayed"
+      ],
+      "options": [
+        {
+          "value": "intact",
+          "label_vi": "Mai và khớp còn nguyên",
+          "guidance_vi": "Nhìn mai và khớp còn nguyên; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Phần nhìn thấy còn nguyên.",
+          "hard_stop": false
+        },
+        {
+          "value": "decayed",
+          "label_vi": "Mô quanh mai hoặc khớp phân rữa rõ",
+          "guidance_vi": "Chọn khi thấy mô quanh mai hoặc khớp phân rữa rõ; không chạm kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Mô phân rữa rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ mai hoặc khớp chân để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Mai và các khớp chân ghẹ nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Mai và khớp còn nguyên, không thấy mô phân rữa",
+          "guidance_vi": "Nhìn mai và khớp còn nguyên, không thấy mô phân rữa; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Mô phân rữa hoặc phủ mốc",
+          "guidance_vi": "Chọn khi thấy mô phân rữa hoặc có mốc trên phần nhìn thấy; không chạm.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ mai và khớp chân để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi trong xử lý thông thường; không thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa ghẹ sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát theo điều kiện phù hợp với hải sản sống",
+      "Để thoáng, tách khỏi thực phẩm ăn liền; không ngâm nước ngọt"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

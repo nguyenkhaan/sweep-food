@@ -1,0 +1,272 @@
+[
+  {
+    "id": "buoi",
+    "code": "5001",
+    "names_vi": [
+      "Bưởi"
+    ],
+    "archetype": "FOOD_5001",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "cam",
+    "code": "5002",
+    "names_vi": [
+      "Cam"
+    ],
+    "archetype": "FOOD_5002",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "quit",
+    "code": "5047",
+    "names_vi": [
+      "Quít"
+    ],
+    "archetype": "FOOD_5047",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "chuoi_tieu",
+    "code": "5007",
+    "names_vi": [
+      "Chuối tiêu"
+    ],
+    "archetype": "FOOD_5007",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "chom_chom",
+    "code": "5004",
+    "names_vi": [
+      "Chôm chôm"
+    ],
+    "archetype": "FOOD_5004",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "dau_tay",
+    "code": "5009",
+    "names_vi": [
+      "Dâu tây"
+    ],
+    "archetype": "FOOD_5009",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "dua_hau",
+    "code": "5011",
+    "names_vi": [
+      "Dưa hấu"
+    ],
+    "archetype": "FOOD_5011",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "dua_le",
+    "code": "5013",
+    "names_vi": [
+      "Dưa lê"
+    ],
+    "archetype": "FOOD_5013",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "dua_luoi",
+    "code": "5060",
+    "names_vi": [
+      "Dưa lưới"
+    ],
+    "archetype": "FOOD_5060",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "dua_tay",
+    "code": "5015",
+    "names_vi": [
+      "Dứa tây"
+    ],
+    "archetype": "FOOD_5015",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "du_du_chin",
+    "code": "5017",
+    "names_vi": [
+      "Đu đủ chín"
+    ],
+    "archetype": "FOOD_5017",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "gioi",
+    "code": "5018",
+    "names_vi": [
+      "Gioi"
+    ],
+    "archetype": "FOOD_5018",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "hong_ngam",
+    "code": "5021",
+    "names_vi": [
+      "Hồng ngâm"
+    ],
+    "archetype": "FOOD_5021",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "hong_xiem",
+    "code": "5022",
+    "names_vi": [
+      "Hồng xiêm"
+    ],
+    "archetype": "FOOD_5022",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "le",
+    "code": "5023",
+    "names_vi": [
+      "Lê"
+    ],
+    "archetype": "FOOD_5023",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "mang_cau_xiem",
+    "code": "5025",
+    "names_vi": [
+      "Mãng cầu xiêm"
+    ],
+    "archetype": "FOOD_5025",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "man_tim",
+    "code": "5027",
+    "names_vi": [
+      "Mận tím"
+    ],
+    "archetype": "FOOD_5027",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "mit_dai",
+    "code": "5028",
+    "names_vi": [
+      "Mít dai"
+    ],
+    "archetype": "FOOD_5028",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "na",
+    "code": "5034",
+    "names_vi": [
+      "Na"
+    ],
+    "archetype": "FOOD_5034",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "nhan",
+    "code": "5035",
+    "names_vi": [
+      "Nhãn"
+    ],
+    "archetype": "FOOD_5035",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "nho_ngot",
+    "code": "5037",
+    "names_vi": [
+      "Nho ngọt"
+    ],
+    "archetype": "FOOD_5037",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "oi_chin",
+    "code": "5040",
+    "names_vi": [
+      "Ổi, quả chín"
+    ],
+    "archetype": "FOOD_5040",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "qua_bo",
+    "code": "20135",
+    "names_vi": [
+      "Quả bơ"
+    ],
+    "archetype": "FOOD_20135",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "thanh_long",
+    "code": "5044",
+    "names_vi": [
+      "thanh long"
+    ],
+    "archetype": "FOOD_5044",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "sau_rieng",
+    "code": "5048",
+    "names_vi": [
+      "Sầu riêng"
+    ],
+    "archetype": "FOOD_5048",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "tao_tay",
+    "code": "5051",
+    "names_vi": [
+      "Táo tây"
+    ],
+    "archetype": "FOOD_5051",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "vai",
+    "code": "5052",
+    "names_vi": [
+      "Vải"
+    ],
+    "archetype": "FOOD_5052",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "xoai_chin",
+    "code": "5055",
+    "names_vi": [
+      "Xoài chín"
+    ],
+    "archetype": "FOOD_5055",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "mang_cut",
+    "code": "5061",
+    "names_vi": [
+      "Măng cụt"
+    ],
+    "archetype": "FOOD_5061",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "vu_sua",
+    "code": "5054",
+    "names_vi": [
+      "Vú sữa"
+    ],
+    "archetype": "FOOD_5054",
+    "base_shelf_life_hours": {}
+  }
+]

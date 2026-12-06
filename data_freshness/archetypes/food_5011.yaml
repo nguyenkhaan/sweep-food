@@ -1,0 +1,166 @@
+{
+  "archetype": "FOOD_5011",
+  "name_vi": "Dưa hấu",
+  "applies_to_groups": [
+    "Dưa hấu"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên, hoa văn tự nhiên",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Dưa hấu nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Trầy xước khô nông",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Dưa hấu tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vết tì khô hoặc màu vàng tự nhiên; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Đầu quả mốc hoặc rỉ dịch thối",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ và hoa văn dưa hấu có nguyên vẹn?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên, hoa văn tự nhiên; hoặc trầy xước khô nông; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Vỏ nguyên với hoa văn tự nhiên hoặc chỉ trầy nông khô, không thấy mốc hay thối ướt. Hình thức không chứng minh an toàn.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vỏ vỡ kèm thịt ướt thối hoặc dịch rỉ",
+          "guidance_vi": "Chọn khi vỏ vỡ kèm thịt thối ướt hoặc dịch rỉ nhìn thấy; không cần chạm vào vùng hư.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ hoặc hoa văn dưa hấu không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Mặt tì của dưa hấu có gì?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Mảng màu tự nhiên khô, không sụp; hoặc vết lõm hoặc trầy khô ở mặt tì, khác mảng vàng tự nhiên; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Mảng vàng tự nhiên khô, không sụp khác với vết lõm hay trầy khô ở mặt tì; cả hai thuộc lựa chọn này nếu không thấy mốc, thối ướt hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Mặt tì nhũn ướt, sụp hoặc mốc",
+          "guidance_vi": "Chọn khi mặt tì nhũn ướt, sụp hoặc có mốc, khác với mảng màu tự nhiên khô; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn thấy rõ mặt tì của quả.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Đầu cuống và đáy dưa hấu thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy rỉ dịch hoặc mốc; hoặc cuống khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Nhìn đầu cuống và đáy: cuống có thể khô nhưng không thấy mốc, thối ướt hoặc dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Đầu quả mốc hoặc rỉ dịch thối",
+          "guidance_vi": "Chọn khi thấy mốc hoặc dịch thối rỉ ở đầu quả, không chỉ là cuống khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi đầu cuống hoặc đáy dưa hấu không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark",
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ dưa hấu nguyên quả ở nơi sạch, thoáng mát, tránh nắng và va đập; có thể để ngăn mát nếu có chỗ.",
+      "Nếu đã cắt để chế biến, giữ phần cắt trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

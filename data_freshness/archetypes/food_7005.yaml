@@ -1,0 +1,170 @@
+{
+  "archetype": "FOOD_7005",
+  "name_vi": "Thịt thăn bò",
+  "applies_to_groups": [
+    "thăn bò"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Thớ nạc đỏ tự nhiên, mặt cắt nguyên vẹn",
+      "touch": "Bề mặt ẩm tự nhiên, không phủ nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Mặt cắt hơi sẫm hoặc nâu",
+      "touch": "Bề mặt ẩm tự nhiên, không phủ nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Mặt cắt hơi sẫm hoặc nâu",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc hoặc vùng thịt xanh lục bất thường",
+      "touch": "Bề mặt phủ nhớt đục hoặc thịt nhão rữa",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Mặt cắt thăn bò và thớ nạc trông thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Thớ nạc đỏ tự nhiên, mặt cắt nguyên vẹn",
+          "guidance_vi": "Quan sát thớ nạc đỏ tự nhiên và mặt cắt nguyên vẹn; màu sắc không chứng minh thịt an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Mặt cắt hơi sẫm hoặc nâu",
+          "guidance_vi": "Chọn khi mặt cắt hơi sẫm hoặc nâu; riêng đổi màu không xác định an toàn.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có mốc hoặc vùng thịt xanh lục bất thường",
+          "guidance_vi": "Chọn nếu thấy mốc hoặc vùng thịt xanh lục bất thường, khác với mặt cắt hơi nâu.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu không nhìn rõ hoặc không thể quan sát mặt cắt và thớ nạc.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Bề mặt thăn bò khi quan sát lúc chế biến thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Bề mặt ẩm tự nhiên, không phủ nhớt",
+          "guidance_vi": "Nhìn bề mặt thăn bò thấy ẩm tự nhiên, không phủ nhớt; không cần chạm thịt.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Bề mặt phủ nhớt đục hoặc thịt nhão rữa",
+          "guidance_vi": "Chọn nếu thấy bề mặt phủ nhớt đục hoặc thịt nhão rữa; không chạm để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu không nhìn rõ hoặc không thể quan sát bề mặt thăn bò.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận khi xử lý thông thường; không thấy mùi bất thường không chứng minh thịt an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn nếu nhận thấy mùi chua, ôi, khai hoặc thối rõ khi xử lý thông thường; không đưa thịt sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu chưa hoặc không thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "archetype": "FOOD_5048",
+  "name_vi": "Sầu riêng",
+  "applies_to_groups": [
+    "Sầu riêng"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên hoặc đường múi khô",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Sầu riêng nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Đường múi hé khô tự nhiên",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Sầu riêng tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Cuống khô; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Khe múi hoặc cuống có mốc, mục ướt hoặc rỉ dịch thối",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ gai và đường múi sầu riêng thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên hoặc đường múi hé khô tự nhiên; hoặc vỏ gần đường múi có vết trầy khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi vỏ nguyên hoặc đường múi hé khô, có thể trầy khô gần đường múi; không thấy mốc hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Khe múi mốc hoặc rỉ dịch thối",
+          "guidance_vi": "Chọn khi thấy mốc hoặc dịch thối rỉ từ khe múi, khác với khe hé khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ vỏ gai hoặc đường múi.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Quan sát cuống và gốc gai sầu riêng?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy mốc hoặc ướt thối; hoặc cuống khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi cuống và gốc gai không thấy mốc hay thối ướt; cuống có thể khô.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Cuống hoặc gốc gai mốc, mục ướt",
+          "guidance_vi": "Chọn khi thấy mốc hoặc mục ướt ở cuống hay gốc gai, không chỉ là cuống khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi cuống hoặc gốc gai bị che, không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Mùi nhận thấy tự nhiên quanh sầu riêng thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Mùi đặc trưng tự nhiên của sầu riêng",
+          "guidance_vi": "Chọn khi tự nhận thấy mùi đặc trưng của sầu riêng quanh quả, không phải mùi thối rữa; không đưa sát mũi.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "khong_thay_mui_ro",
+          "label_vi": "Không thấy mùi rõ",
+          "guidance_vi": "Chọn khi có thể nhận biết mùi nhưng không thấy mùi rõ quanh quả; không mở quả hay ngửi sát để kiểm tra.",
+          "penalty": 0.0,
+          "reason_vi": "Không nhận thấy mùi rõ không có nghĩa là quả tươi hay hỏng.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Có mùi thối rữa rõ bất thường",
+          "guidance_vi": "Chọn khi tự nhận thấy mùi thối rữa rõ, khác mùi đặc trưng của sầu riêng; không ngửi sát.",
+          "penalty": 1.0,
+          "reason_vi": "Mùi thối rữa rõ khác với mùi tự nhiên của sầu riêng là dấu hiệu hư hỏng.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể đánh giá mùi, chẳng hạn không thể nhận biết mùi hoặc bao bì kín; không mở bao bì để kiểm tra.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "room_dry_dark",
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sầu riêng nguyên quả ở nơi sạch, thoáng mát, tránh nắng; nếu đã mở để chế biến, giữ múi trong hộp sạch đậy kín và làm lạnh.",
+      "Nếu đã cắt hoặc đã mở để chế biến, giữ phần ăn được trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

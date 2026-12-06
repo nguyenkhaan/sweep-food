@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_4005",
+  "name_vi": "Cà chua",
+  "applies_to_groups": [
+    "Cà chua"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên, màu phù hợp độ chín. Vết cuống khô, nguyên.",
+      "touch": "Nếu có thể cầm nhẹ: quả chắc hoặc mềm vừa theo độ chín.",
+      "smell": "Không nhận thấy mùi thối lạ từ cà chua trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hơi nhăn hoặc trầy khô; vết cuống hơi thâm khô.",
+      "touch": "Nếu có thể cầm nhẹ: quả mềm hơn và hơi nhăn.",
+      "smell": "Không nhận thấy mùi thối lạ từ cà chua trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Cà chua: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ có mốc hoặc vùng thối rỉ dịch; quanh cuống thối ướt hoặc mốc.",
+      "touch": "Nếu vô tình nhận thấy: quả nhũn rữa hoặc rỉ dịch thối. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ cà chua thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên, màu phù hợp độ chín",
+          "guidance_vi": "Vỏ còn nguyên, màu phù hợp độ chín của quả, không thấy mốc hay thối.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vỏ hơi nhăn hoặc trầy khô",
+          "guidance_vi": "Vỏ hơi nhăn hoặc có vết trầy khô, chưa có vùng thối rỉ dịch.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Vỏ có mốc hoặc vùng thối rỉ dịch",
+          "guidance_vi": "Vỏ có mốc hoặc vùng thối rỉ dịch; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Thân quả cà chua khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Quả chắc hoặc mềm vừa theo độ chín",
+          "guidance_vi": "Khi cầm nhẹ phần lành, quả chắc hoặc mềm vừa tương ứng độ chín, không nhũn rữa.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Quả mềm hơn và hơi nhăn",
+          "guidance_vi": "Quả mềm hơn và hơi nhăn, chưa nhũn rữa hoặc rỉ dịch thối.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Quả nhũn rữa hoặc rỉ dịch thối",
+          "guidance_vi": "Quả nhũn rữa hoặc rỉ dịch thối; không chạm vùng hỏng, không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể quan sát hoặc cầm nhẹ phần lành để đánh giá quả.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Vết cuống cà chua thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vết cuống khô, nguyên",
+          "guidance_vi": "Vết cuống khô và nguyên, không thấy vùng thối ướt.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vết cuống hơi thâm khô",
+          "guidance_vi": "Vết cuống hơi thâm nhưng khô, chưa thấy thối ướt hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Quanh cuống thối ướt hoặc mốc",
+          "guidance_vi": "Vùng quanh cuống thối ướt hoặc có mốc; không sử dụng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vết cuống bị che hoặc không nhìn thấy.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

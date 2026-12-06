@@ -1,0 +1,171 @@
+{
+  "archetype": "FOOD_20138",
+  "name_vi": "Sò điệp",
+  "applies_to_groups": [
+    "sò điệp"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ còn nguyên và khép hoặc khép khi đã có va chạm nhẹ",
+      "touch": "Vỏ sò điệp nếu còn nhìn thấy: còn nguyên, không cần mở vỏ",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hé, chưa thấy phản ứng",
+      "touch": "Vỏ sò điệp nếu còn nhìn thấy: còn nguyên, không cần mở vỏ",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vỏ hé, chưa thấy phản ứng",
+      "touch": "Vỏ sò điệp nếu còn nhìn thấy: còn nguyên, không cần mở vỏ",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ vỡ dập rõ",
+      "touch": "Vỏ sò điệp nếu còn nhìn thấy: dập vỡ rõ",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "shell_closure",
+      "question_vi": "Vỏ sò điệp sống nếu còn vỏ nhìn thấy thế nào?",
+      "stop_if": [
+        "unresponsive"
+      ],
+      "options": [
+        {
+          "value": "closed",
+          "label_vi": "Vỏ khép hoặc đã khép sau va chạm nhẹ",
+          "guidance_vi": "Chọn khi thấy vỏ khép sẵn hoặc đã khép sau va chạm nhẹ xảy ra trước đó; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Vỏ đang khép hoặc có phản ứng.",
+          "hard_stop": false
+        },
+        {
+          "value": "open",
+          "label_vi": "Vỏ hé, chưa thấy phản ứng",
+          "guidance_vi": "Chọn khi vỏ hé nhưng chưa thấy phản ứng; chưa đủ thông tin để nói vỏ không khép sau va chạm.",
+          "penalty": 0.2,
+          "reason_vi": "Chưa quan sát đủ phản ứng, không tự kết luận.",
+          "hard_stop": false
+        },
+        {
+          "value": "unresponsive",
+          "label_vi": "Vỏ há và không khép sau va chạm nhẹ đã xảy ra",
+          "guidance_vi": "Chọn khi đã thấy vỏ há và không khép sau va chạm nhẹ xảy ra; không cần tác động thêm.",
+          "penalty": 1,
+          "reason_vi": "Sò sống không khép vỏ sau va chạm nhẹ.",
+          "hard_stop": true,
+          "claim": "C-FDA-VIBRIO-DEAD"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ không còn hoặc không nhìn rõ trạng thái khép của sò điệp sống.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "shell_integrity",
+      "question_vi": "Vỏ nếu còn nhìn thấy có bị dập vỡ không?",
+      "stop_if": [
+        "broken"
+      ],
+      "options": [
+        {
+          "value": "intact",
+          "label_vi": "Vỏ còn nguyên",
+          "guidance_vi": "Quan sát vỏ còn nguyên, không thấy dập vỡ rõ; vẻ ngoài không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Vỏ còn nguyên.",
+          "hard_stop": false
+        },
+        {
+          "value": "broken",
+          "label_vi": "Vỏ dập vỡ rõ",
+          "guidance_vi": "Chọn khi nhìn thấy vỏ dập vỡ rõ, không chỉ hé giữa hai mảnh.",
+          "penalty": 1,
+          "reason_vi": "Vỏ nhuyễn thể sống dập vỡ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ không còn hoặc không nhìn rõ để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi trong xử lý thông thường; không thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa sò sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát theo điều kiện phù hợp với hải sản sống",
+      "Để thoáng, tách khỏi thực phẩm ăn liền; không ngâm nước ngọt"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "archetype": "FOOD_7004",
+  "name_vi": "Thịt bò gân mỡ",
+  "applies_to_groups": [
+    "bò gân mỡ"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Nạc có màu tự nhiên, gân mỡ còn phân biệt rõ",
+      "touch": "Dải gân còn nguyên, không thấy màng nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Phần nạc xỉn màu rõ",
+      "touch": "Dải gân còn nguyên, không thấy màng nhớt",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Phần nạc xỉn màu rõ",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc hoặc vùng thịt xanh lục bất thường",
+      "touch": "Có màng nhớt đục rõ quanh gân hoặc nạc",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Phần nạc, gân và mỡ xen kẽ nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Nạc có màu tự nhiên, gân mỡ còn phân biệt rõ",
+          "guidance_vi": "Quan sát phần nạc, gân và mỡ nhìn thấy được. Màu tự nhiên không chứng minh thực phẩm an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Phần nạc xỉn màu rõ",
+          "guidance_vi": "Đối chiếu phần nạc có bị xỉn màu rõ hay không. Riêng sự đổi màu không đủ để kết luận thực phẩm an toàn.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có mốc hoặc vùng thịt xanh lục bất thường",
+          "guidance_vi": "Quan sát phần thịt nhìn thấy được; mốc hoặc vùng xanh lục bất thường là dấu hiệu hư hỏng rõ.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn mục này nếu không nhìn thấy rõ hoặc không thể quan sát phần nạc, gân và mỡ.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Bề mặt quanh dải gân và mỡ có đặc điểm gì?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Dải gân còn nguyên, không thấy màng nhớt",
+          "guidance_vi": "Nhìn quanh dải gân và phần nạc nếu đã lộ ra; không cần chạm tay trực tiếp vào thịt.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Có màng nhớt đục rõ quanh gân hoặc nạc",
+          "guidance_vi": "Quan sát xem quanh gân hoặc nạc có màng nhớt đục rõ không; không cần chạm trực tiếp để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn mục này nếu không quan sát được bề mặt quanh gân và nạc.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi nhận thấy khi xử lý thông thường; không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn nếu nhận thấy mùi chua, ôi, khai hoặc thối rõ khi xử lý thông thường; không đưa thịt sát mũi để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn mục này nếu không nhận thấy hoặc không thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}
