@@ -92,7 +92,8 @@ class RecommendationAIService:
         if ai_response.status == "empty" and effective_request.items:
             warnings.append("NO_MATCH_AFTER_FILTERS")
         if INVALID_STORED_SAFETY_VALUE in (
-            *effective_request.scenario_types, *effective_request.allergies,
+            *effective_request.scenario_types,
+            *effective_request.allergies,
             effective_request.diet,
         ):
             warnings.append("INVALID_STORED_SAFETY_PROFILE")

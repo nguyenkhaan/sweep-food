@@ -209,6 +209,7 @@ def test_recommendation_openapi_documents_the_authenticated_request_contract() -
         "allergies",
         "disliked_ingredients",
         "preferred_cuisines",
+        "alternative_to_recipe_id",
     }
     assert "fit_reasons" in cast(
         dict[str, object], schemas["RecommendationItemDTO"]["properties"]

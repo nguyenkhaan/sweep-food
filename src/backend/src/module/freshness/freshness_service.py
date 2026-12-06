@@ -575,7 +575,10 @@ def _question_from_rubric_axis(axis: object) -> FreshnessQuestionDTO:
         raise FreshCheckKBUnavailableHTTPError()
     options = tuple(
         FreshnessQuestionOptionDTO.model_validate(
-            {**option, "guidance_vi": option.get("guidance_vi") or option.get("reason_vi")}
+            {
+                **option,
+                "guidance_vi": option.get("guidance_vi") or option.get("reason_vi"),
+            }
             if isinstance(option, dict)
             else option
         )
@@ -585,7 +588,10 @@ def _question_from_rubric_axis(axis: object) -> FreshnessQuestionDTO:
         axis=_required_rubric_text(axis, "axis"),
         question_vi=_required_rubric_text(axis, "question_vi"),
         options=options,
-        default=next((option.value for option in options if option.value == "not_observed"), options[0].value),
+        default=next(
+            (option.value for option in options if option.value == "not_observed"),
+            options[0].value,
+        ),
     )
 
 
