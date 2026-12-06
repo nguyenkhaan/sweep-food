@@ -732,6 +732,8 @@ Hồ sơ ăn uống lưu trong cột JSONB `users.preferences`. Các màn hình 
 
 Cập nhật tên hoặc sở thích thông thường theo kiểu shallow merge, ví dụ `{"name":"An"}`. Endpoint cũ từ chối (`422`) mọi bản vá có `diet`, `dietary_preference`, `health_conditions`, `allergies` hoặc `disliked_ingredients`. Không gửi lại bản chờ qua endpoint này khi máy chủ cũ trả `404` cho endpoint mới.
 
+Ảnh đại diện dùng `preferences.avatar_jpeg_base64`: chuỗi base64 chuẩn của JPEG tối đa 512 KiB và 512 × 512 pixel, hoặc `null` để xóa. Không dùng URL. Khi ghi khóa này qua `PATCH /users/profile`, bắt buộc gửi `expected_user_id` khớp tài khoản trong token; sai tài khoản trả `403`. Bản vá có điều kiện cũng kiểm tra ảnh và tài khoản như các sở thích khác.
+
 ### PATCH `/users/profile/conditional`
 
 **Headers:** `Authorization: Bearer <token>`. `expected_user_id` là UUID của người tạo bản vá; `expected_preferences` là JSON thô đọc từ profile, không chèn mặc định cho khóa thiếu. `preferences` là các khóa cần thay đổi (ít nhất một khóa), không phải hồ sơ thay thế toàn bộ.

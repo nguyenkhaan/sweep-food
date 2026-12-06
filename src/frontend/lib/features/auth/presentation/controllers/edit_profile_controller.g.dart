@@ -48,7 +48,7 @@ final class EditProfileControllerProvider
 }
 
 String _$editProfileControllerHash() =>
-    r'bb4b9747d9d278a619ec8629fa0b94296fd58bc8';
+    r'90783ac0841e157b8cda201e72f541ffbf40b716';
 
 /// P-01a — edit the signed-in user's display name via `PATCH /users/profile`.
 /// On success the [SessionController] cache is refreshed from the response.

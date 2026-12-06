@@ -114,11 +114,13 @@ class AuthRemoteDataSource {
   Future<UserProfileDto> updateProfile({
     String? name,
     Map<String, dynamic>? preferences,
+    String? expectedUserId,
   }) async {
     final json = await _api.patch(
       ApiPaths.profile,
       body: {
         if (name != null) 'name': name,
+        if (expectedUserId != null) 'expected_user_id': expectedUserId,
         if (preferences != null) 'preferences': preferences,
       },
     );

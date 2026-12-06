@@ -1711,6 +1711,12 @@ class AppL10nVi extends AppL10n {
   String get editProfileSaved => 'Đã cập nhật hồ sơ.';
 
   @override
+  String get avatarChoose => 'Chọn ảnh đại diện';
+
+  @override
+  String get avatarInvalid => 'Chọn ảnh hợp lệ có dung lượng không quá 5 MiB.';
+
+  @override
   String get changePasswordTitle => 'Đổi mật khẩu';
 
   @override
@@ -2381,6 +2387,20 @@ class AppL10nVi extends AppL10n {
   @override
   String settingsSavedStats(int count) {
     return '$count nguyên liệu đã cứu';
+  }
+
+  @override
+  String get passportSavedMass => 'Đã cứu';
+
+  @override
+  String get passportOnTime => 'Kịp hạn';
+
+  @override
+  String get passportMeals => 'Món đã nấu';
+
+  @override
+  String passportFavoritesCount(int count) {
+    return '$count đã lưu';
   }
 
   @override

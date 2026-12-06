@@ -14,7 +14,12 @@ class EditProfileController extends _$EditProfileController {
   AuthFormState build() => const AuthFormState();
 
   /// Returns `true` on success so the screen can pop.
-  Future<bool> submit({required String name, required AppL10n l10n}) async {
+  Future<bool> submit({
+    required String name,
+    required AppL10n l10n,
+    String? avatarJpegBase64,
+    required String? expectedUserId,
+  }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       state = state.copyWith(
@@ -31,7 +36,14 @@ class EditProfileController extends _$EditProfileController {
     );
     final res = await ref
         .read(authRepositoryProvider)
-        .updateProfile(name: trimmed);
+        .updateProfile(
+          name: trimmed,
+          expectedUserId: expectedUserId,
+          preferences: avatarJpegBase64 == null
+              ? null
+              : {'avatar_jpeg_base64': avatarJpegBase64},
+        );
+    if (!ref.mounted) return false;
     return res.fold(
       (f) {
         state = state.copyWith(

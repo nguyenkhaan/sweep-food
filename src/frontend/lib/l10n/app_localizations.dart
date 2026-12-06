@@ -3157,6 +3157,18 @@ abstract class AppL10n {
   /// **'Đã cập nhật hồ sơ.'**
   String get editProfileSaved;
 
+  /// No description provided for @avatarChoose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh đại diện'**
+  String get avatarChoose;
+
+  /// No description provided for @avatarInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh hợp lệ có dung lượng không quá 5 MiB.'**
+  String get avatarInvalid;
+
   /// No description provided for @changePasswordTitle.
   ///
   /// In vi, this message translates to:
@@ -4332,6 +4344,30 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'{count} nguyên liệu đã cứu'**
   String settingsSavedStats(int count);
+
+  /// No description provided for @passportSavedMass.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cứu'**
+  String get passportSavedMass;
+
+  /// No description provided for @passportOnTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kịp hạn'**
+  String get passportOnTime;
+
+  /// No description provided for @passportMeals.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món đã nấu'**
+  String get passportMeals;
+
+  /// No description provided for @passportFavoritesCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đã lưu'**
+  String passportFavoritesCount(int count);
 
   /// No description provided for @safetySyncPending.
   ///

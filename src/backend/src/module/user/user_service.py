@@ -123,6 +123,8 @@ class UserService:
         request: UpdateUserProfileRequestDTO,
     ) -> UserProfileDTO:
         """Update supplied profile fields for the authenticated user only."""
+        if request.expected_user_id is not None and request.expected_user_id != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wrong account")
         try:
             result = await self.db_session.execute(
                 select(UserModel).where(UserModel.id == user_id)

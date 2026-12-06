@@ -113,10 +113,12 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<User>> updateProfile({
     String? name,
     Map<String, dynamic>? preferences,
+    String? expectedUserId,
   }) => runGuarded(
     () async => (await _remote.updateProfile(
       name: name,
       preferences: preferences,
+      expectedUserId: expectedUserId,
     )).toEntity(),
   );
 

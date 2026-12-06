@@ -1738,6 +1738,12 @@ class AppL10nEn extends AppL10n {
   String get editProfileSaved => 'Profile updated.';
 
   @override
+  String get avatarChoose => 'Choose profile photo';
+
+  @override
+  String get avatarInvalid => 'Choose a valid image no larger than 5 MiB.';
+
+  @override
   String get changePasswordTitle => 'Change password';
 
   @override
@@ -2408,6 +2414,20 @@ class AppL10nEn extends AppL10n {
 
   @override
   String settingsSavedStats(int count) {
+    return '$count saved';
+  }
+
+  @override
+  String get passportSavedMass => 'Food saved';
+
+  @override
+  String get passportOnTime => 'On time';
+
+  @override
+  String get passportMeals => 'Meals cooked';
+
+  @override
+  String passportFavoritesCount(int count) {
     return '$count saved';
   }
 

@@ -1748,6 +1748,10 @@ class MockApiClient implements ApiClient {
     }
     if (path == ApiPaths.profile) {
       final request = Map<String, dynamic>.from(body! as Map);
+      if (request['expected_user_id'] != null &&
+          request['expected_user_id'] != _mockProfile['user_id']) {
+        throw const AppException('Wrong account', statusCode: 403);
+      }
       if (request.containsKey('name')) _mockProfile['name'] = request['name'];
       if (request['preferences'] is Map) {
         (_mockProfile['preferences'] as Map<String, dynamic>)

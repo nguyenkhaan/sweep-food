@@ -14,7 +14,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
-    await tester.binding.setSurfaceSize(const Size(1000, 2000));
+    await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
@@ -29,10 +29,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
-    expect(find.text('Lịch sử nấu ăn'), findsOneWidget);
-    expect(find.text('Thực đơn tuần'), findsOneWidget);
+    expect(find.text('Đã nấu'), findsOneWidget);
+    expect(find.text('Thực đơn'), findsOneWidget);
+    expect(find.text('Đã cứu'), findsOneWidget);
+    expect(find.text('Kịp hạn'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('SettingsHomeScreen displays "Cooking history" in English', (
@@ -41,7 +44,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'pref.locale': 'en'});
     final prefs = await SharedPreferences.getInstance();
 
-    await tester.binding.setSurfaceSize(const Size(1000, 2000));
+    await tester.binding.setSurfaceSize(const Size(430, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
@@ -56,10 +59,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
-    expect(find.text('Cooking history'), findsOneWidget);
-    expect(find.text('Weekly plan'), findsOneWidget);
+    expect(find.text('Cooked'), findsOneWidget);
+    expect(find.text('Meal plan'), findsOneWidget);
     expect(find.text('Lịch sử nấu ăn'), findsNothing);
+    expect(find.text('Food saved'), findsOneWidget);
+    expect(find.text('On time'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
