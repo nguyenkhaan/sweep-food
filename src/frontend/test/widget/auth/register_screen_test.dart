@@ -47,10 +47,10 @@ Future<_MockApiClient> _pump(WidgetTester tester) async {
 }
 
 // Fields in screen order: name, phone, email, password.
-Future<void> _fill(WidgetTester tester, {required String email}) async {
+Future<void> _fill(WidgetTester tester, {required String email, String phone = '0901234567'}) async {
   final fields = find.byType(TextField);
   await tester.enterText(fields.at(0), 'Nguyễn Văn A');
-  await tester.enterText(fields.at(1), '0901234567');
+  await tester.enterText(fields.at(1), phone);
   await tester.enterText(fields.at(2), email);
   await tester.enterText(fields.at(3), 'matkhau123');
   await tester.tap(find.byType(Checkbox));
@@ -114,5 +114,13 @@ void main() {
             as Map<String, dynamic>;
     expect(body.containsKey('email'), isFalse);
     expect(find.text('otp screen'), findsOneWidget);
+  });
+  testWidgets('invalid phone cannot start registration', (tester) async {
+    final api = await _pump(tester);
+    await _fill(tester, email: '', phone: '00001991');
+    await tester.tap(find.text('Tạo tài khoản').last);
+    await tester.pumpAndSettle();
+    verifyNever(() => api.post(ApiPaths.register, body: any(named: 'body')));
+    expect(find.text('otp screen'), findsNothing);
   });
 }
