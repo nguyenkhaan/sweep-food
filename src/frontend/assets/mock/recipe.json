@@ -72,7 +72,7 @@
     },
     {
       "recipe_ingredient_id": "ri6",
-      "master_ingredient_id": "i10",
+      "master_ingredient_id": "i-lemon-juice",
       "name": "Nước cốt chanh",
       "required_quantity": 10.0,
       "unit": "ML",
