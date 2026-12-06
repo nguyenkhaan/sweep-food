@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/app/router/route_guards.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/shell/app_shell.dart';
+import 'package:sweepfood/app/shell/peer_tab_stack.dart';
 import 'package:sweepfood/features/auth/presentation/screens/active_sessions_screen.dart';
 import 'package:sweepfood/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:sweepfood/features/auth/presentation/screens/login_screen.dart';
@@ -117,7 +118,7 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         navigatorContainerBuilder: (context, navigationShell, children) =>
-            _BranchStackContainer(
+            PeerTabStack(
               currentIndex: navigationShell.currentIndex,
               children: children,
             ),
@@ -390,32 +391,3 @@ GoRouter appRouter(Ref ref) {
   );
 }
 
-class _BranchStackContainer extends StatelessWidget {
-  const _BranchStackContainer({
-    required this.currentIndex,
-    required this.children,
-  });
-
-  final int currentIndex;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return IndexedStack(
-      index: currentIndex,
-      children: [
-        for (var i = 0; i < children.length; i++)
-          Offstage(
-            offstage: i != currentIndex,
-            child: TickerMode(
-              enabled: i == currentIndex,
-              // Inactive IndexedStack tabs stay mounted inside the AppShell route
-              // subtree; disable Hero participation off-tab so shared dish tags
-              // never collide when navigating to DishDetailScreen.
-              child: HeroMode(enabled: i == currentIndex, child: children[i]),
-            ),
-          ),
-      ],
-    );
-  }
-}
