@@ -39,7 +39,7 @@ abstract class DishDto with _$DishDto {
     difficulty: difficulty,
     imageUrl: imageUrl,
     nutritionPerServing:
-        nutritionPerServing?.toEntity() ?? const NutritionInfo.zero(),
+        nutritionPerServing?.toEntity() ?? const NutritionInfo.unavailable(),
     ingredients: [for (final i in ingredients) i.toEntity()],
     steps: [for (final s in steps) s.toEntity()],
   );

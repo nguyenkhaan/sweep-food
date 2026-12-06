@@ -61,9 +61,11 @@ abstract class Dish with _$Dish {
   String shortMeta(AppL10n l10n) {
     final parts = <String>[l10n.minutesLabel(totalTimeMin)];
     if (difficulty.isNotEmpty) parts.add(difficulty);
-    parts.add(
-      l10n.dishMetaKcalPerServing(nutritionPerServing.energyKcal.round()),
-    );
+    if (nutritionPerServing.isAvailable) {
+      parts.add(
+        l10n.dishMetaKcalPerServing(nutritionPerServing.energyKcal.round()),
+      );
+    }
     return parts.join(' · ');
   }
 

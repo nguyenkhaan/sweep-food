@@ -223,18 +223,21 @@ class _DishDetailBody extends ConsumerWidget {
                             icon: AppIcons.clock,
                             label: '${dish.totalTimeMin} phút',
                           ),
-                        _MetaPill(
-                          icon: AppIcons.flame,
-                          label:
-                              '${dish.nutritionPerServing.energyKcal.round()} kcal / phần',
-                        ),
+                        if (dish.nutritionPerServing.isAvailable)
+                          _MetaPill(
+                            icon: AppIcons.flame,
+                            label:
+                                '${dish.nutritionPerServing.energyKcal.round()} kcal / phần',
+                          ),
                       ],
                     ),
                     Gap.gapMd,
 
                     // Nutrition breakdown card
-                    MacroBreakdown(nutrition: dish.nutritionPerServing),
-                    Gap.gapMd,
+                    if (dish.nutritionPerServing.isAvailable) ...[
+                      MacroBreakdown(nutrition: dish.nutritionPerServing),
+                      Gap.gapMd,
+                    ],
 
                     // Unified Ingredients + Inline Servings Stepper Card
                     _IngredientsCard(
