@@ -26,10 +26,6 @@ abstract final class AppConstants {
   static const kNotificationPrefs = 'pref.notification_prefs';
   static const kMealPlanWeekStart = 'pref.meal_plan_week_start';
 
-  /// The id from the last successful `generate` is remembered locally so the
-  /// same list remains selected across app restarts.
-  static const kActiveShoppingListId = 'pref.active_shopping_list_id';
-
   /// SecureStorage keys.
   static const kAccessToken = 'auth.access_token';
   static const kRefreshToken = 'auth.refresh_token';

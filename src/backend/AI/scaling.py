@@ -231,7 +231,7 @@ def is_sublinear_scaling(
         return True
     role = extract_role(ai_attrs)
     if role:
-        return role in {"seasoning", "garnish"}
+        return role == "seasoning"
     return is_seasoning_category
 
 
@@ -246,7 +246,7 @@ def is_optional_ingredient(
         return True
     role = extract_role(ai_attrs)
     if role:
-        return role in {"seasoning", "garnish", "accompaniment"}
+        return role in {"seasoning", "accompaniment"}
     return is_seasoning_category
 
 

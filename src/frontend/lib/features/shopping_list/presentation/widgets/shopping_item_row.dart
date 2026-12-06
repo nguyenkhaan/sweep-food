@@ -16,22 +16,20 @@ class ShoppingItemRow extends StatelessWidget {
   });
 
   final ShoppingListItem item;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle;
   final VoidCallback? onDismissed;
 
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
-    final catColors = sweep.categoryForLabel(
-      item.category,
-      fallbackName: item.name,
-    );
 
     final row = InkWell(
-      onTap: () {
-        AppHaptics.selection();
-        onToggle();
-      },
+      onTap: onToggle == null
+          ? null
+          : () {
+              AppHaptics.selection();
+              onToggle!();
+            },
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Gap.md,
@@ -39,26 +37,6 @@ class ShoppingItemRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _Checkbox(checked: item.checked),
-            const SizedBox(width: Gap.sm),
-            AnimatedOpacity(
-              duration: AppMotion.resolve(context, context.motion.fast),
-              opacity: item.checked ? 0.52 : 1.0,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: catColors.bg,
-                  borderRadius: Radii.brSm,
-                ),
-                child: Icon(
-                  AppIcons.forCategory(item.category, fallbackName: item.name),
-                  size: 16,
-                  color: catColors.fg,
-                ),
-              ),
-            ),
-            const SizedBox(width: Gap.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,6 +80,10 @@ class ShoppingItemRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (onToggle != null || item.checked) ...[
+              Gap.gapSm,
+              _Checkbox(checked: item.checked),
+            ],
           ],
         ),
       ),
@@ -207,10 +189,9 @@ class _AnimatedStrikeText extends StatelessWidget {
       const Duration(milliseconds: 260),
     );
     final curve = AppMotion.resolveCurve(context, Curves.easeOutCubic);
-    final effectiveStyle =
-        (baseStyle ?? const TextStyle()).copyWith(
-          color: struck ? struckColor : baseStyle?.color,
-        );
+    final effectiveStyle = (baseStyle ?? const TextStyle()).copyWith(
+      color: struck ? struckColor : baseStyle?.color,
+    );
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: struck ? 1.0 : 0.0),
@@ -227,11 +208,7 @@ class _AnimatedStrikeText extends StatelessWidget {
         duration: duration,
         curve: curve,
         style: effectiveStyle,
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }

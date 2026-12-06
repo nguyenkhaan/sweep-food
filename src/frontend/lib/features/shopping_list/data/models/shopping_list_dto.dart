@@ -27,6 +27,13 @@ abstract class ShoppingListItemDto with _$ShoppingListItemDto {
     required String unit,
     @JsonKey(name: 'estimated_cost') num? estimatedCost,
     @JsonKey(name: 'is_checked') @Default(false) bool isChecked,
+    @Default(false) bool picked,
+    @JsonKey(name: 'purchased_quantity') double? purchasedQuantity,
+    @Default('') String category,
+    @JsonKey(name: 'default_storage_mode') String? defaultStorageMode,
+    @JsonKey(name: 'storage_days')
+    @Default(<String, int>{})
+    Map<String, int> storageDays,
     @JsonKey(name: 'is_generated') @Default(true) bool isGenerated,
     @JsonKey(name: 'source_recipe_ids')
     @Default(<String>[])
@@ -39,10 +46,16 @@ abstract class ShoppingListItemDto with _$ShoppingListItemDto {
 
   ShoppingListItem toEntity() => ShoppingListItem(
     id: id,
+    ingredientId: masterIngredientId,
+    defaultStorageMode: defaultStorageMode,
+    storageDays: storageDays,
+    picked: picked,
     name: customName ?? name,
-    quantity: missingQuantity,
+    quantity:
+        (isChecked ? purchasedQuantity : null) ??
+        (missingQuantity > 0 ? missingQuantity : requiredQuantity),
     unit: MeasurementUnit.fromWire(unit),
-    category: isGenerated ? 'Từ công thức' : 'Khác',
+    category: category,
     checked: isChecked,
     alreadyInPantry: missingQuantity <= 0,
     fromDishIds: sourceRecipeIds,

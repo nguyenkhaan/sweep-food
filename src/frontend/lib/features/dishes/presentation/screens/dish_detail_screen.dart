@@ -20,6 +20,7 @@ import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_c
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/recipe_shopping_button.dart';
 import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
 import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
@@ -450,6 +451,9 @@ class _IngredientsCard extends StatelessWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final missing = availability?.items.where((item) =>
+      !item.isOptional && item.state == AvailabilityState.shortage &&
+      item.missingQuantity != null && item.missingQuantity! > 0).toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -478,7 +482,7 @@ class _IngredientsCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Nguyên liệu',
+                    l10n.dishTabIngredients,
                     style: context.text.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -530,55 +534,19 @@ class _IngredientsCard extends StatelessWidget {
           Divider(height: 1, color: sweep.hairline),
           Padding(
             padding: const EdgeInsets.all(Gap.md),
-            child: IngredientChecklist(ingredients: dish.mainIngredients, availability: availability),
+            child: IngredientChecklist(
+              ingredients: dish.mainIngredients,
+              seasonings: dish.seasonings,
+              availability: availability,
+            ),
           ),
-          if (dish.seasonings.isNotEmpty) ...[
+          if (missing != null && missing.isNotEmpty) ...[
             Divider(height: 1, color: sweep.hairline),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.md,
-                Gap.sm,
-                Gap.md,
-                Gap.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.dishSeasonings,
-                    style: context.text.labelSmall?.copyWith(
-                      letterSpacing: 0.5,
-                      color: sweep.textTertiary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: Gap.xs),
-                  Wrap(
-                    spacing: Gap.xs,
-                    runSpacing: Gap.xs,
-                    children: [
-                      for (final s in dish.seasonings)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sweep.subtleFill,
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                          ),
-                          child: Text(
-                            s.name,
-                            style: context.text.labelSmall?.copyWith(
-                              letterSpacing: 0,
-                              color: sweep.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
+              padding: Insets.card,
+              child: RecipeShoppingButton(
+                key: ValueKey((dish.id, servings)),
+                missing: missing,
               ),
             ),
           ],
@@ -587,6 +555,7 @@ class _IngredientsCard extends StatelessWidget {
     );
   }
 }
+
 
 class _StepperCircle extends StatelessWidget {
   const _StepperCircle({required this.icon, required this.tooltip, this.onTap});

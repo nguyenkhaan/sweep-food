@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ShoppingListItem {
 
- String get id; String get name; double get quantity; MeasurementUnit get unit; String get category; bool get checked; bool get alreadyInPantry; List<String> get fromDishIds; bool get isGenerated; int? get estPriceVnd;
+ String get id; String? get ingredientId; String? get defaultStorageMode; Map<String, int> get storageDays; bool get picked; String get name; double get quantity; MeasurementUnit get unit; String get category; bool get checked; bool get alreadyInPantry; List<String> get fromDishIds; bool get isGenerated; int? get estPriceVnd;
 /// Create a copy of ShoppingListItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ShoppingListItemCopyWith<ShoppingListItem> get copyWith => _$ShoppingListItemCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingListItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.category, category) || other.category == category)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.alreadyInPantry, alreadyInPantry) || other.alreadyInPantry == alreadyInPantry)&&const DeepCollectionEquality().equals(other.fromDishIds, fromDishIds)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&(identical(other.estPriceVnd, estPriceVnd) || other.estPriceVnd == estPriceVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingListItem&&(identical(other.id, id) || other.id == id)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.defaultStorageMode, defaultStorageMode) || other.defaultStorageMode == defaultStorageMode)&&const DeepCollectionEquality().equals(other.storageDays, storageDays)&&(identical(other.picked, picked) || other.picked == picked)&&(identical(other.name, name) || other.name == name)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.category, category) || other.category == category)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.alreadyInPantry, alreadyInPantry) || other.alreadyInPantry == alreadyInPantry)&&const DeepCollectionEquality().equals(other.fromDishIds, fromDishIds)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&(identical(other.estPriceVnd, estPriceVnd) || other.estPriceVnd == estPriceVnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,quantity,unit,category,checked,alreadyInPantry,const DeepCollectionEquality().hash(fromDishIds),isGenerated,estPriceVnd);
+int get hashCode => Object.hash(runtimeType,id,ingredientId,defaultStorageMode,const DeepCollectionEquality().hash(storageDays),picked,name,quantity,unit,category,checked,alreadyInPantry,const DeepCollectionEquality().hash(fromDishIds),isGenerated,estPriceVnd);
 
 @override
 String toString() {
-  return 'ShoppingListItem(id: $id, name: $name, quantity: $quantity, unit: $unit, category: $category, checked: $checked, alreadyInPantry: $alreadyInPantry, fromDishIds: $fromDishIds, isGenerated: $isGenerated, estPriceVnd: $estPriceVnd)';
+  return 'ShoppingListItem(id: $id, ingredientId: $ingredientId, defaultStorageMode: $defaultStorageMode, storageDays: $storageDays, picked: $picked, name: $name, quantity: $quantity, unit: $unit, category: $category, checked: $checked, alreadyInPantry: $alreadyInPantry, fromDishIds: $fromDishIds, isGenerated: $isGenerated, estPriceVnd: $estPriceVnd)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ShoppingListItemCopyWith<$Res>  {
   factory $ShoppingListItemCopyWith(ShoppingListItem value, $Res Function(ShoppingListItem) _then) = _$ShoppingListItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, double quantity, MeasurementUnit unit, String category, bool checked, bool alreadyInPantry, List<String> fromDishIds, bool isGenerated, int? estPriceVnd
+ String id, String? ingredientId, String? defaultStorageMode, Map<String, int> storageDays, bool picked, String name, double quantity, MeasurementUnit unit, String category, bool checked, bool alreadyInPantry, List<String> fromDishIds, bool isGenerated, int? estPriceVnd
 });
 
 
@@ -62,10 +62,14 @@ class _$ShoppingListItemCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingListItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? quantity = null,Object? unit = null,Object? category = null,Object? checked = null,Object? alreadyInPantry = null,Object? fromDishIds = null,Object? isGenerated = null,Object? estPriceVnd = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ingredientId = freezed,Object? defaultStorageMode = freezed,Object? storageDays = null,Object? picked = null,Object? name = null,Object? quantity = null,Object? unit = null,Object? category = null,Object? checked = null,Object? alreadyInPantry = null,Object? fromDishIds = null,Object? isGenerated = null,Object? estPriceVnd = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,defaultStorageMode: freezed == defaultStorageMode ? _self.defaultStorageMode : defaultStorageMode // ignore: cast_nullable_to_non_nullable
+as String?,storageDays: null == storageDays ? _self.storageDays : storageDays // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,picked: null == picked ? _self.picked : picked // ignore: cast_nullable_to_non_nullable
+as bool,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as MeasurementUnit,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -159,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? ingredientId,  String? defaultStorageMode,  Map<String, int> storageDays,  bool picked,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShoppingListItem() when $default != null:
-return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
+return $default(_that.id,_that.ingredientId,_that.defaultStorageMode,_that.storageDays,_that.picked,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
   return orElse();
 
 }
@@ -180,10 +184,10 @@ return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? ingredientId,  String? defaultStorageMode,  Map<String, int> storageDays,  bool picked,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingListItem():
-return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
+return $default(_that.id,_that.ingredientId,_that.defaultStorageMode,_that.storageDays,_that.picked,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +204,10 @@ return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? ingredientId,  String? defaultStorageMode,  Map<String, int> storageDays,  bool picked,  String name,  double quantity,  MeasurementUnit unit,  String category,  bool checked,  bool alreadyInPantry,  List<String> fromDishIds,  bool isGenerated,  int? estPriceVnd)?  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingListItem() when $default != null:
-return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
+return $default(_that.id,_that.ingredientId,_that.defaultStorageMode,_that.storageDays,_that.picked,_that.name,_that.quantity,_that.unit,_that.category,_that.checked,_that.alreadyInPantry,_that.fromDishIds,_that.isGenerated,_that.estPriceVnd);case _:
   return null;
 
 }
@@ -215,10 +219,20 @@ return $default(_that.id,_that.name,_that.quantity,_that.unit,_that.category,_th
 
 
 class _ShoppingListItem extends ShoppingListItem {
-  const _ShoppingListItem({required this.id, required this.name, required this.quantity, required this.unit, required this.category, this.checked = false, this.alreadyInPantry = false, final  List<String> fromDishIds = const <String>[], this.isGenerated = true, this.estPriceVnd}): _fromDishIds = fromDishIds,super._();
+  const _ShoppingListItem({required this.id, this.ingredientId, this.defaultStorageMode, final  Map<String, int> storageDays = const <String, int>{}, this.picked = false, required this.name, required this.quantity, required this.unit, required this.category, this.checked = false, this.alreadyInPantry = false, final  List<String> fromDishIds = const <String>[], this.isGenerated = true, this.estPriceVnd}): _storageDays = storageDays,_fromDishIds = fromDishIds,super._();
   
 
 @override final  String id;
+@override final  String? ingredientId;
+@override final  String? defaultStorageMode;
+ final  Map<String, int> _storageDays;
+@override@JsonKey() Map<String, int> get storageDays {
+  if (_storageDays is EqualUnmodifiableMapView) return _storageDays;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_storageDays);
+}
+
+@override@JsonKey() final  bool picked;
 @override final  String name;
 @override final  double quantity;
 @override final  MeasurementUnit unit;
@@ -245,16 +259,16 @@ _$ShoppingListItemCopyWith<_ShoppingListItem> get copyWith => __$ShoppingListIte
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingListItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.category, category) || other.category == category)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.alreadyInPantry, alreadyInPantry) || other.alreadyInPantry == alreadyInPantry)&&const DeepCollectionEquality().equals(other._fromDishIds, _fromDishIds)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&(identical(other.estPriceVnd, estPriceVnd) || other.estPriceVnd == estPriceVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingListItem&&(identical(other.id, id) || other.id == id)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.defaultStorageMode, defaultStorageMode) || other.defaultStorageMode == defaultStorageMode)&&const DeepCollectionEquality().equals(other._storageDays, _storageDays)&&(identical(other.picked, picked) || other.picked == picked)&&(identical(other.name, name) || other.name == name)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.category, category) || other.category == category)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.alreadyInPantry, alreadyInPantry) || other.alreadyInPantry == alreadyInPantry)&&const DeepCollectionEquality().equals(other._fromDishIds, _fromDishIds)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&(identical(other.estPriceVnd, estPriceVnd) || other.estPriceVnd == estPriceVnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,quantity,unit,category,checked,alreadyInPantry,const DeepCollectionEquality().hash(_fromDishIds),isGenerated,estPriceVnd);
+int get hashCode => Object.hash(runtimeType,id,ingredientId,defaultStorageMode,const DeepCollectionEquality().hash(_storageDays),picked,name,quantity,unit,category,checked,alreadyInPantry,const DeepCollectionEquality().hash(_fromDishIds),isGenerated,estPriceVnd);
 
 @override
 String toString() {
-  return 'ShoppingListItem(id: $id, name: $name, quantity: $quantity, unit: $unit, category: $category, checked: $checked, alreadyInPantry: $alreadyInPantry, fromDishIds: $fromDishIds, isGenerated: $isGenerated, estPriceVnd: $estPriceVnd)';
+  return 'ShoppingListItem(id: $id, ingredientId: $ingredientId, defaultStorageMode: $defaultStorageMode, storageDays: $storageDays, picked: $picked, name: $name, quantity: $quantity, unit: $unit, category: $category, checked: $checked, alreadyInPantry: $alreadyInPantry, fromDishIds: $fromDishIds, isGenerated: $isGenerated, estPriceVnd: $estPriceVnd)';
 }
 
 
@@ -265,7 +279,7 @@ abstract mixin class _$ShoppingListItemCopyWith<$Res> implements $ShoppingListIt
   factory _$ShoppingListItemCopyWith(_ShoppingListItem value, $Res Function(_ShoppingListItem) _then) = __$ShoppingListItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, double quantity, MeasurementUnit unit, String category, bool checked, bool alreadyInPantry, List<String> fromDishIds, bool isGenerated, int? estPriceVnd
+ String id, String? ingredientId, String? defaultStorageMode, Map<String, int> storageDays, bool picked, String name, double quantity, MeasurementUnit unit, String category, bool checked, bool alreadyInPantry, List<String> fromDishIds, bool isGenerated, int? estPriceVnd
 });
 
 
@@ -282,10 +296,14 @@ class __$ShoppingListItemCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingListItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? quantity = null,Object? unit = null,Object? category = null,Object? checked = null,Object? alreadyInPantry = null,Object? fromDishIds = null,Object? isGenerated = null,Object? estPriceVnd = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? ingredientId = freezed,Object? defaultStorageMode = freezed,Object? storageDays = null,Object? picked = null,Object? name = null,Object? quantity = null,Object? unit = null,Object? category = null,Object? checked = null,Object? alreadyInPantry = null,Object? fromDishIds = null,Object? isGenerated = null,Object? estPriceVnd = freezed,}) {
   return _then(_ShoppingListItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,defaultStorageMode: freezed == defaultStorageMode ? _self.defaultStorageMode : defaultStorageMode // ignore: cast_nullable_to_non_nullable
+as String?,storageDays: null == storageDays ? _self._storageDays : storageDays // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,picked: null == picked ? _self.picked : picked // ignore: cast_nullable_to_non_nullable
+as bool,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as MeasurementUnit,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable

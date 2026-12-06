@@ -59,11 +59,18 @@ class FakePantry extends PantryListController {
 RecipeAvailability availability(int servings) => RecipeAvailability(
   recipeId: recipeId,
   servings: servings.toDouble(),
-  items: [RecipeAvailabilityItem(
-    id: 'ingredient', name: 'Rice', requiredQuantity: 100,
-    unit: 'GRAM', availableQuantity: 200, missingQuantity: 0,
-    state: AvailabilityState.sufficient, isOptional: false,
-  )],
+  items: [
+    RecipeAvailabilityItem(
+      id: 'ingredient', name: 'Rice', requiredQuantity: 100,
+      unit: 'GRAM', availableQuantity: 200, missingQuantity: 0,
+      state: AvailabilityState.sufficient, isOptional: false,
+    ),
+    RecipeAvailabilityItem(
+      id: 'sauce', name: 'Nước mắm', requiredQuantity: servings * 2.5,
+      unit: 'GRAM', availableQuantity: 0, missingQuantity: servings * 2.5,
+      state: AvailabilityState.shortage, isOptional: true,
+    ),
+  ],
 );
 
 void main() {
@@ -95,23 +102,27 @@ void main() {
     expect(find.textContaining('Chưa xác định'), findsWidgets);
     repository.requests[initial]!.complete(Right(availability(initial)));
     await tester.pumpAndSettle();
-    expect(find.text('Rice — Đủ'), findsOneWidget);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
+    expect(find.text('Nước mắm'), findsNothing);
+    await tester.tap(find.byType(ExpansionTile));
+    await tester.pumpAndSettle();
+    expect(find.text('Nước mắm'), findsOneWidget);
     await tester.tap(find.byTooltip('Tăng khẩu phần'));
     await tester.pump();
-    expect(find.text('Rice — Đủ'), findsNothing);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
     final next = initial + 1;
     expect(repository.requests.containsKey(next), isTrue);
     repository.requests[next]!.complete(const Left(NetworkFailure()));
     await tester.pumpAndSettle();
-    expect(find.text('Rice — Đủ'), findsNothing);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
     (container.read(sessionControllerProvider.notifier) as FakeSession).change('second');
     await tester.pump();
-    expect(find.text('Rice — Đủ'), findsNothing);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
     repository.requests[next]!.complete(Right(availability(next)));
     await tester.pumpAndSettle();
-    expect(find.text('Rice — Đủ'), findsOneWidget);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
   });
 }

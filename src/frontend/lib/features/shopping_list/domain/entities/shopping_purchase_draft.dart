@@ -9,18 +9,21 @@ class ShoppingPurchaseDraft {
     required this.storageTier,
     this.expiryDate,
     this.priceVnd,
+    this.expiryOrigin,
     this.note,
   });
 
   final StorageTier storageTier;
   final DateTime? expiryDate;
   final int? priceVnd;
+  final String? expiryOrigin;
   final String? note;
 
   Map<String, dynamic> toBody() => {
     'storage_mode': storageTier.backendWire,
     'purchased_at': DateTime.now().toUtc().toIso8601String(),
     if (expiryDate != null) 'expires_at': expiryDate!.toUtc().toIso8601String(),
+    if (expiryOrigin != null) 'expiry_origin': expiryOrigin,
     if (priceVnd != null) 'unit_cost': priceVnd,
     if (note != null && note!.trim().isNotEmpty) 'note': note!.trim(),
   };

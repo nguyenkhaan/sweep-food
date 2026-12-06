@@ -1,0 +1,101 @@
+ingredient	foodkeeper_id	scope_vi
+thit_ba_chi_heo	HC-Pork	Thịt heo tươi nguyên miếng, chưa ướp muối hay hun khói.
+thit_nac_vai_heo	74	Vai heo tươi, không áp dụng thịt băm.
+thit_nac_heo_bam	73	Thịt heo băm sống.
+thit_vit	123	Chỉ vịt nguyên con, chưa nấu.
+suon_heo	72	Sườn heo tươi, chưa nấu.
+thit_bo_than	37	Thăn bò tươi nguyên miếng.
+thit_bo_gan_mo	HC-Beef	Thịt bò tươi nguyên miếng, không áp dụng nội tạng hay thịt xay.
+thit_bap_bo	HC-Beef	Bắp bò tươi nguyên miếng.
+thit_bo_xay	43	Thịt bò xay sống.
+thit_ga_ta	113	Chỉ gà nguyên con. Với gà đã chia miếng, xem mốc riêng của phần thịt.
+dui_ga	118	Đùi gà sống đã chia phần.
+uc_ga	117	Ức gà sống đã chia phần; FoodKeeper #116 và #117 có cùng mốc.
+canh_ga	HC-ChickenPieces	Cánh gà sống đã chia phần; áp dụng hàng thịt gà miếng.
+ca_loc	FDA-Seafood	Cá tươi được giữ lạnh ngay từ khi mua.
+ca_dieu_hong	FDA-Seafood	Cá tươi được giữ lạnh ngay từ khi mua.
+ca_chep	FDA-Seafood	Cá tươi được giữ lạnh ngay từ khi mua.
+ca_thu	146	Cá thu tươi; thuộc nhóm mackerel được nguồn nêu tên.
+ca_hoi	146	Cá hồi tươi, không áp dụng cá hun khói.
+ca_ngu	146	Cá ngừ tươi, không áp dụng cá hộp.
+ca_nuc	FDA-Seafood	Cá nục tươi; không lấy thời gian đông của cá thu thay cho cá nục.
+ca_trich	FDA-Seafood	Cá trích tươi, không áp dụng cá muối.
+ca_basa_phi_le	146	Phi lê cá basa tươi, thuộc nhóm catfish.
+tom_cang_xanh	151	Tôm càng sống/chưa nấu được giữ lạnh liên tục.
+tom_bien	151	Tôm biển chưa nấu, không áp dụng tôm đã chế biến.
+muc_tuoi	152	Mực tươi (squid), không áp dụng bạch tuộc.
+bach_tuoc_tuoi	FDA-Seafood	Bạch tuộc tươi. Không dùng mốc đông dành cho mực.
+so	HC-Shellfish	Sò tươi còn sống nguyên vỏ. Không áp dụng khi đã tách vỏ, chết hoặc vỡ vỏ.
+so_diep	150	Cồi sò điệp tươi. Nếu còn sống nguyên vỏ, không dùng mốc này.
+cua_bien	HC-Shellfish	Cua còn sống, nguyên con; không dùng cho cua chết trước khi chế biến.
+ghe	HC-Shellfish	Ghẹ còn sống, nguyên con; không dùng cho ghẹ chết trước khi chế biến.
+rau_muong	CUT-VEG	Không dùng mốc của rau bina cho rau muống nguyên bó.
+rau_ngot	CUT-VEG	Chưa có mốc tại nhà cho rau ngót nguyên cành.
+mong_toi	CUT-VEG	Mồng tơi không phải cải bó xôi; không mượn mốc của spinach.
+rau_day	CUT-VEG	Chưa có mốc cho rau đay nguyên bó ở 2–4 °C.
+rau_den_do	CUT-VEG	Đây là lá rau dền, không phải hạt amaranth.
+cai_ngot	CUT-VEG	Cải ngọt (choy sum) không phải cải thìa (bok choy).
+cai_xanh	287	Mốc theo nhóm rau lá tươi (greens); không áp dụng cho rau đã cắt đóng túi.
+cai_thia	275	Cải thìa tươi (bok choy).
+cai_thao	CUT-VEG	Chưa xác định mốc riêng cho bắp cải thảo nguyên cây, không dùng mốc cải bắp trắng.
+bap_cai_trang	278	Cải bắp trắng nguyên bắp.
+xa_lach	291	Chỉ xà lách lá rời. Xà lách cuộn búp có mốc khác.
+cai_bo_xoi	291	Cải bó xôi tươi, chưa chế biến. Khuyến cáo đông ở đây xét rau ăn tươi, không phải rau đã chần.
+ca_chua_tuoi	306	Cà chua nguyên quả; sau khi cắt phải chuyển lạnh.
+ca_tim	284	Cà tím nguyên quả.
+dua_leo	283	Dưa chuột nguyên quả, không áp dụng dưa muối.
+bau_sao	CUT-VEG	Bầu nguyên quả không phải bí ngòi; không có mốc cùng điều kiện trong FoodKeeper.
+bi_dao	CUT-VEG	Bí đao không phải winter squash trong FoodKeeper.
+bi_do	298	Bí ngô già nguyên vỏ, không áp dụng cho bí cắt miếng.
+muop_huong	CUT-VEG	Chưa có mốc tại nhà cho mướp nguyên quả.
+kho_qua	CUT-VEG	Không quy đổi số ngày trong kho mát thương mại thành hạn ngăn mát gia đình.
+bi_ngoi	547	Bí ngòi nguyên quả, dòng riêng fresh, whole.
+su_su	UGA-Chayote	Su su nguyên quả, lành lặn; không áp dụng cho quả đã cắt.
+dau_bap	293	Đậu bắp tươi nguyên trái.
+dau_co_ve	273	Đậu cô ve tươi nguyên trái (green beans).
+ot_chuong	296	Ớt chuông tươi, không áp dụng ớt khô.
+sup_lo_xanh	276	Súp lơ xanh tươi.
+sup_lo_trang	280	Súp lơ trắng tươi.
+ca_rot	279	Cà rốt nguyên củ, không phải cà rốt baby đã gọt.
+cu_cai_trang	299	Củ cải trắng tươi; mốc theo nhóm radishes.
+su_hao	494	Su hào tươi nguyên củ.
+khoai_tay	HNC-Potato	Khoai tây nguyên củ; giữ mát, khô, tối. Không dùng mốc cho khoai đã nghiền.
+khoai_lang	422	Khoai lang nguyên củ, chưa nấu; kệ khô mát, không phải bếp nóng.
+khoai_mon	HNC-Taro	Củ khoai môn nguyên; không áp dụng cho lá. Phải nấu chín kỹ.
+cu_sen_tuoi	CUT-VEG	Chưa có mốc cho ngó/củ sen nguyên trong ngăn mát gia đình.
+nam_rom	NO-MUSHROOM	Không lấy mốc của nấm mỡ cho nấm rơm tươi.
+nam_mo	292	Nấm mỡ tươi nguyên tai; mốc nhóm nấm tươi, không áp dụng nấm khô.
+nam_bao_ngu	292	Nấm bào ngư tươi; mốc tham khảo nhóm nấm, không phải thử nghiệm riêng cho giống.
+nam_kim_cham	292	Nấm kim châm tươi; theo nhãn nếu đóng gói. Mốc nhóm nấm không đánh giá an toàn khi ăn sống.
+nam_dui_ga	292	Nấm đùi gà tươi; mốc tham khảo nhóm nấm, không phải thử nghiệm riêng cho giống.
+gia_do_tuoi	549	Giá đậu tươi; mốc chất lượng không xác nhận giá ăn sống an toàn.
+buoi	CUT-FRUIT	Bưởi (pomelo), không lấy hạn của grapefruit để áp cho quả nguyên.
+cam	256	Cam nguyên quả, không áp dụng sau khi bóc vỏ.
+quit	256	Quýt nguyên quả (tangerine).
+chuoi_tieu	251	Mốc ngăn mát chỉ dành cho chuối đã chín; vỏ có thể thâm.
+chom_chom	CUT-FRUIT	Không dùng thời gian vận chuyển chôm chôm ở 10 °C cho ngăn mát 2–4 °C.
+dau_tay	481	Dâu tây nguyên quả.
+dua_hau	495	Dưa hấu nguyên quả; mốc sau cắt tính riêng.
+dua_le	264	Dưa lê nguyên quả, dùng hàng melons; không mặc định là honeydew.
+dua_luoi	264	Dưa lưới nguyên quả, không mặc định giống cantaloupe cụ thể.
+dua_tay	267	Mốc ngăn mát cho dứa đã chín.
+du_du_chin	265	Đu đủ chín nguyên quả.
+gioi	CUT-FRUIT	Gioi (roi/mận miền Nam) không phải plum.
+hong_ngam	CUT-FRUIT	Không dùng mốc quả tươi khác cho hồng đã xử lý chát.
+hong_xiem	UF-Sapodilla	Quả chín. Điều kiện kho sau thu hoạch 14 °C khác với ngăn mát gia đình.
+le	266	Lê đã chín; mốc ngăn mát không áp dụng lúc đang ủ chín.
+mang_cau_xiem	CUT-FRUIT	Mãng cầu xiêm không phải cherimoya; không có mốc cùng loài cho quả nguyên tại nhà.
+man_tim	266	Mận tím (plum) chín nguyên quả.
+mit_dai	CUT-FRUIT	Không dùng thời gian sau thu hoạch ở 13 °C cho mít nguyên quả ở nhà.
+na	UF-SugarApple	Na đã chín mềm, không phải cherimoya.
+nhan	UF-Longan	Nhãn mới hái ở vườn nhà, không áp dụng nếu không biết ngày hái.
+nho_ngot	261	Nho nguyên quả; mốc đông áp dụng cho quả nguyên.
+oi_chin	262	Ổi đã chín, không phải ổi xanh.
+qua_bo	250	Bơ đã chín, nguyên quả.
+thanh_long	480	Thanh long nguyên quả, không áp dụng sau khi cắt.
+sau_rieng	CUT-FRUIT	Không dùng mốc kho thương mại cho sầu riêng nguyên trái.
+tao_tay	248	Táo tây nguyên quả; mốc đông chỉ áp dụng sau nấu.
+vai	252	Vải nguyên quả (lychee), được nêu trong dòng nguồn.
+xoai_chin	265	Xoài chín nguyên quả, không áp dụng cho xoài đã cắt.
+mang_cut	CUT-FRUIT	Măng cụt nguyên quả: không dùng thời gian tối đa sau thu hoạch làm hạn sau khi mua.
+vu_sua	UF-Caimito	Vú sữa (caimito) chín, không dùng mốc của sapote hoặc hồng xiêm.

@@ -15,13 +15,18 @@ from typing import Any, TypeAlias
 
 import yaml
 
+if __package__:
+    from .household_storage import compile_guides
+else:
+    from household_storage import compile_guides
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = REPO_ROOT / "build"
 ARCHETYPES_DIR = REPO_ROOT / "archetypes"
 INGREDIENTS_DIR = REPO_ROOT / "ingredients"
 CLAIMS_DIR = REPO_ROOT / "claims"
 
-KB_VERSION = "0.5.0"
+KB_VERSION = "0.6.0"
 CHECKSUM_EXCLUDED_KEYS = frozenset({"checksum", "generated_at"})
 COMMIT_SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 
@@ -84,6 +89,9 @@ def load_knowledge_base() -> KnowledgeBase:
             if ingredient_id in ingredients:
                 raise ValueError(f"Nguyên liệu trùng lặp: {ingredient_id}")
             ingredients[ingredient_id] = ingredient
+
+    for ingredient_id, guide in compile_guides(REPO_ROOT, ingredients).items():
+        archetypes[ingredients[ingredient_id]["archetype"]]["preservation_protocols"]["household_storage"] = guide
 
     return KnowledgeBase(sources, claims, archetypes, ingredients)
 

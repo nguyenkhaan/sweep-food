@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/features/shopping_list/data/datasources/shopping_list_remote_data_source.dart';
@@ -36,58 +35,60 @@ Map<String, dynamic> _item({
 
 void main() {
   late _MockApiClient api;
-  late SharedPreferences prefs;
   late ShoppingListRepositoryImpl repo;
 
   setUp(() async {
     api = _MockApiClient();
-    SharedPreferences.setMockInitialValues({});
-    prefs = await SharedPreferences.getInstance();
-    repo = ShoppingListRepositoryImpl(ShoppingListRemoteDataSource(api), prefs);
+    repo = ShoppingListRepositoryImpl(ShoppingListRemoteDataSource(api));
   });
 
   group('current()', () {
     test('returns null when no list has been generated yet', () async {
+      when(
+        () => api.get(ApiPaths.activeShoppingList),
+      ).thenAnswer((_) async => null);
       final res = await repo.current();
       final list = res.fold((f) => fail('expected Right, got $f'), (r) => r);
       expect(list, isNull);
     });
 
-    test('reads the locally-remembered list id and maps the payload', () async {
-      await prefs.setString('pref.active_shopping_list_id', 'sl1');
-      when(() => api.get(ApiPaths.shoppingList('sl1'))).thenAnswer(
-        (_) async => {
-          'id': 'sl1',
-          'meal_plan_id': 'plan-1',
-          'status': 'ACTIVE',
-          'items': [
-            _item(id: 'a', name: 'Xà lách'),
-            _item(
-              id: 'b',
-              name: 'Trứng',
-              unit: 'PIECE',
-              requiredQuantity: 6,
-              availableQuantity: 6,
-              missingQuantity: 0,
-              estimatedCost: 18000,
-            ),
-          ],
-        },
-      );
+    test(
+      'reads the active list for the current account and maps the payload',
+      () async {
+        when(() => api.get(ApiPaths.activeShoppingList)).thenAnswer(
+          (_) async => {
+            'id': 'sl1',
+            'meal_plan_id': 'plan-1',
+            'status': 'ACTIVE',
+            'items': [
+              _item(id: 'a', name: 'Xà lách'),
+              _item(
+                id: 'b',
+                name: 'Trứng',
+                unit: 'PIECE',
+                requiredQuantity: 6,
+                availableQuantity: 6,
+                missingQuantity: 0,
+                estimatedCost: 18000,
+              ),
+            ],
+          },
+        );
 
-      final res = await repo.current();
-      final list = res.fold((f) => fail('expected Right, got $f'), (r) => r);
+        final res = await repo.current();
+        final list = res.fold((f) => fail('expected Right, got $f'), (r) => r);
 
-      expect(list!.id, 'sl1');
-      expect(list.items, hasLength(2));
-      expect(list.toBuyCount, 1); // fully-available item excluded
-      expect(list.items.first.unit, MeasurementUnit.gram);
-      expect(list.estTotalVnd, 12000); // only unchecked, not-in-pantry
-    });
+        expect(list!.id, 'sl1');
+        expect(list.items, hasLength(2));
+        expect(list.toBuyCount, 1); // fully-available item excluded
+        expect(list.items.first.unit, MeasurementUnit.gram);
+        expect(list.estTotalVnd, 12000); // only unchecked, not-in-pantry
+      },
+    );
   });
 
   group('generate()', () {
-    test('posts meal_plan_id and remembers the returned list id', () async {
+    test('posts meal_plan_id and returns the generated list', () async {
       when(
         () => api.post(
           ApiPaths.shoppingListsGenerate,
@@ -102,7 +103,6 @@ void main() {
 
       final list = res.fold((f) => fail('expected Right, got $f'), (r) => r);
       expect(list.id, 'sl-new');
-      expect(prefs.getString('pref.active_shopping_list_id'), 'sl-new');
       final body =
           verify(
                 () => api.post(

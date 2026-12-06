@@ -30,6 +30,24 @@ class AppL10nVi extends AppL10n {
   String get availabilityDemo => 'Dữ liệu minh họa — không phải tủ thực tế';
 
   @override
+  String dishReadyCount(int ready, int total) {
+    return 'Đủ $ready/$total nguyên liệu chính';
+  }
+
+  @override
+  String dishStockOnHand(String amount) {
+    return 'Có $amount';
+  }
+
+  @override
+  String get dishStockAbsent => 'Chưa có';
+
+  @override
+  String dishSeasoningCount(int count) {
+    return 'Gia vị & rau thơm ($count)';
+  }
+
+  @override
   String get appName => 'SweepFood';
 
   @override
@@ -757,17 +775,32 @@ class AppL10nVi extends AppL10n {
   String get dishCookedThis => 'Đã nấu món này';
 
   @override
-  String dishAddedToShopping(int count) {
-    return 'Đã thêm $count nguyên liệu vào danh sách mua';
+  String get cartCovered => 'Giỏ đã đủ lượng cần mua cho khẩu phần này.';
+
+  @override
+  String get cartPartial => 'Giỏ đã có một phần. Chỉ bổ sung lượng còn thiếu.';
+
+  @override
+  String get cartSaving => 'Đang thêm vào giỏ…';
+
+  @override
+  String get cartOpen => 'Xem giỏ';
+
+  @override
+  String get cartChecking => 'Đang kiểm tra giỏ…';
+
+  @override
+  String get cartCheckFailed =>
+      'Chưa xác nhận được giỏ. Bạn có thể thử lại mà không thêm trùng.';
+
+  @override
+  String cartTopUp(int count) {
+    return 'Bổ sung $count món vào giỏ';
   }
 
   @override
-  String get dishShoppingNotReady =>
-      'Danh sách mua chưa sẵn sàng — thử lại sau.';
-
-  @override
   String dishAddMissing(int count) {
-    return 'Thêm $count nguyên liệu thiếu vào danh sách mua';
+    return 'Thêm $count món thiếu vào giỏ';
   }
 
   @override
@@ -1742,7 +1775,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get shoppingEmptyBody =>
-      'Lập thực đơn tuần rồi tạo danh sách mua sắm chỉ với 1 chạm.';
+      'Chọn một món ăn rồi thêm nguyên liệu còn thiếu vào giỏ.';
 
   @override
   String get shoppingPlanWeek => 'Lập thực đơn tuần';
@@ -1771,11 +1804,130 @@ class AppL10nVi extends AppL10n {
   String get shoppingFromRecipe => 'Từ công thức';
 
   @override
-  String get shoppingPurchaseTitle => 'Xác nhận đã mua';
+  String get cartMeat => 'Thịt & hải sản';
+
+  @override
+  String get cartProduce => 'Rau củ & rau thơm';
+
+  @override
+  String get cartDairy => 'Trứng & sữa';
+
+  @override
+  String get cartDry => 'Gia vị & đồ khô';
+
+  @override
+  String get cartOther => 'Quầy khác';
+
+  @override
+  String get cartStocked => 'Đã có trong kho';
+
+  @override
+  String get cartPicked => 'Đã mua';
+
+  @override
+  String get cartTransferred => 'Đã chuyển vào kho';
+
+  @override
+  String get cartOpenPantry => 'Xem kho';
+
+  @override
+  String get cartUpdateFailed =>
+      'Không cập nhật được giỏ. Hãy kiểm tra lại danh sách.';
+
+  @override
+  String cartTransfer(int count) {
+    return 'Chuyển $count món đã mua vào Kho';
+  }
+
+  @override
+  String cartRecipeAmount(String amount) {
+    return 'Cần $amount';
+  }
+
+  @override
+  String get cartActualAmount => 'Lượng thực mua';
+
+  @override
+  String cartStoreTitle(int count) {
+    return 'Chuyển vào kho ($count món)';
+  }
+
+  @override
+  String cartStoreSave(int count) {
+    return 'Lưu $count món vào kho';
+  }
 
   @override
   String get shoppingPurchaseSubtitle =>
-      'Thông tin này giúp lưu vào kho ngay khi bạn tick đã mua.';
+      'Nơi cất & ngày dùng là gợi ý. Chạm từng món để sửa.';
+
+  @override
+  String get cartToday => 'Hôm nay';
+
+  @override
+  String get cartCustomDate => 'Chọn ngày khác';
+
+  @override
+  String get cartExpiryLabel => 'Ngày dùng dự kiến';
+
+  @override
+  String get cartStorageLabel => 'Nơi bảo quản';
+
+  @override
+  String get storageGuideTitle => 'Ngăn khác & nguồn tham khảo';
+
+  @override
+  String get storageGuideReference => 'Thời gian tham khảo';
+
+  @override
+  String get storageGuideUnknown => 'Chưa có mốc phù hợp';
+
+  @override
+  String get storageGuideNote =>
+      'Cần đúng điều kiện bảo quản. Mốc đông chỉ nói về chất lượng; đổi ngăn không làm thực phẩm tươi lại.';
+
+  @override
+  String get storageGuideShelf => 'Kệ khô mát (không phải bếp nóng)';
+
+  @override
+  String get storageGuideFridge => 'Ngăn mát · ≤4 °C';
+
+  @override
+  String get storageGuideFreezer => 'Ngăn đông · ≤−18 °C';
+
+  @override
+  String storageGuideReminder(String date) {
+    return 'Mới mua hôm nay, đúng điều kiện · Nhắc $date';
+  }
+
+  @override
+  String get storageGuideUseDate => 'Dùng ngày này';
+
+  @override
+  String get cartExpand => 'Mở chỉnh sửa';
+
+  @override
+  String get cartCollapse => 'Thu gọn';
+
+  @override
+  String get cartReference => 'Tham khảo';
+
+  @override
+  String get cartReferenceReminders => 'Mốc nhắc tham khảo';
+
+  @override
+  String cartSuggestedDays(int count) {
+    return '+$count ngày · Gợi ý';
+  }
+
+  @override
+  String get cartFreshCheck => 'FreshCheck';
+
+  @override
+  String get cartFreshCheckDescription => 'Trả lời câu hỏi để kiểm tra độ tươi';
+
+  @override
+  String get cartQuantityError => 'Nhập số lớn hơn 0';
 
   @override
   String get shoppingPurchaseExpiryPick => 'Chọn hạn sử dụng';

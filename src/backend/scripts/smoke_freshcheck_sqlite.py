@@ -178,6 +178,15 @@ async def run_smoke() -> int:
                 assert questions["kb_version"] == artifact.kb_version
                 assert questions["freshcheck_ingredient_id"] == ingredient_id
                 assert questions["archetype_id"] == item["archetype"]
+                guide = questions["storage_guide"]
+                assert guide["scope"] and guide["source"] and guide["url"].startswith("https://")
+                if ingredient_id == "dua_leo":
+                    assert "4–6 ngày" in guide["REFRIGERATED"] and "Không khuyến nghị" in guide["FROZEN"]
+                    assert "remind_FROZEN" not in guide
+                if ingredient_id == "rau_muong":
+                    assert "REFRIGERATED" not in guide and "sau khi cắt" in guide["prepared"]
+                if ingredient_id == "thit_nac_heo_bam":
+                    assert guide["remind_REFRIGERATED"] == "P1D" and guide["remind_FROZEN"] == "P3M"
                 assert [q["question_vi"] for q in questions["questions"]] == [
                     axis["question_vi"] for axis in expected
                 ]

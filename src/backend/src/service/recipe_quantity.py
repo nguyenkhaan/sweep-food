@@ -67,7 +67,7 @@ def is_seasoning_line(
     recipe_ingredient: RecipeIngredientModel,
     ingredient: MasterIngredientModel,
 ) -> bool:
-    """Return True when the line is a seasoning or optional pantry staple."""
+    """Return True when the line uses seasoning-style scaling."""
     return is_sublinear_line(recipe_ingredient, ingredient)
 
 
@@ -75,7 +75,7 @@ def is_sublinear_line(
     recipe_ingredient: RecipeIngredientModel,
     ingredient: MasterIngredientModel,
 ) -> bool:
-    """Return True when the line scales sub-linearly (seasoning/garnish)."""
+    """Return True when the line scales sub-linearly as a seasoning."""
     return is_sublinear_scaling(
         is_optional=bool(recipe_ingredient.is_optional),
         is_seasoning_category=is_seasoning(ingredient),

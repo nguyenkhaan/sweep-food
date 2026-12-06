@@ -30,6 +30,24 @@ class AppL10nEn extends AppL10n {
   String get availabilityDemo => 'Demo data — not your real pantry';
 
   @override
+  String dishReadyCount(int ready, int total) {
+    return '$ready/$total main ingredients ready';
+  }
+
+  @override
+  String dishStockOnHand(String amount) {
+    return '$amount on hand';
+  }
+
+  @override
+  String get dishStockAbsent => 'Not in pantry';
+
+  @override
+  String dishSeasoningCount(int count) {
+    return 'Seasonings & herbs ($count)';
+  }
+
+  @override
   String get appName => 'SweepFood';
 
   @override
@@ -762,17 +780,45 @@ class AppL10nEn extends AppL10n {
   String get dishCookedThis => 'I cooked this';
 
   @override
-  String dishAddedToShopping(int count) {
-    return 'Added $count ingredients to the shopping list';
+  String get cartCovered => 'Your cart already covers this serving size.';
+
+  @override
+  String get cartPartial =>
+      'Some ingredients are in your cart. Only the difference will be added.';
+
+  @override
+  String get cartSaving => 'Adding to cart…';
+
+  @override
+  String get cartOpen => 'View cart';
+
+  @override
+  String get cartChecking => 'Checking cart…';
+
+  @override
+  String get cartCheckFailed =>
+      'Couldn\'t confirm your cart. Retrying won\'t add duplicates.';
+
+  @override
+  String cartTopUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Top up $count items',
+      one: 'Top up 1 item',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get dishShoppingNotReady =>
-      'Shopping list isn\'t ready — try again later.';
-
-  @override
   String dishAddMissing(int count) {
-    return 'Add $count missing ingredients to the shopping list';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count missing items to cart',
+      one: 'Add 1 missing item to cart',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1756,7 +1802,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shoppingEmptyBody =>
-      'Plan your week, then build a shopping list in one tap.';
+      'Choose a recipe and add its missing ingredients to your cart.';
 
   @override
   String get shoppingPlanWeek => 'Plan the week';
@@ -1785,11 +1831,130 @@ class AppL10nEn extends AppL10n {
   String get shoppingFromRecipe => 'From recipe';
 
   @override
-  String get shoppingPurchaseTitle => 'Confirm purchase';
+  String get cartMeat => 'Meat & seafood';
+
+  @override
+  String get cartProduce => 'Produce & herbs';
+
+  @override
+  String get cartDairy => 'Eggs & dairy';
+
+  @override
+  String get cartDry => 'Seasonings & dry goods';
+
+  @override
+  String get cartOther => 'Other aisle';
+
+  @override
+  String get cartStocked => 'Already in pantry';
+
+  @override
+  String get cartPicked => 'Purchased';
+
+  @override
+  String get cartTransferred => 'Added to pantry';
+
+  @override
+  String get cartOpenPantry => 'View pantry';
+
+  @override
+  String get cartUpdateFailed =>
+      'Couldn\'t update the cart. Check the list and try again.';
+
+  @override
+  String cartTransfer(int count) {
+    return 'Move $count purchased items to pantry';
+  }
+
+  @override
+  String cartRecipeAmount(String amount) {
+    return 'Need $amount';
+  }
+
+  @override
+  String get cartActualAmount => 'Actual amount purchased';
+
+  @override
+  String cartStoreTitle(int count) {
+    return 'Move to pantry ($count)';
+  }
+
+  @override
+  String cartStoreSave(int count) {
+    return 'Save $count to pantry';
+  }
 
   @override
   String get shoppingPurchaseSubtitle =>
-      'This helps save it to your pantry as soon as you tick it bought.';
+      'Suggested storage and dates. Tap an item to edit.';
+
+  @override
+  String get cartToday => 'Today';
+
+  @override
+  String get cartCustomDate => 'Choose date';
+
+  @override
+  String get cartExpiryLabel => 'Estimated use-by';
+
+  @override
+  String get cartStorageLabel => 'Storage';
+
+  @override
+  String get storageGuideTitle => 'Other storage options & source';
+
+  @override
+  String get storageGuideReference => 'Reference duration';
+
+  @override
+  String get storageGuideUnknown => 'No applicable reference';
+
+  @override
+  String get storageGuideNote =>
+      'Conditions must match. Freezer times describe quality; moving food does not make it fresh again.';
+
+  @override
+  String get storageGuideShelf => 'Cool, dry shelf (not a hot kitchen)';
+
+  @override
+  String get storageGuideFridge => 'Refrigerator · ≤4 °C';
+
+  @override
+  String get storageGuideFreezer => 'Freezer · ≤−18 °C';
+
+  @override
+  String storageGuideReminder(String date) {
+    return 'Bought today, conditions met · Remind me $date';
+  }
+
+  @override
+  String get storageGuideUseDate => 'Use this date';
+
+  @override
+  String get cartExpand => 'Edit item';
+
+  @override
+  String get cartCollapse => 'Collapse';
+
+  @override
+  String get cartReference => 'Reference';
+
+  @override
+  String get cartReferenceReminders => 'Reference reminder dates';
+
+  @override
+  String cartSuggestedDays(int count) {
+    return '+$count days · Suggested';
+  }
+
+  @override
+  String get cartFreshCheck => 'FreshCheck';
+
+  @override
+  String get cartFreshCheckDescription => 'Answer questions to check freshness';
+
+  @override
+  String get cartQuantityError => 'Enter a positive number';
 
   @override
   String get shoppingPurchaseExpiryPick => 'Pick expiry date';

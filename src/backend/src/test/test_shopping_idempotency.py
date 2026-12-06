@@ -15,6 +15,7 @@ from src.model.shopping_list_model import ShoppingListModel
 from src.model.shopping_mutation_receipt_model import ShoppingMutationReceiptModel
 from src.module.inventory.inventory_service import InventoryService
 from src.module.shopping_lists.shopping_dto import (
+    CartTargetDTO,
     CreateShoppingItemRequestDTO,
     UpdateShoppingListItemRequestDTO,
 )
@@ -192,3 +193,32 @@ async def test_add_item_snapshots_the_assigned_item_id_with_its_receipt() -> Non
     assert result.body.id == ITEM_ID
     assert receipt.response_body == result.body.model_dump(mode="json")
     assert session.committed is True
+
+
+@pytest.mark.anyio
+async def test_recipe_target_replay_preserves_generated_lines_and_only_tops_up_manual_balance() -> None:
+    generated = ShoppingListItemModel(unit=MeasurementUnit.KG, missing_quantity=0.2,
+                                      source_metadata={"generated": True})
+    by_piece = ShoppingListItemModel(custom_name="Gà", unit=MeasurementUnit.PIECE, missing_quantity=4,
+                                    source_metadata={"generated": False})
+    rows = [(generated, "Gà"), (by_piece, None)]
+
+    class Session:
+        async def execute(self, statement):
+            return SimpleNamespace(tuples=lambda: rows)
+
+        def add(self, item):
+            rows.append((item, None))
+
+        async def flush(self):
+            pass
+
+    service = ShoppingService(cast(AsyncSession, Session()), cast(InventoryService, object()))
+    cart = ShoppingListModel(id=LIST_ID)
+    target = CartTargetDTO(name="Gà", quantity=150, unit=MeasurementUnit.GRAM)
+    for _ in range(2):
+        await service._cover_targets(cart, [target, target])
+    assert [item.missing_quantity for item, _ in rows] == [0.2, 4, 100]
+    await service._cover_targets(cart, [target.model_copy(update={"quantity": 400})])
+    await service._cover_targets(cart, [target])
+    assert [item.missing_quantity for item, _ in rows] == [0.2, 4, 200]
