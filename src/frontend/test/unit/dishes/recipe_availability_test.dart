@@ -35,6 +35,20 @@ void main() {
     expect(result.state, AvailabilityState.unknown);
   });
 
+  test('meal readiness counts sufficient main lines, not seasonings or ranking weights', () {
+    int? percent(List<Map<String, dynamic>> lines) => RecipeAvailability.fromJson({
+      'recipe_id': 'recipe', 'servings': 4, 'items': lines,
+    }).mainReadyPercent;
+    final enough = item(state: 'sufficient');
+    final short = item(state: 'shortage', available: 20, missing: 80);
+    final unknown = item(state: 'unknown', requiredQuantity: null);
+    expect(percent([enough, short, {...unknown, 'is_optional': true},
+      {...unknown, 'ingredient_name': 'Rau ngổ (ngò om)'}]), 50);
+    expect(percent([short]), 0);
+    expect(percent([enough, unknown]), isNull);
+    expect(percent([]), isNull);
+  });
+
   test('parses proposed batch allocations without losing batch identity', () {
     final result = RecipeAvailability.fromJson({
       'recipe_id': 'recipe',

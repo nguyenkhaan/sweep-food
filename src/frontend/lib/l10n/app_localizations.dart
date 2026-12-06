@@ -1549,6 +1549,30 @@ abstract class AppL10n {
   /// **'Hôm nay ăn gì?'**
   String get homeWhatToEat;
 
+  /// No description provided for @homePantryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong kho'**
+  String get homePantryTitle;
+
+  /// No description provided for @homeMealCooked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nấu'**
+  String get homeMealCooked;
+
+  /// No description provided for @homeMealStockPercent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ {percent}% nguyên liệu chính'**
+  String homeMealStockPercent(int percent);
+
+  /// No description provided for @suggestionNoRescue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món này không dùng lô nào sắp hạn.'**
+  String get suggestionNoRescue;
+
   /// No description provided for @homeEmptyTitle.
   ///
   /// In vi, this message translates to:

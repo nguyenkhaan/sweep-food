@@ -136,7 +136,7 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.pantry,
-                builder: (context, state) => const PantryScreen(),
+                builder: (context, state) => PantryScreen(healthFilter: state.uri.queryParameters['health']),
                 routes: [
                   GoRoute(
                     path: Routes.addIngredient, // '/pantry/add'
@@ -234,7 +234,7 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.suggestions,
-                builder: (context, state) => const SuggestionListScreen(),
+                builder: (context, state) => SuggestionListScreen(initialFilter: state.uri.queryParameters['filter']),
                 routes: [
                   GoRoute(
                     path: Routes.dish, // '/suggestions/dish/:id'

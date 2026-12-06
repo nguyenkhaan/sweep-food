@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
-import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
 import 'package:sweepfood/features/home/presentation/widgets/food_rescue_impact_card.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_header_bar.dart';
 import 'package:sweepfood/features/home/presentation/widgets/near_expiry_alert_strip.dart';
+import 'package:sweepfood/features/home/presentation/widgets/pantry_health_card.dart';
 import 'package:sweepfood/features/home/presentation/widgets/upcoming_meal_spotlight_card.dart';
 import 'package:sweepfood/features/home/presentation/widgets/weekly_plan_progress_card.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
@@ -28,17 +29,10 @@ class HomeScreen extends ConsumerWidget {
     final homeAsync = ref.watch(homeDashboardProvider);
     final safetyAllowed = ref.watch(safetyActionsAllowedProvider);
     final unread = ref.watch(unreadNotificationCountProvider);
-    final userName = ref
-        .watch(sessionControllerProvider)
-        .asData
-        ?.value
-        ?.user
-        .name;
-    final cs = context.colors;
 
     return EmeraldSystemOverlay(
       child: Scaffold(
-        backgroundColor: cs.surface,
+        backgroundColor: context.homeCanvas,
         body: RefreshIndicator(
           color: context.sweep.ctaWarm,
           onRefresh: () => ref.refresh(homeDashboardProvider.future),
@@ -49,7 +43,6 @@ class HomeScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 HomeHeaderBar(
-                  userName: userName,
                   unread: unread,
                   onQuickAdd: () => showAddEntryChooser(context),
                   onNotifications: () => context.push(Routes.notifications),
@@ -59,8 +52,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            data: (data) =>
-                _HomePulseBody(data: data, userName: userName, unread: unread, safetyAllowed: safetyAllowed && !homeAsync.isLoading && !homeAsync.hasError),
+            data: (data) => _HomePulseBody(
+              data: data,
+              unread: unread,
+              safetyAllowed:
+                  safetyAllowed && !homeAsync.isLoading && !homeAsync.hasError,
+            ),
           ),
         ),
       ),
@@ -73,13 +70,11 @@ class _HomePulseBody extends StatelessWidget {
     required this.data,
     required this.unread,
     required this.safetyAllowed,
-    this.userName,
   });
 
   final HomeDashboardData data;
   final int unread;
   final bool safetyAllowed;
-  final String? userName;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +86,7 @@ class _HomePulseBody extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: HomeHeaderBar(
-              userName: userName,
+              totalItems: 0,
               unread: unread,
               onQuickAdd: () => showAddEntryChooser(context),
               onNotifications: () => context.push(Routes.notifications),
@@ -110,43 +105,69 @@ class _HomePulseBody extends StatelessWidget {
               ),
             ),
           ),
+          if (data.weeklyPlan?.entries.isNotEmpty == true && safetyAllowed)
+            SliverPadding(
+              padding: Insets.card,
+              sliver: SliverToBoxAdapter(
+                child: UpcomingMealSpotlightCard(
+                  weeklyPlan: data.weeklyPlan,
+                  suggestions: data.suggestions,
+                  dishes: data.plannedDishes,
+                  readyPercentByPortion: data.readyPercentByPortion,
+                ),
+              ),
+            ),
+          if ((data.rescueSummary?.wasteAvoidedKg ?? 0) > 0)
+            SliverPadding(
+              padding: Insets.card,
+              sliver: SliverToBoxAdapter(
+                child: FoodRescueImpactCard(summary: data.rescueSummary),
+              ),
+            ),
         ],
       );
     }
-
-    final fallbackSuggestion =
-        safetyAllowed && data.suggestions.isNotEmpty ? data.suggestions.first : null;
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: HomeHeaderBar(
-            userName: userName,
+            totalItems: data.ingredientCount,
             unread: unread,
             onQuickAdd: () => showAddEntryChooser(context),
             onNotifications: () => context.push(Routes.notifications),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, 96),
+          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.xs, Gap.md, 96),
           sliver: SliverList.list(
             children: [
               if (data.nearExpiryItems.isNotEmpty) ...[
                 NearExpiryAlertStrip(
                   items: data.nearExpiryItems,
-                  onRescueTap: () => context.go(Routes.suggestions),
+                  onRescueTap: () =>
+                      context.go('${Routes.suggestions}?filter=nearExpiry'),
                 ),
-                const SizedBox(height: Gap.md),
+                Gap.gapSm,
               ],
               UpcomingMealSpotlightCard(
                 weeklyPlan: safetyAllowed ? data.weeklyPlan : null,
-                fallbackSuggestion: fallbackSuggestion,
+                suggestions: safetyAllowed ? data.suggestions : const [],
+                dishes: safetyAllowed ? data.plannedDishes : const {},
+                readyPercentByPortion: data.readyPercentByPortion,
               ),
-              const SizedBox(height: Gap.md),
-              WeeklyPlanProgressCard(weeklyPlan: data.weeklyPlan),
-              const SizedBox(height: Gap.md),
+              Gap.gapSm,
+              PantryHealthCard(
+                counts: data.health,
+                readyCount: safetyAllowed ? data.readyCount : null,
+              ),
+              Gap.gapSm,
               FoodRescueImpactCard(summary: data.rescueSummary),
+              if (data.weeklyPlan != null) ...[
+                Gap.gapSm,
+                WeeklyPlanProgressCard(weeklyPlan: data.weeklyPlan),
+              ],
             ],
           ),
         ),

@@ -24,14 +24,16 @@ import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remot
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/score_breakdown_sheet.dart';
-import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
+import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// S-01 — Ranked dish suggestions (Concept B · Format 1: Emerald Split Hero,
 /// Featured #1 spotlight card + compact horizontal editorial cards for #2+).
 class SuggestionListScreen extends ConsumerWidget {
-  const SuggestionListScreen({super.key});
+  const SuggestionListScreen({this.initialFilter, super.key});
+  final String? initialFilter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,7 +67,7 @@ class SuggestionListScreen extends ConsumerWidget {
                       ref.invalidate(suggestionListControllerProvider),
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
                   data: (items) =>
-                      _List(items: items, pantry: pantry),
+                      _List(key: ValueKey(initialFilter), initialFilter: initialFilter, items: items, pantry: pantry),
                 ),
               ),
             ),
@@ -204,24 +206,25 @@ class _EngineStatusPill extends StatelessWidget {
 
 enum _QuickFilter { all, nearExpiry, readyToCook, quick }
 
-class _List extends StatefulWidget {
-  const _List({required this.items, required this.pantry});
+class _List extends ConsumerStatefulWidget {
+  const _List({super.key, required this.initialFilter, required this.items, required this.pantry});
+  final String? initialFilter;
 
   final List<DishSuggestion> items;
   final List<PantryItem> pantry;
 
   @override
-  State<_List> createState() => _ListState();
+  ConsumerState<_List> createState() => _ListState();
 }
 
-class _ListState extends State<_List> {
-  _QuickFilter _filter = _QuickFilter.all;
+class _ListState extends ConsumerState<_List> {
+  late _QuickFilter _filter = _QuickFilter.values.firstWhere((f) => f.name == widget.initialFilter, orElse: () => _QuickFilter.all);
 
-  List<DishSuggestion> get _filtered {
+  List<DishSuggestion> _filtered(Map<String, SuggestionStock?> stock) {
     return switch (_filter) {
       _QuickFilter.all => widget.items,
       _QuickFilter.nearExpiry =>
-        widget.items.where((s) => s.nearExpiryCount > 0).toList(),
+        widget.items.where((s) => stock[s.id]?.rescueNames?.isNotEmpty == true).toList(),
       _QuickFilter.readyToCook =>
         widget.items.where((s) => s.toBuyCount == 0).toList(),
       _QuickFilter.quick =>
@@ -274,7 +277,9 @@ class _ListState extends State<_List> {
       );
     }
 
-    final filtered = _filtered;
+    final stock = {for (final s in items)
+      s.id: ref.watch(suggestionStockProvider((s.id, s.dish.servings)))};
+    final filtered = _filtered(stock);
     final filterLabels = <(_QuickFilter, String)>[
       (_QuickFilter.all, l10n.suggestionsFilterAll),
       (_QuickFilter.nearExpiry, l10n.suggestionsFilterNearExpiry),
@@ -325,8 +330,10 @@ class _ListState extends State<_List> {
           Padding(
             padding: const EdgeInsets.only(top: Gap.lg),
             child: EmptyState(
-              title: l10n.pantryNoResults,
-              message: l10n.pantryNoResultsBody,
+              title: _filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
+                  ? l10n.availabilityUnknown : l10n.pantryNoResults,
+              message: _filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
+                  ? l10n.homeSuggestionsLoadFail : l10n.pantryNoResultsBody,
               icon: AppIcons.filter,
               actionLabel: l10n.suggestionsFilterAll,
               onAction: () => setState(() => _filter = _QuickFilter.all),
@@ -338,7 +345,7 @@ class _ListState extends State<_List> {
             padding: const EdgeInsets.only(bottom: Gap.md),
             child: StaggeredReveal(
               index: 0,
-              child: _FeaturedSuggestionTile(suggestion: filtered.first),
+              child: _FeaturedSuggestionTile(suggestion: filtered.first, stock: stock[filtered.first.id]),
             ),
           ),
           // Compact horizontal recipe cards for #2+
@@ -347,7 +354,7 @@ class _ListState extends State<_List> {
               padding: const EdgeInsets.only(bottom: Gap.sm + 2),
               child: StaggeredReveal(
                 index: i,
-                child: _CompactSuggestionCard(suggestion: filtered[i]),
+                child: _CompactSuggestionCard(suggestion: filtered[i], stock: stock[filtered[i].id]),
               ),
             ),
         ],
@@ -385,8 +392,18 @@ class _InlineDisclaimer extends StatelessWidget {
   }
 }
 
+List<SuggestionChip> _stockChips(DishSuggestion suggestion, AppL10n l10n, SuggestionStock? stock) => [
+  if (stock?.readyPercent case final percent?)
+    (label: l10n.homeMealStockPercent(percent), tone: SuggestionChipTone.available)
+  else
+    (label: suggestion.statusLabel, tone: SuggestionChipTone.toBuy),
+  if (stock?.rescueNames case final names? when names.isNotEmpty)
+    (label: l10n.chipUseNearExpiry(names.length), tone: SuggestionChipTone.nearExpiry),
+];
+
 class _FeaturedSuggestionTile extends StatelessWidget {
-  const _FeaturedSuggestionTile({required this.suggestion});
+  const _FeaturedSuggestionTile({required this.suggestion, required this.stock});
+  final SuggestionStock? stock;
 
   final DishSuggestion suggestion;
 
@@ -398,7 +415,7 @@ class _FeaturedSuggestionTile extends StatelessWidget {
       score: suggestion.score,
       rank: suggestion.rank,
       meta: suggestion.dish.shortMeta(l10n),
-      chips: suggestion.cardChips(l10n),
+      chips: _stockChips(suggestion, l10n, stock),
       fitReasons: suggestion.fitReasons.take(3).toList(),
       imageUrl: suggestion.dish.imageUrl,
       heroTag: 'dish-${suggestion.id}',
@@ -413,7 +430,8 @@ class _FeaturedSuggestionTile extends StatelessWidget {
 
 /// Format 1 compact horizontal card for ranked dishes #2+.
 class _CompactSuggestionCard extends StatelessWidget {
-  const _CompactSuggestionCard({required this.suggestion});
+  const _CompactSuggestionCard({required this.suggestion, required this.stock});
+  final SuggestionStock? stock;
 
   final DishSuggestion suggestion;
 
@@ -422,8 +440,7 @@ class _CompactSuggestionCard extends StatelessWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final chips = suggestion.cardChips(l10n);
-    final primaryChip = chips.isNotEmpty ? chips.first : null;
+    final chips = _stockChips(suggestion, l10n, stock);
     final topReason = suggestion.fitReasons.isNotEmpty
         ? suggestion.fitReasons.first
         : null;
@@ -533,15 +550,8 @@ class _CompactSuggestionCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    if (primaryChip != null)
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _MiniToneChip(chip: primaryChip),
-                        ),
-                      )
-                    else
-                      const Spacer(),
+                    Expanded(child: Wrap(spacing: Gap.xxs, runSpacing: Gap.xxs,
+                      children: [for (final chip in chips) _MiniToneChip(chip: chip)])),
                     const SizedBox(width: Gap.xs),
                     InkWell(
                       borderRadius: BorderRadius.circular(Radii.pill),

@@ -855,6 +855,21 @@ class AppL10nEn extends AppL10n {
   String get homeWhatToEat => 'What\'s for dinner?';
 
   @override
+  String get homePantryTitle => 'In your pantry';
+
+  @override
+  String get homeMealCooked => 'Cooked';
+
+  @override
+  String homeMealStockPercent(int percent) {
+    return '$percent% of main ingredients ready';
+  }
+
+  @override
+  String get suggestionNoRescue =>
+      'No near-expiry batches are used for this dish.';
+
+  @override
   String get homeEmptyTitle => 'Your pantry is empty';
 
   @override

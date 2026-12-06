@@ -547,7 +547,7 @@ as int,
 /// @nodoc
 mixin _$WasteReductionSummaryDto {
 
- String get period;@JsonKey(name: 'period_label') String get periodLabel;@JsonKey(name: 'items_used_before_expiry') int get itemsUsedBeforeExpiry;@JsonKey(name: 'waste_avoided_kg') double get wasteAvoidedKg;@JsonKey(name: 'dishes_cooked') int get dishesCooked;@JsonKey(name: 'weekly_bars') List<WasteBarDto> get weeklyBars;@JsonKey(name: 'by_category') List<WasteCategoryDto> get byCategory;
+ String get period;@JsonKey(name: 'period_label') String get periodLabel;@JsonKey(name: 'items_used_before_expiry') int get itemsUsedBeforeExpiry;@JsonKey(name: 'waste_avoided_kg') double get wasteAvoidedKg;@JsonKey(name: 'dishes_cooked') int get dishesCooked;@JsonKey(name: 'on_time_percent') int? get onTimePercent;@JsonKey(name: 'saved_ingredient_count') int? get savedIngredientCount;@JsonKey(name: 'weekly_bars') List<WasteBarDto> get weeklyBars;@JsonKey(name: 'by_category') List<WasteCategoryDto> get byCategory;
 /// Create a copy of WasteReductionSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -560,16 +560,16 @@ $WasteReductionSummaryDtoCopyWith<WasteReductionSummaryDto> get copyWith => _$Wa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WasteReductionSummaryDto&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&const DeepCollectionEquality().equals(other.weeklyBars, weeklyBars)&&const DeepCollectionEquality().equals(other.byCategory, byCategory));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WasteReductionSummaryDto&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&(identical(other.onTimePercent, onTimePercent) || other.onTimePercent == onTimePercent)&&(identical(other.savedIngredientCount, savedIngredientCount) || other.savedIngredientCount == savedIngredientCount)&&const DeepCollectionEquality().equals(other.weeklyBars, weeklyBars)&&const DeepCollectionEquality().equals(other.byCategory, byCategory));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,const DeepCollectionEquality().hash(weeklyBars),const DeepCollectionEquality().hash(byCategory));
+int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,onTimePercent,savedIngredientCount,const DeepCollectionEquality().hash(weeklyBars),const DeepCollectionEquality().hash(byCategory));
 
 @override
 String toString() {
-  return 'WasteReductionSummaryDto(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, weeklyBars: $weeklyBars, byCategory: $byCategory)';
+  return 'WasteReductionSummaryDto(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, onTimePercent: $onTimePercent, savedIngredientCount: $savedIngredientCount, weeklyBars: $weeklyBars, byCategory: $byCategory)';
 }
 
 
@@ -580,7 +580,7 @@ abstract mixin class $WasteReductionSummaryDtoCopyWith<$Res>  {
   factory $WasteReductionSummaryDtoCopyWith(WasteReductionSummaryDto value, $Res Function(WasteReductionSummaryDto) _then) = _$WasteReductionSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- String period,@JsonKey(name: 'period_label') String periodLabel,@JsonKey(name: 'items_used_before_expiry') int itemsUsedBeforeExpiry,@JsonKey(name: 'waste_avoided_kg') double wasteAvoidedKg,@JsonKey(name: 'dishes_cooked') int dishesCooked,@JsonKey(name: 'weekly_bars') List<WasteBarDto> weeklyBars,@JsonKey(name: 'by_category') List<WasteCategoryDto> byCategory
+ String period,@JsonKey(name: 'period_label') String periodLabel,@JsonKey(name: 'items_used_before_expiry') int itemsUsedBeforeExpiry,@JsonKey(name: 'waste_avoided_kg') double wasteAvoidedKg,@JsonKey(name: 'dishes_cooked') int dishesCooked,@JsonKey(name: 'on_time_percent') int? onTimePercent,@JsonKey(name: 'saved_ingredient_count') int? savedIngredientCount,@JsonKey(name: 'weekly_bars') List<WasteBarDto> weeklyBars,@JsonKey(name: 'by_category') List<WasteCategoryDto> byCategory
 });
 
 
@@ -597,14 +597,16 @@ class _$WasteReductionSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of WasteReductionSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? weeklyBars = null,Object? byCategory = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? onTimePercent = freezed,Object? savedIngredientCount = freezed,Object? weeklyBars = null,Object? byCategory = null,}) {
   return _then(_self.copyWith(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as String,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
 as String,itemsUsedBeforeExpiry: null == itemsUsedBeforeExpiry ? _self.itemsUsedBeforeExpiry : itemsUsedBeforeExpiry // ignore: cast_nullable_to_non_nullable
 as int,wasteAvoidedKg: null == wasteAvoidedKg ? _self.wasteAvoidedKg : wasteAvoidedKg // ignore: cast_nullable_to_non_nullable
 as double,dishesCooked: null == dishesCooked ? _self.dishesCooked : dishesCooked // ignore: cast_nullable_to_non_nullable
-as int,weeklyBars: null == weeklyBars ? _self.weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
+as int,onTimePercent: freezed == onTimePercent ? _self.onTimePercent : onTimePercent // ignore: cast_nullable_to_non_nullable
+as int?,savedIngredientCount: freezed == savedIngredientCount ? _self.savedIngredientCount : savedIngredientCount // ignore: cast_nullable_to_non_nullable
+as int?,weeklyBars: null == weeklyBars ? _self.weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
 as List<WasteBarDto>,byCategory: null == byCategory ? _self.byCategory : byCategory // ignore: cast_nullable_to_non_nullable
 as List<WasteCategoryDto>,
   ));
@@ -691,10 +693,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'on_time_percent')  int? onTimePercent, @JsonKey(name: 'saved_ingredient_count')  int? savedIngredientCount, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WasteReductionSummaryDto() when $default != null:
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   return orElse();
 
 }
@@ -712,10 +714,10 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'on_time_percent')  int? onTimePercent, @JsonKey(name: 'saved_ingredient_count')  int? savedIngredientCount, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)  $default,) {final _that = this;
 switch (_that) {
 case _WasteReductionSummaryDto():
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -732,10 +734,10 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String period, @JsonKey(name: 'period_label')  String periodLabel, @JsonKey(name: 'items_used_before_expiry')  int itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg')  double wasteAvoidedKg, @JsonKey(name: 'dishes_cooked')  int dishesCooked, @JsonKey(name: 'on_time_percent')  int? onTimePercent, @JsonKey(name: 'saved_ingredient_count')  int? savedIngredientCount, @JsonKey(name: 'weekly_bars')  List<WasteBarDto> weeklyBars, @JsonKey(name: 'by_category')  List<WasteCategoryDto> byCategory)?  $default,) {final _that = this;
 switch (_that) {
 case _WasteReductionSummaryDto() when $default != null:
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   return null;
 
 }
@@ -747,7 +749,7 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 @JsonSerializable()
 
 class _WasteReductionSummaryDto extends WasteReductionSummaryDto {
-  const _WasteReductionSummaryDto({required this.period, @JsonKey(name: 'period_label') required this.periodLabel, @JsonKey(name: 'items_used_before_expiry') required this.itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg') required this.wasteAvoidedKg, @JsonKey(name: 'dishes_cooked') required this.dishesCooked, @JsonKey(name: 'weekly_bars') final  List<WasteBarDto> weeklyBars = const <WasteBarDto>[], @JsonKey(name: 'by_category') final  List<WasteCategoryDto> byCategory = const <WasteCategoryDto>[]}): _weeklyBars = weeklyBars,_byCategory = byCategory,super._();
+  const _WasteReductionSummaryDto({required this.period, @JsonKey(name: 'period_label') required this.periodLabel, @JsonKey(name: 'items_used_before_expiry') required this.itemsUsedBeforeExpiry, @JsonKey(name: 'waste_avoided_kg') required this.wasteAvoidedKg, @JsonKey(name: 'dishes_cooked') required this.dishesCooked, @JsonKey(name: 'on_time_percent') this.onTimePercent, @JsonKey(name: 'saved_ingredient_count') this.savedIngredientCount, @JsonKey(name: 'weekly_bars') final  List<WasteBarDto> weeklyBars = const <WasteBarDto>[], @JsonKey(name: 'by_category') final  List<WasteCategoryDto> byCategory = const <WasteCategoryDto>[]}): _weeklyBars = weeklyBars,_byCategory = byCategory,super._();
   factory _WasteReductionSummaryDto.fromJson(Map<String, dynamic> json) => _$WasteReductionSummaryDtoFromJson(json);
 
 @override final  String period;
@@ -755,6 +757,8 @@ class _WasteReductionSummaryDto extends WasteReductionSummaryDto {
 @override@JsonKey(name: 'items_used_before_expiry') final  int itemsUsedBeforeExpiry;
 @override@JsonKey(name: 'waste_avoided_kg') final  double wasteAvoidedKg;
 @override@JsonKey(name: 'dishes_cooked') final  int dishesCooked;
+@override@JsonKey(name: 'on_time_percent') final  int? onTimePercent;
+@override@JsonKey(name: 'saved_ingredient_count') final  int? savedIngredientCount;
  final  List<WasteBarDto> _weeklyBars;
 @override@JsonKey(name: 'weekly_bars') List<WasteBarDto> get weeklyBars {
   if (_weeklyBars is EqualUnmodifiableListView) return _weeklyBars;
@@ -783,16 +787,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WasteReductionSummaryDto&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&const DeepCollectionEquality().equals(other._weeklyBars, _weeklyBars)&&const DeepCollectionEquality().equals(other._byCategory, _byCategory));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WasteReductionSummaryDto&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&(identical(other.onTimePercent, onTimePercent) || other.onTimePercent == onTimePercent)&&(identical(other.savedIngredientCount, savedIngredientCount) || other.savedIngredientCount == savedIngredientCount)&&const DeepCollectionEquality().equals(other._weeklyBars, _weeklyBars)&&const DeepCollectionEquality().equals(other._byCategory, _byCategory));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,const DeepCollectionEquality().hash(_weeklyBars),const DeepCollectionEquality().hash(_byCategory));
+int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,onTimePercent,savedIngredientCount,const DeepCollectionEquality().hash(_weeklyBars),const DeepCollectionEquality().hash(_byCategory));
 
 @override
 String toString() {
-  return 'WasteReductionSummaryDto(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, weeklyBars: $weeklyBars, byCategory: $byCategory)';
+  return 'WasteReductionSummaryDto(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, onTimePercent: $onTimePercent, savedIngredientCount: $savedIngredientCount, weeklyBars: $weeklyBars, byCategory: $byCategory)';
 }
 
 
@@ -803,7 +807,7 @@ abstract mixin class _$WasteReductionSummaryDtoCopyWith<$Res> implements $WasteR
   factory _$WasteReductionSummaryDtoCopyWith(_WasteReductionSummaryDto value, $Res Function(_WasteReductionSummaryDto) _then) = __$WasteReductionSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String period,@JsonKey(name: 'period_label') String periodLabel,@JsonKey(name: 'items_used_before_expiry') int itemsUsedBeforeExpiry,@JsonKey(name: 'waste_avoided_kg') double wasteAvoidedKg,@JsonKey(name: 'dishes_cooked') int dishesCooked,@JsonKey(name: 'weekly_bars') List<WasteBarDto> weeklyBars,@JsonKey(name: 'by_category') List<WasteCategoryDto> byCategory
+ String period,@JsonKey(name: 'period_label') String periodLabel,@JsonKey(name: 'items_used_before_expiry') int itemsUsedBeforeExpiry,@JsonKey(name: 'waste_avoided_kg') double wasteAvoidedKg,@JsonKey(name: 'dishes_cooked') int dishesCooked,@JsonKey(name: 'on_time_percent') int? onTimePercent,@JsonKey(name: 'saved_ingredient_count') int? savedIngredientCount,@JsonKey(name: 'weekly_bars') List<WasteBarDto> weeklyBars,@JsonKey(name: 'by_category') List<WasteCategoryDto> byCategory
 });
 
 
@@ -820,14 +824,16 @@ class __$WasteReductionSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of WasteReductionSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? weeklyBars = null,Object? byCategory = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? onTimePercent = freezed,Object? savedIngredientCount = freezed,Object? weeklyBars = null,Object? byCategory = null,}) {
   return _then(_WasteReductionSummaryDto(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as String,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
 as String,itemsUsedBeforeExpiry: null == itemsUsedBeforeExpiry ? _self.itemsUsedBeforeExpiry : itemsUsedBeforeExpiry // ignore: cast_nullable_to_non_nullable
 as int,wasteAvoidedKg: null == wasteAvoidedKg ? _self.wasteAvoidedKg : wasteAvoidedKg // ignore: cast_nullable_to_non_nullable
 as double,dishesCooked: null == dishesCooked ? _self.dishesCooked : dishesCooked // ignore: cast_nullable_to_non_nullable
-as int,weeklyBars: null == weeklyBars ? _self._weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
+as int,onTimePercent: freezed == onTimePercent ? _self.onTimePercent : onTimePercent // ignore: cast_nullable_to_non_nullable
+as int?,savedIngredientCount: freezed == savedIngredientCount ? _self.savedIngredientCount : savedIngredientCount // ignore: cast_nullable_to_non_nullable
+as int?,weeklyBars: null == weeklyBars ? _self._weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
 as List<WasteBarDto>,byCategory: null == byCategory ? _self._byCategory : byCategory // ignore: cast_nullable_to_non_nullable
 as List<WasteCategoryDto>,
   ));

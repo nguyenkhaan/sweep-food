@@ -537,7 +537,7 @@ as int,
 /// @nodoc
 mixin _$WasteReductionSummary {
 
- ReportPeriod get period; String get periodLabel; int get itemsUsedBeforeExpiry; double get wasteAvoidedKg; int get dishesCooked; List<WasteReductionBar> get weeklyBars; List<WasteReductionCategory> get byCategory;
+ ReportPeriod get period; String get periodLabel; int get itemsUsedBeforeExpiry; double get wasteAvoidedKg; int get dishesCooked; int? get onTimePercent; int? get savedIngredientCount; List<WasteReductionBar> get weeklyBars; List<WasteReductionCategory> get byCategory;
 /// Create a copy of WasteReductionSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -548,16 +548,16 @@ $WasteReductionSummaryCopyWith<WasteReductionSummary> get copyWith => _$WasteRed
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WasteReductionSummary&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&const DeepCollectionEquality().equals(other.weeklyBars, weeklyBars)&&const DeepCollectionEquality().equals(other.byCategory, byCategory));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WasteReductionSummary&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&(identical(other.onTimePercent, onTimePercent) || other.onTimePercent == onTimePercent)&&(identical(other.savedIngredientCount, savedIngredientCount) || other.savedIngredientCount == savedIngredientCount)&&const DeepCollectionEquality().equals(other.weeklyBars, weeklyBars)&&const DeepCollectionEquality().equals(other.byCategory, byCategory));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,const DeepCollectionEquality().hash(weeklyBars),const DeepCollectionEquality().hash(byCategory));
+int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,onTimePercent,savedIngredientCount,const DeepCollectionEquality().hash(weeklyBars),const DeepCollectionEquality().hash(byCategory));
 
 @override
 String toString() {
-  return 'WasteReductionSummary(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, weeklyBars: $weeklyBars, byCategory: $byCategory)';
+  return 'WasteReductionSummary(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, onTimePercent: $onTimePercent, savedIngredientCount: $savedIngredientCount, weeklyBars: $weeklyBars, byCategory: $byCategory)';
 }
 
 
@@ -568,7 +568,7 @@ abstract mixin class $WasteReductionSummaryCopyWith<$Res>  {
   factory $WasteReductionSummaryCopyWith(WasteReductionSummary value, $Res Function(WasteReductionSummary) _then) = _$WasteReductionSummaryCopyWithImpl;
 @useResult
 $Res call({
- ReportPeriod period, String periodLabel, int itemsUsedBeforeExpiry, double wasteAvoidedKg, int dishesCooked, List<WasteReductionBar> weeklyBars, List<WasteReductionCategory> byCategory
+ ReportPeriod period, String periodLabel, int itemsUsedBeforeExpiry, double wasteAvoidedKg, int dishesCooked, int? onTimePercent, int? savedIngredientCount, List<WasteReductionBar> weeklyBars, List<WasteReductionCategory> byCategory
 });
 
 
@@ -585,14 +585,16 @@ class _$WasteReductionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of WasteReductionSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? weeklyBars = null,Object? byCategory = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? onTimePercent = freezed,Object? savedIngredientCount = freezed,Object? weeklyBars = null,Object? byCategory = null,}) {
   return _then(_self.copyWith(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as ReportPeriod,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
 as String,itemsUsedBeforeExpiry: null == itemsUsedBeforeExpiry ? _self.itemsUsedBeforeExpiry : itemsUsedBeforeExpiry // ignore: cast_nullable_to_non_nullable
 as int,wasteAvoidedKg: null == wasteAvoidedKg ? _self.wasteAvoidedKg : wasteAvoidedKg // ignore: cast_nullable_to_non_nullable
 as double,dishesCooked: null == dishesCooked ? _self.dishesCooked : dishesCooked // ignore: cast_nullable_to_non_nullable
-as int,weeklyBars: null == weeklyBars ? _self.weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
+as int,onTimePercent: freezed == onTimePercent ? _self.onTimePercent : onTimePercent // ignore: cast_nullable_to_non_nullable
+as int?,savedIngredientCount: freezed == savedIngredientCount ? _self.savedIngredientCount : savedIngredientCount // ignore: cast_nullable_to_non_nullable
+as int?,weeklyBars: null == weeklyBars ? _self.weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
 as List<WasteReductionBar>,byCategory: null == byCategory ? _self.byCategory : byCategory // ignore: cast_nullable_to_non_nullable
 as List<WasteReductionCategory>,
   ));
@@ -679,10 +681,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  int? onTimePercent,  int? savedIngredientCount,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WasteReductionSummary() when $default != null:
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   return orElse();
 
 }
@@ -700,10 +702,10 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  int? onTimePercent,  int? savedIngredientCount,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)  $default,) {final _that = this;
 switch (_that) {
 case _WasteReductionSummary():
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -720,10 +722,10 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ReportPeriod period,  String periodLabel,  int itemsUsedBeforeExpiry,  double wasteAvoidedKg,  int dishesCooked,  int? onTimePercent,  int? savedIngredientCount,  List<WasteReductionBar> weeklyBars,  List<WasteReductionCategory> byCategory)?  $default,) {final _that = this;
 switch (_that) {
 case _WasteReductionSummary() when $default != null:
-return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.weeklyBars,_that.byCategory);case _:
+return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that.wasteAvoidedKg,_that.dishesCooked,_that.onTimePercent,_that.savedIngredientCount,_that.weeklyBars,_that.byCategory);case _:
   return null;
 
 }
@@ -735,7 +737,7 @@ return $default(_that.period,_that.periodLabel,_that.itemsUsedBeforeExpiry,_that
 
 
 class _WasteReductionSummary extends WasteReductionSummary {
-  const _WasteReductionSummary({required this.period, required this.periodLabel, required this.itemsUsedBeforeExpiry, required this.wasteAvoidedKg, required this.dishesCooked, final  List<WasteReductionBar> weeklyBars = const <WasteReductionBar>[], final  List<WasteReductionCategory> byCategory = const <WasteReductionCategory>[]}): _weeklyBars = weeklyBars,_byCategory = byCategory,super._();
+  const _WasteReductionSummary({required this.period, required this.periodLabel, required this.itemsUsedBeforeExpiry, required this.wasteAvoidedKg, required this.dishesCooked, this.onTimePercent, this.savedIngredientCount, final  List<WasteReductionBar> weeklyBars = const <WasteReductionBar>[], final  List<WasteReductionCategory> byCategory = const <WasteReductionCategory>[]}): _weeklyBars = weeklyBars,_byCategory = byCategory,super._();
   
 
 @override final  ReportPeriod period;
@@ -743,6 +745,8 @@ class _WasteReductionSummary extends WasteReductionSummary {
 @override final  int itemsUsedBeforeExpiry;
 @override final  double wasteAvoidedKg;
 @override final  int dishesCooked;
+@override final  int? onTimePercent;
+@override final  int? savedIngredientCount;
  final  List<WasteReductionBar> _weeklyBars;
 @override@JsonKey() List<WasteReductionBar> get weeklyBars {
   if (_weeklyBars is EqualUnmodifiableListView) return _weeklyBars;
@@ -768,16 +772,16 @@ _$WasteReductionSummaryCopyWith<_WasteReductionSummary> get copyWith => __$Waste
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WasteReductionSummary&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&const DeepCollectionEquality().equals(other._weeklyBars, _weeklyBars)&&const DeepCollectionEquality().equals(other._byCategory, _byCategory));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WasteReductionSummary&&(identical(other.period, period) || other.period == period)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.itemsUsedBeforeExpiry, itemsUsedBeforeExpiry) || other.itemsUsedBeforeExpiry == itemsUsedBeforeExpiry)&&(identical(other.wasteAvoidedKg, wasteAvoidedKg) || other.wasteAvoidedKg == wasteAvoidedKg)&&(identical(other.dishesCooked, dishesCooked) || other.dishesCooked == dishesCooked)&&(identical(other.onTimePercent, onTimePercent) || other.onTimePercent == onTimePercent)&&(identical(other.savedIngredientCount, savedIngredientCount) || other.savedIngredientCount == savedIngredientCount)&&const DeepCollectionEquality().equals(other._weeklyBars, _weeklyBars)&&const DeepCollectionEquality().equals(other._byCategory, _byCategory));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,const DeepCollectionEquality().hash(_weeklyBars),const DeepCollectionEquality().hash(_byCategory));
+int get hashCode => Object.hash(runtimeType,period,periodLabel,itemsUsedBeforeExpiry,wasteAvoidedKg,dishesCooked,onTimePercent,savedIngredientCount,const DeepCollectionEquality().hash(_weeklyBars),const DeepCollectionEquality().hash(_byCategory));
 
 @override
 String toString() {
-  return 'WasteReductionSummary(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, weeklyBars: $weeklyBars, byCategory: $byCategory)';
+  return 'WasteReductionSummary(period: $period, periodLabel: $periodLabel, itemsUsedBeforeExpiry: $itemsUsedBeforeExpiry, wasteAvoidedKg: $wasteAvoidedKg, dishesCooked: $dishesCooked, onTimePercent: $onTimePercent, savedIngredientCount: $savedIngredientCount, weeklyBars: $weeklyBars, byCategory: $byCategory)';
 }
 
 
@@ -788,7 +792,7 @@ abstract mixin class _$WasteReductionSummaryCopyWith<$Res> implements $WasteRedu
   factory _$WasteReductionSummaryCopyWith(_WasteReductionSummary value, $Res Function(_WasteReductionSummary) _then) = __$WasteReductionSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- ReportPeriod period, String periodLabel, int itemsUsedBeforeExpiry, double wasteAvoidedKg, int dishesCooked, List<WasteReductionBar> weeklyBars, List<WasteReductionCategory> byCategory
+ ReportPeriod period, String periodLabel, int itemsUsedBeforeExpiry, double wasteAvoidedKg, int dishesCooked, int? onTimePercent, int? savedIngredientCount, List<WasteReductionBar> weeklyBars, List<WasteReductionCategory> byCategory
 });
 
 
@@ -805,14 +809,16 @@ class __$WasteReductionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of WasteReductionSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? weeklyBars = null,Object? byCategory = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? periodLabel = null,Object? itemsUsedBeforeExpiry = null,Object? wasteAvoidedKg = null,Object? dishesCooked = null,Object? onTimePercent = freezed,Object? savedIngredientCount = freezed,Object? weeklyBars = null,Object? byCategory = null,}) {
   return _then(_WasteReductionSummary(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as ReportPeriod,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
 as String,itemsUsedBeforeExpiry: null == itemsUsedBeforeExpiry ? _self.itemsUsedBeforeExpiry : itemsUsedBeforeExpiry // ignore: cast_nullable_to_non_nullable
 as int,wasteAvoidedKg: null == wasteAvoidedKg ? _self.wasteAvoidedKg : wasteAvoidedKg // ignore: cast_nullable_to_non_nullable
 as double,dishesCooked: null == dishesCooked ? _self.dishesCooked : dishesCooked // ignore: cast_nullable_to_non_nullable
-as int,weeklyBars: null == weeklyBars ? _self._weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
+as int,onTimePercent: freezed == onTimePercent ? _self.onTimePercent : onTimePercent // ignore: cast_nullable_to_non_nullable
+as int?,savedIngredientCount: freezed == savedIngredientCount ? _self.savedIngredientCount : savedIngredientCount // ignore: cast_nullable_to_non_nullable
+as int?,weeklyBars: null == weeklyBars ? _self._weeklyBars : weeklyBars // ignore: cast_nullable_to_non_nullable
 as List<WasteReductionBar>,byCategory: null == byCategory ? _self._byCategory : byCategory // ignore: cast_nullable_to_non_nullable
 as List<WasteReductionCategory>,
   ));

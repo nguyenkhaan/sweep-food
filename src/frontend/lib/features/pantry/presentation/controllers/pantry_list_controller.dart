@@ -46,8 +46,17 @@ class PantryFilterController extends _$PantryFilterController {
 class PantryListController extends _$PantryListController {
   @override
   Future<List<PantryItem>> build() async {
-    final res = await ref.watch(pantryRepositoryProvider).list();
-    return res.fold((f) => throw f, (page) => page.items);
+    final repo = ref.watch(pantryRepositoryProvider);
+    var page = (await repo.list()).valueOrThrow;
+    if (!page.hasMore) return page.items;
+    final byBatch = {for (final item in page.items) item.id: item};
+    while (page.hasMore) {
+      page = (await repo.list(page: page.nextPage!)).valueOrThrow;
+      for (final item in page.items) {
+        byBatch[item.id] = item;
+      }
+    }
+    return byBatch.values.toList();
   }
 
   PantryRepository get _repo => ref.read(pantryRepositoryProvider);

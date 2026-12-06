@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
-import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
 import 'package:sweepfood/shared/widgets/nutrition_disclaimer_banner.dart';
 
 /// S-02 — "Vì sao món này đạt N điểm?" (Concept B · Format 1 Crisp Sheet).
-class ScoreBreakdownSheet extends StatelessWidget {
+class ScoreBreakdownSheet extends ConsumerWidget {
   const ScoreBreakdownSheet({required this.suggestion, super.key});
 
   final DishSuggestion suggestion;
@@ -22,16 +23,16 @@ class ScoreBreakdownSheet extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sweep = context.sweep;
     final cs = context.colors;
     final explanationText = _localizedExplanation(
       context,
       suggestion.explanation,
     );
-    final rescued = suggestion.rescuedIngredients.isNotEmpty
-        ? suggestion.rescuedIngredients.map(_rescuedLabel).toList()
-        : suggestion.nearExpiryIngredients;
+    final stock = ref.watch(suggestionStockProvider((suggestion.id, suggestion.dish.servings)));
+    final percent = stock?.readyPercent;
+    final rescued = stock?.rescueNames ?? const <String>[];
 
     return SheetBody(
       icon: AppIcons.chefHat,
@@ -69,34 +70,10 @@ class ScoreBreakdownSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        _MiniCountPill(
-                          label: '${suggestion.matchedIngredients.length} có sẵn',
-                          bg: cs.primaryContainer,
-                          fg: cs.primary,
-                        ),
-                        const SizedBox(width: Gap.xs),
-                        _MiniCountPill(
-                          label: '${suggestion.missingIngredients.length} cần mua',
-                          bg: suggestion.missingIngredients.isEmpty
-                              ? sweep.subtleFill
-                              : sweep.expired.bg,
-                          fg: suggestion.missingIngredients.isEmpty
-                              ? sweep.textSecondary
-                              : sweep.expired.fg,
-                        ),
-                        if (suggestion.optionalIngredients.isNotEmpty) ...[
-                          const SizedBox(width: Gap.xs),
-                          _MiniCountPill(
-                            label:
-                                '${suggestion.optionalIngredients.length} tùy chọn',
-                            bg: sweep.subtleFill,
-                            fg: sweep.textSecondary,
-                          ),
-                        ],
-                      ],
-                    ),
+                    Text(percent == null ? context.l10n.availabilityUnknown :
+                      context.l10n.homeMealStockPercent(percent), style: context.text.titleSmall),
+                    if (stock?.rescueNames?.isEmpty == true)
+                      Text(context.l10n.suggestionNoRescue),
                     if (rescued.isNotEmpty) ...[
                       const SizedBox(height: Gap.sm),
                       Container(
@@ -141,35 +118,6 @@ class ScoreBreakdownSheet extends StatelessWidget {
                 Gap.gapSm,
                 _FitReasonsSection(reasons: suggestion.fitReasons),
               ],
-
-              // 2. Score formula breakdown card
-              Gap.gapMd,
-              _SectionKicker(
-                label: context.l10n.scoreFormula,
-                uppercase: false,
-              ),
-              const SizedBox(height: Gap.xs),
-              SheetGroupCard(
-                padding: const EdgeInsets.fromLTRB(
-                  Gap.md,
-                  Gap.md,
-                  Gap.md,
-                  Gap.xs,
-                ),
-                child: Column(
-                  children: [
-                    for (final component in suggestion.breakdown.components(
-                      context.l10n,
-                    ))
-                      _FeatureBar(
-                        label: component.name,
-                        value: component.value,
-                        detail:
-                            '${component.weightLabel} · ${(component.value * 100).round()}%',
-                      ),
-                  ],
-                ),
-              ),
 
               if (explanationText != null && explanationText.isNotEmpty) ...[
                 Gap.gapSm,
@@ -228,18 +176,17 @@ class ScoreBreakdownSheet extends StatelessWidget {
 }
 
 class _SectionKicker extends StatelessWidget {
-  const _SectionKicker({required this.label, this.uppercase = true});
+  const _SectionKicker({required this.label});
   final String label;
-  final bool uppercase;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(left: 2),
       child: Text(
-        uppercase ? label.toUpperCase() : label,
+        label,
         style: context.text.labelSmall?.copyWith(
-          letterSpacing: uppercase ? 0.6 : 0,
+          letterSpacing: 0.6,
           color: context.sweep.textTertiary,
           fontWeight: FontWeight.w800,
         ),
@@ -248,42 +195,6 @@ class _SectionKicker extends StatelessWidget {
   }
 }
 
-class _MiniCountPill extends StatelessWidget {
-  const _MiniCountPill({
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
-
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Flexible(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(Radii.pill),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.tabular(
-            context.text.labelSmall?.copyWith(
-              letterSpacing: 0,
-              color: fg,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _FitReasonsSection extends StatelessWidget {
   const _FitReasonsSection({required this.reasons});
@@ -342,13 +253,6 @@ class _FitReasonsSection extends StatelessWidget {
   }
 }
 
-/// "400g đùi gà (hạn 22/10)" — grams this dish uses from soon-to-expire batches.
-String _rescuedLabel(RescuedIngredient item) {
-  final grams = item.rescuedG.round();
-  final expiry = item.expiresAt;
-  final label = '${grams}g ${item.name.toLowerCase()}';
-  return expiry == null ? label : '$label (hạn ${expiry.ddMM})';
-}
 
 class _AiFeatureList extends StatelessWidget {
   const _AiFeatureList({required this.suggestion});
@@ -361,10 +265,6 @@ class _AiFeatureList extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
     final metrics = <(String, String)>[
-      (
-        'Khối lượng cận hạn được giải cứu',
-        '${f.rescueWeightG.toStringAsFixed(0)} g',
-      ),
       (
         'Khoảng trống mua sắm',
         '${f.shoppingGapItems.toStringAsFixed(0)} món',
@@ -391,16 +291,6 @@ class _AiFeatureList extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _FeatureBar(
-                      label: 'Độ phủ nguyên liệu chính',
-                      value: f.coreCoverage,
-                      detail: '${(f.coreCoverage * 100).round()}%',
-                    ),
-                    _FeatureBar(
-                      label: 'Độ phủ nguyên liệu phụ',
-                      value: f.secondaryCoverage,
-                      detail: '${(f.secondaryCoverage * 100).round()}%',
-                    ),
                     _FeatureBar(
                       label: 'Độ tin cậy dinh dưỡng',
                       value: f.nutritionConfidence,

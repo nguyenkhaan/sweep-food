@@ -33,7 +33,7 @@ class IngredientChecklist extends StatelessWidget {
     var total = 0;
     if (items != null) {
       for (final item in items) {
-        if (item.isOptional || _isAromaticHerb(item.name)) {
+        if (!item.isChecklistMain) {
           final stock = item.isOptional ? null : _stock(item);
           (item.isOptional ? spices : herbs).add((
             item.name,
@@ -61,7 +61,7 @@ class IngredientChecklist extends StatelessWidget {
     } else {
       for (final item in ingredients) {
         final amount = item.quantityKnown ? item.quantityLabel : null;
-        if (_isAromaticHerb(item.name)) {
+        if (isAromaticHerb(item.name)) {
           herbs.add((item.name, amount, l10n.availabilityUnknown, _Stock.unknown));
         } else {
           mainRows.add(_IngredientRow(name: item.name, amount: amount));
@@ -172,16 +172,6 @@ class IngredientChecklist extends StatelessWidget {
 }
 
 enum _Stock { ready, partial, absent, unknown }
-
-
-// Display group only: never changes pantry requirements or shopping quantities.
-bool _isAromaticHerb(String name) => const {
-  'rau ngổ',
-  'ngò om',
-  'rau mùi tàu',
-  'mùi tàu',
-  'ngò gai',
-}.contains(formatIngredientName(name).toLowerCase());
 
 String _stockDetail(
   BuildContext context,

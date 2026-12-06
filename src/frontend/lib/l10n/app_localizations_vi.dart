@@ -837,6 +837,20 @@ class AppL10nVi extends AppL10n {
   String get homeWhatToEat => 'Hôm nay ăn gì?';
 
   @override
+  String get homePantryTitle => 'Trong kho';
+
+  @override
+  String get homeMealCooked => 'Đã nấu';
+
+  @override
+  String homeMealStockPercent(int percent) {
+    return 'Đủ $percent% nguyên liệu chính';
+  }
+
+  @override
+  String get suggestionNoRescue => 'Món này không dùng lô nào sắp hạn.';
+
+  @override
   String get homeEmptyTitle => 'Kho của bạn đang trống';
 
   @override

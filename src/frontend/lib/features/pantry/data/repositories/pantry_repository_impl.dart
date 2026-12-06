@@ -70,7 +70,7 @@ class PantryRepositoryImpl implements PantryRepository {
       sort: sort,
       page: page,
     );
-    return Paginated.single([for (final d in dtos) d.toEntity()]);
+    return dtos.map((d) => d.toEntity());
   });
 
   @override
@@ -80,7 +80,7 @@ class PantryRepositoryImpl implements PantryRepository {
       sort: PantrySort.priority,
       page: 1,
     );
-    final items = [for (final d in dtos) d.toEntity()];
+    final items = [for (final d in dtos.items) d.toEntity()];
     final countByTier = <StorageTier, int>{};
     for (final item in items) {
       countByTier[item.storageTier] = (countByTier[item.storageTier] ?? 0) + 1;

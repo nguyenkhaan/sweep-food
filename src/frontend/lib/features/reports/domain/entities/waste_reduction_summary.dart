@@ -49,6 +49,8 @@ abstract class WasteReductionSummary with _$WasteReductionSummary {
     required int itemsUsedBeforeExpiry,
     required double wasteAvoidedKg,
     required int dishesCooked,
+    int? onTimePercent,
+    int? savedIngredientCount,
     @Default(<WasteReductionBar>[]) List<WasteReductionBar> weeklyBars,
     @Default(<WasteReductionCategory>[])
     List<WasteReductionCategory> byCategory,

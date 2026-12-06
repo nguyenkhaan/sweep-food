@@ -104,6 +104,16 @@ Quy tắc:
 - Chuỗi text: qua **`context.l10n.<key>`** — key ở `lib/l10n/app_vi.arb` (nguồn) + `app_en.arb` (dịch), chạy `flutter gen-l10n`. Default `vi`; đổi English trong Cài đặt → Tùy chọn → Ngôn ngữ.
 - Màu ngữ nghĩa (hạn dùng, tầng bảo quản) đọc qua `Theme.of(context).extension<SweepColors>()` (hoặc `context.sweep`).
 
+### Trang chủ
+
+Trang chủ đếm **nguyên liệu**, không đếm lô: nếu hai lô cùng nguyên liệu có hạn khác nhau, nguyên liệu thuộc nhóm ưu tiên dùng trước. Banner chỉ nêu những lô chưa quá hạn. Các liên kết `Kho?health=…` và `Gợi ý?filter=…` mở đúng danh sách đang được thống kê.
+
+Với bữa chưa nấu, “Đủ X% nguyên liệu chính” là tỷ lệ dòng nguyên liệu chính có **đủ lượng cho số phần đã lên lịch**, dựa trên cùng phép đối chiếu kho như màn chi tiết. Không dùng điểm xếp hạng để tính tỷ lệ này. Nếu thiếu dữ liệu thì ẩn tỷ lệ; bữa đã nấu chỉ hiện trạng thái.
+
+Ở tab Gợi ý, thẻ món và bảng giải thích cũng dùng phép đối chiếu này, cho khẩu phần của công thức. Bộ lọc cận hạn chỉ tính nguyên liệu thực sự được phân bổ từ lô còn dùng được trong hôm nay hoặc hai ngày tới. Hai lô cùng nguyên liệu chỉ tính một lần; thiếu dữ liệu phân bổ không có nghĩa là không dùng đồ cận hạn.
+
+Thông tin ba bữa trong ngày được chuẩn bị trước khi đổi tab. Nhật ký lấy báo cáo tháng, dùng gam dưới 1 kg; `—` nghĩa là thiếu dữ liệu, không phải 0%. Tỷ lệ kịp hạn tính theo khối lượng, không theo số lần sử dụng.
+
 ## Kiểm tra trước khi tạo PR
 
 ```powershell
