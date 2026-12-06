@@ -1,16 +1,18 @@
 """Unit tests for Redis-backed OTP and password-hashing services."""
 
+import json
 from dataclasses import dataclass, field
 
+import anyio
 import pytest
 
-from src.core.setting import DEFAULT_OTP
 from src.helper.pwd_hash import compare_hash, hashing
 from src.model.enum_model import OTPChannel, OTPPurpose
 from src.service.otp_service import (
     OTPAttemptsCooldownError,
     OTPAttemptsExceededError,
     OTPChallengeNotFoundError,
+    OTPInvalidDestinationError,
     OTPGrantNotFoundError,
     OTPInvalidCodeError,
     OTPPolicy,
@@ -48,6 +50,23 @@ class FakeOTPStore:
     async def delete(self, key: str) -> None:
         """Delete a stored key when present."""
         self._values.pop(key, None)
+
+    async def compare_and_update(
+        self, key: str, expected: str, replacement: str | None,
+        cooldown_key: str | None = None, cooldown_seconds: int = 0,
+    ) -> bool:
+        """Apply a compare-and-update without yielding, preserving expiration."""
+        self._remove_expired(key)
+        item = self._values.get(key)
+        if item is None or item[0] != expected:
+            return False
+        if replacement is None:
+            self._values.pop(key)
+        else:
+            self._values[key] = (replacement, item[1])
+        if cooldown_key is not None:
+            self._values[cooldown_key] = ("1", self.now_seconds + cooldown_seconds)
+        return True
 
     async def increment(self, key: str, ttl_seconds: int) -> int:
         """Increment an expiring integer counter."""
@@ -101,75 +120,110 @@ def _service(
     store: FakeOTPStore,
     *,
     policy: OTPPolicy | None = None,
-    fixed_otp_code: str | None = "123456",
 ) -> OTPService:
     return OTPService(
         store,
         policy=policy or _policy(),
-        fixed_otp_code=fixed_otp_code,
     )
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("purpose", tuple(OTPPurpose))
-async def test_default_otp_verifies_challenges_for_every_purpose(
+@pytest.mark.parametrize(
+    ("channel", "destination", "purpose"),
+    [
+        (OTPChannel.SMS, "+84901234991", OTPPurpose.REGISTER),
+        (OTPChannel.EMAIL, "user@example.test", OTPPurpose.REGISTER),
+        (OTPChannel.SMS, "+84901234991", OTPPurpose.RESET_PASSWORD),
+    ],
+)
+async def test_only_the_issued_code_is_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+    channel: OTPChannel,
+    destination: str,
     purpose: OTPPurpose,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The configured default code verifies every OTP-gated flow."""
-    generated_otp = "000000" if DEFAULT_OTP != "000000" else "999999"
-    monkeypatch.setattr(
-        "src.service.otp_service.generate_otp",
-        lambda: generated_otp,
-    )
-    service = OTPService(FakeOTPStore(), policy=_policy())
-    await service.issue_otp(
-        OTPChannel.SMS,
-        "+84901234567",
-        purpose,
-        "127.0.0.1",
-    )
-
-    grant = await service.verify_otp(
-        OTPChannel.SMS,
-        "+84901234567",
-        purpose,
-        DEFAULT_OTP,
-    )
-
-    assert grant.grant
-
-
-@pytest.mark.anyio
-async def test_configured_default_code_verifies_a_random_stored_challenge(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The configured code can verify while Redis stores a random OTP hash."""
     monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
     service = _service(FakeOTPStore())
-    issue = await service.issue_otp(
-        OTPChannel.SMS,
-        "+84901234567",
-        OTPPurpose.REGISTER,
-        "127.0.0.1",
-    )
+    issue = await service.issue_otp(channel, destination, purpose, None)
+    assert issue.otp == "654321"
+    with pytest.raises(OTPInvalidCodeError):
+        await service.verify_otp(channel, destination, purpose, "123456")
+    assert (await service.verify_otp(channel, destination, purpose, issue.otp)).grant
 
-    assert issue.otp.isdigit()
-    assert len(issue.otp) == 6
-    assert issue.otp != "123456"
-    grant = await service.verify_otp(
-        OTPChannel.SMS,
-        "+84901234567",
-        OTPPurpose.REGISTER,
-        "123456",
-    )
-    assert grant.grant
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("destination", ["00001991", "01234991", "1234991", "０1234991"])
+async def test_invalid_sms_destinations_are_rejected_before_storage(destination: str) -> None:
+    purpose = OTPPurpose.REGISTER
+    store = FakeOTPStore()
+    with pytest.raises(OTPInvalidDestinationError):
+        await _service(store).issue_otp(OTPChannel.SMS, destination, purpose, None)
+    assert not store._values
+    with pytest.raises(OTPInvalidDestinationError):
+        await _service(store).verify_otp(OTPChannel.SMS, destination, purpose, "123456")
+
+
+@pytest.mark.anyio
+async def test_stale_verification_cannot_consume_reissued_same_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "123456")
+
+    class ReissuingStore(FakeOTPStore):
+        reissue = True
+
+        async def compare_and_update(
+            self, key: str, expected: str, replacement: str | None,
+            cooldown_key: str | None = None, cooldown_seconds: int = 0,
+        ) -> bool:
+            if self.reissue and key.startswith("otp:code:"):
+                self.reissue = False
+                record = json.loads(expected)
+                record["otp_hash"] = hashing("123456")
+                await self.set(key, json.dumps(record, separators=(",", ":")), 300)
+            return await super().compare_and_update(
+                key, expected, replacement, cooldown_key, cooldown_seconds
+            )
+
+    service = _service(ReissuingStore())
+    args = (OTPChannel.SMS, "+84901234991", OTPPurpose.REGISTER)
+    await service.issue_otp(*args, None)
+    with pytest.raises(OTPChallengeNotFoundError):
+        await service.verify_otp(*args, "123456")
+    assert (await service.verify_otp(*args, "123456")).grant
+
+
+@pytest.mark.anyio
+async def test_concurrent_verification_consumes_challenge_once() -> None:
+
+    class RacingStore(FakeOTPStore):
+        async def get(self, key: str) -> str | None:
+            value = await super().get(key)
+            if key.startswith("otp:code:"):
+                await anyio.sleep(0)
+            return value
+
+    service = _service(RacingStore())
+    issued = await service.issue_otp(OTPChannel.SMS, "+84901234991", OTPPurpose.REGISTER, None)
+    results: list[str] = []
+
+    async def verify() -> None:
+        try:
+            await service.verify_otp(OTPChannel.SMS, "+84901234991", OTPPurpose.REGISTER, issued.otp)
+            results.append("success")
+        except OTPChallengeNotFoundError:
+            results.append("missing")
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(verify)
+        group.start_soon(verify)
+    assert sorted(results) == ["missing", "success"]
 
 
 @pytest.mark.anyio
 async def test_production_style_code_is_six_random_digits() -> None:
     """Without the mock configuration, a six-digit code is issued."""
-    issue = await _service(FakeOTPStore(), fixed_otp_code=None).issue_otp(
+    issue = await _service(FakeOTPStore()).issue_otp(
         OTPChannel.SMS,
         "+84901234567",
         OTPPurpose.REGISTER,
@@ -217,7 +271,7 @@ async def test_replacement_invalidates_the_previous_otp(
 
     monkeypatch.setattr("src.service.otp_service.generate_otp", next_otp)
     store = FakeOTPStore()
-    service = _service(store, fixed_otp_code=None)
+    service = _service(store)
     first_issue = await service.issue_otp(
         OTPChannel.SMS,
         "+84901234567",
@@ -250,8 +304,9 @@ async def test_replacement_invalidates_the_previous_otp(
 
 
 @pytest.mark.anyio
-async def test_invalid_code_tracks_attempts_and_locks_the_challenge() -> None:
+async def test_invalid_code_tracks_attempts_and_locks_the_challenge(monkeypatch: pytest.MonkeyPatch) -> None:
     """Repeated invalid codes consume the challenge at the configured limit."""
+    monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
     store = FakeOTPStore()
     service = _service(store, policy=_policy(max_verification_attempts=2))
     await service.issue_otp(
@@ -288,7 +343,7 @@ async def test_invalid_code_tracks_attempts_and_locks_the_challenge() -> None:
 async def test_grant_purpose_mismatch_cannot_authorize_another_operation() -> None:
     """A registration grant cannot authorize password reset."""
     service = _service(FakeOTPStore())
-    await service.issue_otp(
+    issue = await service.issue_otp(
         OTPChannel.SMS,
         "+84901234567",
         OTPPurpose.REGISTER,
@@ -299,7 +354,7 @@ async def test_grant_purpose_mismatch_cannot_authorize_another_operation() -> No
         OTPChannel.SMS,
         "+84901234567",
         OTPPurpose.REGISTER,
-        "123456",
+        issue.otp,
     )
     with pytest.raises(OTPPurposeMismatchError):
         await service.consume_grant(
@@ -314,7 +369,7 @@ async def test_grant_purpose_mismatch_cannot_authorize_another_operation() -> No
 async def test_grant_is_single_use() -> None:
     """A consumed verification grant cannot authorize a second operation."""
     service = _service(FakeOTPStore())
-    await service.issue_otp(
+    issue = await service.issue_otp(
         OTPChannel.SMS,
         "+84901234567",
         OTPPurpose.REGISTER,
@@ -324,7 +379,7 @@ async def test_grant_is_single_use() -> None:
         OTPChannel.SMS,
         "+84901234567",
         OTPPurpose.REGISTER,
-        "123456",
+        issue.otp,
     )
 
     await service.consume_grant(

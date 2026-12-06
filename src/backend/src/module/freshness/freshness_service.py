@@ -230,6 +230,17 @@ class FreshnessAssessmentService:
             request = replace(request, other_scores=other_scores)
             result = self._engine.assess(knowledge_base, request)
             applied_expires_at = _apply_safe_expiry(batch, result, assessed_at)
+            decision_expires_at = (
+                result.manufacturer_expires_at
+                if not result.blocked and result.manufacturer_expires_at is not None
+                else _estimated_expiry(result, assessed_at)
+            )
+            if (
+                decision_expires_at is not None
+                and batch.expires_at is not None
+                and batch.expiration_source is not ExpirationSource.MANUFACTURER
+            ):
+                decision_expires_at = min(decision_expires_at, batch.expires_at)
             assessment = FreshCheckAssessmentModel(
                 id=generate_uuid7(),
                 user_id=user_id,
@@ -240,7 +251,7 @@ class FreshnessAssessmentService:
                 rule_version=result.rule_version,
                 answers=dict(body.answers),
                 outcome={
-                    **_assessment_outcome(result, batch.expires_at),
+                    **_assessment_outcome(result, decision_expires_at),
                     "other_answers": dict(body.other_answers),
                     "other_answer_scores": {
                         axis: score.model_dump()
@@ -307,10 +318,6 @@ class FreshnessAssessmentService:
         )
         storage_mode = body.storage_mode or batch.storage_mode
         purchased_at = body.purchased_at or batch.purchased_at or batch.stored_at
-        if manufacturer_expires_at is None and (
-            storage_mode is None or purchased_at is None
-        ):
-            raise FreshCheckAssessmentInputError()
         return FreshCheckAssessmentRequest(
             freshcheck_ingredient_id=freshcheck_ingredient_id,
             storage_mode=storage_mode,
@@ -390,7 +397,9 @@ def _apply_safe_expiry(
     if batch.expiration_source is ExpirationSource.MANUFACTURER:
         return None
     expires_at = _estimated_expiry(result, assessed_at)
-    if expires_at is None:
+    if expires_at is None or (
+        batch.expires_at is not None and batch.expires_at <= expires_at
+    ):
         return None
     batch.expires_at = expires_at
     batch.expiration_source = ExpirationSource.ESTIMATED
@@ -507,13 +516,15 @@ def _outcome_expires_at(
     fallback: datetime | None,
 ) -> datetime | None:
     """Prefer the immutable response expiry while tolerating historic records."""
-    value = outcome.get("expires_at")
-    if not isinstance(value, str):
+    if "expires_at" not in outcome:
         return fallback
+    value = outcome["expires_at"]
+    if not isinstance(value, str):
+        return None
     try:
         return datetime.fromisoformat(value)
     except ValueError:
-        return fallback
+        return None
 
 
 def _optional_text(values: dict[str, object], key: str) -> str | None:
@@ -563,13 +574,18 @@ def _question_from_rubric_axis(axis: object) -> FreshnessQuestionDTO:
     if not isinstance(raw_options, list) or not raw_options:
         raise FreshCheckKBUnavailableHTTPError()
     options = tuple(
-        FreshnessQuestionOptionDTO.model_validate(option) for option in raw_options
+        FreshnessQuestionOptionDTO.model_validate(
+            {**option, "guidance_vi": option.get("guidance_vi") or option.get("reason_vi")}
+            if isinstance(option, dict)
+            else option
+        )
+        for option in raw_options
     )
     return FreshnessQuestionDTO(
         axis=_required_rubric_text(axis, "axis"),
         question_vi=_required_rubric_text(axis, "question_vi"),
         options=options,
-        default=options[0].value,
+        default=next((option.value for option in options if option.value == "not_observed"), options[0].value),
     )
 
 

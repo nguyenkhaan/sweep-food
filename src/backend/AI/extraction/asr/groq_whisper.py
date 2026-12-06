@@ -83,12 +83,13 @@ class GroqWhisperClient:
             preprocess_audio_bytes, audio_bytes, input_format=ext, strip_silence=True
         )
 
+        converted = stats.get("ffmpeg_available") and not stats.get("conversion_failed")
         upload_filename = (
-            "audio.flac" if stats.get("ffmpeg_available") else filename
+            "audio.flac" if converted else filename
         )
         upload_mime = (
             "audio/flac"
-            if stats.get("ffmpeg_available")
+            if converted
             else MIME_TYPE_MAP.get(ext, "application/octet-stream")
         )
 

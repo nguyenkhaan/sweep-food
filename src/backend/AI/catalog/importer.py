@@ -535,6 +535,8 @@ def transform_recipe_ingredients(
     unclassified_category_id: UUID,
     placeholder_masters: dict[UUID, dict[str, object]],
     report: ImportReport,
+    recipe_servings_by_id: dict[UUID, Decimal] | None = None,
+    master_name_by_id: dict[UUID, str] | None = None,
 ) -> list[dict[str, object]]:
     """Transform and validate recipe_ingredients.csv rows into recipe_ingredients table rows."""
     recipe_ingredients: list[dict[str, object]] = []
@@ -645,10 +647,12 @@ def transform_recipe_ingredients(
             display_qty = req_qty_parsed if has_qty else None
             display_unit = raw_unit_vi or None
 
+        role_lower = row.get("ingredient_role", "").strip().lower()
         preparation_note = row.get("preparation_note", "").strip() or None
         ai_attributes: dict[str, object] = {
             key: val for key, val in row.items() if key not in ("id", "recipe_id")
         }
+
 
         recipe_ingredients.append({
             "id": ingredient_uuid,
@@ -658,7 +662,7 @@ def transform_recipe_ingredients(
             "unit": unit,
             "display_quantity": display_qty,
             "display_unit": display_unit,
-            "is_optional": row.get("ingredient_role", "").strip().lower() == "seasoning",
+            "is_optional": role_lower == "seasoning",
             "preparation_note": preparation_note,
             "ai_attributes": ai_attributes,
         })
@@ -695,6 +699,10 @@ def transform_catalog_bundle(
     }
     recipes = transform_recipes(bundle.recipes, report, media_by_id)
     valid_recipe_ids = {cast(UUID, r["id"]) for r in recipes}
+    recipe_servings_by_id = {
+        cast(UUID, r["id"]): cast(Decimal, r["default_servings"]) for r in recipes
+    }
+    master_name_by_id = {cast(UUID, m["id"]): cast(str, m["name"]) for m in masters}
 
     placeholder_masters: dict[UUID, dict[str, object]] = {}
     recipe_ingredients = transform_recipe_ingredients(
@@ -705,6 +713,8 @@ def transform_catalog_bundle(
         unclassified_cat_uuid,
         placeholder_masters,
         report,
+        recipe_servings_by_id=recipe_servings_by_id,
+        master_name_by_id=master_name_by_id,
     )
 
     all_masters = masters + list(placeholder_masters.values())

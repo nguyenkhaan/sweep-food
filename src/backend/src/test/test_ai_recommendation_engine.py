@@ -1,6 +1,7 @@
 """Focused unit tests for RecommendationEngine, catalog snapshot, and scoring logic."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 from uuid import UUID
@@ -143,6 +144,54 @@ def test_engine_applies_complete_profile(engine: RecommendationEngine, profile: 
     })
     assert result.status == "empty"
     assert not result.recommendations
+
+
+def test_blocked_retrieved_recipe_exposes_its_decision(engine, snapshot, monkeypatch):
+    recipe_id = "315f6b5f-9354-4a1a-9a63-0f9795e7af89"
+    recipe = snapshot.recipes_by_id[recipe_id]
+    monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [recipe])
+    result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
+    assert result.status == "empty" and not result.recommendations
+    assert result.safety_diagnostic["recipe_id"] == recipe_id
+    decision = result.safety_diagnostic["decisions"][0]
+    assert decision["status"] == "CONFLICT"
+    assert decision["ingredient_id"] == "a96a87ab-c171-418c-a692-e563b75f75dd"
+
+
+def test_pantry_alternative_outside_shortlist_still_checks_every_restriction(snapshot):
+    # Isolated catalog: first 63 pantry matches have an unwanted garnish;
+    # recipe 65 uses the pantry without it, recipe 66 doesn't use the pantry.
+    recipes = {}
+    ingredients = {}
+    for i in range(1, 67):
+        rid = str(UUID(int=i))
+        recipes[rid] = {"id": rid, "name": f"Món đối chứng {i}", "default_servings": 1,
+                        "instructions": {"steps": [{"text": "Nấu chín."}]}}
+        ingredients[rid] = [{
+            "recipe_id": rid, "cleaned_name": "trứng" if i != 66 else "cá",
+            "ingredient_role": "core", "estimated_weight_g": 50,
+        }]
+        if i <= 63:
+            ingredients[rid].append({"recipe_id": rid, "cleaned_name": "hành phi", "ingredient_role": "garnish"})
+    engine = RecommendationEngine(replace(
+        snapshot, recipes=list(recipes.values()), recipes_by_id=recipes,
+        ingredients=[row for rows in ingredients.values() for row in rows],
+        ingredients_by_recipe=ingredients,
+    ))
+    profile = {"items": [{"name": "trứng", "quantity_g": 200}], "disliked_ingredients": ["hành phi"]}
+    assert engine.recommend(profile).status == "empty"
+    # Excluding an otherwise eligible dish must work independently of the profile.
+    alternate = {**profile, "alternative_to_recipe_id": UUID(int=64)}
+    assert [r.id for r in engine.recommend(alternate).recommendations] == [UUID(int=65)]
+    assert not engine.recommend({**alternate, "allergies": ["sesame"]}).recommendations
+    assert not engine.recommend({**alternate, "scenario_types": ["nguoi_tieu_duong"]}).recommendations
+
+
+def test_no_retrieved_candidate_has_no_safety_diagnostic(engine, monkeypatch):
+    monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [])
+    result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
+    assert result.status == "empty"
+    assert result.safety_diagnostic is None
 
 def test_data_quality_safety_filters() -> None:
     """Nutrition anomaly flag and incomplete flag reject candidate recipes."""

@@ -58,7 +58,7 @@ def _clip(value: float, lo: float, hi: float) -> float:
 def pantry_index(
     items: list[dict[str, Any]],
 ) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
-    """Index pantry items by name/alias -> grams, code -> grams, and urgent subset.
+    """Index name/alias -> grams, code -> grams, and urgent names/codes.
 
     Grams add up across items, so stock split over several batches counts in full.
     """
@@ -69,16 +69,16 @@ def pantry_index(
         name = (item.get("name") or "").strip().lower()
         raw_grams = item.get("quantity_g")
         grams = math.inf if raw_grams is None else (_num(raw_grams, 0.0) or 0.0)
+        hours = _num(item.get("hours_to_expire"), 999.0)
+        is_urgent = not item.get("is_staple") and hours is not None and hours <= URGENT_HOURS
         for code in get_effective_codes(item):
             by_code[code] = by_code.get(code, 0.0) + grams
+            if is_urgent:
+                urgent[f"code:{code}"] = urgent.get(f"code:{code}", 0.0) + grams
         for alias in extract_pantry_name_aliases(name) | {name}:
             if alias:
                 by_name[alias] = by_name.get(alias, 0.0) + grams
-                if (
-                    not item.get("is_staple")
-                    and (_num(item.get("hours_to_expire"), 999.0) or 999.0)
-                    <= URGENT_HOURS
-                ):
+                if is_urgent:
                     urgent[alias] = urgent.get(alias, 0.0) + grams
     return by_name, by_code, urgent
 
@@ -153,8 +153,12 @@ def extract_contextual_features(
         name = (ing.get("cleaned_name") or "").strip().lower()
         if urgent:
             aliases = extract_pantry_name_aliases(name) | {name}
-            if aliases & urgent.keys():
-                rescue_g += satisfied
+            code = str(ing.get("master_ingredient_code") or "").strip()
+            urgent_available = max(
+                urgent.get(f"code:{code}", 0.0),
+                max((urgent.get(alias, 0.0) for alias in aliases), default=0.0),
+            )
+            rescue_g += min(required, urgent_available)
 
     kcal = _num(recipe.get("calories_per_serving"), 0.0) or 0.0
     protein = _num(recipe.get("protein_per_serving"), 0.0) or 0.0

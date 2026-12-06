@@ -18,6 +18,7 @@ from AI.recommendation.ranking import (
     feasibility_rank_key,
     select_urgent_round_robin,
 )
+from AI.recommendation.restriction_decisions import safety_diagnostic
 from AI.recommendation.scenario_rules import candidate_is_safe
 
 logger = logging.getLogger(__name__)
@@ -42,12 +43,20 @@ class EngineIngredient:
     name: str
     code: str | None
     required_g: float
+    display: str = ""
+    is_staple: bool = False
+    is_present: bool = False
+    is_optional: bool = False
 
     def model_dump(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "code": self.code,
             "required_g": self.required_g,
+            "display": self.display,
+            "is_staple": self.is_staple,
+            "is_present": self.is_present,
+            "is_optional": self.is_optional,
         }
 
 
@@ -97,6 +106,13 @@ class EngineRecommendation:
     rescued_items: list[str]
     status_badge: str
     rescued_requirements: list[EngineRescuedItem] = field(default_factory=list)
+    staple_ingredients: list[EngineIngredient] = field(default_factory=list)
+    servings: int = 4
+    calories_total: float | None = None
+    calories_per_serving: float | None = None
+    protein_g: float | None = None
+    fat_g: float | None = None
+    carbs_g: float | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +125,7 @@ class EngineResult:
     timings: EngineTimings
     recommendations: list[EngineRecommendation]
     message: str = ""
+    safety_diagnostic: dict[str, Any] | None = None
 
 
 class RecommendationEngine:
@@ -158,9 +175,11 @@ class RecommendationEngine:
 
         # 1. Candidate Retrieval via Inverted Index
         t_cand_start = time.perf_counter()
+        excluded_id = req_dict.get("alternative_to_recipe_id")
+        excluded_id = str(excluded_id) if excluded_id is not None else None
         raw_candidates = self.candidate_generator.retrieve_candidates(
             pantry_dict["items"],
-            top_n=35,
+            top_n=None if excluded_id is not None else 35,
         )
         cand_time_ms = round((time.perf_counter() - t_cand_start) * 1000, 2)
 
@@ -184,11 +203,20 @@ class RecommendationEngine:
         # 2. Hard Constraint Filtering Layer
         # Apply the same profile constraints used by the planner.
         filtered_candidates: list[dict[str, Any]] = []
+        blocked_diagnostic = None
         for cand in raw_candidates:
             r_id = str(cand["id"])
+            if r_id == excluded_id:
+                continue
             r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
-            if candidate_is_safe(cand, r_ings, self.categories_map, req_dict):
+            decisions = []
+            if candidate_is_safe(cand, r_ings, self.categories_map, req_dict, decisions):
                 filtered_candidates.append(cand)
+                # Bound ranker work only after finding eligible pantry matches.
+                if excluded_id is not None and len(filtered_candidates) == 35:
+                    break
+            elif decisions and blocked_diagnostic is None:
+                blocked_diagnostic = safety_diagnostic(r_id, decisions)
 
         if not filtered_candidates:
             total_time_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -204,6 +232,7 @@ class RecommendationEngine:
                     ranker_ms=0.0,
                 ),
                 recommendations=[],
+                safety_diagnostic=blocked_diagnostic,
                 message="Không tìm thấy món ăn phù hợp với yêu cầu dinh dưỡng và nguyên liệu hiện tại.",
             )
 
@@ -268,6 +297,10 @@ class RecommendationEngine:
                             name=str(ing["name"]),
                             code=str(ing["code"]) if ing.get("code") else None,
                             required_g=float(ing.get("required_g", 0.0)),
+                            display=str(ing.get("display") or ""),
+                            is_staple=bool(ing.get("is_staple")),
+                            is_present=bool(ing.get("is_present")),
+                            is_optional=bool(ing.get("is_optional")),
                         )
                         for ing in cand.get("matched_ingredients", [])
                     ],
@@ -276,6 +309,10 @@ class RecommendationEngine:
                             name=str(ing["name"]),
                             code=str(ing["code"]) if ing.get("code") else None,
                             required_g=float(ing.get("required_g", 0.0)),
+                            display=str(ing.get("display") or ""),
+                            is_staple=bool(ing.get("is_staple")),
+                            is_present=bool(ing.get("is_present")),
+                            is_optional=bool(ing.get("is_optional")),
                         )
                         for ing in cand.get("missing_ingredients", [])
                     ],
@@ -284,9 +321,30 @@ class RecommendationEngine:
                             name=str(ing["name"]),
                             code=str(ing["code"]) if ing.get("code") else None,
                             required_g=float(ing.get("required_g", 0.0)),
+                            display=str(ing.get("display") or ""),
+                            is_staple=bool(ing.get("is_staple")),
+                            is_present=bool(ing.get("is_present")),
+                            is_optional=bool(ing.get("is_optional")),
                         )
                         for ing in cand.get("optional_ingredients", [])
                     ],
+                    staple_ingredients=[
+                        EngineIngredient(
+                            name=str(ing["name"]),
+                            code=str(ing["code"]) if ing.get("code") else None,
+                            required_g=float(ing.get("required_g", 0.0)),
+                            display=str(ing.get("display") or ""),
+                            is_staple=bool(ing.get("is_staple")),
+                            is_present=bool(ing.get("is_present")),
+                        )
+                        for ing in cand.get("staple_ingredients", [])
+                    ],
+                    servings=int(cand["servings"]),
+                    calories_total=cand["calories_total"],
+                    calories_per_serving=cand["calories_per_serving"],
+                    protein_g=cand["protein_g"],
+                    fat_g=cand["fat_g"],
+                    carbs_g=cand["carbs_g"],
                     rescued_items=[str(x) for x in cand.get("rescued_items", [])],
                     status_badge=str(cand.get("status_badge", "shopping")),
                     rescued_requirements=[

@@ -66,8 +66,10 @@ def parse_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(arguments)
 
 
-def load_artifact(artifact_path: Path) -> FreshCheckArtifact:
-    """Load and validate one JSON artifact without exposing file contents on error."""
+def load_artifact(
+    artifact_path: Path, *, require_guidance: bool = True
+) -> FreshCheckArtifact:
+    """Load an artifact, optionally permitting legacy guidance for reactivation."""
     try:
         payload = json.loads(artifact_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -76,7 +78,7 @@ def load_artifact(artifact_path: Path) -> FreshCheckArtifact:
         ) from error
     if not isinstance(payload, dict):
         raise ArtifactValidationError("FreshCheck artifact root must be a JSON object.")
-    return parse_freshcheck_artifact(payload)
+    return parse_freshcheck_artifact(payload, require_guidance=require_guidance)
 
 
 def print_sync_plan(artifact: FreshCheckArtifact) -> None:
@@ -90,7 +92,7 @@ def print_sync_plan(artifact: FreshCheckArtifact) -> None:
 
 async def synchronize(arguments: argparse.Namespace) -> str:
     """Run the selected operation and return its auditable outcome."""
-    artifact = load_artifact(arguments.artifact)
+    artifact = load_artifact(arguments.artifact, require_guidance=arguments.stage)
     print_sync_plan(artifact)
     if arguments.dry_run:
         return "dry_run"

@@ -73,6 +73,7 @@ def convert_to_16k_mono_flac(
         str(out_p),
     ]
 
+    converted = False
     try:
         res = subprocess.run(
             cmd,
@@ -85,12 +86,16 @@ def convert_to_16k_mono_flac(
             raise AudioPreprocessingError(
                 f"ffmpeg conversion failed (code {res.returncode}): {err}"
             )
+        converted = True
     except subprocess.TimeoutExpired as exc:
         raise AudioPreprocessingError("ffmpeg execution timed out") from exc
     except Exception as exc:
         if isinstance(exc, AudioPreprocessingError):
             raise
         raise AudioPreprocessingError(f"ffmpeg conversion failed: {exc}") from exc
+    finally:
+        if output_path is None and not converted:
+            out_p.unlink(missing_ok=True)
 
     return out_p
 
@@ -119,14 +124,15 @@ def preprocess_audio_bytes(
     fmt = input_format.lstrip(".").lower()
     in_suffix = f".{fmt}" if fmt else ".wav"
 
-    with tempfile.NamedTemporaryFile(
-        suffix=in_suffix, delete=False
-    ) as tmp_input:
-        tmp_input.write(audio_bytes)
-        in_path = tmp_input.name
-
+    in_path = None
     out_path = None
     try:
+        with tempfile.NamedTemporaryFile(
+            suffix=in_suffix, delete=False
+        ) as tmp_input:
+            in_path = tmp_input.name
+            tmp_input.write(audio_bytes)
+
         out_p = convert_to_16k_mono_flac(
             Path(in_path), strip_silence=strip_silence
         )
@@ -153,7 +159,7 @@ def preprocess_audio_bytes(
             "ratio": 1.0,
         }
     finally:
-        if os.path.exists(in_path):
+        if in_path and os.path.exists(in_path):
             os.unlink(in_path)
         if out_path and os.path.exists(out_path):
             os.unlink(out_path)

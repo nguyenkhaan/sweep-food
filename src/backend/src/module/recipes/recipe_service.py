@@ -23,7 +23,13 @@ from src.module.recipes.recipe_dto import (
     RecipeNutritionDTO,
     UpdateRecipeRequestDTO,
 )
-from src.service.recipe_quantity import is_seasoning, scale_quantity
+from src.service.recipe_quantity import (
+    compute_recipe_nutrition,
+    is_excluded_line,
+    is_optional_line,
+    scale_recipe_display,
+    scale_recipe_ingredient_quantity,
+)
 
 
 class RecipeNotFoundError(HTTPException):
@@ -128,30 +134,50 @@ class RecipeService:
         actual_servings = servings if servings is not None else recipe.default_servings
         scale = actual_servings / recipe.default_servings
         ingredients = await self._find_recipe_ingredients(recipe.id)
-        return RecipeDetailDTO(
-            **self._to_list_item(recipe).model_dump(),
-            servings=actual_servings,
-            instructions=recipe.instructions,
-            nutrition=self._scaled_nutrition(recipe, scale),
-            ingredients=[
+        visible_ingredients = [
+            (recipe_ingredient, ingredient)
+            for recipe_ingredient, ingredient in ingredients
+            if not is_excluded_line(recipe_ingredient)
+        ]
+        nutrition = compute_recipe_nutrition(recipe, ingredients, scale)
+        ingredient_dtos: list[RecipeIngredientDTO] = []
+        for recipe_ingredient, ingredient in visible_ingredients:
+            scaled_qty = scale_recipe_ingredient_quantity(
+                recipe_ingredient, ingredient, scale
+            )
+            display_qty, display_unit = scale_recipe_display(
+                recipe_ingredient,
+                ingredient,
+                scaled_qty,
+                scale,
+                target_servings=actual_servings,
+            )
+            ingredient_dtos.append(
                 RecipeIngredientDTO(
                     recipe_ingredient_id=recipe_ingredient.id,
                     master_ingredient_id=ingredient.id,
                     name=ingredient.name,
-                    required_quantity=scale_quantity(
-                        recipe_ingredient.required_quantity,
-                        recipe_ingredient.unit,
-                        scale,
-                        seasoning=is_seasoning(ingredient),
-                    ),
+                    required_quantity=scaled_qty,
                     unit=recipe_ingredient.unit,
-                    is_optional=(
-                        recipe_ingredient.is_optional or is_seasoning(ingredient)
-                    ),
+                    display_quantity=display_qty,
+                    display_unit=display_unit,
+                    is_optional=is_optional_line(recipe_ingredient, ingredient),
                     preparation_note=recipe_ingredient.preparation_note,
                 )
-                for recipe_ingredient, ingredient in ingredients
-            ],
+            )
+        return RecipeDetailDTO(
+            **self._to_list_item(recipe).model_dump(),
+            servings=actual_servings,
+            instructions=recipe.instructions,
+            nutrition=RecipeNutritionDTO(
+                calories=nutrition.calories,
+                protein_g=nutrition.protein_g,
+                fat_g=nutrition.fat_g,
+                carbs_g=nutrition.carbs_g,
+                sugar_g=nutrition.sugar_g,
+                other_nutrients=nutrition.other_nutrients,
+            ),
+            ingredients=ingredient_dtos,
         )
 
     async def _find_recipe(

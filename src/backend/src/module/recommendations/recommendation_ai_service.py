@@ -32,6 +32,7 @@ from src.module.recommendations.recommendation_dto import (
 )
 from src.module.recommendations.recommendation_mapper import to_recommendation_item
 from src.module.user.nutrition_profile import (
+    INVALID_STORED_SAFETY_VALUE,
     UserNutritionProfile,
     parse_nutrition_profile,
 )
@@ -88,8 +89,18 @@ class RecommendationAIService:
         )
 
         warnings: list[str] = []
-        if ai_response.status == "empty" and body.items:
+        if ai_response.status == "empty" and effective_request.items:
             warnings.append("NO_MATCH_AFTER_FILTERS")
+        if INVALID_STORED_SAFETY_VALUE in (
+            *effective_request.scenario_types, *effective_request.allergies,
+            effective_request.diet,
+        ):
+            warnings.append("INVALID_STORED_SAFETY_PROFILE")
+        if effective_request.allergies or any(
+            scenario not in {"an_chay", "chay", "an_chay_ram_mung_mot", "custom"}
+            for scenario in effective_request.scenario_types
+        ):
+            warnings.append("SAFETY_VERIFICATION_UNAVAILABLE")
         recipes = await self._load_recipes(
             [recommendation.id for recommendation in ai_response.recommendations]
         )
@@ -147,6 +158,7 @@ class RecommendationAIService:
             ),
             items=items,
             warnings=warnings,
+            safety_diagnostic=getattr(ai_response, "safety_diagnostic", None),
         )
 
     async def _prepare_request(
@@ -324,14 +336,15 @@ def _with_saved_stock(
     if not request.items:
         return request
     merged_items = merge_pantry_items(item.model_dump() for item in request.items)
-    items = [
-        _with_saved_batches(
+    items = []
+    for item in merged_items:
+        enriched = _with_saved_batches(
             RecommendationPantryItemDTO(**item),
             stock.get(normalize_text(item["name"]), []),
             now,
         )
-        for item in merged_items
-    ]
+        if enriched is not None:
+            items.append(enriched)
     return request.model_copy(update={"items": items})
 
 
@@ -339,15 +352,15 @@ def _with_saved_batches(
     item: RecommendationPantryItemDTO,
     batches: list[_StockBatch],
     now: datetime,
-) -> RecommendationPantryItemDTO:
-    """Return one pantry item with saved total grams, earliest expiry, and code."""
+) -> RecommendationPantryItemDTO | None:
+    """Omit known exhausted stock; preserve manual items without saved batches."""
     if not batches:
         return item
     usable = [
         batch for batch in batches if batch.expires_at is None or batch.expires_at > now
     ]
     if not usable:
-        return item.model_copy(update={"hours_to_expire": 0.0})
+        return None
     update: dict[str, object] = {
         "hours_to_expire": _hours_until(_earliest_expiry(usable), now),
     }

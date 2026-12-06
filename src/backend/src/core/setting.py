@@ -60,21 +60,12 @@ def get_http_base_url_env(key: str, default: str) -> str:
     return value
 
 
-def get_six_digit_env(key: str) -> str:
-    """Return a required six-digit numeric environment value."""
-    value = get_env_var(key)
-    if len(value) != 6 or not value.isdigit():
-        raise ValueError(f"Environment variable {key} must be six numeric digits")
-    return value
-
-
 DATABASE_URL: Final[str] = get_env_var("DATABASE_URL")
 REDIS_URL: Final[str] = get_env_var("REDIS_URL")
 ENV: Final[str] = get_env_var("ENV", "dev")
 JWT_ACCESS_SECRET: Final[str] = get_env_var("JWT_ACCESS_SECRET")
 JWT_REFRESH_SECRET: Final[str] = get_env_var("JWT_REFRESH_SECRET")
 JWT_ALGORITHM: Final[str] = get_env_var("JWT_ALGORITHM", "HS256")
-DEFAULT_OTP: Final[str] = get_six_digit_env("DEFAULT_OTP")
 OTP_CHALLENGE_TTL_SECONDS: Final[int] = get_positive_int_env(
     "OTP_CHALLENGE_TTL_SECONDS",
     300,

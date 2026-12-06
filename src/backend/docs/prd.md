@@ -268,11 +268,11 @@ Responses must avoid revealing whether a phone number or email is already regist
 
 | Environment | Delivery adapter | Expected behavior |
 |---|---|---|
-| Local/CI | WireMock Docker service | Accept all valid requests; use fixed OTP `123456`; support deterministic success/failure fixtures |
+| Local/CI | WireMock Docker service | Generate a challenge and deliver to the local fixture |
 | Staging | eSMS Sandbox | Exercise provider contract without fees or delivery to a real phone |
-| Production | eSMS SMS Brandname OTP | Deliver registered transactional OTP templates and accept configured `DEFAULT_OTP` for testing |
+| Production | eSMS SMS Brandname OTP | Deliver transactional OTPs; never accept a universal fallback |
 
-Email OTP uses a provider adapter with the same internal interface. The concrete production email provider may be selected during implementation; local/CI must use a non-delivering mock adapter. The configured `DEFAULT_OTP` applies to OTP-gated flows in every environment, but never to password sign-in.
+Email OTP uses a provider adapter with the same internal interface. Local/CI must use a non-delivering mock adapter.
 
 ## 7. Functional Requirements
 
@@ -645,7 +645,7 @@ Example registration OTP verification request:
 }
 ```
 
-OTP is generated internally by the registration and password routes, stored as a hash in Redis, sent through the configured provider, and returned as `otp` with `expires_in_seconds` for the current MVP client flow. Verification requests submit the phone and OTP without a challenge identifier. The generated OTP remains the primary value; every environment additionally accepts the configured `DEFAULT_OTP` for an existing matching challenge. Registration verification activates the `UNVERIFIED` account and returns only `verify account successfully`; tokens are created by login. Password verification replaces the password and revokes active sessions.
+OTP is issued by the registration and password routes, stored as a hash in Redis, and verified against that hash only. The current MVP contract returns `otp` with `expires_in_seconds`; remove plaintext OTPs from public responses before production. Verification submits the phone and OTP without a challenge identifier. Registration activates the `UNVERIFIED` account; tokens are created by login. Password verification replaces the password and revokes active sessions.
 
 Access and refresh tokens are JWTs with the same identity claims (`sub`, `roles`) and a distinguishing `purpose` claim (`access` or `refresh`). Access JWTs use `JWT_ACCESS_SECRET`; refresh JWTs use `JWT_REFRESH_SECRET`. Refresh JWT hashes remain attached to revocable database sessions. Login does not accept `device_label`.
 
@@ -1120,7 +1120,7 @@ WireMock fixtures must cover:
 
 ### 16.4 End-to-end acceptance scenario
 
-1. User registers with phone plus password, verifies either the generated OTP or fixed local fallback `123456`, and signs in with phone plus password.
+1. User registers with phone plus password, verifies the issued registration challenge, and signs in with phone plus password.
 2. User creates two batches of the same ingredient with different expiration dates.
 3. User requests recommendations and receives seeded recipes with score explanations.
 4. User previews a recipe and sees the earlier-expiring batch allocated first.
@@ -1138,7 +1138,7 @@ WireMock fixtures must cover:
 - Verified email can receive OTPs for password recovery and sensitive changes.
 - Unverified email cannot be used for recovery or sensitive identity changes.
 - Rate limits and challenge expiry are enforced.
-- Local/CI accepts fixed fallback OTP `123456` in addition to the generated Redis-backed OTP; OTP values remain excluded from logs.
+- No phone-number pattern selects a fixed registration code.
 
 ### Inventory
 

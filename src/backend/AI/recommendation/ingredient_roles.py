@@ -111,9 +111,9 @@ def classify_ingredient_role(cleaned_name: str, master_code: str | None = None) 
         clean_c = master_code.strip()
         if clean_c.startswith(("7", "8", "9")):
             return IngredientRole.CORE_PROTEIN
-        if clean_c.startswith(("4", "5", "1", "2")):
-            return IngredientRole.CORE_PRODUCE
         if clean_c.startswith(("6", "13", "14")):
             return IngredientRole.STAPLE_SPICE
+        if clean_c.startswith(("4", "5", "1", "2")):
+            return IngredientRole.CORE_PRODUCE
 
     return IngredientRole.CORE_PRODUCE

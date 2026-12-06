@@ -23,6 +23,7 @@ from src.service.otp_service import (
     OTPDomainError,
     OTPGrantNotFoundError,
     OTPInvalidCodeError,
+    OTPInvalidDestinationError,
     OTPPurposeMismatchError,
     OTPRateLimitError,
     OTPResendCooldownError,
@@ -36,6 +37,10 @@ _OTP_ERROR_RESPONSES: dict[type[OTPDomainError], tuple[int, str]] = {
     OTPPurposeMismatchError: (
         status.HTTP_400_BAD_REQUEST,
         "OTP does not match this operation.",
+    ),
+    OTPInvalidDestinationError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "This identifier cannot receive an OTP for this operation.",
     ),
     OTPInvalidCodeError: (
         status.HTTP_400_BAD_REQUEST,

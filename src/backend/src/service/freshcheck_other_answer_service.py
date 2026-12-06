@@ -109,6 +109,7 @@ class FreshCheckOtherAnswerService:
                     "reason_vi": option.get("reason_vi"),
                 }
                 for option in axis["options"]
+                if option.get("value") != "not_observed"
             ]
             axes[axis_name] = {
                 "question_vi": axis["question_vi"],

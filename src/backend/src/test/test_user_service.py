@@ -24,7 +24,7 @@ from src.module.user.user_dto import (
 )
 from src.module.user.user_service import EmailAlreadyUsedError, UserService
 from src.service.otp_delivery_service import OTPDeliveryRequest
-from src.service.otp_service import OTPService
+from src.service.otp_service import OTPInvalidCodeError, OTPService
 from src.test.test_otp_service import FakeOTPStore
 
 USER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769b9e5aabb")
@@ -100,7 +100,7 @@ def build_service(
     store = FakeOTPStore()
     return UserService(
         db_session=cast(AsyncSession, database),
-        otp_service=OTPService(store, fixed_otp_code="123456"),
+        otp_service=OTPService(store),
         sms_delivery_service=sms_delivery,
         email_delivery_service=email_delivery,
         pending_contact_store=store,
@@ -284,7 +284,7 @@ async def test_request_and_verify_email_uses_verify_email_otp_scope() -> None:
     issued = await service.request_email_verification(USER_ID, request)
     await service.verify_email(
         USER_ID,
-        EmailVerificationRequestDTO(otp="123456"),
+        EmailVerificationRequestDTO(otp=email_delivery.requests[0].otp),
     )
 
     assert issued.otp == email_delivery.requests[0].otp
@@ -344,7 +344,7 @@ async def test_request_and_confirm_phone_change_uses_change_phone_scope() -> Non
     issued = await service.request_phone_change(USER_ID, request)
     await service.confirm_phone_change(
         USER_ID,
-        PhoneVerificationRequestDTO(otp="123456"),
+        PhoneVerificationRequestDTO(otp=sms_delivery.requests[0].otp),
     )
 
     assert issued.otp == sms_delivery.requests[0].otp
@@ -353,6 +353,45 @@ async def test_request_and_confirm_phone_change_uses_change_phone_scope() -> Non
     assert user.phone_verified_at is not None
     assert database.commits == 1
     assert await service.pending_contact_store.get(f"user:pending-phone:{USER_ID}") is None
+
+
+@pytest.mark.anyio
+async def test_invalid_stored_phone_never_receives_contact_change_sms() -> None:
+    user = build_user()
+    user.phone_e164 = "01234991"
+    database = FakeDatabaseSession(query_values=[user, None, user, None])
+    sms_delivery = FakeOTPDeliveryService()
+    email_delivery = FakeOTPDeliveryService()
+    service = build_service(database, sms_delivery, email_delivery)
+    await service.request_email_verification(
+        USER_ID, EmailRequestDTO(email="cloudian@example.com")
+    )
+    assert not sms_delivery.requests
+    await service.request_phone_change(USER_ID, PhoneRequestDTO(phone="+84907654321"))
+    assert [request.destination for request in sms_delivery.requests] == ["+84907654321"]
+    assert all(request.destination != user.phone_e164 for request in sms_delivery.requests)
+
+
+@pytest.mark.anyio
+async def test_phone_change_requires_delivered_sms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    phone = "+84901234991"
+    monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
+    user = build_user(email="cloudian@example.com")
+    database = FakeDatabaseSession(query_values=[user, None, user, user, None])
+    sms_delivery = FakeOTPDeliveryService()
+    email_delivery = FakeOTPDeliveryService()
+    service = build_service(database, sms_delivery, email_delivery)
+    await service.request_phone_change(USER_ID, PhoneRequestDTO(phone=phone))
+    assert sms_delivery.requests[0].otp == "654321"
+    assert email_delivery.requests[0].otp == "654321"
+    with pytest.raises(OTPInvalidCodeError):
+        await service.confirm_phone_change(USER_ID, PhoneVerificationRequestDTO(otp="123456"))
+    await service.confirm_phone_change(
+        USER_ID, PhoneVerificationRequestDTO(otp=sms_delivery.requests[0].otp)
+    )
+    assert user.phone_e164 == phone
 
 
 @pytest.mark.anyio

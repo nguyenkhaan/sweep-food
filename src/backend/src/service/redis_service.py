@@ -54,6 +54,34 @@ class RedisService:
         """Delete a key if it exists."""
         await self._get_client().delete(key)
 
+    async def compare_and_update(
+        self, key: str, expected: str, replacement: str | None,
+        cooldown_key: str | None = None, cooldown_seconds: int = 0,
+    ) -> bool:
+        """Atomically compare and update an expiring value, optionally locking it."""
+        result = await self._get_client().eval(
+            """
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            if ARGV[2] == 'delete' then
+                redis.call('DEL', KEYS[1])
+            else
+                redis.call('SET', KEYS[1], ARGV[3], 'KEEPTTL')
+            end
+            if ARGV[4] ~= '' then
+                redis.call('SET', KEYS[2], '1', 'EX', ARGV[4])
+            end
+            return 1
+            """,
+            2,
+            key,
+            cooldown_key or key,
+            expected,
+            "delete" if replacement is None else "replace",
+            replacement or "",
+            str(cooldown_seconds) if cooldown_key is not None else "",
+        )
+        return bool(result)
+
     async def increment(self, key: str, ttl_seconds: int) -> int:
         """Increment a counter and set TTL when this creates its first value."""
         self._validate_ttl(ttl_seconds)

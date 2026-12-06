@@ -76,7 +76,7 @@ class CandidateGenerator:
     def retrieve_candidates(
         self,
         pantry_items: list[dict[str, Any]],
-        top_n: int = 35,
+        top_n: int | None = 35,
     ) -> list[dict[str, Any]]:
         """Fast inverted index retrieval using non-staple ingredients."""
         pantry_codes: set[str] = set()
@@ -149,6 +149,8 @@ class CandidateGenerator:
             score_map[r_id] = rough_score
 
         scored.sort(key=lambda x: (-x[0], x[1]))
+        if top_n is None:
+            return [self.recipes[rid] for _, rid in scored]
 
         selected_ids: set[str] = set()
         for matches in candidates_per_item:

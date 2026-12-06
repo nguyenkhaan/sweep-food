@@ -116,3 +116,60 @@ def test_planned_dates_and_variety_high_and_soft_targets():
     )
     assert status in {"OPTIMAL", "FEASIBLE"}
     assert {item["planned_for"] for item in items} == set(chosen_dates)
+
+
+def test_weekly_stock_selection_respects_expiry_and_batch_quantity():
+    start = date(2026, 1, 1)
+    candidates = [{"id": name, "name": name} for name in ("early", "late", "other")]
+    needs = [{(name, "GRAM"): 1000} for name in ("early", "late", "other")]
+    stock = [
+        Stock("early", "GRAM", 1, date(2026, 1, 2)),
+        Stock("late", "GRAM", 1, date(2026, 1, 8)),
+    ]
+    status, items = solve(candidates, needs, [0, 0, 2], stock, start, 7, ["LUNCH"], 1)
+
+    assert status == "OPTIMAL"
+    early = [item for item in items if item["recipe_id"] == "early"]
+    late = [item for item in items if item["recipe_id"] == "late"]
+    assert [item["planned_for"] for item in early] == [start]
+    assert len(late) == 1
+    assert late[0]["planned_for"] < date(2026, 1, 8)
+    assert len(items) == 7
+
+
+def test_weekly_repeat_preference_changes_variety():
+    candidates = [{"id": "preferred", "name": "Preferred"}, {"id": "alternative", "name": "Alternative"}]
+    args = (candidates, [{}, {}], [2, -1], [], date(2026, 1, 1), 7, ["LUNCH"], 1)
+    batch_status, batch = solve(*args, repeat_preference="batch_heavy")
+    variety_status, variety = solve(*args, repeat_preference="variety_high")
+
+    assert batch_status == variety_status == "OPTIMAL"
+    assert {item["recipe_id"] for item in batch} == {"preferred"}
+    assert {item["recipe_id"] for item in variety} == {"preferred", "alternative"}
+    assert len(batch) == len(variety) == 7
+
+
+def test_weekly_unknown_nutrition_is_not_treated_as_zero():
+    candidates = [{"id": "known", "name": "Known"}, {"id": "unknown", "name": "Unknown"}]
+    status, items = solve(
+        candidates, [{}, {}], [-1, -0.99], [], date(2026, 1, 1), 7, ["LUNCH"], 1,
+        target_daily_kcal=1000, target_daily_protein_g=100,
+        recipe_nutrition=[(500, 50), None],
+    )
+
+    assert status == "OPTIMAL"
+    assert len(items) == 7
+    assert {item["recipe_id"] for item in items} == {"unknown"}
+
+
+def test_weekly_nutrition_targets_apply_to_each_day_not_each_meal():
+    candidates = [{"id": "half", "name": "Half"}, {"id": "full", "name": "Full"}]
+    status, items = solve(
+        candidates, [{}, {}], [-1, -1], [], date(2026, 1, 1), 7, ["LUNCH", "DINNER"], 1,
+        target_daily_kcal=1000, target_daily_protein_g=100,
+        recipe_nutrition=[(500, 50), (1000, 100)],
+    )
+
+    assert status == "OPTIMAL"
+    assert len(items) == 14
+    assert {item["recipe_id"] for item in items} == {"half"}

@@ -86,6 +86,7 @@ class MappingManifest:
 
     kb_version: str
     mappings: tuple[ReviewedMapping, ...]
+    reviewed_only: bool = False
 
 
 class FreshCheckMappingSeedService:
@@ -316,7 +317,9 @@ async def resolve_manifest_mappings_to_catalog(
         resolved_by_master_id[master_id] = resolved_item
         resolved_mappings.append(resolved_item)
 
-    return MappingManifest(manifest.kb_version, tuple(resolved_mappings))
+    return MappingManifest(
+        manifest.kb_version, tuple(resolved_mappings), manifest.reviewed_only
+    )
 
 
 def parse_mapping_manifest(payload: object) -> MappingManifest:
@@ -341,7 +344,12 @@ def parse_mapping_manifest(payload: object) -> MappingManifest:
         raise MappingManifestValidationError(
             "Mapping manifest contains duplicate master_ingredient_id values."
         )
-    return MappingManifest(kb_version, mappings)
+    reviewed_only = payload.get("reviewed_only", False)
+    if not isinstance(reviewed_only, bool):
+        raise MappingManifestValidationError("reviewed_only must be a boolean.")
+    if reviewed_only and not mappings:
+        raise MappingManifestValidationError("A reviewed-only manifest cannot be empty.")
+    return MappingManifest(kb_version, mappings, reviewed_only)
 
 
 def _freshcheck_ids_by_name(

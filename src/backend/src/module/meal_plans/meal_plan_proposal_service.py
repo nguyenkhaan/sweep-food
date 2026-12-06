@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from AI.catalog.snapshot import load_snapshot
 from AI.meal_planning.optimizer import Stock, requirements, solve
 from AI.recommendation.engine import RecommendationEngine
+from AI.recommendation.restriction_decisions import safety_detail, safety_diagnostic
 from AI.recommendation.scenario_rules import candidate_is_safe
 from src.core.setting import AI_MODEL_PATH
 from src.model.enum_model import InventoryBatchStatus, InventoryBatchType, MealPlanItemStatus
@@ -94,16 +95,20 @@ class MealPlanProposalService:
     def _solve(snapshot, profile, stock, pantry, body, warnings):
         engine = RecommendationEngine(snapshot, model_path=AI_MODEL_PATH)
         candidates, needs = [], []
+        blocked_diagnostic = None
         for recipe in snapshot.recipes:
             rows = snapshot.ingredients_by_recipe.get(str(recipe.get("id")), [])
-            if not candidate_is_safe(recipe, rows, engine.categories_map, profile):
+            decisions = []
+            if not candidate_is_safe(recipe, rows, engine.categories_map, profile, decisions):
+                if decisions and blocked_diagnostic is None:
+                    blocked_diagnostic = safety_diagnostic(str(recipe.get("id")), decisions)
                 continue
             req = requirements(recipe, rows, body.servings)
             if req is not None:
                 candidates.append(recipe)
                 needs.append(req)
         if not candidates:
-            return MealPlanProposalDTO(status="INFEASIBLE", items=[], warnings=sorted(set(warnings + ["NO_ACCOUNTABLE_SAFE_RECIPES"])))
+            return MealPlanProposalDTO(status="INFEASIBLE", items=[], warnings=sorted(set(warnings + ["NO_ACCOUNTABLE_SAFE_RECIPES"])), safety_diagnostic=blocked_diagnostic)
         scores, _ = engine.ranker.score_candidates({"items": pantry, "household_size": body.servings, "scenario_type": profile["scenario_type"]}, candidates, snapshot.ingredients_by_recipe)
         styles = set(body.cooking_styles or [])
         loved = {s.strip().casefold() for s in (body.loved_ingredients or []) if s.strip()}
@@ -186,8 +191,10 @@ class MealPlanProposalService:
                 seen.add(identity)
                 recipe = snapshot.recipes_by_id.get(str(item.recipe_id))
                 rows = snapshot.ingredients_by_recipe.get(str(item.recipe_id), [])
-                if recipe is None or not candidate_is_safe(recipe, rows, categories, profile) or requirements(recipe, rows, item.servings) is None:
-                    raise HTTPException(409, "Recipe no longer satisfies current profile or catalog")
+                decisions = []
+                if recipe is None or not candidate_is_safe(recipe, rows, categories, profile, decisions) or requirements(recipe, rows, item.servings) is None:
+                    detail = safety_detail(str(item.recipe_id), decisions) if decisions else "Recipe no longer satisfies current profile or catalog"
+                    raise HTTPException(409, detail)
             self.session.add_all([MealPlanItemModel(meal_plan_id=plan_id, recipe_id=item.recipe_id, planned_for=item.planned_for, meal_slot=item.meal_slot, servings=item.servings, status=MealPlanItemStatus.PLANNED) for item in body.items])
             await self.session.commit()
             return {"status": "CONFIRMED"}

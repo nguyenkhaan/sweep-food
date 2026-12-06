@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from AI.catalog.snapshot import CatalogSnapshot
 from AI.recommendation.engine import (
     EngineIngredient,
     EngineRankingFeatures,
@@ -262,6 +263,72 @@ async def test_recommendation_uses_user_pantry_and_preserves_ai_order() -> None:
 
 
 @pytest.mark.anyio
+async def test_real_engine_service_preserves_scaled_requirements_and_display() -> None:
+    recipe_id = str(RECIPE_ONE_ID)
+    recipe = {
+        "id": recipe_id, "name": "Rau xào", "default_servings": 2,
+        "total_calories": 999, "estimated_cooking_minutes": 20,
+    }
+    rows = [
+        {
+            "recipe_id": recipe_id, "master_ingredient_name": "Rau",
+            "cleaned_name": "rau", "master_ingredient_code": "4001",
+            "required_quantity": 0.014, "unit": "KG", "unit_vi": "kg",
+            "display_quantity": 0.014, "display_unit": "kg",
+            "estimated_weight_g": 14, "ingredient_role": "core",
+            "calories": 10, "protein_g": 2, "fat_g": 1, "carbs_g": 3,
+        }
+        for _ in range(2)
+    ]
+    rows.append({
+        "recipe_id": recipe_id, "master_ingredient_name": "Muối",
+        "cleaned_name": "muối", "master_ingredient_code": "13001",
+        "required_quantity": 5, "unit": "GRAM", "unit_vi": "g",
+        "display_quantity": 5, "display_unit": "g",
+        "estimated_weight_g": 5, "ingredient_role": "seasoning",
+        "calories": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0,
+    })
+    snapshot = CatalogSnapshot(
+        recipes=[recipe], recipes_by_id={recipe_id: recipe}, ingredients=rows,
+        ingredients_by_recipe={recipe_id: rows}, master_rows=[], master_by_code={},
+        master_alias_index={}, revision="test",
+    )
+    engine = RecommendationEngine(snapshot, model_path="missing-recommendation-model")
+    session = _Session(
+        recipes=[_Recipe(RECIPE_ONE_ID, "Rau xào")],
+        user_preferences={"household_size": 4},
+    )
+    response = await RecommendationAIService(cast(AsyncSession, session), engine).recommend(
+        USER_ID, RecommendationRequestDTO(items=[{"name": "Rau", "code": "4001", "quantity_g": 60}]),
+    )
+    item = response.model_dump(mode="json")["items"][0]
+    assert item["missing_ingredients"][0]["required_g"] == 100
+    assert item["status_badge"] != "ready"
+    assert item["staple_ingredients"][0]["display"]
+    assert item["staple_ingredients"][0]["is_staple"] is True
+    assert item["servings"] == 4
+    assert item["calories_total"] == 40
+    assert item["calories_per_serving"] == 10
+    assert item["protein_g"] == 8
+
+    # Unmeasured seasoning makes nutrition unknown, not the stale recipe total.
+    rows[-1]["weight_source"] = "vague_portion_fallback"
+    rows[-1]["unit_vi"] = "vừa đủ"
+    rows[-1]["display_unit"] = "vừa đủ"
+    session = _Session(
+        recipes=[_Recipe(RECIPE_ONE_ID, "Rau xào")],
+        user_preferences={"household_size": 4},
+    )
+    response = await RecommendationAIService(cast(AsyncSession, session), engine).recommend(
+        USER_ID, RecommendationRequestDTO(items=[{"name": "Rau", "code": "4001", "quantity_g": 60}]),
+    )
+    item = response.model_dump(mode="json")["items"][0]
+    assert item["calories_total"] is None
+    assert item["calories_per_serving"] is None
+    assert item["protein_g"] is None
+
+
+@pytest.mark.anyio
 async def test_empty_pantry_and_empty_ai_result_are_explicit() -> None:
     session = _Session(recipes=[])
     fake_engine = _FakeEngine(
@@ -293,6 +360,26 @@ async def test_empty_pantry_and_empty_ai_result_are_explicit() -> None:
     assert response.items == []
     assert response.analysis.is_mock is False
     assert len(session.statements) == 0
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("include_manual", [False, True])
+async def test_expired_saved_stock_cannot_seed_candidates(include_manual: bool) -> None:
+    session = _Session(recipes=[], inventory_expiries=[
+        _batch_row(200, timedelta(days=-1)), _batch_row(100, timedelta(0)),
+    ])
+    engine = _FakeEngine(_empty_result())
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, engine), clock=lambda: NOW,
+    )
+    items = [{"name": "Đùi gà", "quantity_g": 300, "hours_to_expire": 72}]
+    if include_manual:
+        items.append({"name": "Cà chua", "quantity_g": 150})
+    response = await service.recommend(USER_ID, RecommendationRequestDTO(items=items))
+    expected = [("Cà chua", 150)] if include_manual else []
+    assert [(i.name, i.quantity_g) for i in engine.requests[0].items] == expected
+    if not include_manual:
+        assert "NO_MATCH_AFTER_FILTERS" not in response.warnings
 
 
 @pytest.mark.anyio
@@ -548,6 +635,13 @@ async def test_empty_result_with_non_empty_pantry_emits_filter_warning() -> None
             _empty_result(),
             status="empty",
             message="Không tìm thấy món phù hợp với hồ sơ dinh dưỡng hiện tại.",
+            safety_diagnostic={
+                "recipe_id": "recipe-1",
+                "decisions": [{
+                    "restriction_type": "allergy", "restriction": "soy",
+                    "status": "UNKNOWN", "reason": "Chưa có bằng chứng",
+                }],
+            },
         )
     )
     service = RecommendationAIService(
@@ -563,7 +657,58 @@ async def test_empty_result_with_non_empty_pantry_emits_filter_warning() -> None
 
     assert response.items == []
     assert "NO_MATCH_AFTER_FILTERS" in response.warnings
+    assert response.safety_diagnostic.recipe_id == "recipe-1"
+    assert response.safety_diagnostic.decisions[0].status == "UNKNOWN"
     assert (
         response.analysis.summary
         == "Không tìm thấy món phù hợp với hồ sơ dinh dưỡng hiện tại."
     )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("allergies", ["peanut", "unknown_allergy"]),
+        ("allergies", [None]),
+        ("allergies", None),
+        ("health_conditions", ["nguoi_tieu_duong", "unknown_condition"]),
+        ("health_conditions", "not-a-list"),
+    ],
+)
+async def test_invalid_stored_safety_profile_is_forwarded_and_reported(
+    field: str, value: object
+) -> None:
+    from src.module.user.nutrition_profile import INVALID_STORED_SAFETY_VALUE
+
+    preferences = {field: value, "diet": "vegetarian"}
+    session = _Session(recipes=[], user_preferences=preferences)
+    fake_engine = _FakeEngine(_empty_result())
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, fake_engine), clock=lambda: NOW
+    )
+    response = await service.recommend(
+        USER_ID, RecommendationRequestDTO(items=[{"name": "Đậu phụ", "quantity_g": 300}])
+    )
+    forwarded = fake_engine.requests[0]
+    values = forwarded.allergies if field == "allergies" else forwarded.scenario_types
+    assert INVALID_STORED_SAFETY_VALUE in values
+    assert "INVALID_STORED_SAFETY_PROFILE" in response.warnings
+    assert preferences[field] == value
+    assert forwarded.diet == "vegetarian"
+
+
+@pytest.mark.anyio
+async def test_invalid_stored_diet_is_not_treated_as_balanced() -> None:
+    from src.module.user.nutrition_profile import INVALID_STORED_SAFETY_VALUE
+
+    session = _Session(recipes=[], user_preferences={"diet": "unrecognized"})
+    fake_engine = _FakeEngine(_empty_result())
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, fake_engine), clock=lambda: NOW
+    )
+    response = await service.recommend(
+        USER_ID, RecommendationRequestDTO(items=[{"name": "Đậu phụ", "quantity_g": 300}])
+    )
+    assert fake_engine.requests[0].diet == INVALID_STORED_SAFETY_VALUE
+    assert "INVALID_STORED_SAFETY_PROFILE" in response.warnings

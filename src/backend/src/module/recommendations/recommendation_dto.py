@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.module.recipes.recipe_dto import RecipeNutritionDTO
+from src.module.safety_dto import SafetyDiagnosticDTO
 
 
 class RecommendationPantryItemDTO(BaseModel):
@@ -27,6 +28,7 @@ class RecommendationRequestDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     items: list[RecommendationPantryItemDTO]
+    alternative_to_recipe_id: UUID | None = None
     household_size: float = Field(default=4, gt=0)
     diet: str | None = None
     scenario_type: str = "custom"
@@ -65,6 +67,10 @@ class RecommendationIngredientDTO(BaseModel):
     name: str = Field(min_length=1)
     code: str | None = None
     required_g: float = Field(ge=0)
+    display: str = ""
+    is_staple: bool = False
+    is_present: bool = False
+    is_optional: bool = False
 
 
 class RecommendationRescuedItemDTO(BaseModel):
@@ -108,6 +114,13 @@ class RecommendationItemDTO(BaseModel):
     matched_ingredients: list[RecommendationIngredientDTO]
     missing_ingredients: list[RecommendationIngredientDTO]
     optional_ingredients: list[RecommendationIngredientDTO]
+    staple_ingredients: list[RecommendationIngredientDTO] = Field(default_factory=list)
+    servings: int = Field(default=4, ge=1)
+    calories_total: float | None = Field(default=None, ge=0)
+    calories_per_serving: float | None = Field(default=None, ge=0)
+    protein_g: float | None = Field(default=None, ge=0)
+    fat_g: float | None = Field(default=None, ge=0)
+    carbs_g: float | None = Field(default=None, ge=0)
     rescued_items: list[str]
     rescued_details: list[RecommendationRescuedItemDTO] = Field(default_factory=list)
     fit_reasons: list[str] = Field(default_factory=list)
@@ -129,3 +142,4 @@ class RecommendationListResponseDTO(BaseModel):
     analysis: MockRecommendationAnalysisDTO
     items: list[RecommendationItemDTO]
     warnings: list[str] = Field(default_factory=list)
+    safety_diagnostic: SafetyDiagnosticDTO | None = None

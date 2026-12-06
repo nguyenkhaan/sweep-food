@@ -1,7 +1,7 @@
 """Unit and route contracts for persisted FreshCheck batch assessments."""
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import cast
 from uuid import UUID
@@ -233,6 +233,49 @@ async def test_assessment_never_overrides_manufacturer_expiry() -> None:
     assert response.expires_at == datetime(2026, 10, 20, 10, tzinfo=UTC)
     assert batch.expiration_source is ExpirationSource.MANUFACTURER
     assert session.added[0].applied_expires_at is None
+
+
+@pytest.mark.anyio
+async def test_incomplete_assessment_does_not_expose_or_overwrite_existing_expiry() -> None:
+    batch = _batch(manufacturer_expiry=True)
+    original_expiry = batch.expires_at
+    session = FakeAssessmentSession(batch=batch)
+    response = await _service(session).assess_batch(
+        USER_ID, BATCH_ID, FreshnessAssessmentRequestDTO(), "incomplete", now=NOW
+    )
+    assert response.reason_code == "incomplete_observation"
+    assert response.score is None and response.expires_at is None
+    assert batch.expires_at == original_expiry
+    replay_session = FakeAssessmentSession(batch=batch, existing=session.added[0])
+    replay = await _service(replay_session).assess_batch(
+        USER_ID, BATCH_ID, FreshnessAssessmentRequestDTO(), "incomplete", now=NOW
+    )
+    assert replay.expires_at is None
+
+
+@pytest.mark.anyio
+async def test_missing_timing_does_not_expose_user_expiry_or_change_on_replay() -> None:
+    batch = _batch()
+    batch.purchased_at = None
+    batch.stored_at = None
+    batch.expires_at = NOW + timedelta(days=3)
+    batch.expiration_source = ExpirationSource.USER_OVERRIDE
+    original_expiry = batch.expires_at
+    session = FakeAssessmentSession(batch=batch)
+    body = FreshnessAssessmentRequestDTO(answers={"appearance": "fresh"})
+    response = await _service(session).assess_batch(
+        USER_ID, BATCH_ID, body, "missing-timing", now=NOW
+    )
+    assert response.reason_code == "timing"
+    assert response.expires_at is None
+    assert batch.expires_at == original_expiry
+    batch.expires_at = NOW + timedelta(days=7)
+    replay_session = FakeAssessmentSession(batch=batch, existing=session.added[0])
+    replay = await _service(replay_session).assess_batch(
+        USER_ID, BATCH_ID, body, "missing-timing", now=NOW
+    )
+    assert replay == response
+    assert batch.expires_at == NOW + timedelta(days=7)
 
 
 @pytest.mark.anyio
@@ -539,3 +582,23 @@ async def test_preview_rejects_an_unmapped_ingredient() -> None:
 
     with pytest.raises(FreshCheckMappingUnavailableError):
         await service.preview(_preview_request("fresh"), now=NOW)
+
+
+@pytest.mark.anyio
+async def test_numeric_result_preserves_an_earlier_user_expiry_on_replay() -> None:
+    batch = _batch()
+    earlier = NOW + timedelta(hours=1)
+    batch.expires_at = earlier
+    batch.expiration_source = ExpirationSource.USER_OVERRIDE
+    session = FakeAssessmentSession(batch=batch)
+    body = FreshnessAssessmentRequestDTO(answers={"appearance": "fresh"})
+    response = await _service(session).assess_batch(
+        USER_ID, BATCH_ID, body, "earlier-user-expiry", now=NOW
+    )
+    assert batch.expires_at == response.expires_at == earlier
+    assert session.added[0].applied_expires_at is None
+    batch.expires_at = NOW + timedelta(days=7)
+    replay = await _service(
+        FakeAssessmentSession(batch=batch, existing=session.added[0])
+    ).assess_batch(USER_ID, BATCH_ID, body, "earlier-user-expiry", now=NOW)
+    assert replay.expires_at == earlier

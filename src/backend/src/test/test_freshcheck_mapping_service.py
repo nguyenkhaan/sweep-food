@@ -132,3 +132,18 @@ async def test_seed_mapping_rejects_a_missing_freshcheck_ingredient() -> None:
 
     with pytest.raises(MappingSeedError, match="missing FreshCheck"):
         await FreshCheckMappingSeedService(session).seed(manifest)
+
+
+@pytest.mark.parametrize("scope", ("true", 1, [], {}))
+def test_manifest_rejects_non_boolean_scope(scope: object) -> None:
+    with pytest.raises(MappingManifestValidationError, match="must be a boolean"):
+        parse_mapping_manifest(
+            {"kb_version": "0.5.0", "reviewed_only": scope, "mappings": []}
+        )
+
+
+def test_manifest_rejects_an_empty_reviewed_scope() -> None:
+    with pytest.raises(MappingManifestValidationError, match="cannot be empty"):
+        parse_mapping_manifest(
+            {"kb_version": "0.5.0", "reviewed_only": True, "mappings": []}
+        )

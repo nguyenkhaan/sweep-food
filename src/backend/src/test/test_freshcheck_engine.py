@@ -31,6 +31,7 @@ def _knowledge_base() -> FreshCheckKnowledgeBase:
             {
                 "axis": "appearance",
                 "options": [
+                    {"value": "not_observed", "label_vi": "Chưa quan sát", "penalty": 0.0},
                     {"value": "fresh", "label_vi": "Tươi", "penalty": 0.0},
                     {
                         "value": "acceptable",
@@ -151,7 +152,6 @@ def test_hard_stop_blocks_a_numeric_estimate() -> None:
     ("ingredient_id", "storage_mode", "purchased_at", "reason"),
     [
         ("missing", StorageMode.REFRIGERATED, NOW, "ingredient"),
-        ("rau_muong", StorageMode.DRY_SHELF, NOW, "storage"),
         ("rau_muong", StorageMode.REFRIGERATED, NOW.replace(tzinfo=None), "timezone"),
     ],
 )
@@ -168,9 +168,53 @@ def test_assessment_rejects_unavailable_or_ambiguous_inputs(
             freshcheck_ingredient_id=ingredient_id,
             storage_mode=storage_mode,
             purchased_at=purchased_at,
+            answers={"appearance": "fresh"},
         ),
     )
 
     assert result.blocked is True
     assert result.reason_code == reason
+    assert result.remaining_hours_max is None
+
+
+@pytest.mark.parametrize("answers", [{}, {"appearance": "not_observed"}])
+def test_incomplete_observation_withholds_even_printed_expiry(answers: dict[str, str]) -> None:
+    result = FreshCheckEngine().assess(
+        _knowledge_base(),
+        _request(answers=answers, manufacturer_expires_at=NOW + timedelta(days=2)),
+    )
+    assert result.reason_code == "incomplete_observation"
+    assert result.score is None
+    assert result.tier is None
+    assert result.remaining_hours_max is None
+
+
+def test_no_reviewed_shelf_life_still_reports_sensory_tier() -> None:
+    from dataclasses import replace
+
+    kb = _knowledge_base()
+    ingredient = kb.ingredients["rau_muong"]
+    kb = replace(kb, ingredients={"rau_muong": replace(ingredient, base_shelf_life_hours={})})
+    result = FreshCheckEngine().assess(kb, _request(answers={"appearance": "fresh"}))
+    assert not result.blocked
+    assert result.tier == "tier_1_fresh"
+    assert result.score == 10
+    assert result.reason_code == "no_reviewed_storage_basis"
+    assert result.remaining_hours_min is None
+
+
+def test_hard_stop_wins_over_missing_axis_and_printed_expiry() -> None:
+    from dataclasses import replace
+
+    kb = _knowledge_base()
+    archetype = kb.archetypes["LEAFY_VEG"]
+    archetype = replace(archetype, inspection_rubric=archetype.inspection_rubric + (
+        {"axis": "smell", "options": [{"value": "not_observed", "penalty": 0}]},
+    ))
+    kb = replace(kb, archetypes={archetype.archetype_id: archetype})
+    result = FreshCheckEngine().assess(
+        kb, _request(answers={"appearance": "mold"}, manufacturer_expires_at=NOW + timedelta(days=2))
+    )
+    assert result.blocked
+    assert result.tier == "tier_4_spoiled"
     assert result.remaining_hours_max is None

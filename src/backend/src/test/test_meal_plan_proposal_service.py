@@ -177,6 +177,59 @@ def _snapshot(recipe_id):
         ingredients_by_recipe={str(recipe_id): [row]}, master_by_code={})
 
 
+def test_infeasible_proposal_reports_evaluated_recipe_decision(monkeypatch):
+    module = "src.module.meal_plans.meal_plan_proposal_service"
+    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *a, **kw: SimpleNamespace(categories_map={}))
+    recipe_id = uuid4()
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes = list(snapshot.recipes_by_id.values())
+    snapshot.ingredients_by_recipe[str(recipe_id)] = [{"id": "line", "cleaned_name": "dầu mè"}]
+    body = MealPlanProposalRequestDTO(starts_on=date(2026, 12, 7), days=1, slots=["LUNCH"], servings=1)
+    result = MealPlanProposalService._solve(snapshot, {"allergies": ["sesame"]}, [], [], body, [])
+    assert result.status == "INFEASIBLE" and result.items == []
+    assert result.safety_diagnostic.recipe_id == str(recipe_id)
+    decision = result.safety_diagnostic.decisions[0]
+    assert (decision.status, decision.ingredient_id) == ("CONFLICT", "line")
+
+
+@pytest.mark.anyio
+async def test_confirmation_reports_changed_restriction_line(monkeypatch):
+    recipe_id = uuid4()
+    plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
+    session = _Session([plan, {"allergies": ["sesame"]}, []])
+    snapshot = _snapshot(recipe_id)
+    snapshot.ingredients_by_recipe[str(recipe_id)] = [{"id": "sauce", "cleaned_name": "dầu mè"}]
+    async def load_snapshot(_session):
+        return snapshot
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    with pytest.raises(HTTPException) as error:
+        await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
+    assert error.value.status_code == 409
+    assert "CONFLICT" in error.value.detail and "sauce" in error.value.detail
+    assert session.commits == 0 and session.added == [] and session.rollbacks == 1
+
+@pytest.mark.anyio
+async def test_confirmation_rechecks_avoided_ingredient_in_steps(monkeypatch):
+    recipe_id = uuid4()
+    plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
+    session = _Session([plan, {"disliked_ingredients": ["tương ớt"]}, []])
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes_by_id[str(recipe_id)]["instructions"] = {
+        "steps": [{"text": "Pha sốt với tương ớt."}],
+    }
+
+    async def load_snapshot(_session):
+        return snapshot
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    with pytest.raises(HTTPException) as error:
+        await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
+    assert error.value.status_code == 409
+    assert "tương ớt" in error.value.detail
+    assert session.commits == 0 and session.added == [] and session.rollbacks == 1
+
+
+
 @pytest.mark.anyio
 async def test_confirmation_rejects_changed_allergy_without_writes(monkeypatch):
     recipe_id = uuid4()

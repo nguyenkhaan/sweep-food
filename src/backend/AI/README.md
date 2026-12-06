@@ -19,6 +19,27 @@ capabilities in-process; there is no separate AI service.
 Source of the bundled data: `sweep-food-AI/data/main` (catalog `catalog-r1259-n31-2e025e6abc8e`).
 The `data/` tree is byte-preserved (`.gitattributes`); do not reformat it.
 
+## Snapshot freshness and quantity semantics
+
+Database-backed snapshots are cached per process for 60 seconds. The next request
+with a database session refreshes the snapshot under the existing lock; concurrent
+requests share that refresh. Each worker therefore observes committed catalog
+imports on a subsequent request without relying on importer-process invalidation.
+Refresh failures propagate instead of silently renewing stale data. Calls without
+a session can still inspect an existing cache, but cannot refresh it.
+
+Snapshot revisions hash the projected recipes, ingredients and master ingredients,
+including primary nutrients and merged aliases. Database primary fields take
+precedence over duplicate JSON metadata; missing primary nutrients remain unknown.
+
+OCR `quantity_g` values are grams unless a string explicitly includes `kg`.
+Numeric `2` and `"2g"` mean 2 grams, while `"0.5 kg"` means 500 grams.
+Text parsing keeps numeric ingredient names such as `thịt 3 chỉ` intact and
+prioritizes an explicit measurement such as `500g` elsewhere in the text.
+Small unitless integers use the estimated fallback rather than becoming kilograms;
+the existing decimal supermarket convention (`0,70` as 700g) remains supported.
+
+
 ## Recipe Media and Cooking Steps (`recipe_media.json`)
 
 The catalog artifact `AI/data/catalog/recipe_media.json` enriches the factual recipe catalog with validated image URLs (`media_url`, `media_source`), structured cooking steps (`steps`), and optional chef tips (`chef_tips`).

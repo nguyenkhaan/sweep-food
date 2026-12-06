@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from AI.catalog.snapshot import load_snapshot
+from AI.recommendation.restriction_decisions import safety_detail
 from AI.recommendation.scenario_rules import candidate_is_safe
 from src.model.user_model import UserModel
 from src.module.user.nutrition_profile import parse_nutrition_profile, validate_preferences_patch
@@ -41,5 +42,7 @@ async def ensure_plan_recipe_allowed(session: AsyncSession, user_id: UUID, recip
     recipe = snapshot.recipes_by_id.get(str(recipe_id))
     rows = snapshot.ingredients_by_recipe.get(str(recipe_id), [])
     categories = {code: str(row.get("category_vi") or "") for code, row in snapshot.master_by_code.items()}
-    if recipe is None or not candidate_is_safe(recipe, rows, categories, profile):
-        raise HTTPException(409, "Recipe no longer satisfies current profile or catalog")
+    decisions = []
+    if recipe is None or not candidate_is_safe(recipe, rows, categories, profile, decisions):
+        detail = safety_detail(str(recipe_id), decisions) if decisions else "Recipe no longer satisfies current profile or catalog"
+        raise HTTPException(409, detail)

@@ -8,6 +8,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.model.enum_model import MealPlanItemStatus, MealSlot
+from src.module.safety_dto import SafetyDiagnosticDTO
 
 
 class CreateMealPlanRequestDTO(BaseModel):
@@ -170,6 +171,7 @@ class MealPlanProposalDTO(BaseModel):
     status: Literal["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN"]
     items: list[MealPlanProposalItemDTO]
     warnings: list[str]
+    safety_diagnostic: SafetyDiagnosticDTO | None = None
 
 
 class ConfirmProposalRequestDTO(BaseModel):

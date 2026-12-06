@@ -91,6 +91,7 @@ class FreshCheckSyncService:
     async def stage(self, artifact: FreshCheckArtifact, actor: str) -> SyncResult:
         """Persist a release once, rejecting a version with another checksum."""
         _require_actor(actor)
+        _validate_guidance(artifact)
         existing_version = await self._session.get(
             FreshCheckKBVersionModel,
             artifact.kb_version,
@@ -182,8 +183,10 @@ def calculate_artifact_checksum(payload: JsonRecord) -> str:
     return f"sha256:{hashlib.sha256(serialized_payload).hexdigest()}"
 
 
-def parse_freshcheck_artifact(payload: JsonRecord) -> FreshCheckArtifact:
-    """Validate a built artifact before any database connection is opened."""
+def parse_freshcheck_artifact(
+    payload: JsonRecord, *, require_guidance: bool = True
+) -> FreshCheckArtifact:
+    """Validate an artifact; legacy releases may omit guidance when reactivated."""
     kb_version = _required_string(payload, "kb_version")
     checksum = _required_string(payload, "checksum")
     source_commit = _required_string(payload, "source_commit")
@@ -201,6 +204,8 @@ def parse_freshcheck_artifact(payload: JsonRecord) -> FreshCheckArtifact:
         ingredients=_required_record_map(payload, "ingredients"),
     )
     _validate_record_shapes(artifact)
+    if require_guidance:
+        _validate_guidance(artifact)
     _validate_references(artifact)
     _validate_stats(artifact)
     return artifact
@@ -261,6 +266,17 @@ def _validate_record_shapes(artifact: FreshCheckArtifact) -> None:
         _require_string_fields(ingredient, ("code", "archetype"))
         _required_list(ingredient, "names_vi")
         _required_record(ingredient, "base_shelf_life_hours")
+
+
+def _validate_guidance(artifact: FreshCheckArtifact) -> None:
+    for archetype in artifact.archetypes.values():
+        for question in _required_records(archetype, "inspection_rubric"):
+            for option in _required_records(question, "options"):
+                guidance = option.get("guidance_vi")
+                if not isinstance(guidance, str) or not guidance.strip():
+                    raise ArtifactValidationError(
+                        "Artifact field guidance_vi must be a non-blank string."
+                    )
 
 
 def _validate_references(artifact: FreshCheckArtifact) -> None:

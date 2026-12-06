@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import json
+import math
 import re
 from typing import Any
 
@@ -14,7 +15,6 @@ from AI.errors import ExtractionUnavailableError
 from AI.extraction.ocr.image_preprocessor import encode_image_to_base64
 from AI.extraction.ocr.label_parser import parse_vietnamese_date
 from AI.llm.openai_client import OpenAIClient
-
 from src.core.setting import (
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
@@ -171,22 +171,21 @@ class OpenAIVisionOCR:
             raw_q = it.get("quantity_g")
             is_extracted = False
             q_g: float | None = None
-            if raw_q is not None:
+            if raw_q is not None and not isinstance(raw_q, bool):
                 try:
+                    multiplier = 1.0
                     if isinstance(raw_q, str):
-                        raw_q = float(
-                            raw_q.replace("g", "")
-                            .replace("kg", "")
-                            .replace(",", ".")
-                            .strip()
-                        )
-                    parsed_val = float(raw_q)
-                    if 0.0 < parsed_val < 5.0:  # kg -> g
-                        q_g = round(parsed_val * 1000.0, 1)
-                    else:
-                        q_g = round(parsed_val, 1)
-                    is_extracted = True
-                except (ValueError, TypeError):
+                        raw_q = raw_q.strip().lower().replace(",", ".")
+                        if raw_q.endswith("kg"):
+                            multiplier = 1000.0
+                            raw_q = raw_q[:-2].strip()
+                        elif raw_q.endswith("g"):
+                            raw_q = raw_q[:-1].strip()
+                    parsed_val = float(raw_q) * multiplier
+                    if math.isfinite(parsed_val) and parsed_val > 0.0:
+                        q_g = parsed_val
+                        is_extracted = True
+                except (ValueError, TypeError, OverflowError):
                     q_g = None
 
             hrs: float | None = None
@@ -217,7 +216,7 @@ class OpenAIVisionOCR:
                     "quantity_source": ("extracted" if is_extracted else "estimated"),
                     "expiry_date": exp_date_str,
                     "production_date": prod_date_str,
-                    "hours_to_expire": hrs or 72.0,
+                    "hours_to_expire": hrs if hrs is not None else 72.0,
                     "expiry_check": expiry_check,
                     "note": note,
                     "confidence": 0.95,
