@@ -11,9 +11,9 @@ from src.service.recipe_quantity import scale_quantity
 @pytest.mark.parametrize(
     ("quantity", "unit", "scale", "seasoning", "expected"),
     [
-        ("4", MeasurementUnit.GRAM, "0.25", False, "1.0"),
+        ("4", MeasurementUnit.GRAM, "0.25", False, "1"),
         ("1", MeasurementUnit.OTHER, "0.25", False, "0.5"),
-        ("1", MeasurementUnit.GRAM, "0.25", False, "0.5"),
+        ("1", MeasurementUnit.GRAM, "0.25", False, "1"),
         ("300", MeasurementUnit.GRAM, "1.5", False, "450"),
         ("500", MeasurementUnit.GRAM, "1", False, "500"),
         ("1.5", MeasurementUnit.KG, "2", False, "3.0"),
@@ -49,8 +49,8 @@ def _preview(ingredient_unit, category_name, batch_unit, batch_qty):
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from src.module.cooking.cooking_helper import CookingHelper
     from src.model.ingredient_category_model import IngredientCategoryModel
+    from src.module.cooking.cooking_helper import CookingHelper
     from src.service.fefo_service import FEFOService
     from src.test.test_cooking_service import (
         build_batch,
@@ -75,10 +75,16 @@ def test_preview_never_reports_seasoning_as_missing() -> None:
     assert not preview.missing_ingredients
 
 
-def test_preview_treats_unconvertible_unit_stock_as_available() -> None:
-    """Pantry pieces vs recipe grams cannot be compared and must not read as missing."""
+def test_preview_does_not_count_incompatible_stock_as_available() -> None:
+    """An incompatible unit cannot satisfy a required ingredient."""
+    from src.module.cooking.cooking_dto import CookingPreviewWarningCode
+
     preview = _preview(MeasurementUnit.GRAM, "Thịt", MeasurementUnit.PIECE, 3.0)
-    assert not preview.missing_ingredients
+    assert [item.missing_quantity for item in preview.missing_ingredients] == [500.0]
+    assert any(
+        warning.code == CookingPreviewWarningCode.INCOMPATIBLE_UNIT_BATCH
+        for warning in preview.warnings
+    )
 
 
 def test_preview_still_reports_real_shortfall_for_main_ingredient() -> None:

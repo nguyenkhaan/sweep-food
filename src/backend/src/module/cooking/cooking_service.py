@@ -1,9 +1,9 @@
 """Database orchestration for cooking previews and session completion."""
 
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +12,7 @@ from sqlalchemy.orm import joinedload
 from src.model.cooking_consumption_model import CookingConsumptionModel
 from src.model.cooking_session_model import CookingSessionModel
 from src.model.enum_model import (
+    CookingConsumptionMode,
     CookingSessionStatus,
     ExpirationSource,
     InventoryBatchStatus,
@@ -40,6 +41,8 @@ from src.module.cooking.cooking_dto import (
     CookingSessionDTO,
     CreateCookedLeftoverRequestDTO,
     CreateCookingSessionRequestDTO,
+    RecipeAvailabilityRequestDTO,
+    RecipeAvailabilityResponseDTO,
 )
 from src.module.cooking.cooking_helper import (
     CookingCompletionConflictError,
@@ -50,6 +53,7 @@ from src.module.cooking.cooking_helper import (
     MealPlanItemNotFoundError,
     RecipeNotFoundError,
 )
+from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
 from src.module.reports.report_service import stage_waste_reduction_events
 from src.service.fefo_service import FEFOService
 
@@ -70,6 +74,20 @@ class CookingService:
         self.helper = CookingHelper(db_session, fefo_service)
         self.warning_days = warning_days
 
+    async def recipe_availability(
+        self,
+        user_id: UUID,
+        request: RecipeAvailabilityRequestDTO,
+    ) -> RecipeAvailabilityResponseDTO:
+        """Check safe recipe stock without flushing or changing the session."""
+        with self.db_session.no_autoflush:
+            await ensure_plan_recipe_allowed(self.db_session, user_id, request.recipe_id)
+            recipe = await self._find_recipe(request.recipe_id)
+            ingredients = await self._find_recipe_ingredients(recipe.id)
+            batches = await self._find_active_batches(user_id, ingredients)
+            return self.helper.build_availability(recipe, ingredients, batches, request.servings)
+
+
     async def preview(
         self,
         user_id: UUID,
@@ -81,6 +99,7 @@ class CookingService:
                 user_id,
                 request.meal_plan_item_id,
             )
+            await ensure_plan_recipe_allowed(self.db_session, user_id, meal_plan_item.recipe_id)
             recipe = await self._find_recipe(meal_plan_item.recipe_id)
             recipe_ingredients = await self._find_recipe_ingredients(recipe.id)
             batches = await self._find_active_batches(user_id, recipe_ingredients)
@@ -106,9 +125,26 @@ class CookingService:
                 request.meal_plan_item_id,
             )
             self._ensure_meal_plan_item_is_planned(meal_plan_item)
+            await ensure_plan_recipe_allowed(self.db_session, user_id, meal_plan_item.recipe_id)
             recipe = await self._find_recipe(meal_plan_item.recipe_id)
             recipe_ingredients = await self._find_recipe_ingredients(recipe.id)
             batches = await self._find_active_batches(user_id, recipe_ingredients)
+            availability = self.helper.build_availability(
+                recipe, recipe_ingredients, batches, meal_plan_item.servings,
+            )
+            if availability.state == "unknown" or any(
+                item.required_quantity is None and not item.is_optional
+                for item in availability.items
+            ):
+                raise InsufficientInventoryError("Recipe availability cannot be determined")
+            invalid_optional_ids = {
+                item.recipe_ingredient_id for item in availability.items
+                if item.is_optional and item.required_quantity is None
+            }
+            recipe_ingredients = [
+                (line, ingredient) for line, ingredient in recipe_ingredients
+                if line.id not in invalid_optional_ids
+            ]
             preview = self.helper.build_preview(
                 recipe,
                 recipe_ingredients,
@@ -121,11 +157,7 @@ class CookingService:
                         preview.missing_ingredients,
                     )
                 )
-            nutrition_snapshot = self.helper.scale_nutrition(
-                recipe,
-                Decimal(str(meal_plan_item.servings))
-                / Decimal(str(recipe.default_servings)),
-            ).model_dump()
+            nutrition_snapshot = preview.nutrition_estimate.model_dump()
             cooking_session = CookingSessionModel(
                 user_id=user_id,
                 recipe_id=recipe.id,
@@ -137,7 +169,7 @@ class CookingService:
             self.db_session.add(cooking_session)
             await self.db_session.commit()
             return self.helper.to_session_dto(cooking_session)
-        except (CookingDomainError, SQLAlchemyError):
+        except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
 
@@ -176,12 +208,31 @@ class CookingService:
             )
             self._ensure_meal_plan_item_is_planned(meal_plan_item)
 
+            await ensure_plan_recipe_allowed(self.db_session, user_id, cooking_session.recipe_id)
             recipe = await self._find_recipe(cooking_session.recipe_id)
             recipe_ingredients = await self._find_recipe_ingredients(recipe.id)
             locked_batches = await self._find_locked_batches(
                 user_id,
                 recipe_ingredients,
             )
+            availability = self.helper.build_availability(
+                recipe,
+                recipe_ingredients,
+                locked_batches,
+                cooking_session.servings * (
+                    0.5 if request.consumption_mode is CookingConsumptionMode.HALF else 1
+                ),
+            )
+            if availability.state != "sufficient":
+                raise InsufficientInventoryError()
+            invalid_optional_ids = {
+                item.recipe_ingredient_id for item in availability.items
+                if item.is_optional and item.required_quantity is None
+            }
+            recipe_ingredients = [
+                (line, ingredient) for line, ingredient in recipe_ingredients
+                if line.id not in invalid_optional_ids
+            ]
             resolved_consumptions = self.helper.resolve_consumptions(
                 cooking_session,
                 recipe,
@@ -216,7 +267,7 @@ class CookingService:
             raise CookingCompletionConflictError(
                 "Cooking completion was already submitted",
             ) from error
-        except (CookingDomainError, SQLAlchemyError, ValueError):
+        except (HTTPException, SQLAlchemyError, ValueError):
             await self.db_session.rollback()
             raise
 

@@ -200,9 +200,10 @@ Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` tr�
 
 ## 4. Cooking — `/cooking`
 
-Luồng nấu gồm ba bước và cần một `meal_plan_item_id`; chỉ `recipe_id` là không đủ.
+Kiểm tra nguyên liệu theo món và khẩu phần không tạo thực đơn. Các bước bắt đầu và hoàn tất nấu vẫn cần `meal_plan_item_id`.
 
 ```text
+POST /cooking/recipe-availability                      (auth) { recipe_id, servings } -> đối chiếu kho, KHÔNG ghi dữ liệu
 POST /cooking/preview                                  (auth) { meal_plan_item_id } -> xem trước, KHÔNG ghi dữ liệu
 POST /cooking/sessions                                  (auth) { meal_plan_item_id } -> tạo session PLANNED (201) hoặc 409 nếu thiếu nguyên liệu
 POST /cooking/sessions/{id}/complete                    (auth, Idempotency-Key header) { consumption_mode, consumptions? } -> hoàn tất, trừ kho
@@ -210,6 +211,8 @@ POST /cooking/sessions/{id}/leftovers                   (auth) { quantity, unit,
 GET  /cooking/history                                   (auth) -> danh sách session đã hoàn tất
 GET  /cooking/history/{id}                              (auth) -> chi tiết 1 session
 ```
+
+**`recipe-availability` response:** `recipe_id`, `servings`, `state`, `items` và `proposed_deductions`. Mỗi item gồm `recipe_ingredient_id`, `ingredient_name`, `required_quantity`, `unit`, `available_quantity`, `missing_quantity`, `state` và `is_optional`. Các lượng có thể là `null` nếu chưa xác định, không được hiểu là 0. `state` là `sufficient`, `shortage` hoặc `unknown`; trạng thái tổng chỉ xét nguyên liệu bắt buộc. `proposed_deductions` dùng cùng cấu trúc FEFO như `preview` và có thể chỉ là phân bổ một phần khi thiếu hoặc chưa xác định; không coi nó là xác nhận có thể nấu. Kết quả là ảnh chụp tại thời điểm gọi, phải kiểm lại sau khi thay khẩu phần hoặc kho và trước khi xác nhận nấu.
 
 `consumption_mode` ∈ `EXACT|HALF|USE_ALL_MATCHED|CUSTOM`. `EXACT`/`HALF` không cần `consumptions`; `USE_ALL_MATCHED`/`CUSTOM` bắt buộc mảng `consumptions: [{ recipe_ingredient_id, inventory_batch_id, quantity? }]` (`quantity` bắt buộc khi `CUSTOM`).
 
