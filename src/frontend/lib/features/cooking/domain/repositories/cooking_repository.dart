@@ -19,6 +19,14 @@ abstract interface class CookingRepository {
     List<ConsumptionLine>? consumptions,
   });
 
+  /// Mock-only atomic completion, conditional on the reviewed allocations.
+  Future<Result<List<PantryItem>>> completeMock(
+    CookingPreview preview,
+    CookMode mode,
+    List<Map<String, dynamic>> expectedDeductions, {
+    List<ConsumptionLine>? consumptions,
+  });
+
   /// Save leftover portions as a new `COOKED_FOOD` batch
   /// (`POST /cooking/sessions/{id}/leftovers`).
   Future<Result<PantryItem>> saveLeftover(CookedFood food);

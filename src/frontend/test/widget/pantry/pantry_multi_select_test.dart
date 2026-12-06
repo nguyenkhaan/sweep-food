@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
-import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
@@ -116,20 +115,12 @@ void main() {
 
       // Tap Xem công thức
       await tester.tap(find.text('Xem công thức'));
-      // Skeleton shimmer is intentionally continuous, so pump only long
-      // enough for the route transition instead of waiting for all animations.
+      // Wait for the route transition without waiting on continuous animations.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Recipe results remain in a loading state until the real recommendation
-      // source is connected.
       expect(find.byType(CookableRecipesScreen), findsOneWidget);
-      expect(find.text('Công thức có thể nấu'), findsOneWidget);
-      expect(
-        find.byKey(const Key('cookable-recipes-skeleton')),
-        findsOneWidget,
-      );
-      expect(find.byType(SkeletonBox), findsWidgets);
+      expect(find.text('Gợi ý từ tủ'), findsOneWidget);
 
       // Back to PantryScreen
       router.pop();

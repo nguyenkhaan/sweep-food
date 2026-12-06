@@ -103,6 +103,13 @@ void main() {
 
       // Must show PostCookConfirmSheet
       expect(find.byType(PostCookConfirmSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PostCookConfirmSheet),
+          matching: find.text('200 g'),
+        ),
+        findsOneWidget,
+      );
     },
   );
 }

@@ -6,6 +6,8 @@ import 'package:sweepfood/features/cooking/data/models/cooking_history_dto.dart'
 import 'package:sweepfood/features/cooking/data/models/cooking_preview_dto.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooked_food.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
+import 'package:sweepfood/features/pantry/data/models/pantry_item_dto.dart';
 
 /// Talks to `/cooking/*`. Throws on failure — the repository maps.
 /// See `docs/api-contract.md` §6.
@@ -47,6 +49,27 @@ class CookingRemoteDataSource {
     },
     headers: {'Idempotency-Key': Idempotency.newKey()},
   );
+
+  Future<List<PantryItemDto>> completeMock(
+    CookingPreview preview,
+    CookMode mode,
+    List<Map<String, dynamic>> expectedDeductions,
+    List<ConsumptionLine>? consumptions,
+  ) async {
+    final json = await _api.post('/mock/cooking/complete', body: {
+      'recipe_id': preview.recipeId,
+      'servings': preview.servings,
+      'consumption_mode': mode.wire,
+      'expected_deductions': expectedDeductions,
+      if (consumptions != null)
+        'consumptions': [for (final item in consumptions) item.toBody()],
+    });
+    final batches = (json as Map<String, dynamic>)['updated_batches'] as List;
+    return [
+      for (final batch in batches)
+        PantryItemDto.fromJson(batch as Map<String, dynamic>),
+    ];
+  }
 
   Future<CookedLeftoverDto> saveLeftover(CookedFood food) async {
     final json = await _api.post(

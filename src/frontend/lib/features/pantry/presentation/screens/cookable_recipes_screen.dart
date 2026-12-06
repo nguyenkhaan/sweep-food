@@ -40,7 +40,7 @@ class CookableRecipesScreen extends ConsumerWidget {
         body: Column(
           children: [
             EmeraldSplitHeader(
-              title: 'Công thức có thể nấu',
+              title: 'Gợi ý từ tủ',
               subtitle: selectedItems.isNotEmpty
                   ? 'Từ ${selectedItems.length} nguyên liệu đã chọn'
                   : null,

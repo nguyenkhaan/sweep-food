@@ -1,5 +1,12 @@
 {
   "@@locale": "en",
+  "availabilityRequired": "Required",
+  "availabilityPantry": "In pantry",
+  "availabilityMissing": "Missing",
+  "availabilityUnknown": "Unknown",
+  "availabilitySufficient": "Sufficient",
+  "availabilityShortage": "Shortage",
+  "availabilityDemo": "Demo data — not your real pantry",
 
   "appName": "SweepFood",
 

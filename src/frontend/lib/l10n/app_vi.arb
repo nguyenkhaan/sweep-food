@@ -1,5 +1,12 @@
 {
   "@@locale": "vi",
+  "availabilityRequired": "Cần",
+  "availabilityPantry": "Trong tủ",
+  "availabilityMissing": "Thiếu",
+  "availabilityUnknown": "Chưa xác định",
+  "availabilitySufficient": "Đủ",
+  "availabilityShortage": "Thiếu nguyên liệu",
+  "availabilityDemo": "Dữ liệu minh họa — không phải tủ thực tế",
 
   "appName": "SweepFood",
 

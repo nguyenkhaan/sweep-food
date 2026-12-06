@@ -47,6 +47,7 @@ abstract final class ApiPaths {
   // Cooking (real backend) — the 3-step flow: preview -> session -> complete.
   // Always requires a meal_plan_item_id. See api-contract.md §6.
   static const cookingPreview = '/cooking/preview';
+  static const recipeAvailability = '/cooking/recipe-availability';
   static const cookingSessions = '/cooking/sessions';
   static String cookingSessionComplete(String id) =>
       '/cooking/sessions/$id/complete';

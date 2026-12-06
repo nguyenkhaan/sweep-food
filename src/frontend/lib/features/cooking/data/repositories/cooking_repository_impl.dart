@@ -40,6 +40,19 @@ class CookingRepositoryImpl implements CookingRepository {
   }) => guardVoid(() => _remote.completeSession(sessionId, mode, consumptions));
 
   @override
+  Future<Result<List<PantryItem>>> completeMock(
+    CookingPreview preview,
+    CookMode mode,
+    List<Map<String, dynamic>> expectedDeductions, {
+    List<ConsumptionLine>? consumptions,
+  }) => runGuarded(() async => [
+    for (final item in await _remote.completeMock(
+      preview, mode, expectedDeductions, consumptions,
+    ))
+      item.toEntity(),
+  ]);
+
+  @override
   Future<Result<PantryItem>> saveLeftover(CookedFood food) => runGuarded(
     () async => (await _remote.saveLeftover(food)).toEntity(food.dishName),
   );

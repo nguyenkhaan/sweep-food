@@ -15,6 +15,9 @@ abstract class DishIngredient with _$DishIngredient {
     required String name,
     required double quantity,
     required MeasurementUnit unit,
+    double? displayQuantity,
+    String? displayUnit,
+    @Default(true) bool quantityKnown,
 
     /// Salt / pepper / fish sauce — shown as chips, never "cần mua".
     @Default(false) bool isSeasoning,
@@ -34,7 +37,12 @@ abstract class DishIngredient with _$DishIngredient {
   }) = _DishIngredient;
 
   /// "200 g", "1 quả", "1 thìa".
-  String get quantityLabel => formatQuantity(quantity, unit);
+  String get quantityLabel => formatRecipeIngredientQuantity(
+    displayQuantity,
+    displayUnit,
+    quantityKnown ? quantity : null,
+    unit,
+  );
 
   /// "cần mua 150 g" for the checklist row.
   String get missingLabel => formatQuantity(missingQty, unit);
@@ -50,7 +58,29 @@ abstract class DishIngredient with _$DishIngredient {
     );
     return copyWith(
       quantity: scaled,
+      displayQuantity: factor == 1 ? displayQuantity : null,
+      displayUnit: factor == 1 ? displayUnit : null,
       missingQty: quantity > 0 ? scaled * (missingQty / quantity) : 0,
     );
   }
+}
+
+/// Culinary quantities are an inseparable pair and never change stock units.
+String formatRecipeIngredientQuantity(
+  double? displayQuantity,
+  String? displayUnit,
+  double? quantity,
+  MeasurementUnit unit,
+) {
+  if (displayQuantity != null &&
+      displayQuantity.isFinite &&
+      displayQuantity > 0 &&
+      displayUnit != null &&
+      displayUnit.trim().isNotEmpty) {
+    final value = displayQuantity.toStringAsFixed(3)
+        .replaceFirst(RegExp(r'\.?0+$'), '')
+        .replaceAll('.', ',');
+    return '$value ${displayUnit.trim()}';
+  }
+  return quantity == null ? '' : formatQuantity(quantity, unit);
 }

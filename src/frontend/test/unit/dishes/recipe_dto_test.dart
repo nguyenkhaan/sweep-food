@@ -55,6 +55,18 @@ Map<String, dynamic> _recipeJson({Object servings = 2.0}) => {
 };
 
 void main() {
+  test('unknown recipe nutrition is not presented as zero calories', () {
+    final json = _recipeJson();
+    json['nutrition'] = {
+      'calories': null,
+      'protein_g': null,
+      'fat_g': null,
+      'carbs_g': null,
+    };
+    final dish = RecipeDto.fromJson(json).toEntity();
+    expect(dish.nutritionPerServing.isAvailable, isFalse);
+  });
+
   group('RecipeDto.toEntity()', () {
     test('maps the backend recipe shape to a Dish', () {
       final dish = RecipeDto.fromJson(_recipeJson()).toEntity();
@@ -104,6 +116,46 @@ void main() {
         expect(dish.seasonings.map((i) => i.name), ['Olive oil']);
       },
     );
+
+    test('uses paired culinary quantities only for matching servings', () {
+      final json = _recipeJson()
+        ..['ingredients'] = [
+          {
+            'name': 'Egg',
+            'required_quantity': '100',
+            'unit': 'GRAM',
+            'display_quantity': '0.25',
+            'display_unit': 'quả',
+          },
+        ];
+      final dish = RecipeDto.fromJson(json).toEntity();
+      expect(dish.ingredients.single.quantityLabel, '0,25 quả');
+      expect(dish.ingredients.single.quantity, 100);
+      expect(dish.ingredients.single.unit, MeasurementUnit.gram);
+      expect(dish.scaledTo(4).ingredients.single.quantityLabel, '200 g');
+      expect(dish.scaledTo(2).ingredients.single.quantityLabel, '0,25 quả');
+
+      json['servings'] = 2.5;
+      expect(RecipeDto.fromJson(json).toEntity().ingredients.single.quantityLabel,
+          '100 g');
+    });
+
+    test('incomplete display values fall back without inventing zero', () {
+      final json = _recipeJson()
+        ..['ingredients'] = [
+          {'name': 'Egg', 'unit': 'GRAM', 'display_quantity': '0.25'},
+          {
+            'name': 'Salt',
+            'required_quantity': 5,
+            'unit': 'GRAM',
+            'display_quantity': 0,
+            'display_unit': 'thìa',
+          },
+        ];
+      final ingredients = RecipeDto.fromJson(json).toEntity().ingredients;
+      expect(ingredients.first.quantityLabel, '');
+      expect(ingredients.last.quantityLabel, '5 g');
+    });
 
     test('tolerates decimal fields encoded as JSON strings', () {
       final json = _recipeJson(servings: '3.00')

@@ -9,6 +9,27 @@ class AppL10nVi extends AppL10n {
   AppL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get availabilityRequired => 'Cần';
+
+  @override
+  String get availabilityPantry => 'Trong tủ';
+
+  @override
+  String get availabilityMissing => 'Thiếu';
+
+  @override
+  String get availabilityUnknown => 'Chưa xác định';
+
+  @override
+  String get availabilitySufficient => 'Đủ';
+
+  @override
+  String get availabilityShortage => 'Thiếu nguyên liệu';
+
+  @override
+  String get availabilityDemo => 'Dữ liệu minh họa — không phải tủ thực tế';
+
+  @override
   String get appName => 'SweepFood';
 
   @override

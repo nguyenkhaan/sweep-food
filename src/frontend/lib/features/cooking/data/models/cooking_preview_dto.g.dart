@@ -50,6 +50,11 @@ _CookingPreviewResponseDto _$CookingPreviewResponseDtoFromJson(
   recipeId: json['recipe_id'] as String,
   recipeName: json['recipe_name'] as String,
   servings: (json['servings'] as num).toDouble(),
+  scaledIngredients:
+      (json['scaled_ingredients'] as List<dynamic>?)
+          ?.map((e) => e as Map<String, dynamic>)
+          .toList() ??
+      const <Map<String, dynamic>>[],
   proposedDeductions:
       (json['proposed_deductions'] as List<dynamic>?)
           ?.map((e) => ProposedDeductionDto.fromJson(e as Map<String, dynamic>))
@@ -71,6 +76,7 @@ Map<String, dynamic> _$CookingPreviewResponseDtoToJson(
   'recipe_id': instance.recipeId,
   'recipe_name': instance.recipeName,
   'servings': instance.servings,
+  'scaled_ingredients': instance.scaledIngredients,
   'proposed_deductions': instance.proposedDeductions,
   'missing_ingredients': instance.missingIngredients,
 };

@@ -97,6 +97,48 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @availabilityRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần'**
+  String get availabilityRequired;
+
+  /// No description provided for @availabilityPantry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong tủ'**
+  String get availabilityPantry;
+
+  /// No description provided for @availabilityMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu'**
+  String get availabilityMissing;
+
+  /// No description provided for @availabilityUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác định'**
+  String get availabilityUnknown;
+
+  /// No description provided for @availabilitySufficient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ'**
+  String get availabilitySufficient;
+
+  /// No description provided for @availabilityShortage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu nguyên liệu'**
+  String get availabilityShortage;
+
+  /// No description provided for @availabilityDemo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu minh họa — không phải tủ thực tế'**
+  String get availabilityDemo;
+
   /// No description provided for @appName.
   ///
   /// In vi, this message translates to:

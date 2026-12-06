@@ -68,7 +68,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Công thức có thể nấu'), findsOneWidget);
+      expect(find.text('Gợi ý từ tủ'), findsOneWidget);
       expect(
         find.byKey(const Key('cookable-recipes-skeleton')),
         findsOneWidget,

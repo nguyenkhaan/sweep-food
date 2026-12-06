@@ -5,6 +5,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
+import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
@@ -14,6 +15,7 @@ import 'package:sweepfood/features/cooking/presentation/controllers/cooking_cont
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missing_sheet.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
+import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
@@ -78,6 +80,10 @@ class _DishDetailBody extends ConsumerWidget {
     if (fetchedDish == null) return const SizedBox.shrink();
     final dish = _withRecommendationContext(fetchedDish, suggestion);
     final servings = ref.watch(dishServingsProvider(dishId)) ?? dish.servings;
+    final availabilityState = ref.watch(recipeAvailabilityProvider((dishId, servings)));
+    final availability = availabilityState.isLoading || availabilityState.hasError
+        ? null
+        : availabilityState.asData?.value;
 
     return Column(
       children: [
@@ -234,6 +240,8 @@ class _DishDetailBody extends ConsumerWidget {
                     _IngredientsCard(
                       dish: dish,
                       servings: servings,
+                      availability: availability,
+                      isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
                         AppHaptics.selection();
                         ref.read(dishServingsProvider(dishId).notifier).set(v);
@@ -423,11 +431,15 @@ class _IngredientsCard extends StatelessWidget {
   const _IngredientsCard({
     required this.dish,
     required this.servings,
+    required this.availability,
+    required this.isDemo,
     required this.onServingsChanged,
   });
 
   final Dish dish;
   final int servings;
+  final RecipeAvailability? availability;
+  final bool isDemo;
   final ValueChanged<int> onServingsChanged;
 
   @override
@@ -446,6 +458,11 @@ class _IngredientsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isDemo)
+            Padding(
+              padding: const EdgeInsets.all(Gap.md),
+              child: Text(l10n.availabilityDemo, style: context.text.bodySmall),
+            ),
           // Header with inline servings stepper
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -510,7 +527,7 @@ class _IngredientsCard extends StatelessWidget {
           Divider(height: 1, color: sweep.hairline),
           Padding(
             padding: const EdgeInsets.all(Gap.md),
-            child: IngredientChecklist(ingredients: dish.mainIngredients),
+            child: IngredientChecklist(ingredients: dish.mainIngredients, availability: availability),
           ),
           if (dish.seasonings.isNotEmpty) ...[
             Divider(height: 1, color: sweep.hairline),
@@ -663,33 +680,6 @@ class _StepsCard extends StatelessWidget {
 Dish _withRecommendationContext(Dish dish, DishSuggestion? suggestion) {
   if (suggestion == null) return dish;
 
-  String key(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9\u00c0-\u024f\u1e00-\u1eff ]'), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-
-  final matched = {
-    for (final item in suggestion.matchedIngredients) key(item.name),
-  };
-  final missing = {
-    for (final item in suggestion.missingIngredients) key(item.name),
-  };
-  final nearExpiry = {
-    for (final name in suggestion.nearExpiryIngredients) key(name),
-  };
-  final recommendationSaysEverythingIsAvailable =
-      suggestion.toBuyCount == 0 && suggestion.availabilityRatio >= 0.995;
-
-  bool containsName(Set<String> values, String name) {
-    final normalized = key(name);
-    return values.any(
-      (value) =>
-          value == normalized ||
-          value.contains(normalized) ||
-          normalized.contains(value),
-    );
-  }
 
   return dish.copyWith(
     prepTimeMin: dish.totalTimeMin == 0
@@ -698,26 +688,6 @@ Dish _withRecommendationContext(Dish dish, DishSuggestion? suggestion) {
     cookTimeMin: dish.totalTimeMin == 0
         ? suggestion.dish.cookTimeMin
         : dish.cookTimeMin,
-    ingredients: [
-      for (final ingredient in dish.ingredients)
-        if (ingredient.isSeasoning)
-          ingredient
-        else if (containsName(matched, ingredient.name))
-          ingredient.copyWith(
-            availableInPantry: true,
-            missingQty: 0,
-            nearExpiry: containsName(nearExpiry, ingredient.name),
-          )
-        else if (containsName(missing, ingredient.name))
-          ingredient.copyWith(
-            availableInPantry: false,
-            missingQty: ingredient.quantity,
-          )
-        else if (recommendationSaysEverythingIsAvailable)
-          ingredient.copyWith(availableInPantry: true, missingQty: 0)
-        else
-          ingredient,
-    ],
   );
 }
 
@@ -745,6 +715,7 @@ Future<void> _previewCookDish(
         dishName: dish.name,
         servings: servings,
         missingIngredients: preview.missingIngredients,
+        scaledIngredients: preview.scaledIngredients,
         onReduceServings: servings > 1
             ? () {
                 final newServings = servings == 4 ? 2 : 1;
@@ -805,6 +776,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
             dishName: widget.dish.name,
             servings: servings,
             missingIngredients: preview.missingIngredients,
+            scaledIngredients: preview.scaledIngredients,
             onReduceServings: servings > 1
                 ? () {
                     final newServings = servings == 4 ? 2 : 1;

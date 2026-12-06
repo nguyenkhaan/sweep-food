@@ -9,6 +9,27 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get availabilityRequired => 'Required';
+
+  @override
+  String get availabilityPantry => 'In pantry';
+
+  @override
+  String get availabilityMissing => 'Missing';
+
+  @override
+  String get availabilityUnknown => 'Unknown';
+
+  @override
+  String get availabilitySufficient => 'Sufficient';
+
+  @override
+  String get availabilityShortage => 'Shortage';
+
+  @override
+  String get availabilityDemo => 'Demo data — not your real pantry';
+
+  @override
   String get appName => 'SweepFood';
 
   @override
