@@ -9,6 +9,8 @@ import 'package:sweepfood/features/auth/presentation/controllers/session_control
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
 import 'package:sweepfood/features/home/presentation/screens/home_screen.dart';
+import 'package:sweepfood/features/home/presentation/widgets/food_rescue_impact_card.dart';
+import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_summary.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -33,6 +35,28 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('rescue card shows measured mass, not fabricated counts', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: FoodRescueImpactCard(
+            summary: WasteReductionSummary(
+              period: ReportPeriod.month,
+              periodLabel: 'Tháng này',
+              itemsUsedBeforeExpiry: 99,
+              wasteAvoidedKg: 1.234,
+              dishesCooked: 88,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('1,234 kg'), findsOneWidget);
+    expect(find.text('99'), findsNothing);
+    expect(find.text('88'), findsNothing);
+  });
+
   testWidgets(
     'renders Wave 2 Personal Kitchen Pulse with fl_chart & Sáng/Trưa/Tối switcher',
     (tester) async {
