@@ -1,4 +1,5 @@
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/shared/domain/safety_diagnostic.dart';
 
 class ProposedMeal {
   const ProposedMeal({
@@ -24,11 +25,12 @@ class ProposedMeal {
 }
 
 class MealPlanProposal {
-  const MealPlanProposal({required this.status, required this.items, required this.warnings});
+  const MealPlanProposal({required this.status, required this.items, required this.warnings, this.safetyDiagnostic});
 
   final String status;
   final List<ProposedMeal> items;
   final List<String> warnings;
+  final SafetyDiagnostic? safetyDiagnostic;
 
   bool get canConfirm => (status == 'FEASIBLE' || status == 'OPTIMAL') && items.isNotEmpty;
 }

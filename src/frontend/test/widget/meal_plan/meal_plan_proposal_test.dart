@@ -67,4 +67,42 @@ void main() {
     expect(find.text('Xác nhận thực đơn'), findsOneWidget);
     verifyNever(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body')));
   });
+
+  testWidgets('proposal explains an unknown health restriction without claiming safety', (tester) async {
+    final api = _Api();
+    when(() => api.post(ApiPaths.mealPlanProposals, body: any(named: 'body'))).thenAnswer((_) async => {
+      'status': 'INFEASIBLE',
+      'items': <Object>[],
+      'warnings': ['NO_ACCOUNTABLE_SAFE_RECIPES'],
+      'safety_diagnostic': {
+        'recipe_id': 'r1',
+        'decisions': [
+          {'restriction_type': 'health_condition', 'restriction': 'nguoi_tieu_duong', 'status': 'UNKNOWN', 'reason': 'missing evidence'},
+        ],
+      },
+    });
+    final container = ProviderContainer(overrides: [
+      mealPlanProposalRepositoryProvider.overrideWithValue(MealPlanProposalRepository(api)),
+      sessionControllerProvider.overrideWith(_Session.new),
+      safetySyncControllerProvider.overrideWith(_Sync.new),
+      personalizationControllerProvider.overrideWith(_Personalization.new),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(sessionControllerProvider.future);
+    await container.read(safetySyncControllerProvider.future);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('vi'),
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        supportedLocales: AppL10n.supportedLocales,
+        home: Scaffold(body: MealPlanProposalSheet(planId: 'p1', weekStart: DateTime(2026, 12, 7), servings: 2)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Hạn chế: Tiểu đường'), findsOneWidget);
+    expect(find.textContaining('Chưa đủ bằng chứng'), findsOneWidget);
+    expect(find.text('Xác nhận thực đơn'), findsNothing);
+  });
 }

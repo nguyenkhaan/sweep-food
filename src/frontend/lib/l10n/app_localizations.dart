@@ -4212,6 +4212,54 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Không thể kiểm tra món này theo tùy chọn an toàn của bạn. Hãy kiểm tra kết nối và thử lại.'**
   String get safetyCookUnavailable;
+
+  /// No description provided for @findPantryAlternative.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm món khác từ cùng tủ'**
+  String get findPantryAlternative;
+
+  /// No description provided for @noPantryAlternative.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tìm thấy món khác đủ điều kiện'**
+  String get noPantryAlternative;
+
+  /// No description provided for @noPantryAlternativeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.'**
+  String get noPantryAlternativeBody;
+
+  /// No description provided for @safetyDiagnosticIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.'**
+  String get safetyDiagnosticIntro;
+
+  /// No description provided for @safetyDiagnosticConstraint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn chế'**
+  String get safetyDiagnosticConstraint;
+
+  /// No description provided for @safetyDiagnosticConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một nguyên liệu trong công thức xung đột với hạn chế này.'**
+  String get safetyDiagnosticConflict;
+
+  /// No description provided for @safetyDiagnosticUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.'**
+  String get safetyDiagnosticUnknown;
+
+  /// No description provided for @safetyDiagnosticIngredient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu trong công thức'**
+  String get safetyDiagnosticIngredient;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

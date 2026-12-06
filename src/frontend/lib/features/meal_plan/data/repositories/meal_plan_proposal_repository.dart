@@ -7,6 +7,7 @@ import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/meal_plan/data/datasources/meal_plan_remote_data_source.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
+import 'package:sweepfood/shared/data/safety_diagnostic_dto.dart';
 
 final mealPlanProposalRepositoryProvider = Provider<MealPlanProposalRepository>(
   (ref) => MealPlanProposalRepository(ref.watch(apiClientProvider)),
@@ -61,6 +62,9 @@ class MealPlanProposalRepository {
           status: json['status'] as String,
           items: items,
           warnings: (json['warnings'] as List).cast<String>(),
+          safetyDiagnostic: json['safety_diagnostic'] is Map
+              ? SafetyDiagnosticDto.fromJson(Map<String, dynamic>.from(json['safety_diagnostic'] as Map)).toEntity()
+              : null,
         );
       });
 

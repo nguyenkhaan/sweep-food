@@ -1595,6 +1595,10 @@ class MockApiClient implements ApiClient {
         'message': 'Cảm ơn bạn đã gửi đánh giá và góp ý!',
       };
     }
+    if (path == ApiPaths.recommendations && body is Map && body['alternative_to_recipe_id'] != null) {
+      // Demo fixtures have no reviewed alternative for a blocked recipe.
+      return {'analysis': {'is_mock': true}, 'items': []};
+    }
     final fixture = _postFixtureKey(path);
     if (fixture != null) return _clone(await _loadKey(fixture));
     return _echo(body);

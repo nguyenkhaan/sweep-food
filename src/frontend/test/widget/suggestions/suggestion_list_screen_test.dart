@@ -3,7 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
@@ -14,6 +17,7 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
+import '../../helpers/mocks.dart';
 import '../../helpers/test_providers.dart';
 
 class _EmptySuggestionListController extends SuggestionListController {
@@ -118,4 +122,53 @@ void main() {
       );
     },
   );
+
+  testWidgets('shows the actual blocked restriction and ingredient from the response', (tester) async {
+    final api = MockApiClient();
+    when(() => api.post(ApiPaths.recommendations, body: any(named: 'body')))
+        .thenAnswer((_) async => {
+          'items': <Object>[],
+          'safety_diagnostic': {
+            'recipe_id': 'r1',
+            'decisions': [
+              {
+                'restriction_type': 'allergy',
+                'restriction': 'peanut',
+                'status': 'CONFLICT',
+                'reason': 'conflict',
+                'ingredient_text': 'Đậu phộng rang',
+              },
+            ],
+          },
+        });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ...confirmedSafetyOverrides(),
+        apiClientProvider.overrideWithValue(api),
+        aiServiceHealthProvider.overrideWith((_) async => AiServiceHealthDto.fromJson({'status': 'ready'})),
+        pantryListControllerProvider.overrideWith(_ActivePantryListController.new),
+      ],
+      child: MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: const SuggestionListScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Hạn chế: Đậu phộng'), findsOneWidget);
+    expect(find.text('Nguyên liệu trong công thức: Đậu phộng rang'), findsOneWidget);
+    expect(find.textContaining('xung đột với hạn chế'), findsOneWidget);
+    final firstRequest = verify(() => api.post(ApiPaths.recommendations, body: captureAny(named: 'body'))).captured.last as Map;
+    final action = find.text('Tìm món khác từ cùng tủ');
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    final nextRequest = verify(() => api.post(ApiPaths.recommendations, body: captureAny(named: 'body'))).captured.single as Map;
+    expect(nextRequest['items'], firstRequest['items']);
+    expect(nextRequest['alternative_to_recipe_id'], 'r1');
+    expect(find.text('Chưa tìm thấy món khác đủ điều kiện'), findsOneWidget);
+    expect(action, findsNothing);
+  });
 }

@@ -4,6 +4,53 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_reques
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 
 void main() {
+  test('recommendation uses scaled nutrition instead of recipe defaults', () {
+    final dto = RecommendationItemDto.fromJson({
+      'recipe_id': 'r1',
+      'recipe_name': 'Dish',
+      'servings': 2,
+      'calories_per_serving': 120,
+      'protein_g': 30,
+      'carbs_g': 20,
+      'fat_g': 10,
+      'recipe_summary': {
+        'id': 'r1',
+        'name': 'Dish',
+        'default_servings': 4,
+        'nutrition': {
+          'calories': 1000,
+          'protein_g': 100,
+          'carbs_g': 80,
+          'fat_g': 40,
+        },
+      },
+    });
+    final nutrition = dto.dish!.toEntity().nutritionPerServing;
+    expect(nutrition.isAvailable, isTrue);
+    expect(nutrition.energyKcal, 120);
+    expect(nutrition.proteinG, 15);
+  });
+
+  test('unknown scaled nutrition does not fall back to recipe totals', () {
+    final dto = RecommendationItemDto.fromJson({
+      'recipe_id': 'r1',
+      'servings': 2,
+      'calories_per_serving': null,
+      'recipe_summary': {
+        'id': 'r1',
+        'name': 'Dish',
+        'default_servings': 4,
+        'nutrition': {
+          'calories': 1000,
+          'protein_g': 100,
+          'carbs_g': 80,
+          'fat_g': 40,
+        },
+      },
+    });
+    expect(dto.dish!.toEntity().nutritionPerServing.isAvailable, isFalse);
+  });
+
   group('SuggestionRequest.toBody', () {
     test(
       'never maps moreVeg to vegetarian and delegates profile to backend',

@@ -2324,4 +2324,32 @@ class AppL10nEn extends AppL10n {
   @override
   String get safetyCookUnavailable =>
       'Could not verify this dish for your safety preferences. Check your connection and try again.';
+
+  @override
+  String get findPantryAlternative => 'Find another dish from this pantry';
+
+  @override
+  String get noPantryAlternative => 'No eligible alternative found';
+
+  @override
+  String get noPantryAlternativeBody =>
+      'With these pantry ingredients and your restrictions, there is not enough evidence to suggest another dish.';
+
+  @override
+  String get safetyDiagnosticIntro =>
+      'An evaluated recipe was excluded for the following restriction. This does not establish the safety of any recipe.';
+
+  @override
+  String get safetyDiagnosticConstraint => 'Restriction';
+
+  @override
+  String get safetyDiagnosticConflict =>
+      'A recipe ingredient conflicts with this restriction.';
+
+  @override
+  String get safetyDiagnosticUnknown =>
+      'There is not enough reviewed evidence to assess this restriction.';
+
+  @override
+  String get safetyDiagnosticIngredient => 'Ingredient in the recipe';
 }

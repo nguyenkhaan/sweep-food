@@ -7,7 +7,9 @@ import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/domain/repositories/suggestion_repository.dart';
+import 'package:sweepfood/shared/data/safety_diagnostic_dto.dart';
 import 'package:sweepfood/shared/domain/nutrition_info.dart';
 
 part 'suggestion_repository_impl.g.dart';
@@ -147,6 +149,11 @@ class SuggestionRepositoryImpl implements SuggestionRepository {
           );
         });
 
-        return Future.wait(futures);
+        return SuggestionResults(
+          await Future.wait(futures),
+          safetyDiagnostic: response.safetyDiagnostic == null
+              ? null
+              : SafetyDiagnosticDto.fromJson(response.safetyDiagnostic!).toEntity(),
+        );
       });
 }

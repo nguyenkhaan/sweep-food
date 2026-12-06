@@ -841,5 +841,13 @@
   "safetyNoAllergiesDescription": "No allergy groups selected",
   "mealPlanNoAccountableRecipes": "No recipes could be verified against your safety preferences with the available ingredient data.",
   "mealPlanPartialNutrition": "Some nutrition information is missing. Totals may be incomplete.",
-  "safetyCookUnavailable": "Could not verify this dish for your safety preferences. Check your connection and try again."
+  "safetyCookUnavailable": "Could not verify this dish for your safety preferences. Check your connection and try again.",
+  "findPantryAlternative": "Find another dish from this pantry",
+  "noPantryAlternative": "No eligible alternative found",
+  "noPantryAlternativeBody": "With these pantry ingredients and your restrictions, there is not enough evidence to suggest another dish.",
+  "safetyDiagnosticIntro": "An evaluated recipe was excluded for the following restriction. This does not establish the safety of any recipe.",
+  "safetyDiagnosticConstraint": "Restriction",
+  "safetyDiagnosticConflict": "A recipe ingredient conflicts with this restriction.",
+  "safetyDiagnosticUnknown": "There is not enough reviewed evidence to assess this restriction.",
+  "safetyDiagnosticIngredient": "Ingredient in the recipe"
 }

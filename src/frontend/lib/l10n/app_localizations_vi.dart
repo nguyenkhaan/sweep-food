@@ -2310,4 +2310,32 @@ class AppL10nVi extends AppL10n {
   @override
   String get safetyCookUnavailable =>
       'Không thể kiểm tra món này theo tùy chọn an toàn của bạn. Hãy kiểm tra kết nối và thử lại.';
+
+  @override
+  String get findPantryAlternative => 'Tìm món khác từ cùng tủ';
+
+  @override
+  String get noPantryAlternative => 'Chưa tìm thấy món khác đủ điều kiện';
+
+  @override
+  String get noPantryAlternativeBody =>
+      'Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.';
+
+  @override
+  String get safetyDiagnosticIntro =>
+      'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.';
+
+  @override
+  String get safetyDiagnosticConstraint => 'Hạn chế';
+
+  @override
+  String get safetyDiagnosticConflict =>
+      'Một nguyên liệu trong công thức xung đột với hạn chế này.';
+
+  @override
+  String get safetyDiagnosticUnknown =>
+      'Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.';
+
+  @override
+  String get safetyDiagnosticIngredient => 'Nguyên liệu trong công thức';
 }

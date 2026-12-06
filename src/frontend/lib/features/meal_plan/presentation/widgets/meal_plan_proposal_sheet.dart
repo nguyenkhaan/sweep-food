@@ -6,6 +6,7 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/shared/presentation/safety_diagnostic_view.dart';
 
 class MealPlanProposalSheet extends ConsumerStatefulWidget {
   const MealPlanProposalSheet({required this.planId, required this.weekStart, required this.servings, super.key});
@@ -58,6 +59,11 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
                       ));
                     }
                     if (!value.canConfirm) {
+                      if (value.safetyDiagnostic != null) {
+                        return SingleChildScrollView(
+                          child: SafetyDiagnosticView(diagnostic: value.safetyDiagnostic!),
+                        );
+                      }
                       return Text(value.warnings.contains('NO_ACCOUNTABLE_SAFE_RECIPES') ? l10n.mealPlanNoAccountableRecipes : value.status == 'NO_DATES' ? l10n.mealPlanNoDates : value.status == 'INFEASIBLE' ? l10n.mealPlanProposalInfeasible : l10n.mealPlanProposalUnknown);
                     }
                     return Column(
