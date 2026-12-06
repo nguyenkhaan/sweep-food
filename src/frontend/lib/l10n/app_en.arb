@@ -902,5 +902,6 @@
   "safetyDiagnosticConstraint": "Restriction",
   "safetyDiagnosticConflict": "A recipe ingredient conflicts with this restriction.",
   "safetyDiagnosticUnknown": "There is not enough reviewed evidence to assess this restriction.",
-  "safetyDiagnosticIngredient": "Ingredient in the recipe"
+  "safetyDiagnosticIngredient": "Ingredient in the recipe",
+  "allergyUnverifiedWarning": "Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating."
 }

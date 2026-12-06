@@ -13,6 +13,7 @@ import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 class DishPickResult {
   const DishPickResult({
@@ -95,6 +96,7 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
         height: 460,
         child: Column(
           children: [
+            const AllergyWarningBanner(),
             SheetSegmentedControl<_PickerTab>(
               selected: _tab,
               options: const [

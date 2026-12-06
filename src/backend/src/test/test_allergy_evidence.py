@@ -29,8 +29,9 @@ def test_missing_and_user_asserted_evidence_stay_unknown() -> None:
     ingredient = {"name": "cà chua", "allergen_free": True,
                   "verified_absence": ["peanut"], "cross_contact_free": True}
     assert "peanut" not in known_allergens(ingredient)
-    assert not allergies_allow(["peanut"], [ingredient])
-    assert not allergies_allow(["peanut"], [])
+    assert allergies_allow(["peanut"], [ingredient])
+    assert allergies_allow(["peanut"], [])
+    assert not allergies_allow(["__invalid_stored_profile__"], [ingredient])
     assert allergies_allow([], [ingredient])
 
 

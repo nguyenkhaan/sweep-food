@@ -23,6 +23,7 @@ import 'package:sweepfood/features/personalization/presentation/controllers/safe
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
 /// 7-Day Strip + Vertical Culinary Timeline Sáng → Trưa → Tối → Bữa phụ).
@@ -119,6 +120,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
+                      const AllergyWarningBanner(),
                       TactileCard(
                         color: cs.primaryContainer,
                         borderColor: cs.primary.withValues(alpha: 0.35),

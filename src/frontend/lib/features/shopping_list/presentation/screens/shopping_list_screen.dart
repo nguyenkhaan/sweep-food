@@ -17,6 +17,7 @@ import 'package:sweepfood/features/shopping_list/presentation/controllers/shoppi
 import 'package:sweepfood/features/shopping_list/presentation/widgets/add_shopping_item_sheet.dart';
 import 'package:sweepfood/features/shopping_list/presentation/widgets/purchase_detail_sheet.dart';
 import 'package:sweepfood/features/shopping_list/presentation/widgets/shopping_item_row.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// B-01 Danh sách mua sắm (Concept B Split Hero + Grouped Category Cards).
 class ShoppingListScreen extends ConsumerWidget {
@@ -48,6 +49,7 @@ class ShoppingListScreen extends ConsumerWidget {
               total: bought + needed.length,
               onOpenMealPlan: () => context.push(Routes.mealPlan),
             ),
+            const AllergyWarningBanner(),
             Expanded(
               child: RefreshIndicator(
                 color: sweep.ctaWarm,

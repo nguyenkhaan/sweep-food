@@ -6,6 +6,7 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 import 'package:sweepfood/shared/presentation/safety_diagnostic_view.dart';
 
 class MealPlanProposalSheet extends ConsumerStatefulWidget {
@@ -44,6 +45,7 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
               Text(l10n.mealPlanProposalTitle, style: context.text.titleLarge),
               const SizedBox(height: Gap.sm),
               Text(l10n.mealPlanProposalReview),
+              const AllergyWarningBanner(),
               const SizedBox(height: Gap.sm),
               Expanded(
                 child: !allowed

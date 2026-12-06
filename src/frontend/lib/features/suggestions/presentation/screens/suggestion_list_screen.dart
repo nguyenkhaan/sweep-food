@@ -26,6 +26,7 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_result
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/score_breakdown_sheet.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// S-01 — Ranked dish suggestions (Concept B · Format 1: Emerald Split Hero,
 /// Featured #1 spotlight card + compact horizontal editorial cards for #2+).
@@ -48,6 +49,7 @@ class SuggestionListScreen extends ConsumerWidget {
         body: Column(
           children: [
             _SuggestionsEmeraldHeader(count: count, health: aiHealth),
+            const AllergyWarningBanner(),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             Expanded(
               child: !allowed

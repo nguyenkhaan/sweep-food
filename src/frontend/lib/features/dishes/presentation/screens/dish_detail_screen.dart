@@ -26,6 +26,7 @@ import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sh
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// D-01 — Chi tiết món (Concept B · Format 1: Full-Bleed Photo Hero + Rising
 /// Crisp Sheet + Inline Servings Stepper inside Ingredients Card).
@@ -233,6 +234,7 @@ class _DishDetailBody extends ConsumerWidget {
                       ],
                     ),
                     Gap.gapMd,
+                    const AllergyWarningBanner(),
 
                     // Nutrition breakdown card
                     if (dish.nutritionPerServing.isAvailable) ...[

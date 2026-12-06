@@ -615,6 +615,7 @@ async def test_recommendation_overrides_client_filters_with_user_nutrition_profi
     assert forwarded.scenario_type == "an_chay"
     assert forwarded.dietary_restrictions == ["vegetarian"]
     assert forwarded.allergies == ["shellfish", "peanut"]
+    assert "ALLERGEN_CHECK_REQUIRED" in response.warnings
     assert forwarded.disliked_ingredients == ["rau mùi"]
     assert response.items[0].fit_reasons == [
         "Món ăn chay",

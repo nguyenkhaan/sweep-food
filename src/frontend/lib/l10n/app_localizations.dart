@@ -4524,6 +4524,12 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Nguyên liệu trong công thức'**
   String get safetyDiagnosticIngredient;
+
+  /// No description provided for @allergyUnverifiedWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.'**
+  String get allergyUnverifiedWarning;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

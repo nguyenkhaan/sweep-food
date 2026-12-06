@@ -14,7 +14,7 @@ from typing import Any
 from AI.recommendation.restriction_decisions import (
     VEGETARIAN_SCENARIOS, RestrictionDecision, restriction_decisions,
 )
-from AI.recommendation.allergy import ALLERGEN_ALIASES, known_allergens
+from AI.recommendation.allergy import ALLERGEN_ALIASES, ALLERGEN_PATTERNS, known_allergens
 
 ROOT_DATA = Path(__file__).resolve().parent.parent / "data"
 MASTER_CSV = ROOT_DATA / "master_ingredients" / "master_ingredients_nutrition.csv"
@@ -130,7 +130,7 @@ def candidate_is_safe(
     request: dict[str, Any],
     decisions_out: list[RestrictionDecision] | None = None,
 ) -> bool:
-    """Apply every profile restriction; unknown evidence is not a negative finding."""
+    """Filter known conflicts; allergy UNKNOWN remains unverified, not clearance."""
     invalid_ingredients = not recipe_ings or any(not isinstance(ing, dict) for ing in recipe_ings)
     invalid_recipe = any(
         str(cand.get(flag, "0")).strip().lower() in ("1", "true")
@@ -181,17 +181,26 @@ def candidate_is_safe(
                 text = step.get("text") or step.get("content")
                 if isinstance(text, str) and text.strip():
                     step_texts.append(text)
-    # Step text may be rewritten or describe an optional ingredient. It can
-    # withhold a dish, but a keyword is not proof of an allergen's presence.
+    # Explicit allergen mentions in a cooking step are a conflict, including
+    # optional ingredients. The original text remains available for diagnostics.
     for index, decision in enumerate(decisions):
         if decision.restriction_type != "allergy" or decision.status != "UNKNOWN":
             continue
         allergen = ALLERGEN_ALIASES.get(decision.restriction, decision.restriction)
+        name = str(cand.get("name") or "")
+        if allergen in known_allergens({"raw_text": name}):
+            decisions[index] = RestrictionDecision(
+                "allergy", decision.restriction, "CONFLICT",
+                "Tên công thức ghi thành phần xung đột.",
+                ingredient_field="recipe_name", ingredient_text=name,
+            )
+            continue
         step = next((text for text in step_texts if allergen in known_allergens({"raw_text": text})), None)
         if step:
             decisions[index] = RestrictionDecision(
-                "allergy", decision.restriction, "UNKNOWN",
-                f"Bước nấu nhắc đến thành phần cần kiểm tra: {step}",
+                "allergy", decision.restriction, "CONFLICT",
+                "Bước nấu ghi thành phần xung đột.",
+                ingredient_field="instructions", ingredient_text=step,
             )
     for dislike in dict.fromkeys(dislikes):
         for ing in recipe_ings or []:
@@ -269,4 +278,9 @@ def candidate_is_safe(
         if not any(names):
             return False
 
-    return all(decision.status == "SUPPORTED_IN_SCOPE" for decision in decisions)
+    return all(
+        decision.status == "SUPPORTED_IN_SCOPE"
+        or (decision.restriction_type == "allergy" and decision.status == "UNKNOWN"
+            and ALLERGEN_ALIASES.get(decision.restriction, decision.restriction) in ALLERGEN_PATTERNS)
+        for decision in decisions
+    )

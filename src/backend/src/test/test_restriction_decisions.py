@@ -30,7 +30,9 @@ def test_user_absence_claim_and_missing_lines_never_support():
     rows = [{"cleaned_name": "cà chua", "allergen_free": True, "cross_contact_free": True}]
     assert restriction_decisions(rows, ["sesame"], [])[0].status == "UNKNOWN"
     assert restriction_decisions([], ["sesame"], [])[0].status == "UNKNOWN"
-    assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame"]})
+    assert candidate_is_safe({}, rows, {}, {"allergies": ["sesame"]})
+    assert not candidate_is_safe({}, [], {}, {"allergies": ["sesame"]})
+    assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]})
 
 
 def test_avoided_ingredient_is_explained_separately_from_allergy():
@@ -84,14 +86,36 @@ def test_real_bundle_steps_contain_omitted_chili_sauce():
     assert "tương ớt" in decisions[0].reason
 
 
-def test_step_allergen_is_unknown_not_proof_of_presence():
+def test_step_allergen_is_a_conflict():
     recipe = {"instructions": {"steps": [{"text": "Dùng nước tương nếu thích."}]}}
     decisions = []
     assert not candidate_is_safe(recipe, [{"cleaned_name": "gà"}], {}, {
         "allergies": ["soy"],
     }, decisions)
+    assert decisions[0].status == "CONFLICT"
+    assert decisions[0].ingredient_text == "Dùng nước tương nếu thích."
+
+
+@pytest.mark.parametrize(("recipe", "rows", "field"), [
+    ({"name": "Bánh gà xốt mè"}, [{"cleaned_name": "gà"}], "recipe_name"),
+    ({}, [{"raw_text": "Gà 200g, rắc mè rang"}], "raw_text"),
+    ({}, [{"master_ingredient_name": "dầu mè", "cleaned_name": "dầu"}], "master_ingredient_name"),
+    ({"instructions": {"steps": ["Trộn mè rang vào xốt."]}}, [{"cleaned_name": "gà"}], "instructions"),
+])
+def test_explicit_allergen_in_recipe_is_blocked_with_evidence(recipe, rows, field):
+    decisions = []
+    assert not candidate_is_safe(recipe, rows, {}, {"allergies": ["sesame"]}, decisions)
+    assert decisions[0].status == "CONFLICT"
+    assert decisions[0].ingredient_field == field
+    assert "mè" in decisions[0].ingredient_text
+
+
+def test_unidentified_sauce_is_allowed_but_remains_unknown():
+    decisions = []
+    assert candidate_is_safe({}, [{"cleaned_name": "xốt pha sẵn"}], {}, {
+        "allergies": ["sesame"],
+    }, decisions)
     assert decisions[0].status == "UNKNOWN"
-    assert "nước tương" in decisions[0].reason
 
 
 def test_missing_steps_do_not_clear_avoided_ingredient():
