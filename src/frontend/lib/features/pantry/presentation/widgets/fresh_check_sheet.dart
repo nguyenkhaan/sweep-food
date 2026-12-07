@@ -73,7 +73,8 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
     return ValueListenableBuilder<FreshnessAssessmentState>(
       valueListenable: controller,
       builder: (context, controllerState, _) {
-        final assessmentState = _assessmentIdentity != null &&
+        final assessmentState =
+            _assessmentIdentity != null &&
                 _assessmentIdentity == questionnaire?.identity
             ? controllerState
             : const FreshnessAssessmentState();
@@ -129,7 +130,8 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
         if (assessmentState.result != null) {
           final res = assessmentState.result!;
           final spoiled = res.blocked && res.tier == 'tier_4_spoiled';
-          final attention = res.blocked ||
+          final attention =
+              res.blocked ||
               res.expiresAt == null ||
               res.tier == 'tier_3_warning';
           final tierColor = spoiled
@@ -172,7 +174,14 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                                     ? 'KHÔNG NÊN SỬ DỤNG'
                                     : res.blocked
                                     ? 'CHƯA THỂ ĐÁNH GIÁ ĐẦY ĐỦ'
-                                    : (res.tier ?? 'ĐÁNH GIÁ CẢM QUAN'),
+                                    : switch (res.tier) {
+                                        'tier_1_fresh' => 'MỨC CẢM QUAN: TƯƠI',
+                                        'tier_2_acceptable' =>
+                                          'MỨC CẢM QUAN: CẦN THEO DÕI',
+                                        'tier_3_warning' =>
+                                          'MỨC CẢM QUAN: CẦN CHÚ Ý',
+                                        _ => 'ĐÁNH GIÁ CẢM QUAN',
+                                      },
                                 style: context.text.titleMedium?.copyWith(
                                   color: tierColor,
                                   fontWeight: FontWeight.bold,
@@ -190,15 +199,22 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                         ],
                         if (!res.blocked && res.expiresAt == null) ...[
                           Gap.gapXs,
-                          const Text('Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng.'),
+                          const Text(
+                            'Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng.',
+                          ),
                         ],
                         if (!res.blocked && res.score != null)
                           Text('Điểm cảm quan: ${res.score}'),
                       ],
                     ),
                   ),
-                  if (!res.blocked && questionnaire != null && questionnaire.storageGuide.isNotEmpty)
-                    StorageReference(guide: questionnaire.storageGuide, tier: item.storageTier),
+                  if (!res.blocked &&
+                      questionnaire != null &&
+                      questionnaire.storageGuide.isNotEmpty)
+                    StorageReference(
+                      guide: questionnaire.storageGuide,
+                      tier: item.storageTier,
+                    ),
                   if (res.reasonsVi.isNotEmpty) ...[
                     Gap.gapMd,
                     Text(
@@ -264,135 +280,133 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
           );
         }
 
-
-        return SheetBody(
-          icon: AppIcons.shield,
-          title: 'Đánh giá độ tươi (FreshCheck)',
-          subtitle: 'Kiểm tra trạng thái cảm quan của "${item.name}"',
-          child: questionsAsync!.when(
-            loading: () => const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator.adaptive()),
-            ),
-            error: (err, _) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: Gap.md),
-              child: Column(
-                children: [
-                  Icon(
-                    AppIcons.warning,
-                    size: 40,
-                    color: context.colors.error,
-                  ),
-                  Gap.gapSm,
-                  Text(
-                    'Chưa có dữ liệu cảm quan cho nguyên liệu này.',
-                    textAlign: TextAlign.center,
-                    style: context.text.bodyMedium,
-                  ),
-                  Gap.gapMd,
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Đóng'),
-                  ),
-                ],
-              ),
-            ),
-            data: (kb) {
-              if (_questionIdentity != kb.identity) {
-                if (_questionIdentity != null) _clearAssessment(controller);
-                _answers = const FreshnessAnswerSet();
-                _axisErrors = const {};
-                _questionIdentity = kb.identity;
-              }
-
-              if (kb.questions.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(Gap.md),
-                  child: Text('Không có câu hỏi cảm quan cho nguyên liệu này.'),
-                );
-              }
-
-              return ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (kb.storageGuide.isNotEmpty)
-                        StorageReference(guide: kb.storageGuide, tier: item.storageTier),
-                      FreshnessQuestionsForm(
-                        key: ValueKey('${item.ingredientId}:${kb.identity}'),
-                        questions: kb.questions,
-                        answers: _answers,
-                        axisErrors: _axisErrors,
-                        enabled: !assessmentState.isLoading,
-                        onChanged: (next) {
-                          final stale = next.changedAxesFrom(_answers);
-                          setState(() {
-                            _axisErrors = {
-                              for (final e in _axisErrors.entries)
-                                if (!stale.contains(e.key)) e.key: e.value,
-                            };
-                            _answers = next;
-                          });
-                        },
-                      ),
-                      Gap.gapMd,
-                      if (assessmentState.errorMessage != null) ...[
-                        Text(
-                          assessmentState.errorMessage!,
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.error,
+        return FractionallySizedBox(
+          heightFactor: 0.88,
+          child: SheetBody(
+            title: 'FreshCheck · ${item.name}',
+            expandChild: true,
+            showCloseButton: false,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (questionnaire != null &&
+                    questionnaire.storageGuide.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Tham khảo bảo quản & nguồn dữ liệu',
+                    icon: const Icon(AppIcons.info),
+                    onPressed: () => showAppBottomSheet<void>(
+                      context,
+                      builder: (_) => SheetBody(
+                        title: 'Tham khảo bảo quản & nguồn dữ liệu',
+                        child: SingleChildScrollView(
+                          child: StorageReference(
+                            guide: questionnaire.storageGuide,
+                            tier: item.storageTier,
                           ),
                         ),
-                        Gap.gapSm,
-                      ],
-                      PrimaryButton(
-                        label: 'Gửi đánh giá',
-                        loading: assessmentState.isLoading,
-                        onPressed: () async {
-                          final empty = _answers.emptyOtherAxes;
-                          final missing = _answers.missingAxes(kb.questions.map((q) => q.axis));
-                          if (empty.isNotEmpty || (_answers.selected.isEmpty && _answers.other.isEmpty)) {
-                            setState(() {
-                              _axisErrors = {
-                                for (final a in missing)
-                                  a: 'Vui lòng chọn một quan sát.',
-                                for (final a in empty)
-                                  a: 'Vui lòng nhập mô tả cho mục Khác.',
-                              };
-                            });
-                            return;
-                          }
-                          _assessmentIdentity = kb.identity;
-                          final res = await controller.submit(
-                            batchId: item.id,
-                            answers: _answers.selected,
-                            otherAnswers: _answers.otherToSend,
-                            storageMode: item.storageTier.backendWire,
-                            purchasedAt: item.addedAt,
-                          );
-                          if (!context.mounted || _assessmentIdentity != kb.identity) return;
-                          if (res == null) {
-                            // Per-axis feedback from the backend, if any, goes
-                            // under the matching "Khác" box.
-                            setState(() {
-                              _axisErrors = Map.of(controller.value.axisErrors);
-                            });
-                            return;
-                          }
-                          if (!res.blocked && res.expiresAt != null) {
-                            AppSnack.show(context, 'Đã cập nhật hạn dùng cho lô thực phẩm.');
-                          }
-                        },
                       ),
-                    ],
+                    ),
                   ),
+                IconButton(
+                  tooltip: 'Đóng',
+                  icon: const Icon(AppIcons.close),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              );
-            },
+              ],
+            ),
+            child: questionsAsync!.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator.adaptive()),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: Gap.md),
+                child: Column(
+                  children: [
+                    Icon(
+                      AppIcons.warning,
+                      size: 40,
+                      color: context.colors.error,
+                    ),
+                    Gap.gapSm,
+                    Text(
+                      'Chưa có dữ liệu cảm quan cho nguyên liệu này.',
+                      textAlign: TextAlign.center,
+                      style: context.text.bodyMedium,
+                    ),
+                    Gap.gapMd,
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Đóng'),
+                    ),
+                  ],
+                ),
+              ),
+              data: (kb) {
+                if (_questionIdentity != kb.identity) {
+                  if (_questionIdentity != null) _clearAssessment(controller);
+                  _answers = const FreshnessAnswerSet();
+                  _axisErrors = const {};
+                  _questionIdentity = kb.identity;
+                }
+                if (kb.questions.isEmpty) {
+                  return const Text(
+                    'Không có câu hỏi cảm quan cho nguyên liệu này.',
+                  );
+                }
+                return FreshnessQuestionsForm(
+                  key: ValueKey('${item.ingredientId}:${kb.identity}'),
+                  questions: kb.questions,
+                  answers: _answers,
+                  axisErrors: _axisErrors,
+                  enabled: !assessmentState.isLoading,
+                  errorMessage: assessmentState.errorMessage,
+                  onChanged: (next) {
+                    final stale = next.changedAxesFrom(_answers);
+                    setState(() {
+                      _axisErrors = {
+                        for (final e in _axisErrors.entries)
+                          if (!stale.contains(e.key)) e.key: e.value,
+                      };
+                      _answers = next;
+                    });
+                  },
+                  onSubmit: () async {
+                    final empty = _answers.emptyOtherAxes;
+                    if (empty.isNotEmpty ||
+                        (_answers.selected.isEmpty && _answers.other.isEmpty)) {
+                      setState(() {
+                        _axisErrors = {
+                          for (final a in empty)
+                            a: 'Vui lòng nhập mô tả cho mục Khác.',
+                        };
+                      });
+                      return;
+                    }
+                    _assessmentIdentity = kb.identity;
+                    final res = await controller.submit(
+                      batchId: item.id,
+                      answers: _answers.selected,
+                      otherAnswers: _answers.otherToSend,
+                      storageMode: item.storageTier.backendWire,
+                      purchasedAt: item.addedAt,
+                    );
+                    if (!context.mounted || _assessmentIdentity != kb.identity)
+                      return;
+                    if (res == null) {
+                      setState(
+                        () => _axisErrors = Map.of(controller.value.axisErrors),
+                      );
+                      return;
+                    }
+                    if (!res.blocked && res.expiresAt != null) {
+                      AppSnack.show(
+                        context,
+                        'Đã cập nhật hạn dùng cho lô thực phẩm.',
+                      );
+                    }
+                  },
+                );
+              },
+            ),
           ),
         );
       },

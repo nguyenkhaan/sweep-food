@@ -164,6 +164,34 @@ def _questions_response() -> FreshnessQuestionsResponseDTO:
         ),
     )
 
+@pytest.mark.anyio
+async def test_question_images_use_exact_option_and_serve_only_manifest_files(
+    api_client: httpx.AsyncClient, freshness_routes: object, tmp_path: object,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+    from pathlib import Path
+
+    root = Path(str(tmp_path))
+    (root / "webp").mkdir()
+    (root / "webp" / "example.webp").write_bytes(b"example")
+    (root / "webp_manifest.json").write_text(
+        json.dumps({"images": {"7018/appearance/fresh": "example.webp"}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("FRESHCHECK_MEDIA_DIR", str(root))
+    response = _questions_response().model_copy(update={"archetype_id": "FOOD_7018"})
+    app.dependency_overrides[get_freshness_questions_service] = lambda: StubFreshnessQuestionService(response)
+    result = await api_client.get("/api/freshness/questions", params={"master_ingredient_id": str(MASTER_INGREDIENT_ID)})
+    assert result.status_code == 200
+    options = result.json()["questions"][0]["options"]
+    assert options[0]["image_url"].endswith("/api/freshness/images/example.webp")
+    assert options[1]["image_url"] is None
+    image = await api_client.get(options[0]["image_url"])
+    assert image.status_code == 200 and image.content == b"example"
+    assert image.headers["content-type"] == "image/webp"
+    assert (await api_client.get("/api/freshness/images/not-listed.webp")).status_code == 404
+
 
 @pytest.fixture(name="freshness_routes")
 def _freshness_routes(freshness_database_session: object) -> object:

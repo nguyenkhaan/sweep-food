@@ -54,6 +54,16 @@ $env:SWEEPFOOD_ROOT = (Get-Location).Path
 docker compose -p sweepfood-local -f "$local\compose.yaml" -f local-test/compose.ledger.yaml up -d --no-deps --wait api
 ```
 
+Để thử ảnh FreshCheck cục bộ, khởi động API với overlay ảnh (chỉ đọc, không thay đổi DB):
+
+```powershell
+$env:SWEEPFOOD_ROOT = (Get-Location).Path
+docker compose -p sweepfood-local -f "$local\compose.yaml" -f local-test/compose.freshcheck-images.yaml up -d --no-deps --wait api
+```
+
+Thư mục `data_freshness/freshcheck_images` phải tồn tại trên máy. Ảnh là minh họa
+đang chờ duyệt nguồn và nội dung, không phải căn cứ kết luận thực phẩm an toàn.
+
 ## 2. Chạy app trên Android Emulator với BE local
 
 Từ thư mục gốc repo, bật emulator và chạy:

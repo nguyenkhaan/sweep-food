@@ -101,7 +101,8 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
   Future<void> _preview(Iterable<String> axes) async {
     final empty = _answers.emptyOtherAxes;
     final missing = _answers.missingAxes(axes);
-    if (empty.isNotEmpty || (_answers.selected.isEmpty && _answers.other.isEmpty)) {
+    if (empty.isNotEmpty ||
+        (_answers.selected.isEmpty && _answers.other.isEmpty)) {
       setState(() {
         _axisErrors = {
           for (final a in missing) a: 'Vui lòng chọn một quan sát.',
@@ -165,105 +166,126 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
     );
 
     return FractionallySizedBox(
-      heightFactor: 0.9,
+      heightFactor: 0.88,
       child: SheetBody(
-        icon: AppIcons.shield,
-        title: 'Kiểm tra hạn nhanh (FreshCheck)',
-        subtitle: widget.itemName,
+        title: 'FreshCheck · ${widget.itemName}',
+        showCloseButton: false,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (questionsAsync.asData?.value.storageGuide.isNotEmpty == true)
+              IconButton(
+                tooltip: 'Tham khảo bảo quản & nguồn dữ liệu',
+                icon: const Icon(AppIcons.info),
+                onPressed: () => showAppBottomSheet<void>(
+                  context,
+                  builder: (_) => SheetBody(
+                    title: 'Tham khảo bảo quản & nguồn dữ liệu',
+                    child: SingleChildScrollView(
+                      child: StorageReference(
+                        guide: questionsAsync.asData!.value.storageGuide,
+                        tier: widget.storageTier,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            IconButton(
+              tooltip: 'Đóng',
+              icon: const Icon(AppIcons.close),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
         expandChild: true,
         child: questionsAsync.when(
-              loading: () => const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator.adaptive()),
-              ),
-              error: (_, _) => const _Message(
+          loading: () => const SizedBox(
+            height: 200,
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          ),
+          error: (_, _) => const _Message(
+            icon: AppIcons.info,
+            text:
+                'Nguyên liệu này chưa có bộ câu hỏi cảm quan FreshCheck. '
+                'Bạn có thể nhập hạn sử dụng thủ công.',
+          ),
+          data: (kb) {
+            if (_questionIdentity != kb.identity) {
+              final firstQuestionnaire =
+                  _questionIdentity == null && _allowInitialAnswers;
+              final other = <String, String>{
+                if (firstQuestionnaire)
+                  for (final q in kb.questions)
+                    if (widget.initialOtherAnswers?.containsKey(q.axis) ??
+                        false)
+                      q.axis: widget.initialOtherAnswers![q.axis]!,
+              };
+              _answers = FreshnessAnswerSet(
+                other: other,
+                selected: {
+                  if (firstQuestionnaire)
+                    for (final q in kb.questions)
+                      if (!other.containsKey(q.axis) &&
+                          q.options.any(
+                            (o) => o.value == widget.initialAnswers?[q.axis],
+                          ))
+                        q.axis: widget.initialAnswers![q.axis]!,
+                },
+              );
+              _axisErrors = const {};
+              _result = null;
+              _error = null;
+              _loading = false;
+              _requestGeneration++;
+              _questionIdentity = kb.identity;
+              _allowInitialAnswers = false;
+            }
+            if (kb.questions.isEmpty) {
+              return const _Message(
                 icon: AppIcons.info,
-                text:
-                    'Nguyên liệu này chưa có bộ câu hỏi cảm quan FreshCheck. '
-                    'Bạn có thể nhập hạn sử dụng thủ công.',
-              ),
-              data: (kb) {
-                if (_questionIdentity != kb.identity) {
-                  final firstQuestionnaire = _questionIdentity == null && _allowInitialAnswers;
-                  final other = <String, String>{
-                    if (firstQuestionnaire)
-                      for (final q in kb.questions)
-                        if (widget.initialOtherAnswers?.containsKey(q.axis) ?? false)
-                          q.axis: widget.initialOtherAnswers![q.axis]!,
-                  };
-                  _answers = FreshnessAnswerSet(
-                    other: other,
-                    selected: {
-                      if (firstQuestionnaire)
-                        for (final q in kb.questions)
-                          if (!other.containsKey(q.axis) &&
-                              q.options.any((o) => o.value == widget.initialAnswers?[q.axis]))
-                            q.axis: widget.initialAnswers![q.axis]!,
-                    },
-                  );
-                  _axisErrors = const {};
-                  _result = null;
-                  _error = null;
-                  _loading = false;
-                  _requestGeneration++;
-                  _questionIdentity = kb.identity;
-                  _allowInitialAnswers = false;
-                }
-                if (kb.questions.isEmpty) {
-                  return const _Message(
-                    icon: AppIcons.info,
-                    text: 'Không có câu hỏi cảm quan cho nguyên liệu này.',
-                  );
-                }
-                final result = _result;
-                return SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (kb.storageGuide.isNotEmpty && result?.blocked != true)
-                        StorageReference(guide: kb.storageGuide, tier: widget.storageTier),
-                      FreshnessQuestionsForm(
-                        key: ValueKey('${widget.masterIngredientId}:${kb.identity}'),
-                        questions: kb.questions,
-                        answers: _answers,
-                        axisErrors: _axisErrors,
-                        enabled: !_loading,
-                        onChanged: _onAnswersChanged,
-                      ),
-                      Gap.gapMd,
-                      if (_error != null) ...[
-                        Text(
-                          _error!,
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.error,
-                          ),
-                        ),
-                        Gap.gapSm,
-                      ],
-                      if (result != null) ...[
-                        _ResultCard(result: result),
-                        Gap.gapMd,
-                      ],
-                      if (result == null ||
-                          result.expiresAt == null ||
-                          result.blocked)
-                        PrimaryButton(
-                          label: result == null
-                              ? 'Xem hạn ước tính'
-                              : 'Tính lại',
-                          loading: _loading,
-                          onPressed: () => _preview(kb.questions.map((q) => q.axis)),
-                        )
-                      else
-                        PrimaryButton(
-                          label: 'Dùng hạn này (${result.expiresAt!.ddMMyyyy})',
-                          onPressed: () => _accept(result),
-                        ),
-                    ],
+                text: 'Không có câu hỏi cảm quan cho nguyên liệu này.',
+              );
+            }
+            final result = _result;
+            if (result == null) {
+              return FreshnessQuestionsForm(
+                key: ValueKey('${widget.masterIngredientId}:${kb.identity}'),
+                questions: kb.questions,
+                answers: _answers,
+                axisErrors: _axisErrors,
+                enabled: !_loading,
+                errorMessage: _error,
+                onChanged: _onAnswersChanged,
+                onSubmit: () => _preview(kb.questions.map((q) => q.axis)),
+              );
+            }
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ResultCard(result: result),
+                  if (!result.blocked && kb.storageGuide.isNotEmpty) ...[
+                    Gap.gapMd,
+                    StorageReference(
+                      guide: kb.storageGuide,
+                      tier: widget.storageTier,
+                    ),
+                  ],
+                  Gap.gapMd,
+                  if (result.expiresAt != null && !result.blocked)
+                    PrimaryButton(
+                      label: 'Dùng hạn này (${result.expiresAt!.ddMMyyyy})',
+                      onPressed: () => _accept(result),
+                    ),
+                  TextButton(
+                    onPressed: () => setState(() => _result = null),
+                    child: const Text('Sửa câu trả lời'),
                   ),
-                );
-              },
-            ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -315,10 +337,16 @@ class _ResultCard extends StatelessWidget {
           ),
           if (!blocked && result.tier != null) ...[
             Gap.gapXs,
-            Text('Mức cảm quan: ${result.tier}', style: context.text.bodyMedium),
+            Text(
+              'Mức cảm quan: ${result.tier}',
+              style: context.text.bodyMedium,
+            ),
           ],
           if (!blocked && result.score != null)
-            Text('Điểm cảm quan: ${result.score}', style: context.text.bodyMedium),
+            Text(
+              'Điểm cảm quan: ${result.score}',
+              style: context.text.bodyMedium,
+            ),
           if (!blocked && min != null && max != null) ...[
             Gap.gapXs,
             Text(
