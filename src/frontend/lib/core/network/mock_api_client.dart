@@ -9,6 +9,8 @@ import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/logger.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
 /// [ApiClient] that serves canned JSON from `assets/mock/*.json` with a small
 /// artificial delay. Used when `AppConfig.backend == Backend.mock`.
@@ -562,13 +564,23 @@ class MockApiClient implements ApiClient {
       if (batchId != null && e['inventory_batch_id'] != batchId) return false;
       if (eventType != null && e['event_type'] != eventType) return false;
       return true;
-    }).toList();
+    }).toList()..sort((a, b) {
+      final time = DateTime.parse(b['created_at'] as String)
+          .compareTo(DateTime.parse(a['created_at'] as String));
+      return time != 0 ? time : (b['id'] as String).compareTo(a['id'] as String);
+    });
     final start = (page - 1) * perPage;
     final slice = start >= filtered.length
         ? <Map<String, dynamic>>[]
         : filtered.sublist(start, (start + perPage).clamp(0, filtered.length));
+    final batches = {for (final b in await _inventoryItems()) b['id']: b};
     return {
-      'items': _clone(slice),
+      'items': [for (final row in slice) {
+        ...row,
+        'ingredient_id': batches[row['inventory_batch_id']]?['master_ingredient_id'],
+        'ingredient_name': batches[row['inventory_batch_id']]?['ingredient_name'] ??
+            batches[row['inventory_batch_id']]?['custom_name'],
+      }],
       'total': filtered.length,
       'page': page,
       'per_page': perPage,
@@ -1114,6 +1126,9 @@ class MockApiClient implements ApiClient {
       final list = [recipeData];
       return {'items': list, 'total': list.length, 'page': 1, 'per_page': 20};
     }
+    if (path == ApiPaths.activeShoppingList) {
+      return _shoppingLists.reversed.firstWhereOrNull((l) => l['status'] == 'ACTIVE');
+    }
     if (path == ApiPaths.shoppingLists) {
       return {
         'items': _shoppingLists
@@ -1608,6 +1623,83 @@ class MockApiClient implements ApiClient {
   Future<dynamic> put(String path, {Object? body}) async {
     await Future<void>.delayed(_latency);
     log.d('MOCK PUT $path');
+    if (path.startsWith('${ApiPaths.shoppingLists}/') && path.endsWith('/selection')) {
+      final cart = _findShoppingList(path.split('/')[2]);
+      final request = body as Map<String, dynamic>;
+      final ids = (request['item_ids'] as List).toSet();
+      final action = request['action'];
+      final lines = (cart['items'] as List).cast<Map<String, dynamic>>().where((i) => ids.contains(i['id'])).toList();
+      final stock = await _inventoryItems();
+      final purchases = request['purchases'] as Map?;
+      if (action == 'transfer' && (purchases == null || purchases.length != ids.length ||
+          ids.any((id) => purchases[id] is! Map))) {
+        throw MockFixtureException('Missing per-item storage details');
+      }
+      if (lines.length != ids.length || lines.any((l) =>
+          (l['missing_quantity'] as num) <= 0 || (action == 'transfer'
+            ? l['is_checked'] != true && l['picked'] != true : l['is_checked'] == true))) {
+        throw MockFixtureException('Shopping list changed');
+      }
+      if (action == 'remove') {
+        if (lines.any((l) => l['is_generated'] == true || l['picked'] == true)) {
+          throw MockFixtureException('Only unpurchased manual items can be removed');
+        }
+        (cart['items'] as List).removeWhere((l) => ids.contains(l['id']));
+        return cart;
+      }
+      for (final line in lines) {
+        if (action == 'transfer' && line['is_checked'] != true) {
+          final quantity = (request['amounts'] as Map?)?[line['id']] ?? line['missing_quantity'];
+          line['purchased_quantity'] = quantity;
+          final id = 'mock-${_autoId++}';
+          final purchase = purchases![line['id']] as Map<String,dynamic>;
+          stock.add({...purchase, 'id': id, 'expiration_source': purchase['expires_at'] == null
+            ? 'UNKNOWN' : purchase['expiry_origin'] == 'custom' ? 'USER_OVERRIDE' : 'ESTIMATED',
+            'master_ingredient_id': line['master_ingredient_id'], 'custom_name': line['custom_name'],
+            'ingredient_name': line['name'], 'initial_quantity': quantity,
+            'current_quantity': quantity, 'unit': line['unit'], 'status': 'ACTIVE',
+            'batch_type': 'RAW_INGREDIENT', 'source': 'MANUAL', 'created_at': DateTime.now().toIso8601String()});
+          line['is_checked'] = true;
+          line['inventory_batch_id'] = id;
+        }
+        line['picked'] = action == 'pick';
+      }
+      return cart;
+    }
+    if (path == ApiPaths.activeShoppingList) {
+      final active = _shoppingLists.reversed.firstWhereOrNull((l) => l['status'] == 'ACTIVE');
+      final list = active ?? <String, dynamic>{
+        'id': 'mock-list-${_autoId++}',
+        'status': 'ACTIVE',
+        'items': <Map<String, dynamic>>[],
+      };
+      if (active == null) _shoppingLists.add(list);
+      final targets = CartTarget.totals([
+        for (final t in (body as List? ?? []))
+          CartTarget(t['name'], (t['quantity'] as num).toDouble(), MeasurementUnit.fromWire(t['unit'])),
+      ]);
+      for (final target in targets.values) {
+        var delta = target.quantity;
+        Map<String, dynamic>? editable;
+        for (final line in (list['items'] as List).cast<Map<String, dynamic>>()) {
+          if (line['is_checked'] == true) continue;
+          final entry = CartTarget(line['custom_name'] ?? line['name'],
+              (line['missing_quantity'] as num).toDouble(), MeasurementUnit.fromWire(line['unit']));
+          if (entry.key != target.key) continue;
+          delta -= entry.quantity;
+          if (line['is_generated'] == false && line['picked'] != true) editable ??= line;
+        }
+        if (delta <= 1e-9) continue;
+        if (editable == null) {
+          _createShoppingListItem(list['id'], {...target.toJson(), 'custom_name': target.name, 'quantity': delta});
+        } else {
+          final increment = delta / CartTarget.factor(MeasurementUnit.fromWire(editable['unit']));
+          editable['missing_quantity'] = (editable['missing_quantity'] as num) + increment;
+          editable['required_quantity'] = (editable['required_quantity'] as num) + increment;
+        }
+      }
+      return list;
+    }
     if (path.startsWith('/recipes/') && path.endsWith('/favorite')) {
       final recipeId = path.split('/')[2];
       _favoriteRecipeIds.add(recipeId);
@@ -1656,6 +1748,10 @@ class MockApiClient implements ApiClient {
     }
     if (path == ApiPaths.profile) {
       final request = Map<String, dynamic>.from(body! as Map);
+      if (request['expected_user_id'] != null &&
+          request['expected_user_id'] != _mockProfile['user_id']) {
+        throw const AppException('Wrong account', statusCode: 403);
+      }
       if (request.containsKey('name')) _mockProfile['name'] = request['name'];
       if (request['preferences'] is Map) {
         (_mockProfile['preferences'] as Map<String, dynamic>)
@@ -1755,6 +1851,11 @@ class MockApiClient implements ApiClient {
     List<UploadFile> files = const [],
     Duration? receiveTimeout,
   }) async {
+    if (path == ApiPaths.extractionPhotoIngredients) {
+      throw const MockFixtureException(
+        'Ingredient photo extraction is unavailable in mock mode.',
+      );
+    }
     await Future<void>.delayed(_latency * 2);
     log.d('MOCK MULTIPART $path (${files.length} file)');
     // Scan endpoints return a canned ScanJob fixture in M4.

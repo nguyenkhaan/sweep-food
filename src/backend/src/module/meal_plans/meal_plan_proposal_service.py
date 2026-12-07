@@ -93,6 +93,8 @@ class MealPlanProposalService:
 
     @staticmethod
     def _solve(snapshot, profile, stock, pantry, body, warnings):
+        if profile.get("allergies"):
+            warnings = [*warnings, "ALLERGEN_CHECK_REQUIRED"]
         engine = RecommendationEngine(snapshot, model_path=AI_MODEL_PATH)
         candidates, needs = [], []
         blocked_diagnostic = None

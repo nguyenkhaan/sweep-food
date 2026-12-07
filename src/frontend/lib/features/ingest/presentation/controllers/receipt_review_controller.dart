@@ -1,7 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/error/failure.dart';
+import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/ingredient_recognition.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_estimate.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
@@ -16,12 +18,14 @@ class ReceiptReviewState {
     required this.purchaseDate,
     required this.items,
     required this.selectedIndices,
+    this.saving = false,
   });
 
   final String storeName;
   final DateTime? purchaseDate;
   final List<ParsedItemDraft> items;
   final Set<int> selectedIndices;
+  final bool saving;
 
   int get selectedCount => selectedIndices.length;
   bool isSelected(int index) => selectedIndices.contains(index);
@@ -37,12 +41,14 @@ class ReceiptReviewState {
     DateTime? purchaseDate,
     List<ParsedItemDraft>? items,
     Set<int>? selectedIndices,
+    bool? saving,
   }) {
     return ReceiptReviewState(
       storeName: storeName ?? this.storeName,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       items: items ?? this.items,
       selectedIndices: selectedIndices ?? this.selectedIndices,
+      saving: saving ?? this.saving,
     );
   }
 }
@@ -52,15 +58,18 @@ class ReceiptReviewState {
 /// unticked, though the user may still tick it — which blocks adding.
 @riverpod
 class ReceiptReviewController extends _$ReceiptReviewController {
+  late List<String> _keys;
+
   @override
   ReceiptReviewState build(ScanJob job) {
+    _keys = [for (final _ in job.items) Idempotency.newKey()];
     return ReceiptReviewState(
       storeName: job.storeName ?? 'Hóa đơn',
       purchaseDate: job.purchaseDate,
       items: job.items,
       selectedIndices: {
         for (var i = 0; i < job.items.length; i++)
-          if (job.items[i].isSupported) i,
+          if (job.type == ScanType.fridge || job.items[i].isSupported) i,
       },
     );
   }
@@ -74,14 +83,14 @@ class ReceiptReviewController extends _$ReceiptReviewController {
   void selectAll() => state = state.copyWith(
     selectedIndices: {
       for (var i = 0; i < state.items.length; i++)
-        if (state.items[i].isSupported) i,
+        if (job.type == ScanType.fridge || state.items[i].isSupported) i,
     },
   );
 
   void deselectAll() => state = state.copyWith(selectedIndices: {});
 
   void updateItem(int index, ParsedItemDraft updated) {
-    final becameUnsupported =
+    final becameUnsupported = job.type != ScanType.fridge &&
         state.items[index].isSupported && !updated.isSupported;
     final newItems = List<ParsedItemDraft>.from(state.items);
     newItems[index] = updated;
@@ -133,6 +142,7 @@ class ReceiptReviewController extends _$ReceiptReviewController {
 
   void removeItem(int index) {
     final newItems = List<ParsedItemDraft>.from(state.items)..removeAt(index);
+    _keys.removeAt(index);
     final newSelected = <int>{};
     for (final s in state.selectedIndices) {
       if (s < index) {
@@ -146,20 +156,40 @@ class ReceiptReviewController extends _$ReceiptReviewController {
 
   /// Confirms every selected line into the pantry.
   Future<List<PantryItem>> saveSelectedToPantry() async {
-    // Never add a partial list: every ticked food must be supported.
-    if (state.hasSelectedUnsupported) {
+    if (state.saving) throw StateError('Save already in progress');
+    if (job.type != ScanType.fridge && state.hasSelectedUnsupported) {
       throw const UnsupportedIngredientFailure();
     }
+    if (job.type == ScanType.fridge &&
+        state.selectedIndices.any((i) => !state.items[i].isValid)) {
+      throw const MissingFridgeDetailsException();
+    }
+    state = state.copyWith(saving: true);
     final pantryNotifier = ref.read(pantryListControllerProvider.notifier);
     final saved = <PantryItem>[];
-    for (final idx in state.selectedIndices.toList()..sort()) {
-      if (idx >= 0 && idx < state.items.length) {
+    try {
+      final indices = state.selectedIndices.toList()..sort();
+      for (final originalIndex in indices) {
+        final idx = job.type == ScanType.fridge
+            ? originalIndex - saved.length
+            : originalIndex;
         final draft = state.items[idx].toPantryItemDraft(
-          source: PantrySource.receiptScan,
+          source: job.type.pantrySource,
         );
-        saved.add(await pantryNotifier.add(draft));
+        final item = job.type == ScanType.fridge
+            ? await pantryNotifier.add(draft, idempotencyKey: _keys[idx])
+            : await pantryNotifier.add(draft);
+        saved.add(item);
+        if (!ref.mounted) return saved;
+        if (job.type == ScanType.fridge) removeItem(idx);
       }
+      return saved;
+    } finally {
+      if (ref.mounted) state = state.copyWith(saving: false);
     }
-    return saved;
   }
+}
+
+class MissingFridgeDetailsException implements Exception {
+  const MissingFridgeDetailsException();
 }

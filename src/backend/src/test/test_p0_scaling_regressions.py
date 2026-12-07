@@ -287,6 +287,28 @@ def test_category_vs_role_and_spoon_and_fraction_cleanup() -> None:
         is False
     )
 
+    # A catalog garnish role does not by itself make an ingredient optional.
+    for name in ("Lá giang", "Rau mùi tàu", "Rau ngổ"):
+        ingredient = _master(name, "Rau, quả, củ dùng làm rau")
+        line = _ri(
+            uuid4(), ingredient, Decimal("150"), MeasurementUnit.GRAM,
+            ai_attrs={"ingredient_role": "garnish", "nutrition_scope": "included"},
+        )
+        helper = CookingHelper(cast(AsyncSession, None), FEFOService())
+        recipe = RecipeModel(id=line.recipe_id, name="Canh", default_servings=4)
+        availability = helper.build_availability(recipe, [(line, ingredient)], [], 2)
+        item = availability.items[0]
+        assert item.is_optional is False
+        assert item.state == "shortage"
+        assert item.required_quantity == 75
+        assert helper.build_preview(recipe, [(line, ingredient)], [], 2).missing_ingredients[0].ingredient_name == name
+
+    assert is_optional_ingredient(
+        is_optional=True,
+        is_seasoning_category=False,
+        ai_attrs={"ingredient_role": "garnish"},
+    )
+
     # Original measured mass is preserved at the recipe's default servings.
     assert scale_canonical_quantity(
         Decimal("13.600"),

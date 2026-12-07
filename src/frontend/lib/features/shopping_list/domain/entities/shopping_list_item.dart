@@ -12,6 +12,10 @@ abstract class ShoppingListItem with _$ShoppingListItem {
 
   const factory ShoppingListItem({
     required String id,
+    String? ingredientId,
+    String? defaultStorageMode,
+    @Default(<String, int>{}) Map<String, int> storageDays,
+    @Default(false) bool picked,
     required String name,
     required double quantity,
     required MeasurementUnit unit,

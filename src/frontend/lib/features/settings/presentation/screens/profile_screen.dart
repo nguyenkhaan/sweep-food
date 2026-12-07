@@ -7,6 +7,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/auth/presentation/widgets/kitchen_avatar.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/settings_group.dart';
 
 /// P-01a Hồ sơ & mật khẩu (Concept B Split Hero + 100% Lucide icons).
@@ -83,26 +84,22 @@ class ProfileScreen extends ConsumerWidget {
                               ],
                             ),
                             Gap.gapMd,
-                            Container(
-                              width: 72,
-                              height: 72,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: sweep.heroSurfaceElevated,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: sweep.onHeroSurface.withValues(
-                                    alpha: 0.28,
-                                  ),
-                                  width: 2,
-                                ),
+                            IconButton(
+                              tooltip: l10n.avatarChoose,
+                              padding: EdgeInsets.zero,
+                              onPressed: user == null ? null : () => context.push(
+                                '${Routes.settingsEditProfile}?pickAvatar=true',
                               ),
-                              child: Text(
-                                user?.initials ?? '?',
-                                style: context.text.headlineMedium?.copyWith(
-                                  color: sweep.onHeroSurface,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              icon: Stack(
+                                alignment: Alignment.bottomRight,
+                                children: [
+                                  KitchenAvatar(name: user?.name ?? '', size: 72),
+                                  CircleAvatar(
+                                    radius: Gap.sm,
+                                    backgroundColor: sweep.heroSurfaceElevated,
+                                    child: Icon(AppIcons.edit, size: Gap.md, color: sweep.onHeroSurface),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: Gap.sm),

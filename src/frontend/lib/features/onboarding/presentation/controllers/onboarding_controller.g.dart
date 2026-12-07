@@ -116,7 +116,7 @@ final class DietaryPreferenceControllerProvider
 }
 
 String _$dietaryPreferenceControllerHash() =>
-    r'd65c1ac661d118b51e76eeecd371d95f2397d547';
+    r'b3e58e82f25a61bd511c3c69d7ec1277f8b600ef';
 
 /// The persisted diet mode chosen at onboarding (A-05) and synced with
 /// `users.preferences.diet` via `PATCH /users/profile`.

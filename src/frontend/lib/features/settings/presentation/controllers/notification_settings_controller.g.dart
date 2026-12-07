@@ -8,23 +8,26 @@ part of 'notification_settings_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// P-04 Cài đặt thông báo. Persisted as JSON in SharedPreferences; on every
-/// change it re-schedules the local near-expiry reminders.
+/// P-04 Cài đặt thông báo. Hydrates immediately from local SharedPreferences,
+/// then syncs bidirectionally with `GET`/`PATCH /api/notifications/preferences`
+/// and re-schedules local near-expiry reminders on every change.
 
 @ProviderFor(NotificationSettingsController)
 final notificationSettingsControllerProvider =
     NotificationSettingsControllerProvider._();
 
-/// P-04 Cài đặt thông báo. Persisted as JSON in SharedPreferences; on every
-/// change it re-schedules the local near-expiry reminders.
+/// P-04 Cài đặt thông báo. Hydrates immediately from local SharedPreferences,
+/// then syncs bidirectionally with `GET`/`PATCH /api/notifications/preferences`
+/// and re-schedules local near-expiry reminders on every change.
 final class NotificationSettingsControllerProvider
     extends
         $NotifierProvider<
           NotificationSettingsController,
           NotificationPreferences
         > {
-  /// P-04 Cài đặt thông báo. Persisted as JSON in SharedPreferences; on every
-  /// change it re-schedules the local near-expiry reminders.
+  /// P-04 Cài đặt thông báo. Hydrates immediately from local SharedPreferences,
+  /// then syncs bidirectionally with `GET`/`PATCH /api/notifications/preferences`
+  /// and re-schedules local near-expiry reminders on every change.
   NotificationSettingsControllerProvider._()
     : super(
         from: null,
@@ -53,10 +56,11 @@ final class NotificationSettingsControllerProvider
 }
 
 String _$notificationSettingsControllerHash() =>
-    r'2f926e49d9c5b47a3a44b7ae4c9e15e1ceb3fe8c';
+    r'4c55021e277a06df0dc79f981ed4c565c8529ae0';
 
-/// P-04 Cài đặt thông báo. Persisted as JSON in SharedPreferences; on every
-/// change it re-schedules the local near-expiry reminders.
+/// P-04 Cài đặt thông báo. Hydrates immediately from local SharedPreferences,
+/// then syncs bidirectionally with `GET`/`PATCH /api/notifications/preferences`
+/// and re-schedules local near-expiry reminders on every change.
 
 abstract class _$NotificationSettingsController
     extends $Notifier<NotificationPreferences> {

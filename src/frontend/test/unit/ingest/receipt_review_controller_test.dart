@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/receipt_review_controller.dart';
 import 'package:sweepfood/features/pantry/data/repositories/pantry_repository_impl.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
@@ -133,6 +136,64 @@ void main() {
       expect(saved[0].name, 'Cà chua bi');
       expect(saved[1].name, 'Trứng gà');
       verify(() => repo.add(any())).called(2);
+    });
+
+    test('fridge validates selected drafts before any write', () async {
+      const fridge = ScanJob(
+        id: 'fridge',
+        type: ScanType.fridge,
+        items: [ParsedItemDraft(name: 'Tomato')],
+      );
+      final repo = MockPantryRepository();
+      final container = createContainer(
+        overrides: [pantryRepositoryProvider.overrideWithValue(repo)],
+      );
+      final controller = container.read(receiptReviewControllerProvider(fridge).notifier);
+      await expectLater(controller.saveSelectedToPantry(), throwsA(isA<MissingFridgeDetailsException>()));
+      verifyNever(() => repo.add(any(), idempotencyKey: any(named: 'idempotencyKey')));
+    });
+
+    test('fridge retry keeps the failed key and excludes saved items', () async {
+      const fridge = ScanJob(
+        id: 'retry',
+        type: ScanType.fridge,
+        items: [
+          ParsedItemDraft(name: 'Tomato', quantity: 2),
+          ParsedItemDraft(name: 'Egg', quantity: 3),
+        ],
+      );
+      final repo = MockPantryRepository();
+      final keys = <String>[];
+      var attempts = 0;
+      when(() => repo.add(any(), idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((inv) async {
+        final draft = inv.positionalArguments.first as PantryItemDraft;
+        keys.add(inv.namedArguments[#idempotencyKey] as String);
+        attempts++;
+        if (attempts == 2) return const Left(NetworkFailure());
+        return Right(PantryItem(
+          id: draft.name,
+          name: draft.name,
+          category: draft.category,
+          quantity: draft.quantity,
+          unit: draft.unit,
+          storageTier: draft.storageTier,
+          source: draft.source,
+          status: PantryItemStatus.active,
+          addedAt: DateTime(2026),
+        ));
+      });
+      final container = createContainer(
+        overrides: [pantryRepositoryProvider.overrideWithValue(repo)],
+      );
+      final provider = receiptReviewControllerProvider(fridge);
+      final controller = container.read(provider.notifier);
+      await expectLater(controller.saveSelectedToPantry(), throwsA(isA<NetworkFailure>()));
+      expect(container.read(provider).items.single.name, 'Egg');
+      await controller.saveSelectedToPantry();
+      expect(keys[0], isNot(keys[1]));
+      expect(keys[1], keys[2]);
+      expect(container.read(provider).items, isEmpty);
     });
   });
 }

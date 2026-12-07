@@ -127,6 +127,8 @@ BE xếp hạng trực tiếp bằng LightGBM trên catalog trong Postgres, bổ
 
 `hours_to_expire` và `code` có thể bỏ qua; khi thiếu `hours_to_expire`, engine áp dụng mặc định. Nếu tên nguyên liệu khớp một batch active của user, BE dùng hạn sớm nhất trong kho. **BE không nhận ràng buộc thời gian nấu**: gửi `max_cooking_time_min` (hoặc field lạ bất kỳ) trả `422`.
 
+Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng `items` và thêm `alternative_to_recipe_id` (UUID của công thức bị loại). Engine bỏ ID đó, tìm trong toàn bộ công thức khớp nguyên liệu, giữ nguyên tất cả ràng buộc từ hồ sơ máy chủ rồi mới xếp hạng. `items: []` trong phản hồi nghĩa là không tìm thấy món khác đủ điều kiện; không phải lời khuyên bỏ gia vị. Luồng này không tạo biến thể hay thêm món vào thực đơn.
+
 **Mapping hồ sơ BE → AI Engine (`RecommendationEngine.recommend`):**
 - `household_size`: đọc từ `users.preferences.household_size` (`1..10`, mặc định `4`).
 - `diet`: đọc từ `users.preferences.diet` (fallback `dietary_preference` cũ, mặc định `"balanced"`).
@@ -195,6 +197,8 @@ BE xếp hạng trực tiếp bằng LightGBM trên catalog trong Postgres, bổ
 
 `rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi `items` rỗng dù kho gửi lên không trống (do lọc sức khoẻ/dị ứng chặt), `warnings` chứa `"NO_MATCH_AFTER_FILTERS"` và `analysis.summary` giữ nguyên thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
 
+Khi xét hạn chế, snapshot đọc thêm `instructions.steps` từ dữ liệu công thức. Bước nấu nhắc đến nguyên liệu người dùng tránh hoặc dấu hiệu dị nguyên chưa xác minh là `UNKNOWN` và món bị giữ lại; từ khóa trong bước viết lại không đủ để khẳng định có dị nguyên hay món an toàn. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc. Thay đổi bước nấu làm đổi revision snapshot DB khi được tải lại.
+
 Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` trùng tên thành một nguyên liệu, rồi lấy tổng gam và hạn sớm nhất từ các lô còn dùng được của user. `rescued_items` không lặp tên. `rescued_details` chia lượng món cần (`required_g`, đã nhân theo `household_size`) cho các lô theo FEFO: `rescued_g` là phần lấy từ lô hết hạn trong 24h, `expiring_g` là tổng gam sắp hết hạn trong 24h, `expires_at` là hạn sớm nhất trong phần được giải cứu. Lô tính theo cái/gói không quy ra gam nên không có trong `rescued_g`.
 ---
 
@@ -262,16 +266,21 @@ DELETE /meal-plans/{id}/items/{item_id}  (auth) -> 204
 
 ## 6. Shopping Lists — `/shopping-lists`
 
-`GET /shopping-lists` lấy danh sách của người dùng. Mọi lệnh ghi cần header `Idempotency-Key`.
+`GET /shopping-lists` chỉ đọc. `PUT /shopping-lists/active` lấy giỏ ACTIVE mới nhất của tài khoản hoặc tạo giỏ không gắn thực đơn (`meal_plan_id: null`); gọi lại không tạo giỏ thứ hai. Các lệnh ghi còn lại dùng header `Idempotency-Key`.
+`GET /shopping-lists/active` trả giỏ đó hoặc `null`, không tạo giỏ. `PUT /shopping-lists/active` nhận tùy chọn mảng `{name, quantity, unit}`: quantity là **tổng lượng còn phải mua**, không phải lượng cộng thêm. Server giữ khóa khi đối chiếu tên đầy đủ và đơn vị tương thích với các dòng chưa mua; chỉ bổ sung phần chênh, không giảm lượng đã có hoặc sửa dòng thực đơn tự sinh.
 
 ```text
 GET    /shopping-lists                          (auth) -> danh sách shopping list
+PUT    /shopping-lists/active                   (auth) -> ShoppingList (200)
 POST   /shopping-lists/generate                (auth, Idempotency-Key) { meal_plan_id } -> ShoppingList (201)
 GET    /shopping-lists/{list_id}                (auth) -> ShoppingList
 POST   /shopping-lists/{list_id}/items          (auth, Idempotency-Key) { master_ingredient_id?|custom_name?, quantity, unit, estimated_cost? } -> item (201)
 PATCH  /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) { checked?, quantity?, estimated_cost?, purchase? } -> item
 DELETE /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) -> 204
+PUT    /shopping-lists/{list_id}/selection      (auth) { action, item_ids, purchase?, amounts? } -> ShoppingList
 ```
+
+`pick` / `unpick` chỉ đổi lựa chọn trong giỏ. `transfer` nhận `purchases` theo ID từng dòng: mỗi dòng phải có đúng một bộ `storage_mode`, `expires_at` (nếu biết) và `expiry_origin` (`estimate`, `custom` hoặc `freshcheck_preview`). Ngày gợi ý và ngày từ bản xem trước FreshCheck là ước tính, không phải hạn của nhà sản xuất hay biên bản đánh giá lô. `amounts` nếu gửi phải bao phủ đúng các ID, tính bằng đơn vị gốc. Tạo lô và cập nhật giỏ trong một giao dịch; gửi lại không tạo lô mới. `remove` chỉ xóa dòng thủ công chưa mua. UI gộp theo nguyên liệu, đơn vị tương thích và trạng thái; các dòng nguồn vẫn tách riêng. `storage_days` trên mỗi dòng là số ngày gợi ý theo ngăn, ưu tiên quy tắc của nguyên liệu trước quy tắc của danh mục.
 
 **Check 1 item generated (tick "đã mua") bắt buộc gửi kèm `purchase`** — đây là bước tạo inventory batch thật:
 ```json
@@ -311,6 +320,8 @@ GET    /inventory/summary                          (auth) -> gộp theo ingredie
 GET    /inventory/waste                            (auth, ?limit=&offset=&sort_by=&order=) -> danh sách lô quá hạn còn tồn trong kho
 GET    /inventory/ledger                           (auth, ?batch_id=&event_type=&created_from=&created_to=&page=&per_page=) -> lịch sử ghi bất biến
 ```
+
+`GET /inventory/ledger` giữ nguyên định lượng từng lô và bổ sung các trường đọc tùy chọn: `ingredient_id`, `ingredient_name`, `recipe_id`, `recipe_name`, `shopping_session_id`. `cooking_session_id` nhận diện lần nấu; `inventory_batch_id` chỉ nhận diện lô, không phải lần thao tác. Chỉ tra cứu lô và phiên nấu thuộc tài khoản hiện tại.
 
 **Tạo batch:**
 ```json
@@ -480,10 +491,11 @@ Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, tr�
 
 **Thiếu hạn sử dụng → FreshCheck (luồng quét/nhập):** món có `master_ingredient_id` nhưng `expires_at == null` được hỏi dấu hiệu cảm quan ngay ở màn review, trước khi lưu kho.
 ```text
-GET  /freshness/questions?master_ingredient_id=<uuid>  (auth) -> { kb_version, freshcheck_ingredient_id, archetype_id, questions: [{ axis, question_vi, options: [{ value, label_vi }], default }] }
+GET  /freshness/questions?master_ingredient_id=<uuid>  (auth) -> { kb_version, freshcheck_ingredient_id, archetype_id, questions, storage_guide }
 POST /freshness/previews                               (auth) { master_ingredient_id, storage_mode, purchased_at?, answers?: { <axis>: <value> }, other_answers?: { <axis>: <description> } } -> FreshnessPreviewResponse
 POST /freshness/batches/{batch_id}/assessment          (auth, Idempotency-Key) { purchased_at?, storage_mode?, answers?, other_answers? } -> FreshnessAssessmentResponse
 ```
+`storage_guide` (KB 0.6.0) mang phạm vi `scope`, nguồn `source` và `url`, mô tả tiếng Việt theo `REFRIGERATED`, `FROZEN`, `DRY_SHELF`, và `prepared` nếu chỉ có mốc sau sơ chế. Thiếu khóa ngăn nghĩa là chưa có bằng chứng, không phải 0 ngày. `remind_<mode>` là khoảng lịch tùy chọn tính từ lúc mới mua (`P2D`, `P1W`, `P3M`); chỉ tạo nhắc sau khi người dùng xác nhận điều kiện, không phải kết quả đánh giá lô.
 `/freshness/previews` **không ghi dữ liệu**; trả cùng các trường kết quả như assessment (`blocked`, `tier`, `score`, `remaining_hours_min/max`, `remaining_days_min/max`, `reasons_vi`, `storage_tips_vi`, `claims`, `rule_version`, `kb_version`, `freshcheck_ingredient_id`, `archetype_id`, `reason_code`) và `expires_at` = hạn ước tính sẽ được áp dụng (`null` khi không đủ cơ sở). Nguyên liệu không có mapping FreshCheck trả `MAPPING_UNAVAILABLE` — FE bỏ qua bước hỏi dấu hiệu, không báo lỗi. Sau khi người dùng bấm lưu, FE tạo batch (`POST /inventory/batches`) rồi gọi assessment với **cùng `answers`** để ghi hạn `ESTIMATED` và audit; hạn in trên nhãn (`MANUFACTURER`) không bao giờ bị ghi đè.
 
 ### Đáp án cảm quan “Khác” trong FreshCheck
@@ -719,6 +731,8 @@ Hồ sơ ăn uống lưu trong cột JSONB `users.preferences`. Các màn hình 
 ### PATCH `/users/profile`
 
 Cập nhật tên hoặc sở thích thông thường theo kiểu shallow merge, ví dụ `{"name":"An"}`. Endpoint cũ từ chối (`422`) mọi bản vá có `diet`, `dietary_preference`, `health_conditions`, `allergies` hoặc `disliked_ingredients`. Không gửi lại bản chờ qua endpoint này khi máy chủ cũ trả `404` cho endpoint mới.
+
+Ảnh đại diện dùng `preferences.avatar_jpeg_base64`: chuỗi base64 chuẩn của JPEG tối đa 512 KiB và 512 × 512 pixel, hoặc `null` để xóa. Không dùng URL. Khi ghi khóa này qua `PATCH /users/profile`, bắt buộc gửi `expected_user_id` khớp tài khoản trong token; sai tài khoản trả `403`. Bản vá có điều kiện cũng kiểm tra ảnh và tài khoản như các sở thích khác.
 
 ### PATCH `/users/profile/conditional`
 

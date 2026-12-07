@@ -15,6 +15,7 @@ import 'package:sweepfood/core/permissions/permission_service.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/ingest/data/repositories/scan_repository_impl.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/camera_capture_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -118,6 +119,10 @@ void main() {
             builder: (_, __) => const Scaffold(body: Text('label-review')),
           ),
           GoRoute(
+            path: '${Routes.pantry}/${Routes.scanReceiptReview}',
+            builder: (_, state) => Scaffold(body: Text((state.extra as ScanJob).type.name)),
+          ),
+          GoRoute(
             path: '${Routes.pantry}/${Routes.scanFailed}',
             builder: (_, __) => const Scaffold(body: Text('scan-failed')),
           ),
@@ -179,6 +184,22 @@ void main() {
         tester.widget<IconButton>(galleryButton).onPressed != null;
     bool manualEnabled(WidgetTester tester) =>
         tester.widget<GestureDetector>(manualTap.first).onTap != null;
+
+    for (final empty in [false, true]) {
+      testWidgets('fridge gallery routes ${empty ? "empty photo to retry" : "recognized foods to multi-item review"}', (tester) async {
+        when(() => repo.scanFridge(picked)).thenAnswer((_) async => Right(
+          ScanJob(id: 'photo', type: ScanType.fridge, items: empty ? [] : receiptScanJob().items),
+        ));
+        await pumpRouted(tester);
+        await tester.tap(find.text('Tủ lạnh'));
+        await tester.pump();
+        await tester.tap(galleryButton);
+        await _settleRoute(tester);
+        expect(find.text(empty ? 'scan-failed' : 'fridge'), findsOneWidget);
+        verify(() => repo.scanFridge(picked)).called(1);
+        verifyNever(() => repo.scanReceipt(any()));
+      });
+    }
 
     testWidgets('locks mode / torch / gallery / manual', (tester) async {
       await pumpRouted(tester);

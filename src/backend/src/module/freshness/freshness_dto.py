@@ -32,6 +32,7 @@ class FreshnessQuestionsResponseDTO(BaseModel):
     freshcheck_ingredient_id: str
     archetype_id: str
     questions: tuple[FreshnessQuestionDTO, ...]
+    storage_guide: dict[str, str] = Field(default_factory=dict)
 
 
 class FreshnessAssessmentRequestDTO(BaseModel):

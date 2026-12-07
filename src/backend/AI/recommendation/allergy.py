@@ -27,6 +27,25 @@ ALLERGEN_PATTERNS: dict[str, tuple[str, ...]] = {
     "gluten": (r"\blúa mì\b", r"\bbột mì\b", r"\bwheat\b", r"\bgluten\b", r"\bbarley\b", r"\brye\b"),
 }
 
+_COMPILED_PATTERNS = {
+    key: tuple(re.compile(pattern, re.IGNORECASE) for pattern in patterns)
+    for key, patterns in ALLERGEN_PATTERNS.items()
+}
+
+
+def positive_allergen_in_text(allergen: str, text: str) -> bool:
+    """Match an explicit clue, without treating absence as proof of safety."""
+    text = text.casefold()
+    for pattern in _COMPILED_PATTERNS.get(allergen, ()):
+        for match in pattern.finditer(text):
+            prefix = text[max(0, match.start() - 24):match.start()]
+            if allergen == "sesame" and re.search(r"\bcá\s+$", prefix):
+                continue
+            if re.search(r"\b(?:không|khong)\s+(?:có|chứa|co|chua)\s+$", prefix):
+                continue
+            return True
+    return False
+
 # Aliases normalize profile terminology only; wheat is conservatively treated
 # as gluten because the existing profile vocabulary has no separate wheat key.
 ALLERGEN_ALIASES = {
@@ -46,18 +65,16 @@ def known_allergens(ingredient: dict[str, Any]) -> set[str]:
         str(ingredient.get(key) or "").casefold()
         for key in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
     )
-    return {
-        allergen
-        for allergen, patterns in ALLERGEN_PATTERNS.items()
-        if any(re.search(pattern, text) for pattern in patterns)
-    }
+    return {allergen for allergen in _COMPILED_PATTERNS if positive_allergen_in_text(allergen, text)}
 
 
 def allergies_allow(allergies: list[str], ingredients: list[dict[str, Any]]) -> bool:
-    """Reject positives and unknowns, including unverified cross-contact."""
-    if not allergies:
-        return True
-    # All supported and unsupported allergy profiles currently fail closed.
-    # No authoritative exact-variant composition plus cross-contact evidence
-    # exists in the catalog. Neither raw names nor user claims prove absence.
-    return False
+    """Allow supported no-match allergies without claiming verified absence."""
+    for allergy in allergies:
+        name = allergy.strip().casefold()
+        allergen = ALLERGEN_ALIASES.get(name, name)
+        if allergen not in _COMPILED_PATTERNS:
+            return False
+        if any(allergen in known_allergens(ingredient) for ingredient in ingredients):
+            return False
+    return True

@@ -2,6 +2,7 @@ import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/shopping_list/data/models/shopping_list_dto.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 
@@ -12,15 +13,39 @@ class ShoppingListRemoteDataSource {
 
   final ApiClient _api;
 
-  Future<ShoppingListDto> getById(String listId) async {
-    final json = await _api.get(ApiPaths.shoppingList(listId));
+  Future<ShoppingListDto?> active() async {
+    final json = await _api.get(ApiPaths.activeShoppingList);
+    return json == null
+        ? null
+        : ShoppingListDto.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<ShoppingListDto> coverTargets(List<CartTarget> targets) async {
+    final json = await _api.put(
+      ApiPaths.activeShoppingList,
+      body: [for (final t in targets) t.toJson()],
+    );
     return ShoppingListDto.fromJson(json as Map<String, dynamic>);
   }
 
-  Future<List<Map<String, dynamic>>> listAll() async {
-    final json = await _api.get(ApiPaths.shoppingLists);
-    final items = (json is Map ? json['items'] : json) as List<dynamic>? ?? [];
-    return items.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<ShoppingListDto> setSelection(
+    String listId,
+    List<String> ids,
+    String action,
+    Map<String, ShoppingPurchaseDraft>? purchases, {
+    Map<String, double>? amounts,
+  }) async {
+    final json = await _api.put(
+      '${ApiPaths.shoppingList(listId)}/selection',
+      body: {
+        'item_ids': ids,
+        'action': action,
+        if (purchases != null)
+          'purchases': purchases.map((id, p) => MapEntry(id, p.toBody())),
+        if (amounts != null) 'amounts': amounts,
+      },
+    );
+    return ShoppingListDto.fromJson(json as Map<String, dynamic>);
   }
 
   Future<ShoppingListDto> generate({required String mealPlanId}) async {
@@ -51,12 +76,13 @@ class ShoppingListRemoteDataSource {
 
   Future<ShoppingListItemDto> addItem(
     String listId,
-    ShoppingListItemDraft draft,
-  ) async {
+    ShoppingListItemDraft draft, {
+    String? idempotencyKey,
+  }) async {
     final json = await _api.post(
       ApiPaths.shoppingListItems(listId),
       body: draft.toBody(),
-      headers: _idempotencyHeaders(),
+      headers: {'Idempotency-Key': idempotencyKey ?? Idempotency.newKey()},
     );
     return ShoppingListItemDto.fromJson(json as Map<String, dynamic>);
   }

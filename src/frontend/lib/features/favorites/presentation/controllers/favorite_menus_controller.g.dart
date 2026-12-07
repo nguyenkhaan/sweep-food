@@ -35,7 +35,7 @@ final class FavoriteMenusControllerProvider
 }
 
 String _$favoriteMenusControllerHash() =>
-    r'823cddb5c0ff94288d96944572904710ecf3e0aa';
+    r'fa6b3a6c6f83def753dc4000091368fe97aaad14';
 
 abstract class _$FavoriteMenusController
     extends $AsyncNotifier<List<FavoriteMenu>> {
@@ -105,7 +105,7 @@ final class FavoriteMenuDetailControllerProvider
 }
 
 String _$favoriteMenuDetailControllerHash() =>
-    r'07f1a4ffaaa95e8403d839d93bfcb17348921c69';
+    r'29c5c53d97b617eb6e112ccfeacda9215f242779';
 
 final class FavoriteMenuDetailControllerFamily extends $Family
     with

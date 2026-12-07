@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from math import isfinite
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -13,6 +14,15 @@ def _require_timezone(value: datetime | None) -> datetime | None:
     if value is not None and (value.tzinfo is None or value.utcoffset() is None):
         raise ValueError("Datetime values must include a timezone")
     return value
+
+
+class CartTargetDTO(BaseModel):
+    """Total still needed from shopping (not an increment, nor a pantry amount)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=255)
+    quantity: float = Field(gt=0, allow_inf_nan=False)
+    unit: MeasurementUnit
 
 
 class GenerateShoppingListRequestDTO(BaseModel):
@@ -120,6 +130,25 @@ class UpdateShoppingListItemRequestDTO(BaseModel):
         return self
 
 
+class TransferPurchaseDTO(ShoppingPurchaseDTO):
+    expiry_origin: Literal["estimate", "custom", "freshcheck_preview"] = "estimate"
+
+
+class CartSelectionDTO(BaseModel):
+    action: Literal["pick", "unpick", "transfer", "remove"]
+    item_ids: set[UUID] = Field(min_length=1)
+    purchases: dict[UUID, TransferPurchaseDTO] = Field(default_factory=dict)
+    amounts: dict[UUID, Annotated[float, Field(gt=0, allow_inf_nan=False)]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_purchase(self) -> "CartSelectionDTO":
+        if self.purchases.keys() != (self.item_ids if self.action == "transfer" else set()):
+            raise ValueError("Each transferred line requires its own purchase details")
+        if self.amounts and (self.action != "transfer" or self.amounts.keys() != self.item_ids):
+            raise ValueError("Actual quantities must cover exactly the transferred items")
+        return self
+
+
 class ShoppingListQueryDTO(BaseModel):
     """Optional filters and bounded pagination for owned shopping lists."""
 
@@ -144,6 +173,11 @@ class ShoppingListItemDTO(BaseModel):
     unit: MeasurementUnit
     estimated_cost: float | None
     is_checked: bool
+    picked: bool = False
+    purchased_quantity: float | None = None
+    category: str = ""
+    default_storage_mode: StorageMode | None = None
+    storage_days: dict[StorageMode, int] = Field(default_factory=dict)
     is_generated: bool
     source_recipe_ids: list[str]
     inventory_batch_id: UUID | None

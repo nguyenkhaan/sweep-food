@@ -1,16 +1,25 @@
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 
 abstract interface class ShoppingListRepository {
-  /// The backend has no "list all" / "active list" endpoint — this reads
-  /// whichever list id was locally remembered from the last [generate] call,
-  /// returning `null` when none exists yet.
+  /// Read the current list, without creating one just by visiting the tab.
   Future<Result<ShoppingList?>> current();
 
-  /// `POST /shopping-lists/generate {meal_plan_id}` — remembers the returned
-  /// list id locally for future [current] calls.
+  /// Set a lower bound on unpaid quantities; never increment blindly.
+  Future<Result<ShoppingList>> coverTargets(List<CartTarget> targets);
+
+  Future<Result<ShoppingList>> setSelection(
+    String listId,
+    List<String> ids,
+    String action,
+    Map<String, ShoppingPurchaseDraft>? purchases, {
+    Map<String, double>? amounts,
+  });
+
+  /// Generate the shopping list for a weekly plan.
   Future<Result<ShoppingList>> generate({required String mealPlanId});
 
   /// `PATCH /shopping-lists/{listId}/items/{itemId} {checked, purchase?}`.
@@ -27,6 +36,7 @@ abstract interface class ShoppingListRepository {
   Future<Result<ShoppingListItem>> addItem({
     required String listId,
     required ShoppingListItemDraft draft,
+    String? idempotencyKey,
   });
 
   Future<Result<void>> removeItem({

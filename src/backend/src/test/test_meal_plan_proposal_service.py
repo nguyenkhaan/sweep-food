@@ -187,6 +187,7 @@ def test_infeasible_proposal_reports_evaluated_recipe_decision(monkeypatch):
     body = MealPlanProposalRequestDTO(starts_on=date(2026, 12, 7), days=1, slots=["LUNCH"], servings=1)
     result = MealPlanProposalService._solve(snapshot, {"allergies": ["sesame"]}, [], [], body, [])
     assert result.status == "INFEASIBLE" and result.items == []
+    assert "ALLERGEN_CHECK_REQUIRED" in result.warnings
     assert result.safety_diagnostic.recipe_id == str(recipe_id)
     decision = result.safety_diagnostic.decisions[0]
     assert (decision.status, decision.ingredient_id) == ("CONFLICT", "line")
@@ -236,7 +237,9 @@ async def test_confirmation_rejects_changed_allergy_without_writes(monkeypatch):
     plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
     session = _Session([plan, {'allergies': ['peanut']}, []])
     async def load_snapshot(_session):
-        return _snapshot(recipe_id)
+        snapshot = _snapshot(recipe_id)
+        snapshot.ingredients_by_recipe[str(recipe_id)] = [{"cleaned_name": "đậu phộng"}]
+        return snapshot
     monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.load_snapshot', load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
@@ -268,10 +271,11 @@ async def test_confirmation_requires_owned_plan():
 
 
 @pytest.mark.anyio
-async def test_confirmation_commits_all_items_in_one_transaction(monkeypatch):
+@pytest.mark.parametrize("profile", [{}, {"allergies": ["sesame"]}])
+async def test_confirmation_commits_all_items_in_one_transaction(monkeypatch, profile):
     first, second = uuid4(), uuid4()
     plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
-    session = _Session([plan, {}, []])
+    session = _Session([plan, profile, []])
     snapshot = _snapshot(first)
     other = _snapshot(second)
     snapshot.recipes_by_id.update(other.recipes_by_id)

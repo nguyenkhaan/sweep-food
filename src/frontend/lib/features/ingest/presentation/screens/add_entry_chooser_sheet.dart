@@ -34,12 +34,10 @@ class AddEntryChooserSheet extends StatelessWidget {
     final sweep = context.sweep;
     final l10n = context.l10n;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.surface,
-        borderRadius: Radii.brSheet,
-        boxShadow: Shadows.e3,
-      ),
+    return Material(
+      color: cs.surface,
+      borderRadius: Radii.brSheet,
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -75,16 +73,28 @@ class AddEntryChooserSheet extends StatelessWidget {
                 ),
                 Gap.gapMd,
                 _HeroScanCard(
-                  title: l10n.chooserScanOcr,
-                  subtitle: l10n.chooserScanOcrSub,
+                  title: l10n.fridgeCaptureTitle,
+                  subtitle: l10n.fridgeCaptureSubtitle,
                   onTap: () {
-                    context.pop();
-                    context.push(
-                      '${Routes.pantry}/${Routes.scanCamera}?mode=label',
+                    final router = GoRouter.of(context);
+                    router.pop();
+                    router.push(
+                      '${Routes.pantry}/${Routes.scanCamera}?mode=fridge',
                     );
                   },
                 ),
                 const SizedBox(height: Gap.sm),
+                ListTile(
+                  leading: Icon(AppIcons.scan, color: cs.primary),
+                  title: Text(l10n.chooserScanOcr),
+                  trailing: const Icon(AppIcons.chevronRight),
+                  onTap: () {
+                    final router = GoRouter.of(context);
+                    router.pop();
+                    router.push('${Routes.pantry}/${Routes.scanCamera}?mode=label');
+                  },
+                ),
+                Gap.gapXs,
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,32 +176,13 @@ class _HeroScanCard extends StatelessWidget {
                 color: sweep.onHeroSurface.withValues(alpha: 0.16),
               ),
             ),
-            child: Icon(AppIcons.scan, size: 22, color: sweep.onHeroSurface),
+            child: Icon(AppIcons.camera, size: 22, color: sweep.onHeroSurface),
           ),
           const SizedBox(width: Gap.sm + 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: sweep.ctaWarm,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                  ),
-                  child: Text(
-                    'Nhanh nhất',
-                    style: context.text.labelSmall?.copyWith(
-                      color: sweep.onCtaWarm,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 5),
                 Text(
                   title,
                   style: context.text.titleSmall?.copyWith(
@@ -202,8 +193,6 @@ class _HeroScanCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: context.text.bodySmall?.copyWith(
                     color: sweep.onHeroMuted,
                   ),

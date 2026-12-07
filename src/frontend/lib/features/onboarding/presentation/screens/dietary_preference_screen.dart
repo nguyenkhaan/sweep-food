@@ -99,8 +99,6 @@ class _DietaryPreferenceScreenState
                         ),
                       ),
                       Gap.gapSm,
-                      const NutritionDisclaimerBanner(compact: true),
-                      Gap.gapSm,
                       SizedBox(
                         height: 50,
                         child: FilledButton(
@@ -139,6 +137,8 @@ class _DietaryPreferenceScreenState
                           onPressed: _saving ? null : () => _next(),
                         ),
                       ),
+                      const NutritionDisclaimerBanner(compact: true),
+                      Gap.gapSm,
                     ],
                   ),
                 ),

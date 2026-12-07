@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:sweepfood/app/theme/app_colors.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/ingredient_name.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_pressable.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 
-/// 1-line Smart Near-Expiry Alert Strip: hidden when `items.isEmpty`,
-/// shows top 1–2 urgent names + 1-tap "Cứu ngay" CTA.
-class NearExpiryAlertStrip extends StatefulWidget {
+class NearExpiryAlertStrip extends StatelessWidget {
   const NearExpiryAlertStrip({
     required this.items,
     required this.onRescueTap,
@@ -19,78 +18,43 @@ class NearExpiryAlertStrip extends StatefulWidget {
   final VoidCallback onRescueTap;
 
   @override
-  State<NearExpiryAlertStrip> createState() => _NearExpiryAlertStripState();
-}
-
-class _NearExpiryAlertStripState extends State<NearExpiryAlertStrip>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _pulse;
-
-  bool get _isCriticalToday {
-    if (widget.items.isEmpty) return false;
-    final minDays = widget.items
-        .map((e) => e.daysUntilExpiry ?? 99)
-        .reduce((a, b) => a < b ? a : b);
-    return minDays <= 1;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final shouldPulse =
-        _isCriticalToday && !MediaQuery.disableAnimationsOf(context);
-    if (shouldPulse && _pulse == null) {
-      _pulse = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 2400),
-      )..repeat(reverse: true);
-    } else if (!shouldPulse && _pulse != null) {
-      _pulse!.dispose();
-      _pulse = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (widget.items.isEmpty) return const SizedBox.shrink();
-
-    final sweep = context.sweep;
-    final level = _isCriticalToday ? ExpiryLevel.critical : ExpiryLevel.soon;
-    final exp = sweep.expiry(level);
-
-    final topNames = widget.items.take(2).map((e) => e.name).join(', ');
-    final extra = widget.items.length > 2
-        ? ' (+${widget.items.length - 2})'
-        : '';
+    if (items.isEmpty) return const SizedBox.shrink();
+    final labels = items.map((i) => formatIngredientName(i.name)).toSet();
+    final topNames = labels.take(2).join(', ');
+    final extra = labels.length > 2 ? ' · +${labels.length - 2} món' : '';
 
     return HomePressable(
-      onTap: widget.onRescueTap,
+      onTap: onRescueTap,
       builder: (context, pressed) => Container(
         padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 10),
         decoration: BoxDecoration(
-          color: exp.bg,
+          color: context.homeAmberBg,
           borderRadius: Radii.brLg,
-          border: Border.all(color: exp.fg.withValues(alpha: 0.25)),
+          border: Border.all(color: context.homeAmberLine),
         ),
         child: Row(
           children: [
-            _BreathingDot(color: exp.fg, animation: _pulse),
-            const SizedBox(width: Gap.xs + 2),
             Expanded(
-              child: Text(
-                '$topNames$extra sắp hết hạn',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelMedium?.copyWith(
-                  color: exp.fg,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${items.length} món đến hạn trong 2 ngày',
+                    style: context.text.labelLarge?.copyWith(
+                      color: context.homeAmber,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '$topNames$extra',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.homeAmber,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: Gap.xs),
@@ -100,7 +64,7 @@ class _NearExpiryAlertStripState extends State<NearExpiryAlertStrip>
                 vertical: 5,
               ),
               decoration: BoxDecoration(
-                color: exp.fg,
+                color: context.homeAmber,
                 borderRadius: BorderRadius.circular(Radii.pill),
               ),
               child: Row(
@@ -127,27 +91,6 @@ class _NearExpiryAlertStripState extends State<NearExpiryAlertStrip>
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BreathingDot extends StatelessWidget {
-  const _BreathingDot({required this.color, this.animation});
-
-  final Color color;
-  final Animation<double>? animation;
-
-  @override
-  Widget build(BuildContext context) {
-    final dot = Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-    if (animation == null) return dot;
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.55, end: 1.0).animate(animation!),
-      child: dot,
     );
   }
 }

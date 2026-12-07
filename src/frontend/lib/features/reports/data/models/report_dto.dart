@@ -35,6 +35,8 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
     required int itemsUsedBeforeExpiry,
     @JsonKey(name: 'waste_avoided_kg') required double wasteAvoidedKg,
     @JsonKey(name: 'dishes_cooked') required int dishesCooked,
+    @JsonKey(name: 'on_time_percent') int? onTimePercent,
+    @JsonKey(name: 'saved_ingredient_count') int? savedIngredientCount,
     @JsonKey(name: 'weekly_bars')
     @Default(<WasteBarDto>[])
     List<WasteBarDto> weeklyBars,
@@ -87,6 +89,8 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
         'period': periodStr,
         'period_label': periodLabel,
         'items_used_before_expiry': 0,
+        'on_time_percent': json['on_time_percent'],
+        'saved_ingredient_count': json['saved_ingredient_count'],
         'waste_avoided_kg': wasteKg,
         'dishes_cooked': 0,
         'weekly_bars': weeklyBars,
@@ -101,6 +105,8 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
     periodLabel: periodLabel,
     itemsUsedBeforeExpiry: itemsUsedBeforeExpiry,
     wasteAvoidedKg: wasteAvoidedKg,
+    onTimePercent: onTimePercent,
+    savedIngredientCount: savedIngredientCount,
     dishesCooked: dishesCooked,
     weeklyBars: [
       for (final b in weeklyBars)

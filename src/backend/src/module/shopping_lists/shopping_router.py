@@ -12,6 +12,8 @@ from src.module.shopping_lists.shopping_dependency import (
     get_shopping_service,
 )
 from src.module.shopping_lists.shopping_dto import (
+    CartTargetDTO,
+    CartSelectionDTO,
     CreateShoppingItemRequestDTO,
     GenerateShoppingListRequestDTO,
     GenerateShoppingListResponseDTO,
@@ -24,6 +26,33 @@ from src.module.shopping_lists.shopping_dto import (
 from src.module.shopping_lists.shopping_service import ShoppingService
 
 shopping_router = APIRouter(prefix="/shopping-lists", tags=["shopping-lists"])
+
+
+@shopping_router.put("/{list_id}/selection", response_model=ShoppingListDTO)
+async def set_cart_selection(
+    list_id: UUID, body: CartSelectionDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[ShoppingService, Depends(get_shopping_service)],
+) -> ShoppingListDTO:
+    return await service.set_selection(user.user_id, list_id, body)
+
+
+@shopping_router.get("/active", response_model=ShoppingListDTO | None)
+async def read_active_shopping_list(
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[ShoppingService, Depends(get_shopping_service)],
+) -> ShoppingListDTO | None:
+    return await service.read_active(user.user_id)
+
+
+@shopping_router.put("/active", response_model=ShoppingListDTO)
+async def ensure_active_shopping_list(
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[ShoppingService, Depends(get_shopping_service)],
+    targets: list[CartTargetDTO] | None = None,
+) -> ShoppingListDTO:
+    """Ensure the basket covers the supplied totals, without reducing existing lines."""
+    return await service.ensure_active(user.user_id, targets)
 
 
 @shopping_router.post(

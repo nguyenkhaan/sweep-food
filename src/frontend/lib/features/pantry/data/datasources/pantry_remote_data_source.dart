@@ -8,6 +8,7 @@ import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
 import 'package:sweepfood/features/pantry/domain/repositories/pantry_repository.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
+import 'package:sweepfood/shared/domain/paginated.dart';
 
 /// Talks to `/inventory/batches`. Throws on failure — the repository catches
 /// and maps. See `docs/api-contract.md` §10.
@@ -19,10 +20,8 @@ class PantryRemoteDataSource {
   /// The backend has no `sort` param and only two meaningful statuses to
   /// query by (`ACTIVE`/`DEPLETED`) — [PantryItemStatus.expired] has no
   /// backend equivalent (expiry is a computed read-time property, not a
-  /// stored status), so it falls back to `ACTIVE`. `per_page` is capped at
-  /// the backend's max (100); with more active batches than that, the tail is
-  /// silently not fetched — acceptable for MVP.
-  Future<List<PantryItemDto>> list({
+  /// stored status), so it falls back to `ACTIVE`.
+  Future<Paginated<PantryItemDto>> list({
     StorageTier? tier,
     required PantryItemStatus status,
     required PantrySort sort,
@@ -38,16 +37,20 @@ class PantryRemoteDataSource {
       },
     );
     final items = (json as Map<String, dynamic>)['items'] as List<dynamic>;
-    return items
-        .map((e) => PantryItemDto.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final total = json['total'] as int?;
+    final perPage = json['per_page'] as int? ?? 100;
+    return Paginated(
+      items: [for (final item in items) PantryItemDto.fromJson(item as Map<String, dynamic>)],
+      page: page, total: total,
+      nextPage: items.isNotEmpty && total != null && page * perPage < total ? page + 1 : null,
+    );
   }
 
-  Future<PantryItemDto> add(PantryItemDraft draft) async {
+  Future<PantryItemDto> add(PantryItemDraft draft, {String? idempotencyKey}) async {
     final json = await _api.post(
       ApiPaths.inventoryBatches,
       body: draftToBody(draft),
-      headers: _idempotencyHeaders(),
+      headers: {'Idempotency-Key': idempotencyKey ?? Idempotency.newKey()},
     );
     return PantryItemDto.fromJson(json as Map<String, dynamic>);
   }

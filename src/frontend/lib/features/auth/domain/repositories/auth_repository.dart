@@ -73,6 +73,7 @@ abstract interface class AuthRepository {
   Future<Result<User>> updateProfile({
     String? name,
     Map<String, dynamic>? preferences,
+    String? expectedUserId,
   });
 
   /// `POST /auth/password/change` — sends a `CHANGE_PASSWORD` OTP to the

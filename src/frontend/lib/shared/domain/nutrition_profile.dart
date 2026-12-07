@@ -4,6 +4,18 @@ import 'package:sweepfood/shared/domain/dietary_preference.dart';
 
 part 'nutrition_profile.freezed.dart';
 
+enum FoodSetupProgress {
+  notStarted, inProgress, complete;
+
+  static FoodSetupProgress fromPreferences(Map<String, dynamic> preferences) {
+    final plan = preferences['meal_plan_profile'];
+    final weekly = plan is Map && plan['completed'] == true;
+    final dietary = NutritionProfile.hasConfirmedReview(preferences);
+    if (weekly && dietary) return complete;
+    return (weekly || dietary) ? inProgress : notStarted;
+  }
+}
+
 /// Health conditions mapped 1-to-1 to hard scenario rules on the backend.
 enum HealthCondition {
   diabetes('nguoi_tieu_duong'),
@@ -170,6 +182,30 @@ abstract class NutritionProfile with _$NutritionProfile {
     'allergies': allergies.map((e) => e.wire).toList(),
     'disliked_ingredients': dislikedIngredients,
   };
+
+  static const reviewConfirmedKey = 'dietary_review_confirmed';
+
+  static bool hasConfirmedReview(Map<String, dynamic> preferences) {
+    if (preferences[reviewConfirmedKey] == true) return true;
+    final setup = preferences['personalization_v1'];
+    final plan = preferences['meal_plan_profile'];
+    // An older Skip could write a timestamp; weekly setup alone could write
+    // biometrics. Do not infer a negative allergy answer from that combination.
+    return setup is Map &&
+        DateTime.tryParse('${setup['onboarding_completed_at']}') != null &&
+        plan is Map && plan['biometrics'] is Map && plan['completed'] != true;
+  }
+
+  /// Older clients also wrote the timestamp on Skip, but wrote biometrics
+  /// only on completion. Keep manually configured older profiles editable.
+  bool hasSavedSetup(Map<String, dynamic> preferences) {
+    final personalization = preferences['personalization_v1'];
+    final mealPlan = preferences['meal_plan_profile'];
+    return this != const NutritionProfile() ||
+        (personalization is Map &&
+            DateTime.tryParse('${personalization['onboarding_completed_at']}') != null &&
+            mealPlan is Map && mealPlan['biometrics'] is Map);
+  }
 
   bool get hasStrictFilters =>
       diet.isHardFilter ||

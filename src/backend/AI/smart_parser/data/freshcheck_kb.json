@@ -1,7 +1,7 @@
 {
-  "kb_version": "0.5.0",
-  "source_commit": "5b3dfa4642b72dea2f0c636064b50cc93bc99712",
-  "generated_at": "2026-11-28T08:42:40.180438+00:00",
+  "kb_version": "0.6.0",
+  "source_commit": "d957e19bbef3d3cf133606800b8d230dd7b2d71d",
+  "generated_at": "2026-12-06T18:08:17.198197+00:00",
   "stats": {
     "total_archetypes": 100,
     "total_ingredients": 100,
@@ -1368,7 +1368,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nấm bào ngư tươi; mốc tham khảo nhóm nấm, không phải thử nghiệm riêng cho giống.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #292: Mushrooms",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -1555,7 +1563,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nấm kim châm tươi; theo nhãn nếu đóng gói. Mốc nhóm nấm không đánh giá an toàn khi ăn sống.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #292: Mushrooms",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -1742,7 +1758,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nấm đùi gà tươi; mốc tham khảo nhóm nấm, không phải thử nghiệm riêng cho giống.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #292: Mushrooms",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -1928,7 +1952,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Ớt chuông tươi, không áp dụng ớt khô.",
+          "remind_REFRIGERATED": "P4D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #296: Peppers",
+          "REFRIGERATED": "4–14 ngày",
+          "FROZEN": "6–8 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -2114,7 +2146,14 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bí ngòi nguyên quả, dòng riêng fresh, whole.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #547: Zucchini",
+          "REFRIGERATED": "1 tuần",
+          "FROZEN": "10 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -2284,7 +2323,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bạch tuộc tươi. Không dùng mốc đông dành cho mực.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -2470,7 +2517,14 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Khoai lang nguyên củ, chưa nấu; kệ khô mát, không phải bếp nóng.",
+          "remind_DRY_SHELF": "P2W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #422: Yams/sweet potatoes",
+          "DRY_SHELF": "2–3 tuần"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -2656,7 +2710,17 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Đậu bắp tươi nguyên trái.",
+          "remind_REFRIGERATED": "P2D",
+          "remind_DRY_SHELF": "P1D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #293: Okra",
+          "REFRIGERATED": "2–3 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "1 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -2842,7 +2906,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Củ khoai môn nguyên; không áp dụng cho lá. Phải nấu chín kỹ.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=6",
+          "source": "University of Hawaiʻi · Taro",
+          "REFRIGERATED": "Không khuyến nghị cho củ nguyên.",
+          "FROZEN": "Chỉ sau khi nấu chín kỹ; nguồn không nêu số ngày.",
+          "DRY_SHELF": "Ưu tiên dùng trong 2–3 ngày ở nơi mát, tối."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -3028,7 +3100,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chưa có mốc cho ngó/củ sen nguyên trong ngăn mát gia đình.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -3214,7 +3292,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chưa có mốc tại nhà cho rau ngót nguyên cành.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -3380,7 +3464,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bơ đã chín, nguyên quả.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #250: Avocados",
+          "REFRIGERATED": "3–4 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -3551,7 +3643,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cồi sò điệp tươi. Nếu còn sống nguyên vỏ, không dùng mốc này.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P6M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #150: Scallops",
+          "REFRIGERATED": "1–3 ngày",
+          "FROZEN": "6–18 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -3741,7 +3843,15 @@
           "Tránh ánh sáng và không sử dụng khoai tây đã xanh hoặc mọc mầm.",
           "Tránh bảo quản lạnh khoai tây nếu có nơi khô mát tối phù hợp vì củ có thể bị ngọt hóa.",
           "Không trữ khoai tây cùng hành tây."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Khoai tây nguyên củ; giữ mát, khô, tối. Không dùng mốc cho khoai đã nghiền.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=8",
+          "source": "University of Hawaiʻi · Potato",
+          "REFRIGERATED": "Không ưu tiên: có thể làm đổi vị và màu khi nấu.",
+          "FROZEN": "10–12 tháng, chỉ khi đã nấu chín và nghiền (FoodKeeper #297).",
+          "DRY_SHELF": "1–2 tuần, nơi mát, tối và khô."
+        }
       },
       "business_rules": [
         "tier4_discard",
@@ -3912,7 +4022,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thịt bò xay sống.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P3M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #43: Beef",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "3–4 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4082,7 +4202,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Tôm càng sống/chưa nấu được giữ lạnh liên tục.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P6M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #151: Shrimp, crayfish",
+          "REFRIGERATED": "1–3 ngày",
+          "FROZEN": "6–18 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4268,7 +4398,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cải bó xôi tươi, chưa chế biến. Khuyến cáo đông ở đây xét rau ăn tươi, không phải rau đã chần.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #291: Lettuce",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4438,7 +4576,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thịt heo băm sống.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P3M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #73: Pork",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "3–4 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4624,7 +4772,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bầu nguyên quả không phải bí ngòi; không có mốc cùng điều kiện trong FoodKeeper.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4810,7 +4964,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bí đao không phải winter squash trong FoodKeeper.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -4996,7 +5156,16 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bí ngô già nguyên vỏ, không áp dụng cho bí cắt miếng.",
+          "remind_REFRIGERATED": "P3M",
+          "remind_DRY_SHELF": "P2M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #298: Pumpkins",
+          "REFRIGERATED": "3–5 tháng",
+          "DRY_SHELF": "2–3 tháng"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -5182,7 +5351,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cà chua nguyên quả; sau khi cắt phải chuyển lạnh.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #306: Tomatoes",
+          "REFRIGERATED": "Quả nguyên: ưu tiên để ngoài tới khi chín; làm lạnh có thể giảm hương vị.",
+          "FROZEN": "2 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -5368,7 +5545,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cà rốt nguyên củ, không phải cà rốt baby đã gọt.",
+          "remind_REFRIGERATED": "P2W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #279: Carrots, parsnips",
+          "REFRIGERATED": "2–3 tuần",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -5554,7 +5739,17 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cà tím nguyên quả.",
+          "remind_REFRIGERATED": "P4D",
+          "remind_DRY_SHELF": "P1D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #284: Eggplant",
+          "REFRIGERATED": "4–7 ngày",
+          "FROZEN": "6–8 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "1 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -5740,7 +5935,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cải bắp trắng nguyên bắp.",
+          "remind_REFRIGERATED": "P1W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #278: Cabbage",
+          "REFRIGERATED": "1–2 tuần",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -5926,7 +6129,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cải thìa tươi (bok choy).",
+          "remind_REFRIGERATED": "P2D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #275: Bok choy",
+          "REFRIGERATED": "2–3 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -6112,7 +6323,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mốc theo nhóm rau lá tươi (greens); không áp dụng cho rau đã cắt đóng túi.",
+          "remind_REFRIGERATED": "P1D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #287: Greens",
+          "REFRIGERATED": "1–4 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -6298,7 +6517,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Củ cải trắng tươi; mốc theo nhóm radishes.",
+          "remind_REFRIGERATED": "P10D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #299: Radishes",
+          "REFRIGERATED": "10–14 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -6484,7 +6711,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Dưa chuột nguyên quả, không áp dụng dưa muối.",
+          "remind_REFRIGERATED": "P4D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #283: Cucumbers",
+          "REFRIGERATED": "4–6 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -6670,7 +6905,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Đậu cô ve tươi nguyên trái (green beans).",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #273: Beans and peas",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "8 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -6856,7 +7099,14 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Giá đậu tươi; mốc chất lượng không xác nhận giá ăn sống an toàn.",
+          "remind_REFRIGERATED": "P5D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #549: Bean sprouts",
+          "REFRIGERATED": "5–10 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7042,7 +7292,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chưa có mốc tại nhà cho mướp nguyên quả.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7228,7 +7484,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không quy đổi số ngày trong kho mát thương mại thành hạn ngăn mát gia đình.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7414,7 +7676,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chưa có mốc cho rau đay nguyên bó ở 2–4 °C.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7600,7 +7868,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Đây là lá rau dền, không phải hạt amaranth.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7786,7 +8060,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mồng tơi không phải cải bó xôi; không mượn mốc của spinach.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -7972,7 +8252,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không dùng mốc của rau bina cho rau muống nguyên bó.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -8158,7 +8444,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chỉ xà lách lá rời. Xà lách cuộn búp có mốc khác.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #291: Lettuce",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -8344,7 +8638,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Su hào tươi nguyên củ.",
+          "remind_REFRIGERATED": "P1W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #494: Kohlrabi",
+          "REFRIGERATED": "1 tuần",
+          "FROZEN": "8–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -8530,7 +8832,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Su su nguyên quả, lành lặn; không áp dụng cho quả đã cắt.",
+          "url": "https://nchfp.uga.edu/resources/entry/using-and-preserving-chayote",
+          "source": "University of Georgia · Chayote",
+          "REFRIGERATED": "Tối đa 1 tháng trong hộp/túi kín chống mất nước; kiểm tra hằng tuần. Nhiệt độ lý tưởng 10–15,5 °C, lạnh hơn dễ tổn thương."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -8716,7 +9024,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Súp lơ trắng tươi.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #280: Cauliflower",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -8902,7 +9218,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Súp lơ xanh tươi.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #276: Broccoli and broccoli raab (rapini)",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9088,7 +9412,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cải ngọt (choy sum) không phải cải thìa (bok choy).",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9274,7 +9604,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chưa xác định mốc riêng cho bắp cải thảo nguyên cây, không dùng mốc cải bắp trắng.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=15",
+          "source": "University of Hawaiʻi · Food Basics, tr. 15"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9461,7 +9797,15 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nấm mỡ tươi nguyên tai; mốc nhóm nấm tươi, không áp dụng nấm khô.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #292: Mushrooms",
+          "REFRIGERATED": "3–7 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9648,7 +9992,13 @@
         "bad": [
           "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
           "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không lấy mốc của nấm mỡ cho nấm rơm tươi.",
+          "prepared": "Chỉ món rau/nấm đã nấu, làm lạnh kịp thời: ngăn mát 3–4 ngày; ngăn đông 2–3 tháng.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Leftovers: cooked vegetable dishes"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9813,7 +10163,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bưởi (pomelo), không lấy hạn của grapefruit để áp cho quả nguyên.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -9978,7 +10334,17 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cam nguyên quả, không áp dụng sau khi bóc vỏ.",
+          "remind_REFRIGERATED": "P10D",
+          "remind_DRY_SHELF": "P10D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #256: Citrus fruit",
+          "REFRIGERATED": "10–21 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này.",
+          "DRY_SHELF": "10 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10143,7 +10509,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không dùng thời gian vận chuyển chôm chôm ở 10 °C cho ngăn mát 2–4 °C.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10309,7 +10681,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mốc ngăn mát chỉ dành cho chuối đã chín; vỏ có thể thâm.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #251: Bananas",
+          "REFRIGERATED": "3 ngày",
+          "FROZEN": "2–3 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10474,7 +10854,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Dâu tây nguyên quả.",
+          "remind_REFRIGERATED": "P2D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #481: Strawberries",
+          "REFRIGERATED": "2–3 ngày",
+          "FROZEN": "8–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10640,7 +11028,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Dưa hấu nguyên quả; mốc sau cắt tính riêng.",
+          "remind_REFRIGERATED": "P3D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #495: Watermelon",
+          "REFRIGERATED": "3–4 ngày",
+          "FROZEN": "12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "1–2 ngày · hoặc tới khi chín"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10806,7 +11203,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Dưa lê nguyên quả, dùng hàng melons; không mặc định là honeydew.",
+          "remind_REFRIGERATED": "P2W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #264: Melons",
+          "REFRIGERATED": "2 tuần",
+          "FROZEN": "1 tháng · thịt quả đã vo viên · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -10972,7 +11378,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mốc ngăn mát cho dứa đã chín.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #267: Pineapple",
+          "REFRIGERATED": "5–7 ngày",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11137,7 +11551,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Đu đủ chín nguyên quả.",
+          "remind_REFRIGERATED": "P1W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #265: Papaya, mango, feijoa, passionfruit, casaha melon",
+          "REFRIGERATED": "1 tuần",
+          "FROZEN": "6–8 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Quả đã chín: cất lạnh; không dùng mốc ủ chín trên kệ."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11302,7 +11725,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Gioi (roi/mận miền Nam) không phải plum.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11467,7 +11896,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không dùng mốc quả tươi khác cho hồng đã xử lý chát.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11633,7 +12068,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Quả chín. Điều kiện kho sau thu hoạch 14 °C khác với ngăn mát gia đình.",
+          "url": "https://ask.ifas.ufl.edu/publication/MG057/pdf",
+          "source": "UF/IFAS Extension · Sapodilla",
+          "REFRIGERATED": "Có thể cất quả chín; chưa có số ngày phù hợp cho tủ gia đình."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11799,7 +12240,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Lê đã chín; mốc ngăn mát không áp dụng lúc đang ủ chín.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #266: Peaches, nectarines, plums, pears, sapote",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "2 tháng · đã thái lát, thêm nước chanh và đường · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -11965,7 +12414,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mãng cầu xiêm không phải cherimoya; không có mốc cùng loài cho quả nguyên tại nhà.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12130,7 +12585,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mận tím (plum) chín nguyên quả.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #266: Peaches, nectarines, plums, pears, sapote",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "2 tháng · đã thái lát, thêm nước chanh và đường · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12296,7 +12759,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không dùng thời gian sau thu hoạch ở 13 °C cho mít nguyên quả ở nhà.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12462,7 +12931,14 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Na đã chín mềm, không phải cherimoya.",
+          "url": "https://ask.ifas.ufl.edu/publication/MG330/pdf#page=6",
+          "source": "UF/IFAS Extension · SugarApple",
+          "REFRIGERATED": "2–4 ngày khi quả chín mềm.",
+          "DRY_SHELF": "Để quả già chín mềm trước khi chuyển lạnh."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12627,7 +13103,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nhãn mới hái ở vườn nhà, không áp dụng nếu không biết ngày hái.",
+          "url": "https://ask.ifas.ufl.edu/publication/MG049/pdf#page=6",
+          "source": "UF/IFAS Extension · Longan",
+          "REFRIGERATED": "5–7 ngày trong túi, tính từ khi thu hái tại nhà; không tính lại từ ngày mua."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12792,7 +13274,17 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Nho nguyên quả; mốc đông áp dụng cho quả nguyên.",
+          "remind_REFRIGERATED": "P1W",
+          "remind_DRY_SHELF": "P1D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #261: Grapes",
+          "REFRIGERATED": "1 tuần",
+          "FROZEN": "1 tháng · nho nguyên quả · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "1 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -12957,7 +13449,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Ổi đã chín, không phải ổi xanh.",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #262: Guava",
+          "REFRIGERATED": "2–4 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13122,7 +13622,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thanh long nguyên quả, không áp dụng sau khi cắt.",
+          "remind_REFRIGERATED": "P2W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #480: Pitaya/dragon fruit",
+          "REFRIGERATED": "2–3 tuần",
+          "FROZEN": "10–12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "2–5 ngày · hoặc tới khi chín"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13287,7 +13796,17 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Quýt nguyên quả (tangerine).",
+          "remind_REFRIGERATED": "P10D",
+          "remind_DRY_SHELF": "P10D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #256: Citrus fruit",
+          "REFRIGERATED": "10–21 ngày",
+          "FROZEN": "Không khuyến nghị cho dạng thực phẩm này.",
+          "DRY_SHELF": "10 ngày"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13460,7 +13979,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Không dùng mốc kho thương mại cho sầu riêng nguyên trái.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13625,7 +14150,17 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Táo tây nguyên quả; mốc đông chỉ áp dụng sau nấu.",
+          "remind_REFRIGERATED": "P4W",
+          "remind_DRY_SHELF": "P3W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #248: Apples",
+          "REFRIGERATED": "4–6 tuần",
+          "FROZEN": "8 tháng · chỉ táo đã nấu · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "3 tuần"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13790,7 +14325,15 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Vải nguyên quả (lychee), được nêu trong dòng nguồn.",
+          "remind_REFRIGERATED": "P7D",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #252: Berries",
+          "REFRIGERATED": "7 ngày",
+          "FROZEN": "12 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -13955,7 +14498,14 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Vú sữa (caimito) chín, không dùng mốc của sapote hoặc hồng xiêm.",
+          "url": "https://ask.ifas.ufl.edu/publication/HS309/pdf",
+          "source": "UF/IFAS Extension · Caimito",
+          "REFRIGERATED": "Quả chín: cất trong túi; nguồn không nêu số ngày.",
+          "DRY_SHELF": "Để quả già chín hoàn toàn."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14120,7 +14670,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Xoài chín nguyên quả, không áp dụng cho xoài đã cắt.",
+          "remind_REFRIGERATED": "P1W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #265: Papaya, mango, feijoa, passionfruit, casaha melon",
+          "REFRIGERATED": "1 tuần",
+          "FROZEN": "6–8 tháng · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Quả đã chín: cất lạnh; không dùng mốc ủ chín trên kệ."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14286,7 +14845,16 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Dưa lưới nguyên quả, không mặc định giống cantaloupe cụ thể.",
+          "remind_REFRIGERATED": "P2W",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #264: Melons",
+          "REFRIGERATED": "2 tuần",
+          "FROZEN": "1 tháng · thịt quả đã vo viên · Chỉ khi sơ chế phù hợp để đông từng loại; không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông.",
+          "DRY_SHELF": "Để tới khi chín; không có mốc cố định."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14451,7 +15019,13 @@
         "bad": [
           "Không cất cùng quả có mốc hoặc rỉ dịch.",
           "Không bảo quản quả còn ướt trong bao kín không thông khí."
-        ]
+        ],
+        "household_storage": {
+          "scope": "Măng cụt nguyên quả: không dùng thời gian tối đa sau thu hoạch làm hạn sau khi mua.",
+          "prepared": "Chỉ sau khi cắt: đậy kín và làm lạnh ngay, dùng trong 3–4 ngày từ khi cắt. Không dùng mốc này cho thực phẩm nguyên hoặc đã hư.",
+          "url": "https://nutritioncenter.ctahr.hawaii.edu/wp-content/uploads/2025/09/HNC-FOOD-SKILLS-COOKBOOK_Food-Basics.pdf#page=5",
+          "source": "University of Hawaiʻi · Food Basics, tr. 5"
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14621,7 +15195,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thịt bò tươi nguyên miếng, không áp dụng nội tạng hay thịt xay.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Beef",
+          "REFRIGERATED": "2–4 ngày",
+          "FROZEN": "10–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14791,7 +15373,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thăn bò tươi nguyên miếng.",
+          "remind_REFRIGERATED": "P3D",
+          "remind_FROZEN": "P4M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #37: Beef",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "4–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -14961,7 +15553,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chỉ gà nguyên con. Với gà đã chia miếng, xem mốc riêng của phần thịt.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P12M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #113: Chicken",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15131,7 +15733,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Thịt heo tươi nguyên miếng, chưa ướp muối hay hun khói.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Pork",
+          "REFRIGERATED": "2–4 ngày",
+          "FROZEN": "8–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15301,7 +15911,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Chỉ vịt nguyên con, chưa nấu.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P6M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #123: Duckling",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "6 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15471,7 +16091,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Sườn heo tươi, chưa nấu.",
+          "remind_REFRIGERATED": "P3D",
+          "remind_FROZEN": "P4M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #72: Pork",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "4–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15641,7 +16271,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Vai heo tươi, không áp dụng thịt băm.",
+          "remind_REFRIGERATED": "P3D",
+          "remind_FROZEN": "P4M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #74: Pork",
+          "REFRIGERATED": "3–5 ngày",
+          "FROZEN": "4–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15811,7 +16451,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cánh gà sống đã chia phần; áp dụng hàng thịt gà miếng.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · ChickenPieces",
+          "REFRIGERATED": "2–3 ngày",
+          "FROZEN": "6 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -15981,7 +16629,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Đùi gà sống đã chia phần.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P9M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #118: Chicken parts",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "9 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -16151,7 +16809,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Ức gà sống đã chia phần; FoodKeeper #116 và #117 có cùng mốc.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P9M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #117: Chicken parts",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "9 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -16321,7 +16989,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Bắp bò tươi nguyên miếng.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Beef",
+          "REFRIGERATED": "2–4 ngày",
+          "FROZEN": "10–12 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -16534,7 +17210,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá tươi được giữ lạnh ngay từ khi mua.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -16745,7 +17429,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá hồi tươi, không áp dụng cá hun khói.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P2M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #146: Fatty fish",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "2–3 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -16956,7 +17650,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá ngừ tươi, không áp dụng cá hộp.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P2M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #146: Fatty fish",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "2–3 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -17169,7 +17873,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá nục tươi; không lấy thời gian đông của cá thu thay cho cá nục.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -17382,7 +18094,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá tươi được giữ lạnh ngay từ khi mua.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -17595,7 +18315,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá tươi được giữ lạnh ngay từ khi mua.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -17806,7 +18534,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá thu tươi; thuộc nhóm mackerel được nguồn nêu tên.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P2M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #146: Fatty fish",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "2–3 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18019,7 +18757,15 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cá trích tươi, không áp dụng cá muối.",
+          "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+          "source": "FDA · Seafood",
+          "REFRIGERATED": "Dùng trong 2 ngày từ lúc mua nếu giữ lạnh ngay.",
+          "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm. Chưa có mốc chất lượng riêng.",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18223,7 +18969,14 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Cua còn sống, nguyên con; không dùng cho cua chết trước khi chế biến.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Shellfish",
+          "REFRIGERATED": "12–24 giờ",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18427,7 +19180,14 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Ghẹ còn sống, nguyên con; không dùng cho ghẹ chết trước khi chế biến.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Shellfish",
+          "REFRIGERATED": "12–24 giờ",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18597,7 +19357,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Mực tươi (squid), không áp dụng bạch tuộc.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P6M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #152: Squid",
+          "REFRIGERATED": "1–3 ngày",
+          "FROZEN": "6–18 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18801,7 +19571,14 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Sò tươi còn sống nguyên vỏ. Không áp dụng khi đã tách vỏ, chết hoặc vỡ vỏ.",
+          "url": "https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-food-storage.html#a5",
+          "source": "Health Canada · Shellfish",
+          "REFRIGERATED": "12–24 giờ",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -18971,7 +19748,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Tôm biển chưa nấu, không áp dụng tôm đã chế biến.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P6M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #151: Shrimp, crayfish",
+          "REFRIGERATED": "1–3 ngày",
+          "FROZEN": "6–18 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -19182,7 +19969,17 @@
         "bad": [
           "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
           "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
-        ]
+        ],
+        "household_storage": {
+          "scope": "Phi lê cá basa tươi, thuộc nhóm catfish.",
+          "remind_REFRIGERATED": "P1D",
+          "remind_FROZEN": "P2M",
+          "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+          "source": "USDA FoodKeeper v128 · Product #146: Fatty fish",
+          "REFRIGERATED": "1–2 ngày",
+          "FROZEN": "2–3 tháng",
+          "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay."
+        }
       },
       "business_rules": [
         "tier4_discard"
@@ -20344,5 +21141,5 @@
       "base_shelf_life_hours": {}
     }
   },
-  "checksum": "sha256:ee6ac6465930e515d7232a7df4b86118d92c5ef9e38da3fa0ad4310343a28912"
+  "checksum": "sha256:d0f789314a4fd6ffd13c01445a6198178f308fef2627303f3e7fa136e434a180"
 }

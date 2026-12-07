@@ -19,6 +19,7 @@ abstract class ScanJob with _$ScanJob {
 
     /// Extracted drafts. Label jobs carry exactly one; receipt / voice carry many.
     @Default(<ParsedItemDraft>[]) List<ParsedItemDraft> items,
+    @Default(<String>[]) List<String> warnings,
 
     /// OCR raw text (label / receipt) or ASR transcript (voice), for display.
     String? rawText,

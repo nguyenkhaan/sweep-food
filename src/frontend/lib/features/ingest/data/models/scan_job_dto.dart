@@ -25,6 +25,8 @@ abstract class ParsedItemDraftDto with _$ParsedItemDraftDto {
     @JsonKey(name: 'price_vnd') int? priceVnd,
     @JsonKey(name: 'is_expiry_warn') @Default(false) bool isExpiryWarn,
     @JsonKey(name: 'master_ingredient_id') String? masterIngredientId,
+    String? photoConfidence,
+    String? photoNote,
   }) = _ParsedItemDraftDto;
 
   factory ParsedItemDraftDto.fromJson(Map<String, dynamic> json) =>
@@ -41,6 +43,8 @@ abstract class ParsedItemDraftDto with _$ParsedItemDraftDto {
     priceVnd: priceVnd,
     isExpiryWarn: isExpiryWarn,
     ingredientId: masterIngredientId,
+    photoConfidence: photoConfidence,
+    photoNote: photoNote,
   );
 }
 
@@ -63,6 +67,7 @@ abstract class ScanJobDto with _$ScanJobDto {
     /// Label jobs return a single [item]; receipt / voice return [items].
     ParsedItemDraftDto? item,
     @Default(<ParsedItemDraftDto>[]) List<ParsedItemDraftDto> items,
+    @Default(<String>[]) List<String> warnings,
   }) = _ScanJobDto;
 
   /// Custom factory to parse both backend ExtractionResponse/InvoiceExtractionResponse/BarcodeExtractionResponse
@@ -80,15 +85,27 @@ abstract class ScanJobDto with _$ScanJobDto {
       final fields = json['fields'] as Map<String, dynamic>? ?? {};
       final confidence = json['confidence'] as Map<String, dynamic>? ?? {};
 
-      // 1. Invoice Extraction
+      // Invoice and ingredient photos share line_items but not defaults.
       if (fields.containsKey('line_items')) {
         final lineItemsRaw = fields['line_items'] as List<dynamic>? ?? [];
+        final isFridge = fallbackType == ScanType.fridge;
         final parsedItems = <ParsedItemDraftDto>[];
         for (final li in lineItemsRaw) {
           if (li is Map<String, dynamic>) {
             final name = li['name']?.toString() ?? '';
-            final qty = (li['quantity'] as num?)?.toDouble() ?? 1.0;
-            final unitStr = li['unit']?.toString() ?? 'g';
+            final photoUnit = li['unit']?.toString().trim().toUpperCase();
+            final supportedPhotoUnit =
+                photoUnit == 'PIECE' || photoUnit == 'PACK';
+            // A zero quantity keeps unknown or unsupported units invalid until
+            // the user corrects the draft. PIECE is only an editor placeholder.
+            final qty = isFridge
+                ? (supportedPhotoUnit
+                      ? (li['quantity'] as num?)?.toDouble() ?? 0.0
+                      : 0.0)
+                : (li['quantity'] as num?)?.toDouble() ?? 1.0;
+            final unitStr = isFridge
+                ? (supportedPhotoUnit ? photoUnit! : 'PIECE')
+                : li['unit']?.toString() ?? 'g';
             final unitPrice = (li['unit_price'] as num?)?.round();
             final totalPrice = (li['total_price'] as num?)?.round();
             parsedItems.add(
@@ -99,6 +116,8 @@ abstract class ScanJobDto with _$ScanJobDto {
                 priceVnd: unitPrice ?? totalPrice,
                 masterIngredientId: li['master_ingredient_id']?.toString(),
                 category: li['category']?.toString() ?? '',
+                photoConfidence: isFridge ? li['confidence']?.toString().toUpperCase() : null,
+                photoNote: isFridge ? li['note']?.toString().trim() : null,
               ),
             );
           }
@@ -110,13 +129,14 @@ abstract class ScanJobDto with _$ScanJobDto {
 
         return ScanJobDto(
           jobId: reqId,
-          type: ScanType.receipt.wire,
+          type: (fallbackType ?? ScanType.receipt).wire,
           status: statusStr,
           rawText: rawText,
           storeName: storeName,
           purchaseDate: purchaseDate,
           fieldCount: parsedItems.length,
           items: parsedItems,
+          warnings: (json['warnings'] as List?)?.whereType<String>().toList() ?? const [],
         );
       }
 
@@ -246,6 +266,7 @@ abstract class ScanJobDto with _$ScanJobDto {
       type: ScanType.fromWire(type),
       status: ScanStatus.fromWire(status),
       items: drafts,
+      warnings: warnings,
       rawText: rawText ?? rawTranscript,
       storeName: storeName,
       purchaseDate: purchaseDate,

@@ -89,6 +89,8 @@ class RecommendationAIService:
         )
 
         warnings: list[str] = []
+        if effective_request.allergies:
+            warnings.append("ALLERGEN_CHECK_REQUIRED")
         if ai_response.status == "empty" and effective_request.items:
             warnings.append("NO_MATCH_AFTER_FILTERS")
         if INVALID_STORED_SAFETY_VALUE in (

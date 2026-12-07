@@ -206,7 +206,9 @@ async def test_manual_plan_write_rechecks_saved_restrictions(monkeypatch, operat
     database = _MealPlanSession(responses)
 
     async def load_snapshot(_session):
-        return _safety_snapshot()
+        snapshot = _safety_snapshot()
+        snapshot.ingredients_by_recipe[str(RECIPE_ID)] = [{"cleaned_name": "dầu mè"}]
+        return snapshot
 
     monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
     service = MealPlanService(cast(AsyncSession, database))

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ParsedItemDraftDto {
 
- String get name; String get category; double get quantity; String get unit;@JsonKey(name: 'storage_tier') String get storageTier;@JsonKey(name: 'packed_date') DateTime? get packedDate;@JsonKey(name: 'expiry_date') DateTime? get expiryDate;@JsonKey(name: 'price_vnd') int? get priceVnd;@JsonKey(name: 'is_expiry_warn') bool get isExpiryWarn;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId;
+ String get name; String get category; double get quantity; String get unit;@JsonKey(name: 'storage_tier') String get storageTier;@JsonKey(name: 'packed_date') DateTime? get packedDate;@JsonKey(name: 'expiry_date') DateTime? get expiryDate;@JsonKey(name: 'price_vnd') int? get priceVnd;@JsonKey(name: 'is_expiry_warn') bool get isExpiryWarn;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId; String? get photoConfidence; String? get photoNote;
 /// Create a copy of ParsedItemDraftDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $ParsedItemDraftDtoCopyWith<ParsedItemDraftDto> get copyWith => _$ParsedItemDraf
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedItemDraftDto&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedItemDraftDto&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.photoConfidence, photoConfidence) || other.photoConfidence == photoConfidence)&&(identical(other.photoNote, photoNote) || other.photoNote == photoNote));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,isExpiryWarn,masterIngredientId);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,isExpiryWarn,masterIngredientId,photoConfidence,photoNote);
 
 @override
 String toString() {
-  return 'ParsedItemDraftDto(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, isExpiryWarn: $isExpiryWarn, masterIngredientId: $masterIngredientId)';
+  return 'ParsedItemDraftDto(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, isExpiryWarn: $isExpiryWarn, masterIngredientId: $masterIngredientId, photoConfidence: $photoConfidence, photoNote: $photoNote)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $ParsedItemDraftDtoCopyWith<$Res>  {
   factory $ParsedItemDraftDtoCopyWith(ParsedItemDraftDto value, $Res Function(ParsedItemDraftDto) _then) = _$ParsedItemDraftDtoCopyWithImpl;
 @useResult
 $Res call({
- String name, String category, double quantity, String unit,@JsonKey(name: 'storage_tier') String storageTier,@JsonKey(name: 'packed_date') DateTime? packedDate,@JsonKey(name: 'expiry_date') DateTime? expiryDate,@JsonKey(name: 'price_vnd') int? priceVnd,@JsonKey(name: 'is_expiry_warn') bool isExpiryWarn,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId
+ String name, String category, double quantity, String unit,@JsonKey(name: 'storage_tier') String storageTier,@JsonKey(name: 'packed_date') DateTime? packedDate,@JsonKey(name: 'expiry_date') DateTime? expiryDate,@JsonKey(name: 'price_vnd') int? priceVnd,@JsonKey(name: 'is_expiry_warn') bool isExpiryWarn,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String? photoConfidence, String? photoNote
 });
 
 
@@ -65,7 +65,7 @@ class _$ParsedItemDraftDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParsedItemDraftDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? isExpiryWarn = null,Object? masterIngredientId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? isExpiryWarn = null,Object? masterIngredientId = freezed,Object? photoConfidence = freezed,Object? photoNote = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -77,6 +77,8 @@ as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate /
 as DateTime?,priceVnd: freezed == priceVnd ? _self.priceVnd : priceVnd // ignore: cast_nullable_to_non_nullable
 as int?,isExpiryWarn: null == isExpiryWarn ? _self.isExpiryWarn : isExpiryWarn // ignore: cast_nullable_to_non_nullable
 as bool,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
+as String?,photoConfidence: freezed == photoConfidence ? _self.photoConfidence : photoConfidence // ignore: cast_nullable_to_non_nullable
+as String?,photoNote: freezed == photoNote ? _self.photoNote : photoNote // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -162,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String? photoConfidence,  String? photoNote)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParsedItemDraftDto() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId,_that.photoConfidence,_that.photoNote);case _:
   return orElse();
 
 }
@@ -183,10 +185,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String? photoConfidence,  String? photoNote)  $default,) {final _that = this;
 switch (_that) {
 case _ParsedItemDraftDto():
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId,_that.photoConfidence,_that.photoNote);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +205,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  String unit, @JsonKey(name: 'storage_tier')  String storageTier, @JsonKey(name: 'packed_date')  DateTime? packedDate, @JsonKey(name: 'expiry_date')  DateTime? expiryDate, @JsonKey(name: 'price_vnd')  int? priceVnd, @JsonKey(name: 'is_expiry_warn')  bool isExpiryWarn, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId,  String? photoConfidence,  String? photoNote)?  $default,) {final _that = this;
 switch (_that) {
 case _ParsedItemDraftDto() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.isExpiryWarn,_that.masterIngredientId,_that.photoConfidence,_that.photoNote);case _:
   return null;
 
 }
@@ -218,7 +220,7 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 @JsonSerializable()
 
 class _ParsedItemDraftDto extends ParsedItemDraftDto {
-  const _ParsedItemDraftDto({this.name = '', this.category = '', this.quantity = 0, this.unit = 'g', @JsonKey(name: 'storage_tier') this.storageTier = 'fridge', @JsonKey(name: 'packed_date') this.packedDate, @JsonKey(name: 'expiry_date') this.expiryDate, @JsonKey(name: 'price_vnd') this.priceVnd, @JsonKey(name: 'is_expiry_warn') this.isExpiryWarn = false, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId}): super._();
+  const _ParsedItemDraftDto({this.name = '', this.category = '', this.quantity = 0, this.unit = 'g', @JsonKey(name: 'storage_tier') this.storageTier = 'fridge', @JsonKey(name: 'packed_date') this.packedDate, @JsonKey(name: 'expiry_date') this.expiryDate, @JsonKey(name: 'price_vnd') this.priceVnd, @JsonKey(name: 'is_expiry_warn') this.isExpiryWarn = false, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId, this.photoConfidence, this.photoNote}): super._();
   factory _ParsedItemDraftDto.fromJson(Map<String, dynamic> json) => _$ParsedItemDraftDtoFromJson(json);
 
 @override@JsonKey() final  String name;
@@ -231,6 +233,8 @@ class _ParsedItemDraftDto extends ParsedItemDraftDto {
 @override@JsonKey(name: 'price_vnd') final  int? priceVnd;
 @override@JsonKey(name: 'is_expiry_warn') final  bool isExpiryWarn;
 @override@JsonKey(name: 'master_ingredient_id') final  String? masterIngredientId;
+@override final  String? photoConfidence;
+@override final  String? photoNote;
 
 /// Create a copy of ParsedItemDraftDto
 /// with the given fields replaced by the non-null parameter values.
@@ -245,16 +249,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedItemDraftDto&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedItemDraftDto&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.photoConfidence, photoConfidence) || other.photoConfidence == photoConfidence)&&(identical(other.photoNote, photoNote) || other.photoNote == photoNote));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,isExpiryWarn,masterIngredientId);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,isExpiryWarn,masterIngredientId,photoConfidence,photoNote);
 
 @override
 String toString() {
-  return 'ParsedItemDraftDto(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, isExpiryWarn: $isExpiryWarn, masterIngredientId: $masterIngredientId)';
+  return 'ParsedItemDraftDto(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, isExpiryWarn: $isExpiryWarn, masterIngredientId: $masterIngredientId, photoConfidence: $photoConfidence, photoNote: $photoNote)';
 }
 
 
@@ -265,7 +269,7 @@ abstract mixin class _$ParsedItemDraftDtoCopyWith<$Res> implements $ParsedItemDr
   factory _$ParsedItemDraftDtoCopyWith(_ParsedItemDraftDto value, $Res Function(_ParsedItemDraftDto) _then) = __$ParsedItemDraftDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String category, double quantity, String unit,@JsonKey(name: 'storage_tier') String storageTier,@JsonKey(name: 'packed_date') DateTime? packedDate,@JsonKey(name: 'expiry_date') DateTime? expiryDate,@JsonKey(name: 'price_vnd') int? priceVnd,@JsonKey(name: 'is_expiry_warn') bool isExpiryWarn,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId
+ String name, String category, double quantity, String unit,@JsonKey(name: 'storage_tier') String storageTier,@JsonKey(name: 'packed_date') DateTime? packedDate,@JsonKey(name: 'expiry_date') DateTime? expiryDate,@JsonKey(name: 'price_vnd') int? priceVnd,@JsonKey(name: 'is_expiry_warn') bool isExpiryWarn,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId, String? photoConfidence, String? photoNote
 });
 
 
@@ -282,7 +286,7 @@ class __$ParsedItemDraftDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParsedItemDraftDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? isExpiryWarn = null,Object? masterIngredientId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? isExpiryWarn = null,Object? masterIngredientId = freezed,Object? photoConfidence = freezed,Object? photoNote = freezed,}) {
   return _then(_ParsedItemDraftDto(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -294,6 +298,8 @@ as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate /
 as DateTime?,priceVnd: freezed == priceVnd ? _self.priceVnd : priceVnd // ignore: cast_nullable_to_non_nullable
 as int?,isExpiryWarn: null == isExpiryWarn ? _self.isExpiryWarn : isExpiryWarn // ignore: cast_nullable_to_non_nullable
 as bool,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
+as String?,photoConfidence: freezed == photoConfidence ? _self.photoConfidence : photoConfidence // ignore: cast_nullable_to_non_nullable
+as String?,photoNote: freezed == photoNote ? _self.photoNote : photoNote // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -305,7 +311,7 @@ as String?,
 mixin _$ScanJobDto {
 
 @JsonKey(name: 'job_id') String get jobId; String get type; String get status;@JsonKey(name: 'raw_text') String? get rawText;@JsonKey(name: 'raw_transcript') String? get rawTranscript;@JsonKey(name: 'store_name') String? get storeName;@JsonKey(name: 'purchase_date') DateTime? get purchaseDate;@JsonKey(name: 'field_count') int? get fieldCount;/// Label jobs return a single [item]; receipt / voice return [items].
- ParsedItemDraftDto? get item; List<ParsedItemDraftDto> get items;
+ ParsedItemDraftDto? get item; List<ParsedItemDraftDto> get items; List<String> get warnings;
 /// Create a copy of ScanJobDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -316,16 +322,16 @@ $ScanJobDtoCopyWith<ScanJobDto> get copyWith => _$ScanJobDtoCopyWithImpl<ScanJob
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanJobDto&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.type, type) || other.type == type)&&(identical(other.status, status) || other.status == status)&&(identical(other.rawText, rawText) || other.rawText == rawText)&&(identical(other.rawTranscript, rawTranscript) || other.rawTranscript == rawTranscript)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.fieldCount, fieldCount) || other.fieldCount == fieldCount)&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other.items, items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanJobDto&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.type, type) || other.type == type)&&(identical(other.status, status) || other.status == status)&&(identical(other.rawText, rawText) || other.rawText == rawText)&&(identical(other.rawTranscript, rawTranscript) || other.rawTranscript == rawTranscript)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.fieldCount, fieldCount) || other.fieldCount == fieldCount)&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other.items, items)&&const DeepCollectionEquality().equals(other.warnings, warnings));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,jobId,type,status,rawText,rawTranscript,storeName,purchaseDate,fieldCount,item,const DeepCollectionEquality().hash(items));
+int get hashCode => Object.hash(runtimeType,jobId,type,status,rawText,rawTranscript,storeName,purchaseDate,fieldCount,item,const DeepCollectionEquality().hash(items),const DeepCollectionEquality().hash(warnings));
 
 @override
 String toString() {
-  return 'ScanJobDto(jobId: $jobId, type: $type, status: $status, rawText: $rawText, rawTranscript: $rawTranscript, storeName: $storeName, purchaseDate: $purchaseDate, fieldCount: $fieldCount, item: $item, items: $items)';
+  return 'ScanJobDto(jobId: $jobId, type: $type, status: $status, rawText: $rawText, rawTranscript: $rawTranscript, storeName: $storeName, purchaseDate: $purchaseDate, fieldCount: $fieldCount, item: $item, items: $items, warnings: $warnings)';
 }
 
 
@@ -336,7 +342,7 @@ abstract mixin class $ScanJobDtoCopyWith<$Res>  {
   factory $ScanJobDtoCopyWith(ScanJobDto value, $Res Function(ScanJobDto) _then) = _$ScanJobDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'job_id') String jobId, String type, String status,@JsonKey(name: 'raw_text') String? rawText,@JsonKey(name: 'raw_transcript') String? rawTranscript,@JsonKey(name: 'store_name') String? storeName,@JsonKey(name: 'purchase_date') DateTime? purchaseDate,@JsonKey(name: 'field_count') int? fieldCount, ParsedItemDraftDto? item, List<ParsedItemDraftDto> items
+@JsonKey(name: 'job_id') String jobId, String type, String status,@JsonKey(name: 'raw_text') String? rawText,@JsonKey(name: 'raw_transcript') String? rawTranscript,@JsonKey(name: 'store_name') String? storeName,@JsonKey(name: 'purchase_date') DateTime? purchaseDate,@JsonKey(name: 'field_count') int? fieldCount, ParsedItemDraftDto? item, List<ParsedItemDraftDto> items, List<String> warnings
 });
 
 
@@ -353,7 +359,7 @@ class _$ScanJobDtoCopyWithImpl<$Res>
 
 /// Create a copy of ScanJobDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? jobId = null,Object? type = null,Object? status = null,Object? rawText = freezed,Object? rawTranscript = freezed,Object? storeName = freezed,Object? purchaseDate = freezed,Object? fieldCount = freezed,Object? item = freezed,Object? items = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? jobId = null,Object? type = null,Object? status = null,Object? rawText = freezed,Object? rawTranscript = freezed,Object? storeName = freezed,Object? purchaseDate = freezed,Object? fieldCount = freezed,Object? item = freezed,Object? items = null,Object? warnings = null,}) {
   return _then(_self.copyWith(
 jobId: null == jobId ? _self.jobId : jobId // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -365,7 +371,8 @@ as String?,purchaseDate: freezed == purchaseDate ? _self.purchaseDate : purchase
 as DateTime?,fieldCount: freezed == fieldCount ? _self.fieldCount : fieldCount // ignore: cast_nullable_to_non_nullable
 as int?,item: freezed == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
 as ParsedItemDraftDto?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
-as List<ParsedItemDraftDto>,
+as List<ParsedItemDraftDto>,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 /// Create a copy of ScanJobDto
@@ -462,10 +469,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items,  List<String> warnings)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ScanJobDto() when $default != null:
-return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items);case _:
+return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items,_that.warnings);case _:
   return orElse();
 
 }
@@ -483,10 +490,10 @@ return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTrans
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items,  List<String> warnings)  $default,) {final _that = this;
 switch (_that) {
 case _ScanJobDto():
-return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items);case _:
+return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items,_that.warnings);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -503,10 +510,10 @@ return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTrans
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'job_id')  String jobId,  String type,  String status, @JsonKey(name: 'raw_text')  String? rawText, @JsonKey(name: 'raw_transcript')  String? rawTranscript, @JsonKey(name: 'store_name')  String? storeName, @JsonKey(name: 'purchase_date')  DateTime? purchaseDate, @JsonKey(name: 'field_count')  int? fieldCount,  ParsedItemDraftDto? item,  List<ParsedItemDraftDto> items,  List<String> warnings)?  $default,) {final _that = this;
 switch (_that) {
 case _ScanJobDto() when $default != null:
-return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items);case _:
+return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTranscript,_that.storeName,_that.purchaseDate,_that.fieldCount,_that.item,_that.items,_that.warnings);case _:
   return null;
 
 }
@@ -518,7 +525,7 @@ return $default(_that.jobId,_that.type,_that.status,_that.rawText,_that.rawTrans
 
 
 class _ScanJobDto extends ScanJobDto {
-  const _ScanJobDto({@JsonKey(name: 'job_id') required this.jobId, required this.type, this.status = 'completed', @JsonKey(name: 'raw_text') this.rawText, @JsonKey(name: 'raw_transcript') this.rawTranscript, @JsonKey(name: 'store_name') this.storeName, @JsonKey(name: 'purchase_date') this.purchaseDate, @JsonKey(name: 'field_count') this.fieldCount, this.item, final  List<ParsedItemDraftDto> items = const <ParsedItemDraftDto>[]}): _items = items,super._();
+  const _ScanJobDto({@JsonKey(name: 'job_id') required this.jobId, required this.type, this.status = 'completed', @JsonKey(name: 'raw_text') this.rawText, @JsonKey(name: 'raw_transcript') this.rawTranscript, @JsonKey(name: 'store_name') this.storeName, @JsonKey(name: 'purchase_date') this.purchaseDate, @JsonKey(name: 'field_count') this.fieldCount, this.item, final  List<ParsedItemDraftDto> items = const <ParsedItemDraftDto>[], final  List<String> warnings = const <String>[]}): _items = items,_warnings = warnings,super._();
   
 
 @override@JsonKey(name: 'job_id') final  String jobId;
@@ -538,6 +545,13 @@ class _ScanJobDto extends ScanJobDto {
   return EqualUnmodifiableListView(_items);
 }
 
+ final  List<String> _warnings;
+@override@JsonKey() List<String> get warnings {
+  if (_warnings is EqualUnmodifiableListView) return _warnings;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_warnings);
+}
+
 
 /// Create a copy of ScanJobDto
 /// with the given fields replaced by the non-null parameter values.
@@ -549,16 +563,16 @@ _$ScanJobDtoCopyWith<_ScanJobDto> get copyWith => __$ScanJobDtoCopyWithImpl<_Sca
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScanJobDto&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.type, type) || other.type == type)&&(identical(other.status, status) || other.status == status)&&(identical(other.rawText, rawText) || other.rawText == rawText)&&(identical(other.rawTranscript, rawTranscript) || other.rawTranscript == rawTranscript)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.fieldCount, fieldCount) || other.fieldCount == fieldCount)&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other._items, _items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScanJobDto&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.type, type) || other.type == type)&&(identical(other.status, status) || other.status == status)&&(identical(other.rawText, rawText) || other.rawText == rawText)&&(identical(other.rawTranscript, rawTranscript) || other.rawTranscript == rawTranscript)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.fieldCount, fieldCount) || other.fieldCount == fieldCount)&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other._items, _items)&&const DeepCollectionEquality().equals(other._warnings, _warnings));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,jobId,type,status,rawText,rawTranscript,storeName,purchaseDate,fieldCount,item,const DeepCollectionEquality().hash(_items));
+int get hashCode => Object.hash(runtimeType,jobId,type,status,rawText,rawTranscript,storeName,purchaseDate,fieldCount,item,const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_warnings));
 
 @override
 String toString() {
-  return 'ScanJobDto(jobId: $jobId, type: $type, status: $status, rawText: $rawText, rawTranscript: $rawTranscript, storeName: $storeName, purchaseDate: $purchaseDate, fieldCount: $fieldCount, item: $item, items: $items)';
+  return 'ScanJobDto(jobId: $jobId, type: $type, status: $status, rawText: $rawText, rawTranscript: $rawTranscript, storeName: $storeName, purchaseDate: $purchaseDate, fieldCount: $fieldCount, item: $item, items: $items, warnings: $warnings)';
 }
 
 
@@ -569,7 +583,7 @@ abstract mixin class _$ScanJobDtoCopyWith<$Res> implements $ScanJobDtoCopyWith<$
   factory _$ScanJobDtoCopyWith(_ScanJobDto value, $Res Function(_ScanJobDto) _then) = __$ScanJobDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'job_id') String jobId, String type, String status,@JsonKey(name: 'raw_text') String? rawText,@JsonKey(name: 'raw_transcript') String? rawTranscript,@JsonKey(name: 'store_name') String? storeName,@JsonKey(name: 'purchase_date') DateTime? purchaseDate,@JsonKey(name: 'field_count') int? fieldCount, ParsedItemDraftDto? item, List<ParsedItemDraftDto> items
+@JsonKey(name: 'job_id') String jobId, String type, String status,@JsonKey(name: 'raw_text') String? rawText,@JsonKey(name: 'raw_transcript') String? rawTranscript,@JsonKey(name: 'store_name') String? storeName,@JsonKey(name: 'purchase_date') DateTime? purchaseDate,@JsonKey(name: 'field_count') int? fieldCount, ParsedItemDraftDto? item, List<ParsedItemDraftDto> items, List<String> warnings
 });
 
 
@@ -586,7 +600,7 @@ class __$ScanJobDtoCopyWithImpl<$Res>
 
 /// Create a copy of ScanJobDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? jobId = null,Object? type = null,Object? status = null,Object? rawText = freezed,Object? rawTranscript = freezed,Object? storeName = freezed,Object? purchaseDate = freezed,Object? fieldCount = freezed,Object? item = freezed,Object? items = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? jobId = null,Object? type = null,Object? status = null,Object? rawText = freezed,Object? rawTranscript = freezed,Object? storeName = freezed,Object? purchaseDate = freezed,Object? fieldCount = freezed,Object? item = freezed,Object? items = null,Object? warnings = null,}) {
   return _then(_ScanJobDto(
 jobId: null == jobId ? _self.jobId : jobId // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -598,7 +612,8 @@ as String?,purchaseDate: freezed == purchaseDate ? _self.purchaseDate : purchase
 as DateTime?,fieldCount: freezed == fieldCount ? _self.fieldCount : fieldCount // ignore: cast_nullable_to_non_nullable
 as int?,item: freezed == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
 as ParsedItemDraftDto?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
-as List<ParsedItemDraftDto>,
+as List<ParsedItemDraftDto>,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

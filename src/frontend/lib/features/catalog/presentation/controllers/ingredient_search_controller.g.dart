@@ -68,7 +68,7 @@ final class IngredientSearchProvider
   }
 }
 
-String _$ingredientSearchHash() => r'9ae48e3edd734f75088759a3b40d9c1bfc3f49c4';
+String _$ingredientSearchHash() => r'71659b99d5755e2c3db137b099f196db3c3f4473';
 
 /// Autocomplete results for [query] (K-03). Empty query → a short popular list.
 

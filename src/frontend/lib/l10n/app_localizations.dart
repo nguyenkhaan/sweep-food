@@ -97,6 +97,84 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @fridgeCaptureTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp tủ lạnh'**
+  String get fridgeCaptureTitle;
+
+  /// No description provided for @fridgeCaptureSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.'**
+  String get fridgeCaptureSubtitle;
+
+  /// No description provided for @fridgeCaptureMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ lạnh'**
+  String get fridgeCaptureMode;
+
+  /// No description provided for @fridgeCaptureGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.'**
+  String get fridgeCaptureGuide;
+
+  /// No description provided for @fridgeCaptureBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhận diện nguyên liệu…'**
+  String get fridgeCaptureBusy;
+
+  /// No description provided for @fridgeCaptureFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể phân tích ảnh'**
+  String get fridgeCaptureFailed;
+
+  /// No description provided for @fridgeServiceUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận diện đang gián đoạn'**
+  String get fridgeServiceUnavailable;
+
+  /// No description provided for @fridgeServiceHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.'**
+  String get fridgeServiceHint;
+
+  /// No description provided for @fridgeNothingAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này chưa làm thay đổi kho.'**
+  String get fridgeNothingAdded;
+
+  /// No description provided for @fridgeAiUnsure.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI chưa chắc · Kiểm tra tên'**
+  String get fridgeAiUnsure;
+
+  /// No description provided for @fridgeOpaque.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.'**
+  String get fridgeOpaque;
+
+  /// No description provided for @fridgeReviewIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.'**
+  String get fridgeReviewIntro;
+
+  /// No description provided for @fridgeCaptureRetryHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.'**
+  String get fridgeCaptureRetryHint;
+
   /// No description provided for @availabilityRequired.
   ///
   /// In vi, this message translates to:
@@ -138,6 +216,30 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Dữ liệu minh họa — không phải tủ thực tế'**
   String get availabilityDemo;
+
+  /// No description provided for @dishReadyCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ {ready}/{total} nguyên liệu chính'**
+  String dishReadyCount(int ready, int total);
+
+  /// No description provided for @dishStockOnHand.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {amount}'**
+  String dishStockOnHand(String amount);
+
+  /// No description provided for @dishStockAbsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có'**
+  String get dishStockAbsent;
+
+  /// No description provided for @dishSeasoningCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gia vị & rau thơm ({count})'**
+  String dishSeasoningCount(int count);
 
   /// No description provided for @appName.
   ///
@@ -1417,22 +1519,52 @@ abstract class AppL10n {
   /// **'Đã nấu món này'**
   String get dishCookedThis;
 
-  /// No description provided for @dishAddedToShopping.
+  /// No description provided for @cartCovered.
   ///
   /// In vi, this message translates to:
-  /// **'Đã thêm {count} nguyên liệu vào danh sách mua'**
-  String dishAddedToShopping(int count);
+  /// **'Giỏ đã đủ lượng cần mua cho khẩu phần này.'**
+  String get cartCovered;
 
-  /// No description provided for @dishShoppingNotReady.
+  /// No description provided for @cartPartial.
   ///
   /// In vi, this message translates to:
-  /// **'Danh sách mua chưa sẵn sàng — thử lại sau.'**
-  String get dishShoppingNotReady;
+  /// **'Giỏ đã có một phần. Chỉ bổ sung lượng còn thiếu.'**
+  String get cartPartial;
+
+  /// No description provided for @cartSaving.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thêm vào giỏ…'**
+  String get cartSaving;
+
+  /// No description provided for @cartOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem giỏ'**
+  String get cartOpen;
+
+  /// No description provided for @cartChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra giỏ…'**
+  String get cartChecking;
+
+  /// No description provided for @cartCheckFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận được giỏ. Bạn có thể thử lại mà không thêm trùng.'**
+  String get cartCheckFailed;
+
+  /// No description provided for @cartTopUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bổ sung {count} món vào giỏ'**
+  String cartTopUp(int count);
 
   /// No description provided for @dishAddMissing.
   ///
   /// In vi, this message translates to:
-  /// **'Thêm {count} nguyên liệu thiếu vào danh sách mua'**
+  /// **'Thêm {count} món thiếu vào giỏ'**
   String dishAddMissing(int count);
 
   /// No description provided for @checklistNearExpiry.
@@ -1494,6 +1626,30 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Hôm nay ăn gì?'**
   String get homeWhatToEat;
+
+  /// No description provided for @homePantryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong kho'**
+  String get homePantryTitle;
+
+  /// No description provided for @homeMealCooked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nấu'**
+  String get homeMealCooked;
+
+  /// No description provided for @homeMealStockPercent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ {percent}% nguyên liệu chính'**
+  String homeMealStockPercent(int percent);
+
+  /// No description provided for @suggestionNoRescue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món này không dùng lô nào sắp hạn.'**
+  String get suggestionNoRescue;
 
   /// No description provided for @homeEmptyTitle.
   ///
@@ -3079,6 +3235,18 @@ abstract class AppL10n {
   /// **'Đã cập nhật hồ sơ.'**
   String get editProfileSaved;
 
+  /// No description provided for @avatarChoose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh đại diện'**
+  String get avatarChoose;
+
+  /// No description provided for @avatarInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh hợp lệ có dung lượng không quá 5 MiB.'**
+  String get avatarInvalid;
+
   /// No description provided for @changePasswordTitle.
   ///
   /// In vi, this message translates to:
@@ -3208,7 +3376,7 @@ abstract class AppL10n {
   /// No description provided for @shoppingEmptyBody.
   ///
   /// In vi, this message translates to:
-  /// **'Lập thực đơn tuần rồi tạo danh sách mua sắm chỉ với 1 chạm.'**
+  /// **'Chọn một món ăn rồi thêm nguyên liệu còn thiếu vào giỏ.'**
   String get shoppingEmptyBody;
 
   /// No description provided for @shoppingPlanWeek.
@@ -3259,17 +3427,227 @@ abstract class AppL10n {
   /// **'Từ công thức'**
   String get shoppingFromRecipe;
 
-  /// No description provided for @shoppingPurchaseTitle.
+  /// No description provided for @cartMeat.
   ///
   /// In vi, this message translates to:
-  /// **'Xác nhận đã mua'**
-  String get shoppingPurchaseTitle;
+  /// **'Thịt & hải sản'**
+  String get cartMeat;
+
+  /// No description provided for @cartProduce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rau củ & rau thơm'**
+  String get cartProduce;
+
+  /// No description provided for @cartDairy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trứng & sữa'**
+  String get cartDairy;
+
+  /// No description provided for @cartDry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gia vị & đồ khô'**
+  String get cartDry;
+
+  /// No description provided for @cartOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quầy khác'**
+  String get cartOther;
+
+  /// No description provided for @cartStocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có trong kho'**
+  String get cartStocked;
+
+  /// No description provided for @cartPicked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mua'**
+  String get cartPicked;
+
+  /// No description provided for @cartTransferred.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chuyển vào kho'**
+  String get cartTransferred;
+
+  /// No description provided for @cartOpenPantry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem kho'**
+  String get cartOpenPantry;
+
+  /// No description provided for @cartUpdateFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không cập nhật được giỏ. Hãy kiểm tra lại danh sách.'**
+  String get cartUpdateFailed;
+
+  /// No description provided for @cartTransfer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển {count} món đã mua vào Kho'**
+  String cartTransfer(int count);
+
+  /// No description provided for @cartRecipeAmount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần {amount}'**
+  String cartRecipeAmount(String amount);
+
+  /// No description provided for @cartActualAmount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượng thực mua'**
+  String get cartActualAmount;
+
+  /// No description provided for @cartStoreTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển vào kho ({count} món)'**
+  String cartStoreTitle(int count);
+
+  /// No description provided for @cartStoreSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu {count} món vào kho'**
+  String cartStoreSave(int count);
 
   /// No description provided for @shoppingPurchaseSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Thông tin này giúp lưu vào kho ngay khi bạn tick đã mua.'**
+  /// **'Nơi cất & ngày dùng là gợi ý. Chạm từng món để sửa.'**
   String get shoppingPurchaseSubtitle;
+
+  /// No description provided for @cartToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get cartToday;
+
+  /// No description provided for @cartCustomDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày khác'**
+  String get cartCustomDate;
+
+  /// No description provided for @cartExpiryLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày dùng dự kiến'**
+  String get cartExpiryLabel;
+
+  /// No description provided for @cartStorageLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi bảo quản'**
+  String get cartStorageLabel;
+
+  /// No description provided for @storageGuideTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngăn khác & nguồn tham khảo'**
+  String get storageGuideTitle;
+
+  /// No description provided for @storageGuideReference.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian tham khảo'**
+  String get storageGuideReference;
+
+  /// No description provided for @storageGuideUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mốc phù hợp'**
+  String get storageGuideUnknown;
+
+  /// No description provided for @storageGuideNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần đúng điều kiện bảo quản. Mốc đông chỉ nói về chất lượng; đổi ngăn không làm thực phẩm tươi lại.'**
+  String get storageGuideNote;
+
+  /// No description provided for @storageGuideShelf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kệ khô mát (không phải bếp nóng)'**
+  String get storageGuideShelf;
+
+  /// No description provided for @storageGuideFridge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngăn mát · ≤4 °C'**
+  String get storageGuideFridge;
+
+  /// No description provided for @storageGuideFreezer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngăn đông · ≤−18 °C'**
+  String get storageGuideFreezer;
+
+  /// No description provided for @storageGuideReminder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới mua hôm nay, đúng điều kiện · Nhắc {date}'**
+  String storageGuideReminder(String date);
+
+  /// No description provided for @storageGuideUseDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ngày này'**
+  String get storageGuideUseDate;
+
+  /// No description provided for @cartExpand.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở chỉnh sửa'**
+  String get cartExpand;
+
+  /// No description provided for @cartCollapse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu gọn'**
+  String get cartCollapse;
+
+  /// No description provided for @cartReference.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham khảo'**
+  String get cartReference;
+
+  /// No description provided for @cartReferenceReminders.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mốc nhắc tham khảo'**
+  String get cartReferenceReminders;
+
+  /// No description provided for @cartSuggestedDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'+{count} ngày · Gợi ý'**
+  String cartSuggestedDays(int count);
+
+  /// No description provided for @cartFreshCheck.
+  ///
+  /// In vi, this message translates to:
+  /// **'FreshCheck'**
+  String get cartFreshCheck;
+
+  /// No description provided for @cartFreshCheckDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời câu hỏi để kiểm tra độ tươi'**
+  String get cartFreshCheckDescription;
+
+  /// No description provided for @cartQuantityError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số lớn hơn 0'**
+  String get cartQuantityError;
 
   /// No description provided for @shoppingPurchaseExpiryPick.
   ///
@@ -3559,6 +3937,150 @@ abstract class AppL10n {
   /// **'Đã lưu hồ sơ ăn uống. Gợi ý món sẽ được cập nhật.'**
   String get nutritionProfileSaved;
 
+  /// No description provided for @nutritionCustomize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tùy chỉnh hồ sơ'**
+  String get nutritionCustomize;
+
+  /// No description provided for @nutritionNoAllergiesDeclared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa khai báo dị ứng'**
+  String get nutritionNoAllergiesDeclared;
+
+  /// No description provided for @nutritionNotDeclared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa khai báo'**
+  String get nutritionNotDeclared;
+
+  /// No description provided for @nutritionKitchenPrefs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khẩu phần (mặc định)'**
+  String get nutritionKitchenPrefs;
+
+  /// No description provided for @foodOverviewHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thể trạng & chế độ'**
+  String get foodOverviewHeading;
+
+  /// No description provided for @foodSafetyHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'An toàn & khẩu vị'**
+  String get foodSafetyHeading;
+
+  /// No description provided for @foodMealHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết lập bữa ăn'**
+  String get foodMealHeading;
+
+  /// No description provided for @foodNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có'**
+  String get foodNone;
+
+  /// No description provided for @foodIncreaseServings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tăng khẩu phần mặc định'**
+  String get foodIncreaseServings;
+
+  /// No description provided for @foodDecreaseServings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm khẩu phần mặc định'**
+  String get foodDecreaseServings;
+
+  /// No description provided for @foodWeeklySummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{energy} kcal · {protein} g đạm · {days} ngày'**
+  String foodWeeklySummary(String energy, int protein, int days);
+
+  /// No description provided for @foodSetupStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết lập hồ sơ ăn uống'**
+  String get foodSetupStart;
+
+  /// No description provided for @foodSetupContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục thiết lập'**
+  String get foodSetupContinue;
+
+  /// No description provided for @foodSetupPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thiết lập'**
+  String get foodSetupPartial;
+
+  /// No description provided for @foodSetupComplete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn tất'**
+  String get foodSetupComplete;
+
+  /// No description provided for @noAvoidedFoods.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kiêng nguyên liệu nào'**
+  String get noAvoidedFoods;
+
+  /// No description provided for @formNotSetUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thiết lập'**
+  String get formNotSetUp;
+
+  /// No description provided for @setupReminderTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn thiện gợi ý cho căn bếp'**
+  String get setupReminderTitle;
+
+  /// No description provided for @setupWeeklyForm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cá nhân hóa thực đơn tuần'**
+  String get setupWeeklyForm;
+
+  /// No description provided for @setupLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get setupLater;
+
+  /// No description provided for @nutritionMeasurements.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chiều cao · Cân nặng'**
+  String get nutritionMeasurements;
+
+  /// No description provided for @nutritionMeasurementMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa cập nhật'**
+  String get nutritionMeasurementMissing;
+
+  /// No description provided for @nutritionNoKnownAllergies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có dị ứng đã biết'**
+  String get nutritionNoKnownAllergies;
+
+  /// No description provided for @nutritionNoHealthNotes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lưu ý đặc biệt'**
+  String get nutritionNoHealthNotes;
+
   /// No description provided for @nutritionProfileHouseholdTitle.
   ///
   /// In vi, this message translates to:
@@ -3568,13 +4090,13 @@ abstract class AppL10n {
   /// No description provided for @nutritionProfileHouseholdHint.
   ///
   /// In vi, this message translates to:
-  /// **'Dùng để nhân khẩu phần và định lượng nguyên liệu phù hợp.'**
+  /// **'Số phần được chọn sẵn khi bạn mở món để nấu. Bạn vẫn có thể đổi cho từng lần nấu.'**
   String get nutritionProfileHouseholdHint;
 
   /// No description provided for @nutritionProfileHouseholdValue.
   ///
   /// In vi, this message translates to:
-  /// **'{count} người'**
+  /// **'{count} phần'**
   String nutritionProfileHouseholdValue(int count);
 
   /// No description provided for @nutritionProfileDietTitle.
@@ -4045,6 +4567,30 @@ abstract class AppL10n {
   /// **'{count} nguyên liệu đã cứu'**
   String settingsSavedStats(int count);
 
+  /// No description provided for @passportSavedMass.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cứu'**
+  String get passportSavedMass;
+
+  /// No description provided for @passportOnTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kịp hạn'**
+  String get passportOnTime;
+
+  /// No description provided for @passportMeals.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món đã nấu'**
+  String get passportMeals;
+
+  /// No description provided for @passportFavoritesCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đã lưu'**
+  String passportFavoritesCount(int count);
+
   /// No description provided for @safetySyncPending.
   ///
   /// In vi, this message translates to:
@@ -4260,6 +4806,42 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Nguyên liệu trong công thức'**
   String get safetyDiagnosticIngredient;
+
+  /// No description provided for @allergyUnverifiedWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.'**
+  String get allergyUnverifiedWarning;
+
+  /// No description provided for @fridgeReviewTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Duyệt nguyên liệu'**
+  String get fridgeReviewTitle;
+
+  /// No description provided for @fridgeReviewMissingDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên và số lượng cho từng món đã chọn.'**
+  String get fridgeReviewMissingDetails;
+
+  /// No description provided for @fridgeReviewMissingQuantity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có số lượng'**
+  String get fridgeReviewMissingQuantity;
+
+  /// No description provided for @fridgeReviewIdentityHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.'**
+  String get fridgeReviewIdentityHint;
+
+  /// No description provided for @fridgeReviewUseManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng tên nhập tay'**
+  String get fridgeReviewUseManual;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -1,30 +1,15 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:sweepfood/core/analytics/analytics_events.dart';
-import 'package:sweepfood/core/analytics/analytics_provider.dart';
 import 'package:sweepfood/core/utils/result.dart';
-import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/shopping_list/data/repositories/shopping_list_repository_impl.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
-import 'package:sweepfood/l10n/app_localizations.dart';
 
 part 'shopping_list_controller.g.dart';
 
-/// B-01 toggle: show the "đã có trong kho" lines or hide them (default hidden).
-@riverpod
-class ShoppingListShowInStock extends _$ShoppingListShowInStock {
-  @override
-  bool build() => false;
-  void toggle() => state = !state;
-}
-
-/// B-01. The backend has no "current list" endpoint — [build] reads whichever
-/// list id was locally remembered from the last successful [generateFromWeek]
-/// call, and `null` when the user hasn't generated one yet (the screen shows
-/// the same empty-state either way). Check-off / add / remove update
-/// optimistically and roll back on failure.
+/// Current user's active shopping list and its mutations.
 @riverpod
 class ShoppingListController extends _$ShoppingListController {
   @override
@@ -122,39 +107,38 @@ class ShoppingListController extends _$ShoppingListController {
     }, (_) => true);
   }
 
-  /// D-01 "Thêm phần thiếu vào danh sách mua". Returns how many lines were
-  /// added. Added lines lose their recipe association — the backend's manual
-  /// add-item endpoint has no field for it (only `generate` produces
-  /// `source_recipe_ids`).
-  Future<int> addMissingFromDish(Dish dish, AppL10n l10n) async {
+  bool _updatingSelection = false;
+
+  Future<bool> setSelection(
+    List<String> ids,
+    String action, {
+    Map<String, ShoppingPurchaseDraft>? purchases,
+    Map<String, double>? amounts,
+  }) async {
     final list = _list;
-    if (list == null) return 0;
-    final missing = dish.mainIngredients.where((i) => !i.availableInPantry);
-    var added = 0;
-    for (final ing in missing) {
-      final qty = ing.missingQty > 0 ? ing.missingQty : ing.quantity;
-      final res = await ref
+    if (_updatingSelection || list == null) return false;
+    _updatingSelection = true;
+    try {
+      final result = await ref
           .read(shoppingListRepositoryProvider)
-          .addItem(
-            listId: list.id,
-            draft: ShoppingListItemDraft(
-              name: ing.name,
-              quantity: qty,
-              unit: ing.unit,
-            ),
-          );
-      res.fold((_) {}, (item) {
-        final cur = _list ?? list;
-        state = AsyncData(cur.copyWith(items: [...cur.items, item]));
-        added++;
-      });
+          .setSelection(list.id, ids, action, purchases, amounts: amounts);
+      if (!ref.mounted) return false;
+      if (result.isLeft()) {
+        ref.invalidateSelf();
+        return false;
+      }
+      state = AsyncData(result.valueOrThrow);
+      if (action == 'transfer') ref.invalidate(pantryListControllerProvider);
+      return true;
+    } finally {
+      _updatingSelection = false;
     }
-    if (added > 0) {
-      ref.read(analyticsProvider).log(AnalyticsEvents.shoppingListGenerated, {
-        AnalyticsParams.dishId: dish.id,
-        AnalyticsParams.count: added,
-      });
-    }
-    return added;
+  }
+
+  Future<void> coverTargets(List<CartTarget> targets) async {
+    final updated =
+        (await ref.read(shoppingListRepositoryProvider).coverTargets(targets))
+            .valueOrThrow;
+    if (ref.mounted) state = AsyncData(updated);
   }
 }

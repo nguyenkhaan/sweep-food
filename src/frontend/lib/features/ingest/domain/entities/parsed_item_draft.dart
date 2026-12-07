@@ -27,6 +27,8 @@ abstract class ParsedItemDraft with _$ParsedItemDraft {
     /// Catalog `master_ingredient_id` matched by the smart parser; enables
     /// FreshCheck and links the saved batch to the catalog.
     String? ingredientId,
+    String? photoConfidence,
+    String? photoNote,
 
     /// FreshCheck estimate accepted when no printed expiry date exists.
     FreshnessEstimate? freshness,
@@ -36,7 +38,7 @@ abstract class ParsedItemDraft with _$ParsedItemDraft {
     String? imagePath,
   }) = _ParsedItemDraft;
 
-  bool get isValid => name.trim().isNotEmpty && quantity > 0;
+  bool get isValid => name.trim().isNotEmpty && quantity.isFinite && quantity > 0;
 
   /// Whether the smart parser recognized this food (it is linked to a catalog
   /// ingredient). Foods it cannot recognize are not supported and cannot be

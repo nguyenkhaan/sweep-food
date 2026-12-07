@@ -10,6 +10,7 @@ import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.d
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/freshness_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/storage_reference.dart';
 
 /// Modal bottom sheet cho tính năng FreshCheck (Đánh giá cảm quan thực phẩm).
 class FreshCheckSheet extends ConsumerStatefulWidget {
@@ -196,6 +197,8 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                       ],
                     ),
                   ),
+                  if (!res.blocked && questionnaire != null && questionnaire.storageGuide.isNotEmpty)
+                    StorageReference(guide: questionnaire.storageGuide, tier: item.storageTier),
                   if (res.reasonsVi.isNotEmpty) ...[
                     Gap.gapMd,
                     Text(
@@ -317,6 +320,8 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (kb.storageGuide.isNotEmpty)
+                        StorageReference(guide: kb.storageGuide, tier: item.storageTier),
                       FreshnessQuestionsForm(
                         key: ValueKey('${item.ingredientId}:${kb.identity}'),
                         questions: kb.questions,

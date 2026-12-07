@@ -11,6 +11,7 @@ import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missing_sheet.dart';
@@ -20,24 +21,34 @@ import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_c
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/recipe_shopping_button.dart';
 import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
 import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// D-01 — Chi tiết món (Concept B · Format 1: Full-Bleed Photo Hero + Rising
 /// Crisp Sheet + Inline Servings Stepper inside Ingredients Card).
 class DishDetailScreen extends ConsumerWidget {
-  const DishDetailScreen({required this.dishId, this.suggestion, super.key});
+  const DishDetailScreen({
+    required this.dishId,
+    this.suggestion,
+    this.initialServings,
+    super.key,
+  });
 
   final String dishId;
   final DishSuggestion? suggestion;
+  final int? initialServings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(dishByIdProvider(dishId));
     final isFav = ref.watch(isRecipeFavoriteProvider(dishId));
+    final user = ref.watch(sessionControllerProvider).asData?.value?.user;
     final cs = context.colors;
 
     return EmeraldSystemOverlay(
@@ -46,8 +57,13 @@ class DishDetailScreen extends ConsumerWidget {
         body: AsyncValueWidget<Dish>(
           value: async,
           onRetry: () => ref.invalidate(dishByIdProvider(dishId)),
-          data: (_) => _DishDetailBody(
-            dishId: dishId,
+          data: (dish) => _DishDetailVisit(
+            key: ValueKey((dishId, user?.id, initialServings)),
+            dish: dish,
+            defaultServings: initialServings != null && initialServings! > 0
+                ? initialServings!
+                : user?.nutritionProfile.householdSize ??
+                    NutritionProfile.defaultHouseholdSize,
             score: suggestion?.score,
             suggestion: suggestion,
             isFav: isFav,
@@ -58,15 +74,54 @@ class DishDetailScreen extends ConsumerWidget {
   }
 }
 
+class _DishDetailVisit extends StatefulWidget {
+  const _DishDetailVisit({
+    required this.dish,
+    required this.defaultServings,
+    required this.isFav,
+    this.score,
+    this.suggestion,
+    super.key,
+  });
+
+  final Dish dish;
+  final int defaultServings;
+  final bool isFav;
+  final int? score;
+  final DishSuggestion? suggestion;
+
+  @override
+  State<_DishDetailVisit> createState() => _DishDetailVisitState();
+}
+
+class _DishDetailVisitState extends State<_DishDetailVisit> {
+  int? _servings;
+
+  void _setServings(int value) {
+    if (mounted) setState(() => _servings = value < 1 ? 1 : value);
+  }
+
+  @override
+  Widget build(BuildContext context) => _DishDetailBody(
+    dish: widget.dish.scaledTo(_servings ?? widget.defaultServings),
+    isFav: widget.isFav,
+    score: widget.score,
+    suggestion: widget.suggestion,
+    onServingsChanged: _setServings,
+  );
+}
+
 class _DishDetailBody extends ConsumerWidget {
   const _DishDetailBody({
-    required this.dishId,
+    required this.dish,
+    required this.onServingsChanged,
     required this.isFav,
     this.score,
     this.suggestion,
   });
 
-  final String dishId;
+  final Dish dish;
+  final ValueChanged<int> onServingsChanged;
   final bool isFav;
   final int? score;
   final DishSuggestion? suggestion;
@@ -76,10 +131,9 @@ class _DishDetailBody extends ConsumerWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final fetchedDish = ref.watch(scaledDishProvider(dishId));
-    if (fetchedDish == null) return const SizedBox.shrink();
-    final dish = _withRecommendationContext(fetchedDish, suggestion);
-    final servings = ref.watch(dishServingsProvider(dishId)) ?? dish.servings;
+    final dish = _withRecommendationContext(this.dish, suggestion);
+    final dishId = dish.id;
+    final servings = dish.servings;
     final availabilityState = ref.watch(recipeAvailabilityProvider((dishId, servings)));
     final availability = availabilityState.isLoading || availabilityState.hasError
         ? null
@@ -232,6 +286,7 @@ class _DishDetailBody extends ConsumerWidget {
                       ],
                     ),
                     Gap.gapMd,
+                    const AllergyWarningBanner(),
 
                     // Nutrition breakdown card
                     if (dish.nutritionPerServing.isAvailable) ...[
@@ -247,7 +302,7 @@ class _DishDetailBody extends ConsumerWidget {
                       isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
                         AppHaptics.selection();
-                        ref.read(dishServingsProvider(dishId).notifier).set(v);
+                        onServingsChanged(v);
                       },
                     ),
 
@@ -264,13 +319,16 @@ class _DishDetailBody extends ConsumerWidget {
         ),
         _CookBar(
           dish: dish,
+          onServingsChanged: onServingsChanged,
           onGuidedCook: dish.steps.isEmpty
               ? null
               : () => GuidedCookSheet.show(
                   context,
                   dishName: dish.name,
                   steps: dish.steps,
-                  onFinishCooking: () => _previewCookDish(context, ref, dish),
+                  onFinishCooking: () => _previewCookDish(
+                    context, ref, dish, onServingsChanged,
+                  ),
                 ),
         ),
       ],
@@ -450,6 +508,9 @@ class _IngredientsCard extends StatelessWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final missing = availability?.items.where((item) =>
+      !item.isOptional && item.state == AvailabilityState.shortage &&
+      item.missingQuantity != null && item.missingQuantity! > 0).toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -478,7 +539,7 @@ class _IngredientsCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Nguyên liệu',
+                    l10n.dishTabIngredients,
                     style: context.text.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -530,55 +591,19 @@ class _IngredientsCard extends StatelessWidget {
           Divider(height: 1, color: sweep.hairline),
           Padding(
             padding: const EdgeInsets.all(Gap.md),
-            child: IngredientChecklist(ingredients: dish.mainIngredients, availability: availability),
+            child: IngredientChecklist(
+              ingredients: dish.mainIngredients,
+              seasonings: dish.seasonings,
+              availability: availability,
+            ),
           ),
-          if (dish.seasonings.isNotEmpty) ...[
+          if (missing != null && missing.isNotEmpty) ...[
             Divider(height: 1, color: sweep.hairline),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.md,
-                Gap.sm,
-                Gap.md,
-                Gap.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.dishSeasonings,
-                    style: context.text.labelSmall?.copyWith(
-                      letterSpacing: 0.5,
-                      color: sweep.textTertiary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: Gap.xs),
-                  Wrap(
-                    spacing: Gap.xs,
-                    runSpacing: Gap.xs,
-                    children: [
-                      for (final s in dish.seasonings)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sweep.subtleFill,
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                          ),
-                          child: Text(
-                            s.name,
-                            style: context.text.labelSmall?.copyWith(
-                              letterSpacing: 0,
-                              color: sweep.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
+              padding: Insets.card,
+              child: RecipeShoppingButton(
+                key: ValueKey((dish.id, servings)),
+                missing: missing,
               ),
             ),
           ],
@@ -587,6 +612,7 @@ class _IngredientsCard extends StatelessWidget {
     );
   }
 }
+
 
 class _StepperCircle extends StatelessWidget {
   const _StepperCircle({required this.icon, required this.tooltip, this.onTap});
@@ -698,6 +724,7 @@ Future<void> _previewCookDish(
   BuildContext context,
   WidgetRef ref,
   Dish dish,
+  ValueChanged<int> onServingsChanged,
 ) async {
   if (!ref.read(safetyActionsAllowedProvider)) {
     context.showSnack(context.l10n.safetySyncPending);
@@ -705,8 +732,7 @@ Future<void> _previewCookDish(
   }
   try {
     final controller = ref.read(cookingControllerProvider.notifier);
-    final servings = (ref.read(dishServingsProvider(dish.id)) ?? dish.servings)
-        .toDouble();
+    final servings = dish.servings.toDouble();
     final preview = await controller.previewForDish(
       dishId: dish.id,
       servings: servings,
@@ -722,9 +748,7 @@ Future<void> _previewCookDish(
         onReduceServings: servings > 1
             ? () {
                 final newServings = servings == 4 ? 2 : 1;
-                ref
-                    .read(dishServingsProvider(dish.id).notifier)
-                    .set(newServings);
+                onServingsChanged(newServings);
               }
             : null,
       );
@@ -743,9 +767,14 @@ Future<void> _previewCookDish(
 }
 
 class _CookBar extends ConsumerStatefulWidget {
-  const _CookBar({required this.dish, this.onGuidedCook});
+  const _CookBar({
+    required this.dish,
+    required this.onServingsChanged,
+    this.onGuidedCook,
+  });
 
   final Dish dish;
+  final ValueChanged<int> onServingsChanged;
   final VoidCallback? onGuidedCook;
 
   @override
@@ -764,10 +793,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
     setState(() => _busy = true);
     try {
       final controller = ref.read(cookingControllerProvider.notifier);
-      final servings =
-          (ref.read(dishServingsProvider(widget.dish.id)) ??
-                  widget.dish.servings)
-              .toDouble();
+      final servings = widget.dish.servings.toDouble();
       final preview = await controller.previewForDish(
         dishId: widget.dish.id,
         servings: servings,
@@ -783,9 +809,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
             onReduceServings: servings > 1
                 ? () {
                     final newServings = servings == 4 ? 2 : 1;
-                    ref
-                        .read(dishServingsProvider(widget.dish.id).notifier)
-                        .set(newServings);
+                    widget.onServingsChanged(newServings);
                   }
                 : null,
           );

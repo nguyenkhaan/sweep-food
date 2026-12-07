@@ -1,0 +1,12 @@
+# Read-only source overlay for the local demo API; no schema/data changes.
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/inventory/inventory_dto.py
+        target: /app/src/module/inventory/inventory_dto.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/inventory/inventory_service.py
+        target: /app/src/module/inventory/inventory_service.py
+        read_only: true

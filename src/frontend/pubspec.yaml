@@ -38,6 +38,7 @@ dependencies:
   # Media / multimodal input
   camera: any             # live in-app viewfinder for label / receipt scan (I-01/I-04)
   image_picker: any       # gallery fallback + (deferred) crop entry
+  image: ^4.5.4           # decode and re-encode bounded profile avatars
   image_cropper: any
   permission_handler: any
   path_provider: any

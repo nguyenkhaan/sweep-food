@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/media/image_capture_service.dart';
 import 'package:sweepfood/core/media/media_providers.dart';
 import 'package:sweepfood/core/permissions/permission_prime_sheet.dart';
@@ -21,13 +22,13 @@ import 'package:sweepfood/core/permissions/permission_service.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/logger.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
-import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/scan_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/viewfinder_overlay.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 enum CameraScanMode {
+  fridge(ScanType.fridge),
   label(ScanType.label),
   receipt(ScanType.receipt);
 
@@ -36,6 +37,7 @@ enum CameraScanMode {
   final ScanType scanType;
 
   String title(AppL10n l10n) => switch (this) {
+    CameraScanMode.fridge => l10n.fridgeCaptureMode,
     CameraScanMode.label => l10n.camModeLabel,
     CameraScanMode.receipt => l10n.camModeReceipt,
   };
@@ -283,12 +285,11 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
     try {
       await _freeze(path, fromCamera: fromCamera);
       final notifier = ref.read(scanControllerProvider.notifier);
-      final ScanJob job;
-      if (mode == CameraScanMode.label) {
-        job = await notifier.scanLabel(path);
-      } else {
-        job = await notifier.scanReceipt(path);
-      }
+      final job = await switch (mode) {
+        CameraScanMode.fridge => notifier.scanFridge(path),
+        CameraScanMode.label => notifier.scanLabel(path),
+        CameraScanMode.receipt => notifier.scanReceipt(path),
+      };
       if (!mounted) return;
       log.d(
         'Scan result type=${job.type.wire} status=${job.status.wire} '
@@ -300,16 +301,16 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
       final hasUsableResult =
           job.hasItems || (mode == CameraScanMode.receipt && !job.isFailed);
       if (job.isFailed || !hasUsableResult) {
-        context.push(
+        await context.push<void>(
           '${Routes.pantry}/${Routes.scanFailed}',
           extra: mode.scanType,
         );
         return;
       }
-      final route = mode == CameraScanMode.receipt
-          ? Routes.scanReceiptReview
-          : Routes.scanLabelReview;
-      context.push('${Routes.pantry}/$route', extra: job);
+      final route = mode == CameraScanMode.label
+          ? Routes.scanLabelReview
+          : Routes.scanReceiptReview;
+      await context.push<void>('${Routes.pantry}/$route', extra: job);
     } on Object catch (error, stackTrace) {
       log.w(
         'Scan flow failed before review',
@@ -317,14 +318,13 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
         stackTrace: stackTrace,
       );
       if (mounted) {
-        context.push(
-          '${Routes.pantry}/${Routes.scanFailed}',
+        final serviceProblem = mode == CameraScanMode.fridge && error is! ValidationFailure;
+        await context.push<void>(
+          '${Routes.pantry}/${Routes.scanFailed}${serviceProblem ? '?service=unavailable' : ''}',
           extra: mode.scanType,
         );
       }
     } finally {
-      // `context.push` is not awaited: reset now so the camera is live again
-      // when the user pops back from review / scanFailed.
       if (mounted) {
         setState(() {
           _busy = false;
@@ -394,7 +394,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
           ),
           if (_capturedPath != null)
             Positioned.fill(
-              child: _ProcessingOverlay(captured: _capturedFromCamera),
+              child: _ProcessingOverlay(captured: _capturedFromCamera, fridge: _mode == CameraScanMode.fridge),
             ),
           Positioned.fill(
             child: IgnorePointer(
@@ -438,7 +438,8 @@ class _CapturedImage extends StatelessWidget {
 
 /// Scrim + spinner over the frozen photo while it is uploaded / read.
 class _ProcessingOverlay extends StatelessWidget {
-  const _ProcessingOverlay({required this.captured});
+  const _ProcessingOverlay({required this.captured, required this.fridge});
+  final bool fridge;
 
   /// Shows the "photo captured" confirmation line (camera shots only).
   final bool captured;
@@ -475,7 +476,7 @@ class _ProcessingOverlay extends StatelessWidget {
             ],
             const CircularProgressIndicator(color: Colors.white),
             const SizedBox(height: Gap.md),
-            Text(l10n.camReading, style: const TextStyle(color: Colors.white)),
+            Text(fridge ? l10n.fridgeCaptureBusy : l10n.camReading, style: const TextStyle(color: Colors.white)),
           ],
         ),
       ),
@@ -535,7 +536,7 @@ class _Stage extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ViewfinderOverlay(portrait: mode == CameraScanMode.receipt),
+          ViewfinderOverlay(portrait: mode == CameraScanMode.receipt, shelf: mode == CameraScanMode.fridge),
           Gap.gapLg,
           const SizedBox(
             width: 22,
@@ -554,6 +555,9 @@ class _Stage extends StatelessWidget {
     if (hint == null) {
       final String guide;
       switch (mode) {
+        case CameraScanMode.fridge:
+          guide = l10n.fridgeCaptureGuide;
+          break;
         case CameraScanMode.label:
           guide = l10n.camGuideLabel;
           break;
@@ -564,7 +568,7 @@ class _Stage extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ViewfinderOverlay(portrait: mode == CameraScanMode.receipt),
+          ViewfinderOverlay(portrait: mode == CameraScanMode.receipt, shelf: mode == CameraScanMode.fridge),
           Gap.gapLg,
           caption(guide),
         ],
@@ -656,7 +660,7 @@ class _Topbar extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            context.l10n.camScanTitle(mode.title(context.l10n).toLowerCase()),
+            mode == CameraScanMode.fridge ? context.l10n.fridgeCaptureTitle : context.l10n.camScanTitle(mode.title(context.l10n).toLowerCase()),
             style: context.text.titleMedium?.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.w600,
@@ -699,8 +703,8 @@ class _ModeSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: CameraScanMode.values.map((m) {
         final selected = m == mode;
         return Padding(

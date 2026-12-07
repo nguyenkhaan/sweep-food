@@ -101,7 +101,6 @@ abstract class UserProfileDto with _$UserProfileDto {
 
   User toEntity() {
     final rawDiet = preferences['diet'] ?? preferences['dietary_preference'];
-    final rawAvatar = preferences['avatar_url'];
     final profile = NutritionProfile.fromPreferencesMap(preferences);
     return User(
       id: userId,
@@ -113,7 +112,6 @@ abstract class UserProfileDto with _$UserProfileDto {
           : null,
       nutritionProfile: profile,
       rawPreferences: Map<String, dynamic>.unmodifiable(preferences),
-      avatarUrl: rawAvatar is String ? rawAvatar : null,
     );
   }
 }

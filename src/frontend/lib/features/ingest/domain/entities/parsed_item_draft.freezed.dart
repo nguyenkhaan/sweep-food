@@ -16,7 +16,7 @@ mixin _$ParsedItemDraft {
 
  String get name; String get category; double get quantity; MeasurementUnit get unit; StorageTier get storageTier; DateTime? get packedDate; DateTime? get expiryDate; int? get priceVnd;/// Catalog `master_ingredient_id` matched by the smart parser; enables
 /// FreshCheck and links the saved batch to the catalog.
- String? get ingredientId;/// FreshCheck estimate accepted when no printed expiry date exists.
+ String? get ingredientId; String? get photoConfidence; String? get photoNote;/// FreshCheck estimate accepted when no printed expiry date exists.
  FreshnessEstimate? get freshness;/// The OCR / ASR filled this field with low confidence — flag it for review.
  bool get isExpiryWarn; String? get imagePath;
 /// Create a copy of ParsedItemDraft
@@ -29,16 +29,16 @@ $ParsedItemDraftCopyWith<ParsedItemDraft> get copyWith => _$ParsedItemDraftCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.freshness, freshness) || other.freshness == freshness)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.photoConfidence, photoConfidence) || other.photoConfidence == photoConfidence)&&(identical(other.photoNote, photoNote) || other.photoNote == photoNote)&&(identical(other.freshness, freshness) || other.freshness == freshness)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,ingredientId,freshness,isExpiryWarn,imagePath);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,ingredientId,photoConfidence,photoNote,freshness,isExpiryWarn,imagePath);
 
 @override
 String toString() {
-  return 'ParsedItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, ingredientId: $ingredientId, freshness: $freshness, isExpiryWarn: $isExpiryWarn, imagePath: $imagePath)';
+  return 'ParsedItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, ingredientId: $ingredientId, photoConfidence: $photoConfidence, photoNote: $photoNote, freshness: $freshness, isExpiryWarn: $isExpiryWarn, imagePath: $imagePath)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $ParsedItemDraftCopyWith<$Res>  {
   factory $ParsedItemDraftCopyWith(ParsedItemDraft value, $Res Function(ParsedItemDraft) _then) = _$ParsedItemDraftCopyWithImpl;
 @useResult
 $Res call({
- String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime? packedDate, DateTime? expiryDate, int? priceVnd, String? ingredientId, FreshnessEstimate? freshness, bool isExpiryWarn, String? imagePath
+ String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime? packedDate, DateTime? expiryDate, int? priceVnd, String? ingredientId, String? photoConfidence, String? photoNote, FreshnessEstimate? freshness, bool isExpiryWarn, String? imagePath
 });
 
 
@@ -66,7 +66,7 @@ class _$ParsedItemDraftCopyWithImpl<$Res>
 
 /// Create a copy of ParsedItemDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? ingredientId = freezed,Object? freshness = freezed,Object? isExpiryWarn = null,Object? imagePath = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? ingredientId = freezed,Object? photoConfidence = freezed,Object? photoNote = freezed,Object? freshness = freezed,Object? isExpiryWarn = null,Object? imagePath = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -77,6 +77,8 @@ as StorageTier,packedDate: freezed == packedDate ? _self.packedDate : packedDate
 as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,priceVnd: freezed == priceVnd ? _self.priceVnd : priceVnd // ignore: cast_nullable_to_non_nullable
 as int?,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,photoConfidence: freezed == photoConfidence ? _self.photoConfidence : photoConfidence // ignore: cast_nullable_to_non_nullable
+as String?,photoNote: freezed == photoNote ? _self.photoNote : photoNote // ignore: cast_nullable_to_non_nullable
 as String?,freshness: freezed == freshness ? _self.freshness : freshness // ignore: cast_nullable_to_non_nullable
 as FreshnessEstimate?,isExpiryWarn: null == isExpiryWarn ? _self.isExpiryWarn : isExpiryWarn // ignore: cast_nullable_to_non_nullable
 as bool,imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable
@@ -177,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  String? photoConfidence,  String? photoNote,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParsedItemDraft() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.photoConfidence,_that.photoNote,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
   return orElse();
 
 }
@@ -198,10 +200,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  String? photoConfidence,  String? photoNote,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)  $default,) {final _that = this;
 switch (_that) {
 case _ParsedItemDraft():
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.photoConfidence,_that.photoNote,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -218,10 +220,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime? packedDate,  DateTime? expiryDate,  int? priceVnd,  String? ingredientId,  String? photoConfidence,  String? photoNote,  FreshnessEstimate? freshness,  bool isExpiryWarn,  String? imagePath)?  $default,) {final _that = this;
 switch (_that) {
 case _ParsedItemDraft() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.packedDate,_that.expiryDate,_that.priceVnd,_that.ingredientId,_that.photoConfidence,_that.photoNote,_that.freshness,_that.isExpiryWarn,_that.imagePath);case _:
   return null;
 
 }
@@ -233,7 +235,7 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 
 
 class _ParsedItemDraft extends ParsedItemDraft {
-  const _ParsedItemDraft({this.name = '', this.category = '', this.quantity = 0, this.unit = MeasurementUnit.gram, this.storageTier = StorageTier.fridge, this.packedDate, this.expiryDate, this.priceVnd, this.ingredientId, this.freshness, this.isExpiryWarn = false, this.imagePath}): super._();
+  const _ParsedItemDraft({this.name = '', this.category = '', this.quantity = 0, this.unit = MeasurementUnit.gram, this.storageTier = StorageTier.fridge, this.packedDate, this.expiryDate, this.priceVnd, this.ingredientId, this.photoConfidence, this.photoNote, this.freshness, this.isExpiryWarn = false, this.imagePath}): super._();
   
 
 @override@JsonKey() final  String name;
@@ -247,6 +249,8 @@ class _ParsedItemDraft extends ParsedItemDraft {
 /// Catalog `master_ingredient_id` matched by the smart parser; enables
 /// FreshCheck and links the saved batch to the catalog.
 @override final  String? ingredientId;
+@override final  String? photoConfidence;
+@override final  String? photoNote;
 /// FreshCheck estimate accepted when no printed expiry date exists.
 @override final  FreshnessEstimate? freshness;
 /// The OCR / ASR filled this field with low confidence — flag it for review.
@@ -263,16 +267,16 @@ _$ParsedItemDraftCopyWith<_ParsedItemDraft> get copyWith => __$ParsedItemDraftCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.freshness, freshness) || other.freshness == freshness)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.photoConfidence, photoConfidence) || other.photoConfidence == photoConfidence)&&(identical(other.photoNote, photoNote) || other.photoNote == photoNote)&&(identical(other.freshness, freshness) || other.freshness == freshness)&&(identical(other.isExpiryWarn, isExpiryWarn) || other.isExpiryWarn == isExpiryWarn)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,ingredientId,freshness,isExpiryWarn,imagePath);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,packedDate,expiryDate,priceVnd,ingredientId,photoConfidence,photoNote,freshness,isExpiryWarn,imagePath);
 
 @override
 String toString() {
-  return 'ParsedItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, ingredientId: $ingredientId, freshness: $freshness, isExpiryWarn: $isExpiryWarn, imagePath: $imagePath)';
+  return 'ParsedItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, packedDate: $packedDate, expiryDate: $expiryDate, priceVnd: $priceVnd, ingredientId: $ingredientId, photoConfidence: $photoConfidence, photoNote: $photoNote, freshness: $freshness, isExpiryWarn: $isExpiryWarn, imagePath: $imagePath)';
 }
 
 
@@ -283,7 +287,7 @@ abstract mixin class _$ParsedItemDraftCopyWith<$Res> implements $ParsedItemDraft
   factory _$ParsedItemDraftCopyWith(_ParsedItemDraft value, $Res Function(_ParsedItemDraft) _then) = __$ParsedItemDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime? packedDate, DateTime? expiryDate, int? priceVnd, String? ingredientId, FreshnessEstimate? freshness, bool isExpiryWarn, String? imagePath
+ String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime? packedDate, DateTime? expiryDate, int? priceVnd, String? ingredientId, String? photoConfidence, String? photoNote, FreshnessEstimate? freshness, bool isExpiryWarn, String? imagePath
 });
 
 
@@ -300,7 +304,7 @@ class __$ParsedItemDraftCopyWithImpl<$Res>
 
 /// Create a copy of ParsedItemDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? ingredientId = freezed,Object? freshness = freezed,Object? isExpiryWarn = null,Object? imagePath = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? packedDate = freezed,Object? expiryDate = freezed,Object? priceVnd = freezed,Object? ingredientId = freezed,Object? photoConfidence = freezed,Object? photoNote = freezed,Object? freshness = freezed,Object? isExpiryWarn = null,Object? imagePath = freezed,}) {
   return _then(_ParsedItemDraft(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -311,6 +315,8 @@ as StorageTier,packedDate: freezed == packedDate ? _self.packedDate : packedDate
 as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,priceVnd: freezed == priceVnd ? _self.priceVnd : priceVnd // ignore: cast_nullable_to_non_nullable
 as int?,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,photoConfidence: freezed == photoConfidence ? _self.photoConfidence : photoConfidence // ignore: cast_nullable_to_non_nullable
+as String?,photoNote: freezed == photoNote ? _self.photoNote : photoNote // ignore: cast_nullable_to_non_nullable
 as String?,freshness: freezed == freshness ? _self.freshness : freshness // ignore: cast_nullable_to_non_nullable
 as FreshnessEstimate?,isExpiryWarn: null == isExpiryWarn ? _self.isExpiryWarn : isExpiryWarn // ignore: cast_nullable_to_non_nullable
 as bool,imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable

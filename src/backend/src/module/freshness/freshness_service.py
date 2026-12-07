@@ -106,10 +106,13 @@ class FreshnessQuestionService:
         if archetype is None:
             raise FreshCheckMappingUnavailableError()
 
+        guide = archetype.preservation_protocols.get("household_storage")
         return FreshnessQuestionsResponseDTO(
             kb_version=knowledge_base.kb_version,
             freshcheck_ingredient_id=ingredient.freshcheck_ingredient_id,
             archetype_id=archetype.archetype_id,
+            storage_guide={k: v for k, v in guide.items() if isinstance(k, str) and isinstance(v, str)}
+            if isinstance(guide, dict) else {},
             questions=tuple(
                 _question_from_rubric_axis(axis) for axis in archetype.inspection_rubric
             ),

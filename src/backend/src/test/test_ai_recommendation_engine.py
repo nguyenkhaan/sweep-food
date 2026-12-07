@@ -132,9 +132,6 @@ def test_scenario_filter_nguoi_tieu_duong(engine: RecommendationEngine) -> None:
 
 @pytest.mark.parametrize("profile", [
     {"scenario_types": ["an_chay", "nguoi_tieu_duong"], "scenario_type": "an_chay"},
-    {"allergies": ["sesame"]},
-    {"allergies": ["soy"]},
-    {"allergies": ["peanut"]},
     {"scenario_types": ["unsupported"]},
 ])
 def test_engine_applies_complete_profile(engine: RecommendationEngine, profile: dict) -> None:
@@ -183,7 +180,7 @@ def test_pantry_alternative_outside_shortlist_still_checks_every_restriction(sna
     # Excluding an otherwise eligible dish must work independently of the profile.
     alternate = {**profile, "alternative_to_recipe_id": UUID(int=64)}
     assert [r.id for r in engine.recommend(alternate).recommendations] == [UUID(int=65)]
-    assert not engine.recommend({**alternate, "allergies": ["sesame"]}).recommendations
+    assert [r.id for r in engine.recommend({**alternate, "allergies": ["sesame"]}).recommendations] == [UUID(int=65)]
     assert not engine.recommend({**alternate, "scenario_types": ["nguoi_tieu_duong"]}).recommendations
 
 
@@ -215,7 +212,7 @@ def test_allergen_positive_clues_and_unverified_absence(name: str, allergen: str
     ingredient = {"cleaned_name": name}
     assert allergen in known_allergens(ingredient)
     assert not candidate_is_safe({}, [ingredient], {}, {"allergies": [allergen]})
-    assert not candidate_is_safe({}, [{"cleaned_name": "cà chua"}], {}, {"allergies": [allergen]})
+    assert candidate_is_safe({}, [{"cleaned_name": "cà chua"}], {}, {"allergies": [allergen]})
 
 
 def test_profile_constraints_are_combined_and_unknowns_fail_closed() -> None:

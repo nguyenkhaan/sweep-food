@@ -15,6 +15,7 @@ abstract final class AppIcons {
   // Actions & chrome
   static const add = LucideIcons.plus;
   static const minus = LucideIcons.minus;
+  static const exclude = LucideIcons.ban;
   static const close = LucideIcons.x;
   static const search = LucideIcons.search;
   static const filter = LucideIcons.slidersHorizontal;

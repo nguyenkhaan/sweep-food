@@ -558,7 +558,6 @@ as String,
 
 }
 
-
 /// @nodoc
 mixin _$CookingPreviewResponseDto {
 
@@ -569,8 +568,6 @@ mixin _$CookingPreviewResponseDto {
 @pragma('vm:prefer-inline')
 $CookingPreviewResponseDtoCopyWith<CookingPreviewResponseDto> get copyWith => _$CookingPreviewResponseDtoCopyWithImpl<CookingPreviewResponseDto>(this as CookingPreviewResponseDto, _$identity);
 
-  /// Serializes this CookingPreviewResponseDto to a JSON map.
-  Map<String, dynamic> toJson();
 
 
 @override
@@ -578,7 +575,7 @@ bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.scaledIngredients, scaledIngredients)&&const DeepCollectionEquality().equals(other.proposedDeductions, proposedDeductions)&&const DeepCollectionEquality().equals(other.missingIngredients, missingIngredients));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
 int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(scaledIngredients),const DeepCollectionEquality().hash(proposedDeductions),const DeepCollectionEquality().hash(missingIngredients));
 
@@ -758,11 +755,11 @@ return $default(_that.recipeId,_that.recipeName,_that.servings,_that.scaledIngre
 }
 
 /// @nodoc
-@JsonSerializable()
+
 
 class _CookingPreviewResponseDto extends CookingPreviewResponseDto {
   const _CookingPreviewResponseDto({@JsonKey(name: 'recipe_id') required this.recipeId, @JsonKey(name: 'recipe_name') required this.recipeName, required this.servings, @JsonKey(name: 'scaled_ingredients') final  List<Map<String, dynamic>> scaledIngredients = const <Map<String, dynamic>>[], @JsonKey(name: 'proposed_deductions') final  List<ProposedDeductionDto> proposedDeductions = const <ProposedDeductionDto>[], @JsonKey(name: 'missing_ingredients') final  List<MissingIngredientPreviewDto> missingIngredients = const <MissingIngredientPreviewDto>[]}): _scaledIngredients = scaledIngredients,_proposedDeductions = proposedDeductions,_missingIngredients = missingIngredients,super._();
-  factory _CookingPreviewResponseDto.fromJson(Map<String, dynamic> json) => _$CookingPreviewResponseDtoFromJson(json);
+  
 
 @override@JsonKey(name: 'recipe_id') final  String recipeId;
 @override@JsonKey(name: 'recipe_name') final  String recipeName;
@@ -795,17 +792,14 @@ class _CookingPreviewResponseDto extends CookingPreviewResponseDto {
 @pragma('vm:prefer-inline')
 _$CookingPreviewResponseDtoCopyWith<_CookingPreviewResponseDto> get copyWith => __$CookingPreviewResponseDtoCopyWithImpl<_CookingPreviewResponseDto>(this, _$identity);
 
-@override
-Map<String, dynamic> toJson() {
-  return _$CookingPreviewResponseDtoToJson(this, );
-}
+
 
 @override
 bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is _CookingPreviewResponseDto&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._scaledIngredients, _scaledIngredients)&&const DeepCollectionEquality().equals(other._proposedDeductions, _proposedDeductions)&&const DeepCollectionEquality().equals(other._missingIngredients, _missingIngredients));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
 int get hashCode => Object.hash(runtimeType,recipeId,recipeName,servings,const DeepCollectionEquality().hash(_scaledIngredients),const DeepCollectionEquality().hash(_proposedDeductions),const DeepCollectionEquality().hash(_missingIngredients));
 

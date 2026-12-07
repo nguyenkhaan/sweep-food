@@ -9,6 +9,51 @@ class AppL10nVi extends AppL10n {
   AppL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get fridgeCaptureTitle => 'Chụp tủ lạnh';
+
+  @override
+  String get fridgeCaptureSubtitle =>
+      'Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.';
+
+  @override
+  String get fridgeCaptureMode => 'Tủ lạnh';
+
+  @override
+  String get fridgeCaptureGuide =>
+      'Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.';
+
+  @override
+  String get fridgeCaptureBusy => 'Đang nhận diện nguyên liệu…';
+
+  @override
+  String get fridgeCaptureFailed => 'Chưa thể phân tích ảnh';
+
+  @override
+  String get fridgeServiceUnavailable => 'Nhận diện đang gián đoạn';
+
+  @override
+  String get fridgeServiceHint =>
+      'Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.';
+
+  @override
+  String get fridgeNothingAdded => 'Ảnh này chưa làm thay đổi kho.';
+
+  @override
+  String get fridgeAiUnsure => 'AI chưa chắc · Kiểm tra tên';
+
+  @override
+  String get fridgeOpaque =>
+      'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.';
+
+  @override
+  String get fridgeReviewIntro =>
+      'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.';
+
+  @override
+  String get fridgeCaptureRetryHint =>
+      'Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.';
+
+  @override
   String get availabilityRequired => 'Cần';
 
   @override
@@ -28,6 +73,24 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get availabilityDemo => 'Dữ liệu minh họa — không phải tủ thực tế';
+
+  @override
+  String dishReadyCount(int ready, int total) {
+    return 'Đủ $ready/$total nguyên liệu chính';
+  }
+
+  @override
+  String dishStockOnHand(String amount) {
+    return 'Có $amount';
+  }
+
+  @override
+  String get dishStockAbsent => 'Chưa có';
+
+  @override
+  String dishSeasoningCount(int count) {
+    return 'Gia vị & rau thơm ($count)';
+  }
 
   @override
   String get appName => 'SweepFood';
@@ -757,17 +820,32 @@ class AppL10nVi extends AppL10n {
   String get dishCookedThis => 'Đã nấu món này';
 
   @override
-  String dishAddedToShopping(int count) {
-    return 'Đã thêm $count nguyên liệu vào danh sách mua';
+  String get cartCovered => 'Giỏ đã đủ lượng cần mua cho khẩu phần này.';
+
+  @override
+  String get cartPartial => 'Giỏ đã có một phần. Chỉ bổ sung lượng còn thiếu.';
+
+  @override
+  String get cartSaving => 'Đang thêm vào giỏ…';
+
+  @override
+  String get cartOpen => 'Xem giỏ';
+
+  @override
+  String get cartChecking => 'Đang kiểm tra giỏ…';
+
+  @override
+  String get cartCheckFailed =>
+      'Chưa xác nhận được giỏ. Bạn có thể thử lại mà không thêm trùng.';
+
+  @override
+  String cartTopUp(int count) {
+    return 'Bổ sung $count món vào giỏ';
   }
 
   @override
-  String get dishShoppingNotReady =>
-      'Danh sách mua chưa sẵn sàng — thử lại sau.';
-
-  @override
   String dishAddMissing(int count) {
-    return 'Thêm $count nguyên liệu thiếu vào danh sách mua';
+    return 'Thêm $count món thiếu vào giỏ';
   }
 
   @override
@@ -802,6 +880,20 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get homeWhatToEat => 'Hôm nay ăn gì?';
+
+  @override
+  String get homePantryTitle => 'Trong kho';
+
+  @override
+  String get homeMealCooked => 'Đã nấu';
+
+  @override
+  String homeMealStockPercent(int percent) {
+    return 'Đủ $percent% nguyên liệu chính';
+  }
+
+  @override
+  String get suggestionNoRescue => 'Món này không dùng lô nào sắp hạn.';
 
   @override
   String get homeEmptyTitle => 'Kho của bạn đang trống';
@@ -1664,6 +1756,12 @@ class AppL10nVi extends AppL10n {
   String get editProfileSaved => 'Đã cập nhật hồ sơ.';
 
   @override
+  String get avatarChoose => 'Chọn ảnh đại diện';
+
+  @override
+  String get avatarInvalid => 'Chọn ảnh hợp lệ có dung lượng không quá 5 MiB.';
+
+  @override
   String get changePasswordTitle => 'Đổi mật khẩu';
 
   @override
@@ -1742,7 +1840,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get shoppingEmptyBody =>
-      'Lập thực đơn tuần rồi tạo danh sách mua sắm chỉ với 1 chạm.';
+      'Chọn một món ăn rồi thêm nguyên liệu còn thiếu vào giỏ.';
 
   @override
   String get shoppingPlanWeek => 'Lập thực đơn tuần';
@@ -1771,11 +1869,130 @@ class AppL10nVi extends AppL10n {
   String get shoppingFromRecipe => 'Từ công thức';
 
   @override
-  String get shoppingPurchaseTitle => 'Xác nhận đã mua';
+  String get cartMeat => 'Thịt & hải sản';
+
+  @override
+  String get cartProduce => 'Rau củ & rau thơm';
+
+  @override
+  String get cartDairy => 'Trứng & sữa';
+
+  @override
+  String get cartDry => 'Gia vị & đồ khô';
+
+  @override
+  String get cartOther => 'Quầy khác';
+
+  @override
+  String get cartStocked => 'Đã có trong kho';
+
+  @override
+  String get cartPicked => 'Đã mua';
+
+  @override
+  String get cartTransferred => 'Đã chuyển vào kho';
+
+  @override
+  String get cartOpenPantry => 'Xem kho';
+
+  @override
+  String get cartUpdateFailed =>
+      'Không cập nhật được giỏ. Hãy kiểm tra lại danh sách.';
+
+  @override
+  String cartTransfer(int count) {
+    return 'Chuyển $count món đã mua vào Kho';
+  }
+
+  @override
+  String cartRecipeAmount(String amount) {
+    return 'Cần $amount';
+  }
+
+  @override
+  String get cartActualAmount => 'Lượng thực mua';
+
+  @override
+  String cartStoreTitle(int count) {
+    return 'Chuyển vào kho ($count món)';
+  }
+
+  @override
+  String cartStoreSave(int count) {
+    return 'Lưu $count món vào kho';
+  }
 
   @override
   String get shoppingPurchaseSubtitle =>
-      'Thông tin này giúp lưu vào kho ngay khi bạn tick đã mua.';
+      'Nơi cất & ngày dùng là gợi ý. Chạm từng món để sửa.';
+
+  @override
+  String get cartToday => 'Hôm nay';
+
+  @override
+  String get cartCustomDate => 'Chọn ngày khác';
+
+  @override
+  String get cartExpiryLabel => 'Ngày dùng dự kiến';
+
+  @override
+  String get cartStorageLabel => 'Nơi bảo quản';
+
+  @override
+  String get storageGuideTitle => 'Ngăn khác & nguồn tham khảo';
+
+  @override
+  String get storageGuideReference => 'Thời gian tham khảo';
+
+  @override
+  String get storageGuideUnknown => 'Chưa có mốc phù hợp';
+
+  @override
+  String get storageGuideNote =>
+      'Cần đúng điều kiện bảo quản. Mốc đông chỉ nói về chất lượng; đổi ngăn không làm thực phẩm tươi lại.';
+
+  @override
+  String get storageGuideShelf => 'Kệ khô mát (không phải bếp nóng)';
+
+  @override
+  String get storageGuideFridge => 'Ngăn mát · ≤4 °C';
+
+  @override
+  String get storageGuideFreezer => 'Ngăn đông · ≤−18 °C';
+
+  @override
+  String storageGuideReminder(String date) {
+    return 'Mới mua hôm nay, đúng điều kiện · Nhắc $date';
+  }
+
+  @override
+  String get storageGuideUseDate => 'Dùng ngày này';
+
+  @override
+  String get cartExpand => 'Mở chỉnh sửa';
+
+  @override
+  String get cartCollapse => 'Thu gọn';
+
+  @override
+  String get cartReference => 'Tham khảo';
+
+  @override
+  String get cartReferenceReminders => 'Mốc nhắc tham khảo';
+
+  @override
+  String cartSuggestedDays(int count) {
+    return '+$count ngày · Gợi ý';
+  }
+
+  @override
+  String get cartFreshCheck => 'FreshCheck';
+
+  @override
+  String get cartFreshCheckDescription => 'Trả lời câu hỏi để kiểm tra độ tươi';
+
+  @override
+  String get cartQuantityError => 'Nhập số lớn hơn 0';
 
   @override
   String get shoppingPurchaseExpiryPick => 'Chọn hạn sử dụng';
@@ -1939,15 +2156,89 @@ class AppL10nVi extends AppL10n {
       'Đã lưu hồ sơ ăn uống. Gợi ý món sẽ được cập nhật.';
 
   @override
+  String get nutritionCustomize => 'Tùy chỉnh hồ sơ';
+
+  @override
+  String get nutritionNoAllergiesDeclared => 'Chưa khai báo dị ứng';
+
+  @override
+  String get nutritionNotDeclared => 'Chưa khai báo';
+
+  @override
+  String get nutritionKitchenPrefs => 'Khẩu phần (mặc định)';
+
+  @override
+  String get foodOverviewHeading => 'Thể trạng & chế độ';
+
+  @override
+  String get foodSafetyHeading => 'An toàn & khẩu vị';
+
+  @override
+  String get foodMealHeading => 'Thiết lập bữa ăn';
+
+  @override
+  String get foodNone => 'Không có';
+
+  @override
+  String get foodIncreaseServings => 'Tăng khẩu phần mặc định';
+
+  @override
+  String get foodDecreaseServings => 'Giảm khẩu phần mặc định';
+
+  @override
+  String foodWeeklySummary(String energy, int protein, int days) {
+    return '$energy kcal · $protein g đạm · $days ngày';
+  }
+
+  @override
+  String get foodSetupStart => 'Thiết lập hồ sơ ăn uống';
+
+  @override
+  String get foodSetupContinue => 'Tiếp tục thiết lập';
+
+  @override
+  String get foodSetupPartial => 'Đang thiết lập';
+
+  @override
+  String get foodSetupComplete => 'Đã hoàn tất';
+
+  @override
+  String get noAvoidedFoods => 'Không kiêng nguyên liệu nào';
+
+  @override
+  String get formNotSetUp => 'Chưa thiết lập';
+
+  @override
+  String get setupReminderTitle => 'Hoàn thiện gợi ý cho căn bếp';
+
+  @override
+  String get setupWeeklyForm => 'Cá nhân hóa thực đơn tuần';
+
+  @override
+  String get setupLater => 'Để sau';
+
+  @override
+  String get nutritionMeasurements => 'Chiều cao · Cân nặng';
+
+  @override
+  String get nutritionMeasurementMissing => 'Chưa cập nhật';
+
+  @override
+  String get nutritionNoKnownAllergies => 'Không có dị ứng đã biết';
+
+  @override
+  String get nutritionNoHealthNotes => 'Không có lưu ý đặc biệt';
+
+  @override
   String get nutritionProfileHouseholdTitle => 'Số người ăn';
 
   @override
   String get nutritionProfileHouseholdHint =>
-      'Dùng để nhân khẩu phần và định lượng nguyên liệu phù hợp.';
+      'Số phần được chọn sẵn khi bạn mở món để nấu. Bạn vẫn có thể đổi cho từng lần nấu.';
 
   @override
   String nutritionProfileHouseholdValue(int count) {
-    return '$count người';
+    return '$count phần';
   }
 
   @override
@@ -2218,6 +2509,20 @@ class AppL10nVi extends AppL10n {
   }
 
   @override
+  String get passportSavedMass => 'Đã cứu';
+
+  @override
+  String get passportOnTime => 'Kịp hạn';
+
+  @override
+  String get passportMeals => 'Món đã nấu';
+
+  @override
+  String passportFavoritesCount(int count) {
+    return '$count đã lưu';
+  }
+
+  @override
   String get safetySyncPending =>
       'Thay đổi chưa được máy chủ xác nhận. Hãy kết nối và thử lại trước khi dùng gợi ý hoặc thực đơn.';
 
@@ -2338,4 +2643,25 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get safetyDiagnosticIngredient => 'Nguyên liệu trong công thức';
+
+  @override
+  String get allergyUnverifiedWarning =>
+      'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.';
+
+  @override
+  String get fridgeReviewTitle => 'Duyệt nguyên liệu';
+
+  @override
+  String get fridgeReviewMissingDetails =>
+      'Nhập tên và số lượng cho từng món đã chọn.';
+
+  @override
+  String get fridgeReviewMissingQuantity => 'Chưa có số lượng';
+
+  @override
+  String get fridgeReviewIdentityHint =>
+      'Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.';
+
+  @override
+  String get fridgeReviewUseManual => 'Dùng tên nhập tay';
 }

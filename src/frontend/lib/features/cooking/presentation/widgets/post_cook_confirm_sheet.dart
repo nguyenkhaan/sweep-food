@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
@@ -110,7 +111,11 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                   for (final ingredient in widget.preview.scaledIngredients)
                     ListTile(
                       title: Text(ingredient.ingredientName),
-                      trailing: Text(ingredient.quantityLabel),
+                      trailing: Text(
+                        ingredient.quantity == null
+                            ? ingredient.quantityLabel
+                            : formatQuantity(ingredient.quantity!, ingredient.unit),
+                      ),
                     ),
                 ],
               ),
@@ -131,16 +136,6 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                   recommended: true,
                   enabled: !_busy,
                   onTap: () => _confirm(CookMode.exact),
-                ),
-                Divider(height: 1, color: sweep.hairline),
-                _OptionRow(
-                  iconText: '½',
-                  iconBg: sweep.subtleFill,
-                  iconFg: sweep.textSecondary,
-                  label: CookMode.half.label(l10n),
-                  description: CookMode.half.description(l10n),
-                  enabled: !_busy,
-                  onTap: () => _confirm(CookMode.half),
                 ),
                 Divider(height: 1, color: sweep.hairline),
                 _OptionRow(

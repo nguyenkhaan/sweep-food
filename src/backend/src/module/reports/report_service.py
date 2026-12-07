@@ -214,15 +214,37 @@ def aggregate_waste_reduction_events(
     period: WasteReductionPeriod,
     bounds: ReportPeriodBounds,
     coverage: WasteReductionCoverage,
+    other_movements: Sequence[tuple[InventoryLedgerEventType, Decimal | None, bool | None]] = (),
 ) -> WasteReductionReportDTO:
     """Build the current-period response from already scoped immutable evidence."""
     weekly_starts = _weekly_starts(bounds)
     weekly_totals = {week_start: Decimal(0) for week_start in weekly_starts}
     ingredient_totals: dict[str, _IngredientAggregate] = {}
     total_saved_kg = Decimal(0)
+    used = timely = discarded_late = Decimal(0)
+    complete = coverage.missing_evidence_count == 0
+    for kind, mass, before_expiry in other_movements:
+        if kind == InventoryLedgerEventType.DISCARDED and before_expiry is True:
+            continue
+        if mass is None or before_expiry is None:
+            complete = False
+        elif kind == InventoryLedgerEventType.DISCARDED:
+            discarded_late += mass
+        else:
+            used += mass
+            if before_expiry:
+                timely += mass
 
     for event in events:
-        if not _is_event_in_bounds(event, bounds) or not event.is_eligible:
+        if not _is_event_in_bounds(event, bounds):
+            continue
+        if event.mass_kg is None or event.expires_at_snapshot is None:
+            complete = False
+        else:
+            used += event.mass_kg
+            if _local_day(event.consumed_at) <= _local_day(event.expires_at_snapshot):
+                timely += event.mass_kg
+        if not event.is_eligible:
             continue
         if event.mass_kg is None:
             continue
@@ -252,6 +274,11 @@ def aggregate_waste_reduction_events(
     )[:5]
     return WasteReductionReportDTO(
         total_saved_kg=_round_kg(total_saved_kg),
+        saved_ingredient_count=len(ingredient_totals),
+        on_time_percent=(
+            int((100 * timely / (used + discarded_late)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+            if complete and used + discarded_late > 0 else None
+        ),
         period=period,
         weekly_series=[_round_kg(weekly_totals[week_start]) for week_start in weekly_starts],
         top_saved_ingredients=[
@@ -310,6 +337,24 @@ class ReportService:
             missing_count_result = await self.db_session.execute(
                 _missing_evidence_statement(user_id, bounds),
             )
+            ledger = InventoryLedgerEntryModel
+            later = aliased(InventoryLedgerEntryModel)
+            # Manual movements lack an immutable expiry snapshot. A later
+            # metadata edit invalidates classification by the batch's current date.
+            changed = select(later.id).where(
+                later.inventory_batch_id == ledger.inventory_batch_id,
+                later.user_id == user_id, later.created_at >= ledger.created_at,
+                later.event_type == InventoryLedgerEventType.METADATA_UPDATED,
+            ).correlate(ledger).exists()
+            movements = await self.db_session.execute(
+                select(ledger.event_type, ledger.quantity_delta, ledger.unit,
+                       ledger.created_at, InventoryBatchModel.expires_at, changed)
+                .join(InventoryBatchModel, InventoryBatchModel.id == ledger.inventory_batch_id)
+                .where(ledger.user_id == user_id, InventoryBatchModel.user_id == user_id,
+                       ledger.created_at >= bounds.start_utc, ledger.created_at < bounds.end_utc,
+                       ledger.event_type.in_((InventoryLedgerEventType.MANUAL_CONSUMPTION,
+                                              InventoryLedgerEventType.DISCARDED)))
+            )
         except SQLAlchemyError:
             await self.db_session.rollback()
             raise
@@ -322,6 +367,11 @@ class ReportService:
             events,
             period=period,
             bounds=bounds,
+            other_movements=[
+                (kind, _mass_kg(_positive_decimal(-delta), unit),
+                 None if edited or expiry is None else _local_day(at) <= _local_day(expiry))
+                for kind, delta, unit, at, expiry, edited in movements.all()
+            ],
             coverage=coverage,
         )
 
@@ -374,8 +424,8 @@ def _exclusion_reason(
         return "COOKED_FOOD"
     if expires_at is None:
         return "UNKNOWN_EXPIRATION"
-    local_consumed_date = _as_utc(consumed_at).astimezone(PRODUCT_TIMEZONE).date()
-    local_expiry_date = _as_utc(expires_at).astimezone(PRODUCT_TIMEZONE).date()
+    local_consumed_date = _local_day(consumed_at)
+    local_expiry_date = _local_day(expires_at)
     if local_expiry_date < local_consumed_date:
         return "EXPIRED"
     if local_expiry_date > local_consumed_date + timedelta(days=warning_days):
@@ -400,6 +450,10 @@ def _positive_decimal(value: Decimal | float) -> Decimal:
     if not normalized.is_finite() or normalized <= 0:
         raise ValueError("Waste-reduction quantity must be finite and positive")
     return normalized
+
+
+def _local_day(value: datetime) -> date:
+    return _as_utc(value).astimezone(PRODUCT_TIMEZONE).date()
 
 
 def _as_utc(value: datetime) -> datetime:

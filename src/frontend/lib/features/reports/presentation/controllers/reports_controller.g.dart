@@ -95,7 +95,7 @@ final class ReportsControllerProvider
   ReportsController create() => ReportsController();
 }
 
-String _$reportsControllerHash() => r'fe3a42db5b2626effd875e97d2fe3747c4a559fd';
+String _$reportsControllerHash() => r'33d7eab15151131e0986d62090435688c956af5a';
 
 /// R-01 "Chống lãng phí" metrics for the selected period.
 

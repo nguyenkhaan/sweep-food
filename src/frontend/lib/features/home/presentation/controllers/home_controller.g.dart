@@ -52,4 +52,4 @@ final class HomeDashboardProvider
   }
 }
 
-String _$homeDashboardHash() => r'd9cdd2e10b42ba7d2ea9fc01029dfaa3e4d71ba7';
+String _$homeDashboardHash() => r'5724f2a22eb974a29c538b38ea9408455f1ff69b';

@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:sweepfood/app/router/routes.dart';
-import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
@@ -76,17 +73,6 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
             const SizedBox(height: Gap.lg),
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(AppIcons.edit, size: 17),
-                    label: const Text('Chỉnh sửa'),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      context.push(Routes.mealPlanSetup, extra: true);
-                    },
-                  ),
-                ),
-                const SizedBox(width: Gap.sm),
                 Expanded(
                   flex: 2,
                   child: FilledButton(

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from src.model.enum_model import (
+    ExpirationSource,
     InventoryBatchStatus,
     MealPlanItemStatus,
     MeasurementUnit,
@@ -23,6 +24,7 @@ from src.model.enum_model import (
 )
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
+from src.model.shelf_life_rule_model import ShelfLifeRuleModel
 from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
 from src.model.recipe_ingredient_model import RecipeIngredientModel
@@ -30,9 +32,12 @@ from src.model.recipe_model import RecipeModel
 from src.model.shopping_list_item_model import ShoppingListItemModel
 from src.model.shopping_list_model import ShoppingListModel
 from src.model.shopping_mutation_receipt_model import ShoppingMutationReceiptModel
+from src.model.user_model import UserModel
 from src.module.inventory.inventory_dto import CreateInventoryBatchRequestDTO
 from src.module.inventory.inventory_service import InventoryService
 from src.module.shopping_lists.shopping_dto import (
+    CartTargetDTO,
+    CartSelectionDTO,
     CreateShoppingItemRequestDTO,
     GenerateShoppingListRequestDTO,
     GenerateShoppingListResponseDTO,
@@ -142,6 +147,139 @@ class ShoppingService:
     ) -> None:
         self.db_session = db_session
         self.inventory_service = inventory_service
+
+    async def _latest_active(self, user_id: UUID, *, lock: bool = False) -> ShoppingListModel | None:
+        statement = (
+            select(ShoppingListModel)
+            .where(ShoppingListModel.user_id == user_id, ShoppingListModel.status == ShoppingListStatus.ACTIVE)
+            .order_by(ShoppingListModel.created_at.desc(), ShoppingListModel.id.desc())
+            .limit(1)
+        )
+        return await self.db_session.scalar(statement.with_for_update() if lock else statement)
+
+    async def read_active(self, user_id: UUID) -> ShoppingListDTO | None:
+        cart = await self._latest_active(user_id)
+        return await self._to_list_dto(cart) if cart is not None else None
+
+    async def ensure_active(
+        self, user_id: UUID, targets: list[CartTargetDTO] | None = None,
+    ) -> ShoppingListDTO:
+        """Reuse the newest active basket; serialize competing first adds by owner."""
+        try:
+            await self.db_session.execute(
+                select(UserModel.id).where(UserModel.id == user_id).with_for_update()
+            )
+            shopping_list = await self._latest_active(user_id, lock=True)
+            if shopping_list is None:
+                shopping_list = ShoppingListModel(user_id=user_id, status=ShoppingListStatus.ACTIVE)
+                self.db_session.add(shopping_list)
+                await self.db_session.flush()
+            if targets:
+                await self._cover_targets(shopping_list, targets)
+            result = await self._to_list_dto(shopping_list)
+            await self.db_session.commit()
+            return result
+        except SQLAlchemyError:
+            await self.db_session.rollback()
+            raise
+
+    async def _cover_targets(self, cart: ShoppingListModel, targets: list[CartTargetDTO]) -> None:
+        def base(unit: MeasurementUnit) -> MeasurementUnit:
+            if unit == MeasurementUnit.KG:
+                return MeasurementUnit.GRAM
+            return MeasurementUnit.ML if unit == MeasurementUnit.LITER else unit
+
+        totals: dict[tuple[str, MeasurementUnit], float] = {}
+        names: dict[tuple[str, MeasurementUnit], str] = {}
+        for target in targets:
+            key = (target.name.lower(), base(target.unit))
+            totals[key] = totals.get(key, 0.0) + convert_quantity(target.quantity, target.unit, key[1])
+            names[key] = target.name
+
+        editable: dict[tuple[str, MeasurementUnit], ShoppingListItemModel] = {}
+        rows = await self.db_session.execute(
+            select(ShoppingListItemModel, MasterIngredientModel.name)
+            .outerjoin(MasterIngredientModel, MasterIngredientModel.id == ShoppingListItemModel.master_ingredient_id)
+            .where(ShoppingListItemModel.shopping_list_id == cart.id, ShoppingListItemModel.is_checked.is_(False))
+            .order_by(ShoppingListItemModel.id)
+        )
+        for item, catalog_name in rows.tuples():
+            key = ((catalog_name or item.custom_name or "").strip().lower(), base(item.unit))
+            if key in totals:
+                totals[key] -= convert_quantity(item.missing_quantity, item.unit, key[1])
+                if not self._is_generated(item) and not item.source_metadata.get("picked"):
+                    editable.setdefault(key, item)
+
+        for key, delta in totals.items():
+            if delta <= 1e-9:
+                continue
+            if key in editable:
+                item = editable[key]
+                self._update_manual_quantity(item, item.missing_quantity + convert_quantity(delta, key[1], item.unit))
+            else:
+                self.db_session.add(ShoppingListItemModel(
+                    shopping_list_id=cart.id, custom_name=names[key], unit=key[1],
+                    required_quantity=delta, available_quantity=0, missing_quantity=delta,
+                    is_checked=False, source_metadata={"generated": False, "recipe_ids": []},
+                ))
+        await self.db_session.flush()
+
+    async def set_selection(self, user_id: UUID, list_id: UUID, body: CartSelectionDTO) -> ShoppingListDTO:
+        """Pick without touching stock; transfer the selected source lines in one transaction."""
+        try:
+            cart = await self._find_list(user_id, list_id, lock=True)
+            self._ensure_active(cart)
+            rows = list((await self.db_session.scalars(select(ShoppingListItemModel).where(
+                ShoppingListItemModel.shopping_list_id == list_id,
+                ShoppingListItemModel.id.in_(body.item_ids),
+            ).with_for_update())).all())
+            if len(rows) != len(body.item_ids):
+                raise ShoppingListItemNotFoundError()
+            catalog = await self._named_ingredients(rows) if body.action == "transfer" else {}
+            for item in rows:
+                if item.is_checked or item.source_metadata.get("inventory_batch_id"):
+                    if body.action == "transfer":
+                        continue  # already transferred, including after a lost response
+                    raise ShoppingListConflictError("Item already transferred")
+                if item.missing_quantity <= 0:
+                    raise ShoppingListConflictError("Nothing to purchase")
+                if body.action == "remove":
+                    if item.source_metadata.get("picked") or self._is_generated(item):
+                        raise ShoppingListConflictError("Only unpurchased manual items can be removed")
+                    await self.db_session.delete(item)
+                    continue
+                if body.action == "transfer":
+                    if not item.source_metadata.get("picked"):
+                        raise ShoppingListConflictError("Item is no longer selected")
+                    ingredient = (await self._find_ingredient(item.master_ingredient_id)
+                                  if item.master_ingredient_id else catalog.get(item.custom_name))
+                    if ingredient is not None and item.master_ingredient_id is None:
+                        item.master_ingredient_id, item.custom_name = ingredient.id, None
+                    purchase = body.purchases[item.id]
+                    await self._check_item(
+                        user_id, item, ingredient, purchase, f"cart:{list_id}",
+                        actual_quantity=body.amounts.get(item.id), expiry_origin=purchase.expiry_origin,
+                    )
+                item.source_metadata = {**item.source_metadata, "picked": body.action == "pick"}
+            await self.db_session.flush()
+            result = await self._to_list_dto(cart)
+            await self.db_session.commit()
+            return result
+        except (HTTPException, SQLAlchemyError):
+            await self.db_session.rollback()
+            raise
+
+    async def _named_ingredients(self, items) -> dict[str, MasterIngredientModel]:
+        """Legacy custom lines: only an unambiguous exact catalog name provides identity."""
+        names = {item.custom_name for item in items if not item.master_ingredient_id and item.custom_name}
+        if not names:
+            return {}
+        matches = await self.db_session.scalars(select(MasterIngredientModel)
+            .options(joinedload(MasterIngredientModel.category)).where(MasterIngredientModel.name.in_(names)))
+        unique = {}
+        for ingredient in matches:
+            unique[ingredient.name] = None if ingredient.name in unique else ingredient
+        return {name: ingredient for name, ingredient in unique.items() if ingredient is not None}
 
     async def generate(
         self,
@@ -516,6 +654,7 @@ class ShoppingService:
         ingredient: MasterIngredientModel | None,
         purchase: ShoppingPurchaseDTO | None,
         idempotency_key: str,
+        *, actual_quantity: float | None = None, expiry_origin: str | None = None,
     ) -> None:
         metadata = dict(item.source_metadata)
         if item.is_checked or metadata.get("inventory_batch_id") is not None:
@@ -524,12 +663,18 @@ class ShoppingService:
         if purchase is None:
             raise ValueError("purchase is required when checked is true")
         quantity = item.missing_quantity if self._is_generated(item) else item.required_quantity
+        if actual_quantity is not None:
+            quantity = actual_quantity
+        metadata["purchased_quantity"] = quantity
         batch = await self.inventory_service.stage_batch(
             user_id,
             self._purchase_batch_request(item, ingredient, quantity, purchase),
             f"{idempotency_key}:{item.id}",
             reason="Shopping item purchase",
         )
+        if expiry_origin and purchase.expires_at is not None:
+            batch.expiration_source = ExpirationSource.USER_OVERRIDE if expiry_origin == "custom" else ExpirationSource.ESTIMATED
+            metadata["expiry_origin"] = expiry_origin
         metadata["inventory_batch_id"] = str(batch.id)
         item.source_metadata = metadata
         item.is_checked = True
@@ -687,6 +832,7 @@ class ShoppingService:
     async def _to_list_dto(self, shopping_list: ShoppingListModel) -> ShoppingListDTO:
         result = await self.db_session.execute(
             select(ShoppingListItemModel, MasterIngredientModel)
+            .options(joinedload(MasterIngredientModel.category))
             .outerjoin(
                 MasterIngredientModel,
                 MasterIngredientModel.id == ShoppingListItemModel.master_ingredient_id,
@@ -694,14 +840,31 @@ class ShoppingService:
             .where(ShoppingListItemModel.shopping_list_id == shopping_list.id)
             .order_by(ShoppingListItemModel.created_at, ShoppingListItemModel.id)
         )
+        rows = result.tuples().all()
+        named = await self._named_ingredients(item for item, _ in rows)
+        masters = [m for item, ingredient in rows if (m := ingredient or named.get(item.custom_name))]
+        rules: dict[UUID, dict] = {}
+        if masters:
+            applicable = select(ShelfLifeRuleModel).where(or_(
+                ShelfLifeRuleModel.master_ingredient_id.in_({m.id for m in masters}),
+                ShelfLifeRuleModel.category_id.in_({m.category_id for m in masters}),
+            ))
+            for rule in await self.db_session.scalars(applicable):
+                rules.setdefault(rule.master_ingredient_id or rule.category_id, {})[rule.storage_mode] = rule.default_days
         return ShoppingListDTO(
             id=shopping_list.id,
             meal_plan_id=shopping_list.meal_plan_id,
             status=shopping_list.status,
             generated_at=shopping_list.generated_at,
             items=[
-                self._to_item_dto(item, ingredient.name if ingredient else None)
-                for item, ingredient in result.tuples().all()
+                self._to_item_dto(item, resolved.name if resolved else None).model_copy(update={
+                    "category": resolved.category.name if resolved else "",
+                    "default_storage_mode": resolved.default_storage_mode if resolved else None,
+                    "storage_days": (rules.get(resolved.category_id, {}) | rules.get(resolved.id, {})) if resolved else {},
+                    "master_ingredient_id": resolved.id if resolved else item.master_ingredient_id,
+                })
+                for item, ingredient in rows
+                for resolved in (ingredient or named.get(item.custom_name),)
             ],
         )
 
@@ -764,7 +927,7 @@ class ShoppingService:
             quantity=quantity,
             unit=item.unit,
             storage_mode=storage_mode,
-            **purchase.model_dump(exclude={"storage_mode"}),
+            **purchase.model_dump(exclude={"storage_mode", "expiry_origin"}),
         )
 
     @staticmethod
@@ -810,6 +973,8 @@ class ShoppingService:
             unit=item.unit,
             estimated_cost=item.estimated_cost,
             is_checked=item.is_checked,
+            picked=bool(metadata.get("picked")) and not item.is_checked,
+            purchased_quantity=metadata.get("purchased_quantity"),
             is_generated=ShoppingService._is_generated(item),
             source_recipe_ids=source_recipe_ids,
             inventory_batch_id=inventory_batch_id,

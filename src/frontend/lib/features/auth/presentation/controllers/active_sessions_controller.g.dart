@@ -41,7 +41,7 @@ final class ActiveSessionsControllerProvider
 }
 
 String _$activeSessionsControllerHash() =>
-    r'76bb7ddf6c0b161f5f4bae5813bccb6ed302c549';
+    r'f0f115137de1f3803f74d14287d8b83fe3f13827';
 
 /// P-01c — the "devices signed into your account" list (`GET /auth/sessions`)
 /// plus per-row revoke (`DELETE /auth/sessions/{id}`).

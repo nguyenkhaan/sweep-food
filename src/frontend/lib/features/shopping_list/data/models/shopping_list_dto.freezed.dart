@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ShoppingListItemDto {
 
- String get id;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId;@JsonKey(name: 'custom_name') String? get customName; String get name;@JsonKey(name: 'required_quantity') double get requiredQuantity;@JsonKey(name: 'available_quantity') double get availableQuantity;@JsonKey(name: 'missing_quantity') double get missingQuantity; String get unit;@JsonKey(name: 'estimated_cost') num? get estimatedCost;@JsonKey(name: 'is_checked') bool get isChecked;@JsonKey(name: 'is_generated') bool get isGenerated;@JsonKey(name: 'source_recipe_ids') List<String> get sourceRecipeIds;@JsonKey(name: 'inventory_batch_id') String? get inventoryBatchId;
+ String get id;@JsonKey(name: 'master_ingredient_id') String? get masterIngredientId;@JsonKey(name: 'custom_name') String? get customName; String get name;@JsonKey(name: 'required_quantity') double get requiredQuantity;@JsonKey(name: 'available_quantity') double get availableQuantity;@JsonKey(name: 'missing_quantity') double get missingQuantity; String get unit;@JsonKey(name: 'estimated_cost') num? get estimatedCost;@JsonKey(name: 'is_checked') bool get isChecked; bool get picked;@JsonKey(name: 'purchased_quantity') double? get purchasedQuantity; String get category;@JsonKey(name: 'default_storage_mode') String? get defaultStorageMode;@JsonKey(name: 'storage_days') Map<String, int> get storageDays;@JsonKey(name: 'is_generated') bool get isGenerated;@JsonKey(name: 'source_recipe_ids') List<String> get sourceRecipeIds;@JsonKey(name: 'inventory_batch_id') String? get inventoryBatchId;
 /// Create a copy of ShoppingListItemDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $ShoppingListItemDtoCopyWith<ShoppingListItemDto> get copyWith => _$ShoppingList
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.customName, customName) || other.customName == customName)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.availableQuantity, availableQuantity) || other.availableQuantity == availableQuantity)&&(identical(other.missingQuantity, missingQuantity) || other.missingQuantity == missingQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.isChecked, isChecked) || other.isChecked == isChecked)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&const DeepCollectionEquality().equals(other.sourceRecipeIds, sourceRecipeIds)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.customName, customName) || other.customName == customName)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.availableQuantity, availableQuantity) || other.availableQuantity == availableQuantity)&&(identical(other.missingQuantity, missingQuantity) || other.missingQuantity == missingQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.isChecked, isChecked) || other.isChecked == isChecked)&&(identical(other.picked, picked) || other.picked == picked)&&(identical(other.purchasedQuantity, purchasedQuantity) || other.purchasedQuantity == purchasedQuantity)&&(identical(other.category, category) || other.category == category)&&(identical(other.defaultStorageMode, defaultStorageMode) || other.defaultStorageMode == defaultStorageMode)&&const DeepCollectionEquality().equals(other.storageDays, storageDays)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&const DeepCollectionEquality().equals(other.sourceRecipeIds, sourceRecipeIds)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,masterIngredientId,customName,name,requiredQuantity,availableQuantity,missingQuantity,unit,estimatedCost,isChecked,isGenerated,const DeepCollectionEquality().hash(sourceRecipeIds),inventoryBatchId);
+int get hashCode => Object.hash(runtimeType,id,masterIngredientId,customName,name,requiredQuantity,availableQuantity,missingQuantity,unit,estimatedCost,isChecked,picked,purchasedQuantity,category,defaultStorageMode,const DeepCollectionEquality().hash(storageDays),isGenerated,const DeepCollectionEquality().hash(sourceRecipeIds),inventoryBatchId);
 
 @override
 String toString() {
-  return 'ShoppingListItemDto(id: $id, masterIngredientId: $masterIngredientId, customName: $customName, name: $name, requiredQuantity: $requiredQuantity, availableQuantity: $availableQuantity, missingQuantity: $missingQuantity, unit: $unit, estimatedCost: $estimatedCost, isChecked: $isChecked, isGenerated: $isGenerated, sourceRecipeIds: $sourceRecipeIds, inventoryBatchId: $inventoryBatchId)';
+  return 'ShoppingListItemDto(id: $id, masterIngredientId: $masterIngredientId, customName: $customName, name: $name, requiredQuantity: $requiredQuantity, availableQuantity: $availableQuantity, missingQuantity: $missingQuantity, unit: $unit, estimatedCost: $estimatedCost, isChecked: $isChecked, picked: $picked, purchasedQuantity: $purchasedQuantity, category: $category, defaultStorageMode: $defaultStorageMode, storageDays: $storageDays, isGenerated: $isGenerated, sourceRecipeIds: $sourceRecipeIds, inventoryBatchId: $inventoryBatchId)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $ShoppingListItemDtoCopyWith<$Res>  {
   factory $ShoppingListItemDtoCopyWith(ShoppingListItemDto value, $Res Function(ShoppingListItemDto) _then) = _$ShoppingListItemDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId,@JsonKey(name: 'custom_name') String? customName, String name,@JsonKey(name: 'required_quantity') double requiredQuantity,@JsonKey(name: 'available_quantity') double availableQuantity,@JsonKey(name: 'missing_quantity') double missingQuantity, String unit,@JsonKey(name: 'estimated_cost') num? estimatedCost,@JsonKey(name: 'is_checked') bool isChecked,@JsonKey(name: 'is_generated') bool isGenerated,@JsonKey(name: 'source_recipe_ids') List<String> sourceRecipeIds,@JsonKey(name: 'inventory_batch_id') String? inventoryBatchId
+ String id,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId,@JsonKey(name: 'custom_name') String? customName, String name,@JsonKey(name: 'required_quantity') double requiredQuantity,@JsonKey(name: 'available_quantity') double availableQuantity,@JsonKey(name: 'missing_quantity') double missingQuantity, String unit,@JsonKey(name: 'estimated_cost') num? estimatedCost,@JsonKey(name: 'is_checked') bool isChecked, bool picked,@JsonKey(name: 'purchased_quantity') double? purchasedQuantity, String category,@JsonKey(name: 'default_storage_mode') String? defaultStorageMode,@JsonKey(name: 'storage_days') Map<String, int> storageDays,@JsonKey(name: 'is_generated') bool isGenerated,@JsonKey(name: 'source_recipe_ids') List<String> sourceRecipeIds,@JsonKey(name: 'inventory_batch_id') String? inventoryBatchId
 });
 
 
@@ -65,7 +65,7 @@ class _$ShoppingListItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingListItemDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? masterIngredientId = freezed,Object? customName = freezed,Object? name = null,Object? requiredQuantity = null,Object? availableQuantity = null,Object? missingQuantity = null,Object? unit = null,Object? estimatedCost = freezed,Object? isChecked = null,Object? isGenerated = null,Object? sourceRecipeIds = null,Object? inventoryBatchId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? masterIngredientId = freezed,Object? customName = freezed,Object? name = null,Object? requiredQuantity = null,Object? availableQuantity = null,Object? missingQuantity = null,Object? unit = null,Object? estimatedCost = freezed,Object? isChecked = null,Object? picked = null,Object? purchasedQuantity = freezed,Object? category = null,Object? defaultStorageMode = freezed,Object? storageDays = null,Object? isGenerated = null,Object? sourceRecipeIds = null,Object? inventoryBatchId = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
@@ -77,7 +77,12 @@ as double,missingQuantity: null == missingQuantity ? _self.missingQuantity : mis
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String,estimatedCost: freezed == estimatedCost ? _self.estimatedCost : estimatedCost // ignore: cast_nullable_to_non_nullable
 as num?,isChecked: null == isChecked ? _self.isChecked : isChecked // ignore: cast_nullable_to_non_nullable
-as bool,isGenerated: null == isGenerated ? _self.isGenerated : isGenerated // ignore: cast_nullable_to_non_nullable
+as bool,picked: null == picked ? _self.picked : picked // ignore: cast_nullable_to_non_nullable
+as bool,purchasedQuantity: freezed == purchasedQuantity ? _self.purchasedQuantity : purchasedQuantity // ignore: cast_nullable_to_non_nullable
+as double?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as String,defaultStorageMode: freezed == defaultStorageMode ? _self.defaultStorageMode : defaultStorageMode // ignore: cast_nullable_to_non_nullable
+as String?,storageDays: null == storageDays ? _self.storageDays : storageDays // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,isGenerated: null == isGenerated ? _self.isGenerated : isGenerated // ignore: cast_nullable_to_non_nullable
 as bool,sourceRecipeIds: null == sourceRecipeIds ? _self.sourceRecipeIds : sourceRecipeIds // ignore: cast_nullable_to_non_nullable
 as List<String>,inventoryBatchId: freezed == inventoryBatchId ? _self.inventoryBatchId : inventoryBatchId // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -165,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked,  bool picked, @JsonKey(name: 'purchased_quantity')  double? purchasedQuantity,  String category, @JsonKey(name: 'default_storage_mode')  String? defaultStorageMode, @JsonKey(name: 'storage_days')  Map<String, int> storageDays, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShoppingListItemDto() when $default != null:
-return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
+return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.picked,_that.purchasedQuantity,_that.category,_that.defaultStorageMode,_that.storageDays,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
   return orElse();
 
 }
@@ -186,10 +191,10 @@ return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked,  bool picked, @JsonKey(name: 'purchased_quantity')  double? purchasedQuantity,  String category, @JsonKey(name: 'default_storage_mode')  String? defaultStorageMode, @JsonKey(name: 'storage_days')  Map<String, int> storageDays, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingListItemDto():
-return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
+return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.picked,_that.purchasedQuantity,_that.category,_that.defaultStorageMode,_that.storageDays,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +211,10 @@ return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'master_ingredient_id')  String? masterIngredientId, @JsonKey(name: 'custom_name')  String? customName,  String name, @JsonKey(name: 'required_quantity')  double requiredQuantity, @JsonKey(name: 'available_quantity')  double availableQuantity, @JsonKey(name: 'missing_quantity')  double missingQuantity,  String unit, @JsonKey(name: 'estimated_cost')  num? estimatedCost, @JsonKey(name: 'is_checked')  bool isChecked,  bool picked, @JsonKey(name: 'purchased_quantity')  double? purchasedQuantity,  String category, @JsonKey(name: 'default_storage_mode')  String? defaultStorageMode, @JsonKey(name: 'storage_days')  Map<String, int> storageDays, @JsonKey(name: 'is_generated')  bool isGenerated, @JsonKey(name: 'source_recipe_ids')  List<String> sourceRecipeIds, @JsonKey(name: 'inventory_batch_id')  String? inventoryBatchId)?  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingListItemDto() when $default != null:
-return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
+return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_that.requiredQuantity,_that.availableQuantity,_that.missingQuantity,_that.unit,_that.estimatedCost,_that.isChecked,_that.picked,_that.purchasedQuantity,_that.category,_that.defaultStorageMode,_that.storageDays,_that.isGenerated,_that.sourceRecipeIds,_that.inventoryBatchId);case _:
   return null;
 
 }
@@ -221,7 +226,7 @@ return $default(_that.id,_that.masterIngredientId,_that.customName,_that.name,_t
 @JsonSerializable()
 
 class _ShoppingListItemDto extends ShoppingListItemDto {
-  const _ShoppingListItemDto({required this.id, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId, @JsonKey(name: 'custom_name') this.customName, required this.name, @JsonKey(name: 'required_quantity') this.requiredQuantity = 0, @JsonKey(name: 'available_quantity') this.availableQuantity = 0, @JsonKey(name: 'missing_quantity') this.missingQuantity = 0, required this.unit, @JsonKey(name: 'estimated_cost') this.estimatedCost, @JsonKey(name: 'is_checked') this.isChecked = false, @JsonKey(name: 'is_generated') this.isGenerated = true, @JsonKey(name: 'source_recipe_ids') final  List<String> sourceRecipeIds = const <String>[], @JsonKey(name: 'inventory_batch_id') this.inventoryBatchId}): _sourceRecipeIds = sourceRecipeIds,super._();
+  const _ShoppingListItemDto({required this.id, @JsonKey(name: 'master_ingredient_id') this.masterIngredientId, @JsonKey(name: 'custom_name') this.customName, required this.name, @JsonKey(name: 'required_quantity') this.requiredQuantity = 0, @JsonKey(name: 'available_quantity') this.availableQuantity = 0, @JsonKey(name: 'missing_quantity') this.missingQuantity = 0, required this.unit, @JsonKey(name: 'estimated_cost') this.estimatedCost, @JsonKey(name: 'is_checked') this.isChecked = false, this.picked = false, @JsonKey(name: 'purchased_quantity') this.purchasedQuantity, this.category = '', @JsonKey(name: 'default_storage_mode') this.defaultStorageMode, @JsonKey(name: 'storage_days') final  Map<String, int> storageDays = const <String, int>{}, @JsonKey(name: 'is_generated') this.isGenerated = true, @JsonKey(name: 'source_recipe_ids') final  List<String> sourceRecipeIds = const <String>[], @JsonKey(name: 'inventory_batch_id') this.inventoryBatchId}): _storageDays = storageDays,_sourceRecipeIds = sourceRecipeIds,super._();
   factory _ShoppingListItemDto.fromJson(Map<String, dynamic> json) => _$ShoppingListItemDtoFromJson(json);
 
 @override final  String id;
@@ -234,6 +239,17 @@ class _ShoppingListItemDto extends ShoppingListItemDto {
 @override final  String unit;
 @override@JsonKey(name: 'estimated_cost') final  num? estimatedCost;
 @override@JsonKey(name: 'is_checked') final  bool isChecked;
+@override@JsonKey() final  bool picked;
+@override@JsonKey(name: 'purchased_quantity') final  double? purchasedQuantity;
+@override@JsonKey() final  String category;
+@override@JsonKey(name: 'default_storage_mode') final  String? defaultStorageMode;
+ final  Map<String, int> _storageDays;
+@override@JsonKey(name: 'storage_days') Map<String, int> get storageDays {
+  if (_storageDays is EqualUnmodifiableMapView) return _storageDays;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_storageDays);
+}
+
 @override@JsonKey(name: 'is_generated') final  bool isGenerated;
  final  List<String> _sourceRecipeIds;
 @override@JsonKey(name: 'source_recipe_ids') List<String> get sourceRecipeIds {
@@ -257,16 +273,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.customName, customName) || other.customName == customName)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.availableQuantity, availableQuantity) || other.availableQuantity == availableQuantity)&&(identical(other.missingQuantity, missingQuantity) || other.missingQuantity == missingQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.isChecked, isChecked) || other.isChecked == isChecked)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&const DeepCollectionEquality().equals(other._sourceRecipeIds, _sourceRecipeIds)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.masterIngredientId, masterIngredientId) || other.masterIngredientId == masterIngredientId)&&(identical(other.customName, customName) || other.customName == customName)&&(identical(other.name, name) || other.name == name)&&(identical(other.requiredQuantity, requiredQuantity) || other.requiredQuantity == requiredQuantity)&&(identical(other.availableQuantity, availableQuantity) || other.availableQuantity == availableQuantity)&&(identical(other.missingQuantity, missingQuantity) || other.missingQuantity == missingQuantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.isChecked, isChecked) || other.isChecked == isChecked)&&(identical(other.picked, picked) || other.picked == picked)&&(identical(other.purchasedQuantity, purchasedQuantity) || other.purchasedQuantity == purchasedQuantity)&&(identical(other.category, category) || other.category == category)&&(identical(other.defaultStorageMode, defaultStorageMode) || other.defaultStorageMode == defaultStorageMode)&&const DeepCollectionEquality().equals(other._storageDays, _storageDays)&&(identical(other.isGenerated, isGenerated) || other.isGenerated == isGenerated)&&const DeepCollectionEquality().equals(other._sourceRecipeIds, _sourceRecipeIds)&&(identical(other.inventoryBatchId, inventoryBatchId) || other.inventoryBatchId == inventoryBatchId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,masterIngredientId,customName,name,requiredQuantity,availableQuantity,missingQuantity,unit,estimatedCost,isChecked,isGenerated,const DeepCollectionEquality().hash(_sourceRecipeIds),inventoryBatchId);
+int get hashCode => Object.hash(runtimeType,id,masterIngredientId,customName,name,requiredQuantity,availableQuantity,missingQuantity,unit,estimatedCost,isChecked,picked,purchasedQuantity,category,defaultStorageMode,const DeepCollectionEquality().hash(_storageDays),isGenerated,const DeepCollectionEquality().hash(_sourceRecipeIds),inventoryBatchId);
 
 @override
 String toString() {
-  return 'ShoppingListItemDto(id: $id, masterIngredientId: $masterIngredientId, customName: $customName, name: $name, requiredQuantity: $requiredQuantity, availableQuantity: $availableQuantity, missingQuantity: $missingQuantity, unit: $unit, estimatedCost: $estimatedCost, isChecked: $isChecked, isGenerated: $isGenerated, sourceRecipeIds: $sourceRecipeIds, inventoryBatchId: $inventoryBatchId)';
+  return 'ShoppingListItemDto(id: $id, masterIngredientId: $masterIngredientId, customName: $customName, name: $name, requiredQuantity: $requiredQuantity, availableQuantity: $availableQuantity, missingQuantity: $missingQuantity, unit: $unit, estimatedCost: $estimatedCost, isChecked: $isChecked, picked: $picked, purchasedQuantity: $purchasedQuantity, category: $category, defaultStorageMode: $defaultStorageMode, storageDays: $storageDays, isGenerated: $isGenerated, sourceRecipeIds: $sourceRecipeIds, inventoryBatchId: $inventoryBatchId)';
 }
 
 
@@ -277,7 +293,7 @@ abstract mixin class _$ShoppingListItemDtoCopyWith<$Res> implements $ShoppingLis
   factory _$ShoppingListItemDtoCopyWith(_ShoppingListItemDto value, $Res Function(_ShoppingListItemDto) _then) = __$ShoppingListItemDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId,@JsonKey(name: 'custom_name') String? customName, String name,@JsonKey(name: 'required_quantity') double requiredQuantity,@JsonKey(name: 'available_quantity') double availableQuantity,@JsonKey(name: 'missing_quantity') double missingQuantity, String unit,@JsonKey(name: 'estimated_cost') num? estimatedCost,@JsonKey(name: 'is_checked') bool isChecked,@JsonKey(name: 'is_generated') bool isGenerated,@JsonKey(name: 'source_recipe_ids') List<String> sourceRecipeIds,@JsonKey(name: 'inventory_batch_id') String? inventoryBatchId
+ String id,@JsonKey(name: 'master_ingredient_id') String? masterIngredientId,@JsonKey(name: 'custom_name') String? customName, String name,@JsonKey(name: 'required_quantity') double requiredQuantity,@JsonKey(name: 'available_quantity') double availableQuantity,@JsonKey(name: 'missing_quantity') double missingQuantity, String unit,@JsonKey(name: 'estimated_cost') num? estimatedCost,@JsonKey(name: 'is_checked') bool isChecked, bool picked,@JsonKey(name: 'purchased_quantity') double? purchasedQuantity, String category,@JsonKey(name: 'default_storage_mode') String? defaultStorageMode,@JsonKey(name: 'storage_days') Map<String, int> storageDays,@JsonKey(name: 'is_generated') bool isGenerated,@JsonKey(name: 'source_recipe_ids') List<String> sourceRecipeIds,@JsonKey(name: 'inventory_batch_id') String? inventoryBatchId
 });
 
 
@@ -294,7 +310,7 @@ class __$ShoppingListItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingListItemDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? masterIngredientId = freezed,Object? customName = freezed,Object? name = null,Object? requiredQuantity = null,Object? availableQuantity = null,Object? missingQuantity = null,Object? unit = null,Object? estimatedCost = freezed,Object? isChecked = null,Object? isGenerated = null,Object? sourceRecipeIds = null,Object? inventoryBatchId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? masterIngredientId = freezed,Object? customName = freezed,Object? name = null,Object? requiredQuantity = null,Object? availableQuantity = null,Object? missingQuantity = null,Object? unit = null,Object? estimatedCost = freezed,Object? isChecked = null,Object? picked = null,Object? purchasedQuantity = freezed,Object? category = null,Object? defaultStorageMode = freezed,Object? storageDays = null,Object? isGenerated = null,Object? sourceRecipeIds = null,Object? inventoryBatchId = freezed,}) {
   return _then(_ShoppingListItemDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,masterIngredientId: freezed == masterIngredientId ? _self.masterIngredientId : masterIngredientId // ignore: cast_nullable_to_non_nullable
@@ -306,7 +322,12 @@ as double,missingQuantity: null == missingQuantity ? _self.missingQuantity : mis
 as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String,estimatedCost: freezed == estimatedCost ? _self.estimatedCost : estimatedCost // ignore: cast_nullable_to_non_nullable
 as num?,isChecked: null == isChecked ? _self.isChecked : isChecked // ignore: cast_nullable_to_non_nullable
-as bool,isGenerated: null == isGenerated ? _self.isGenerated : isGenerated // ignore: cast_nullable_to_non_nullable
+as bool,picked: null == picked ? _self.picked : picked // ignore: cast_nullable_to_non_nullable
+as bool,purchasedQuantity: freezed == purchasedQuantity ? _self.purchasedQuantity : purchasedQuantity // ignore: cast_nullable_to_non_nullable
+as double?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as String,defaultStorageMode: freezed == defaultStorageMode ? _self.defaultStorageMode : defaultStorageMode // ignore: cast_nullable_to_non_nullable
+as String?,storageDays: null == storageDays ? _self._storageDays : storageDays // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,isGenerated: null == isGenerated ? _self.isGenerated : isGenerated // ignore: cast_nullable_to_non_nullable
 as bool,sourceRecipeIds: null == sourceRecipeIds ? _self._sourceRecipeIds : sourceRecipeIds // ignore: cast_nullable_to_non_nullable
 as List<String>,inventoryBatchId: freezed == inventoryBatchId ? _self.inventoryBatchId : inventoryBatchId // ignore: cast_nullable_to_non_nullable
 as String?,

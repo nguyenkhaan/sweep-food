@@ -7,6 +7,7 @@ library;
 ///   flutter test test/live/inventory_live_test.dart --run-skipped \
 ///     --dart-define=LIVE_BASE_URL=http://127.0.0.1:4000/api
 import 'package:dio/dio.dart';
+import '../helpers/live_otp_capture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/core/network/dio_api_client.dart';
 import 'package:sweepfood/core/network/interceptors/auth_interceptor.dart';
@@ -61,7 +62,9 @@ void main() {
 
   setUp(() async {
     final store = _MemStore();
+    final otpCapture = LiveOtpCapture();
     final dio = Dio(BaseOptions(baseUrl: _baseUrl))
+      ..interceptors.add(otpCapture)
       ..interceptors.add(AuthInterceptor(store, baseUrl: _baseUrl));
     final api = DioApiClient(dio);
     final auth = AuthRepositoryImpl(AuthRemoteDataSource(api), store);
@@ -76,7 +79,7 @@ void main() {
     );
     final session = await auth.verifyRegisterAndLogin(
       phone: phone,
-      otp: '123456',
+      otp: otpCapture.takeOtp(),
       password: password,
     );
     session.fold((f) => fail('sign-in failed: $f'), (_) {});
