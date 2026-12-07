@@ -67,24 +67,45 @@ def make_extraction_service(ai_service: Any) -> ExtractionService:
 class AcceptingGuard:
     """Image guard stub that accepts every image."""
 
-    async def classify(self, image_bytes: bytes) -> GuardVerdict:
-        del image_bytes
+    async def classify(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        strict: bool = False,
+    ) -> GuardVerdict:
+        del image_bytes, timeout, deadline, strict
         return GuardVerdict(ImageCategory.FOOD_LABEL, 0.99, "")
 
 
 class IngredientsPhotoGuard:
     """Return an ingredients photo verdict."""
 
-    async def classify(self, image_bytes: bytes) -> GuardVerdict:
-        del image_bytes
+    async def classify(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        strict: bool = False,
+    ) -> GuardVerdict:
+        del image_bytes, timeout, deadline, strict
         return GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.95, "")
 
 
 class RejectingGuard:
     """Image guard stub that rejects every image."""
 
-    async def classify(self, image_bytes: bytes) -> GuardVerdict:
-        del image_bytes
+    async def classify(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        strict: bool = False,
+    ) -> GuardVerdict:
+        del image_bytes, timeout, deadline, strict
         return GuardVerdict(ImageCategory.OTHER, 0.97, "Ảnh chụp phong cảnh.")
 
 
@@ -1259,7 +1280,7 @@ async def test_process_photo_enriches_names(category: ImageCategory) -> None:
         )
     )
     parser = Mock()
-    parser.enrich_item.return_value = {"name": "Sữa tươi", "code": 10001}
+    parser.resolve_master_ingredient.return_value = {"name": "Sữa tươi", "code": 10001}
     service = AIExtractionService(
         image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser
     )
@@ -1273,7 +1294,7 @@ async def test_process_photo_enriches_names(category: ImageCategory) -> None:
         "ngăn dưới",
     )
     assert photo.has_opaque_containers is True
-    parser.enrich_item.assert_called_once_with({"name": "sữa tươi"})
+    parser.resolve_master_ingredient.assert_called_once_with("sữa tươi")
 
 
 @pytest.mark.anyio
@@ -1285,7 +1306,7 @@ async def test_process_photo_preserves_unmatched_name() -> None:
         )
     )
     parser = Mock()
-    parser.enrich_item.return_value = {"name": "rau lạ", "code": None}
+    parser.resolve_master_ingredient.return_value = None
     service = AIExtractionService(
         image_guard=AcceptingGuard(),  # type: ignore[arg-type]
         ingredient_photo_recognizer=recognizer,
@@ -1340,7 +1361,10 @@ def photo_ingredients_setup(monkeypatch: pytest.MonkeyPatch) -> tuple[Mock, Mock
         )
     )
     parser = Mock()
-    parser.enrich_item.return_value = {"name": "Sữa tươi", "code": "10001.0"}
+    parser.resolve_master_ingredient.return_value = {
+        "name": "Sữa tươi",
+        "code": "10001.0",
+    }
     service = AIExtractionService(
         image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser
     )
@@ -1569,3 +1593,138 @@ async def test_image_guard_respects_strict_and_deadline() -> None:
             await guard.classify(_png_bytes(), deadline=time.monotonic() - 1.0)
 
     assert calls == 0
+
+
+@pytest.mark.anyio
+async def test_process_photo_enforces_deadline_budget_before_recognizer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from AI.errors import ExtractionTimeoutError
+    from AI.extraction import service as module
+
+    ticks = [100.0, 100.0, 200.0]
+    index = 0
+
+    def fake_monotonic() -> float:
+        nonlocal index
+        val = ticks[min(index, len(ticks) - 1)]
+        index += 1
+        return val
+
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=fake_monotonic))
+
+    guard = Mock()
+    guard.classify = AsyncMock(
+        return_value=GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.9, "")
+    )
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock()
+    service = AIExtractionService(
+        image_guard=guard, ingredient_photo_recognizer=recognizer
+    )
+
+    with pytest.raises(ExtractionTimeoutError):
+        await service.process_ingredients_photo(b"image")
+    recognizer.recognize.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_process_photo_forwards_deadline_and_request_id_to_recognizer() -> None:
+    import time
+
+    guard = Mock()
+    guard.classify = AsyncMock(
+        return_value=GuardVerdict(ImageCategory.INGREDIENTS_PHOTO, 0.9, "")
+    )
+    recognizer = Mock()
+    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto([], False))
+    service = AIExtractionService(
+        image_guard=guard, ingredient_photo_recognizer=recognizer
+    )
+
+    before = time.monotonic()
+    await service.process_ingredients_photo(b"image", request_id="req-photo-42")
+    after = time.monotonic()
+
+    guard_kwargs = guard.classify.await_args.kwargs
+    assert guard_kwargs["strict"] is True
+    assert guard_kwargs["deadline"] >= before
+
+    rec_kwargs = recognizer.recognize.await_args.kwargs
+    assert rec_kwargs["request_id"] == "req-photo-42"
+    assert rec_kwargs["min_retry_headroom"] == 15.0
+    assert rec_kwargs["deadline"] >= after
+
+
+@pytest.mark.anyio
+async def test_extract_ingredients_photo_uses_bounded_read(
+    api_client: httpx.AsyncClient,
+    photo_ingredients_setup: tuple[Mock, Mock],
+) -> None:
+    from src.core.setting import EXTRACTION_MAX_IMAGE_SIZE
+
+    seen_sizes: list[int] = []
+    png = _png_bytes()
+
+    class SpyUploadFile:
+        content_type = "image/png"
+        filename = "fridge.png"
+
+        async def read(self, size: int = -1) -> bytes:
+            seen_sizes.append(size)
+            return png
+
+    from AI.extraction.service import ProcessedPhoto
+
+    ai_service = Mock()
+    ai_service.process_ingredients_photo = AsyncMock(
+        return_value=ProcessedPhoto([], False)
+    )
+    extraction_service = make_extraction_service(ai_service)
+    await extraction_service.extract_ingredients_photo(SpyUploadFile())  # type: ignore[arg-type]
+    assert seen_sizes == [EXTRACTION_MAX_IMAGE_SIZE + 1]
+
+    oversized = b"\x89PNG" + b"0" * (EXTRACTION_MAX_IMAGE_SIZE + 10)
+    resp = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("big.png", oversized, "image/png")},
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_rejects_corrupt_image_bytes_before_guard(
+    api_client: httpx.AsyncClient, photo_ingredients_setup: tuple[Mock, Mock]
+) -> None:
+    guard, _ = photo_ingredients_setup
+    response = await api_client.post(
+        "/api/extractions/photo/ingredients",
+        files={"file": ("bad.png", b"not-a-real-png", "image/png")},
+    )
+    assert response.status_code == 422
+    guard.classify.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_photo_ingredients_logs_request_id_and_forwards_to_ai(
+    api_client: httpx.AsyncClient,
+    photo_ingredients_setup: tuple[Mock, Mock],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    from src.module.extractions import extraction_service as service_module
+
+    _, recognizer = photo_ingredients_setup
+    with caplog.at_level(logging.INFO, logger=service_module.LOGGER.name):
+        response = await api_client.post(
+            "/api/extractions/photo/ingredients",
+            files={"file": ("fridge.png", _png_bytes(), "image/png")},
+        )
+
+    assert response.status_code == 200
+    request_id = response.json()["request_id"]
+    assert recognizer.recognize.await_args.kwargs["request_id"] == request_id
+    assert any(request_id in record.message for record in caplog.records)

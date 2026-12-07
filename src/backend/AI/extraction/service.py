@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
-from AI.errors import ImageNotSupportedError
+from AI.errors import ExtractionTimeoutError, ImageNotSupportedError
 from AI.extraction.asr.groq_whisper import GroqWhisperClient
 from AI.extraction.asr.speech_parser import parse_vietnamese_speech
 from AI.extraction.ocr.image_guard import (
@@ -24,6 +26,10 @@ from AI.extraction.photo.ingredient_photo_recognizer import (
     PhotoUnit,
 )
 from AI.smart_parser.matching import count_master_usage
+from src.core.setting import (
+    INGREDIENT_PHOTO_DEADLINE_SECONDS,
+    OPENAI_GUARD_TIMEOUT_SECONDS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,29 +79,63 @@ class AIExtractionService:
             ingredient_photo_recognizer or OpenAIIngredientPhotoRecognizer()
         )
 
-    async def process_ingredients_photo(self, image_bytes: bytes) -> ProcessedPhoto:
-        """Guard, recognize and enrich visible ingredients."""
-        verdict = await self.image_guard.classify(image_bytes)
+    async def process_ingredients_photo(
+        self,
+        image_bytes: bytes,
+        *,
+        request_id: str | None = None,
+    ) -> ProcessedPhoto:
+        """Guard, recognize and enrich visible ingredients within a bounded deadline."""
+        deadline = time.monotonic() + float(INGREDIENT_PHOTO_DEADLINE_SECONDS)
+        guard_deadline = min(
+            deadline, time.monotonic() + float(OPENAI_GUARD_TIMEOUT_SECONDS)
+        )
+        verdict = await self.image_guard.classify(
+            image_bytes, deadline=guard_deadline, strict=True
+        )
         if not verdict.is_accepted_by(INGREDIENTS_PHOTO_ACCEPTED):
             raise ImageNotSupportedError(
                 verdict.reason or "Image is not an ingredients photo."
             )
-        photo = await self.ingredient_photo_recognizer.recognize(image_bytes)
-        items: list[ProcessedPhotoItem] = []
-        for item in photo.items:
-            enriched = self.pantry_parser.enrich_item({"name": item.name})
-            code = enriched.get("code")
-            items.append(
-                ProcessedPhotoItem(
-                    name=str(enriched.get("name") or item.name),
-                    raw_name=item.name,
-                    code=str(code) if code is not None else None,
-                    quantity=item.quantity,
-                    unit=item.unit,
-                    confidence=item.confidence,
-                    note=item.note,
-                )
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ExtractionTimeoutError(
+                "Ingredient photo deadline exceeded before recognition."
             )
+        photo = await self.ingredient_photo_recognizer.recognize(
+            image_bytes,
+            deadline=deadline,
+            min_retry_headroom=15.0,
+            request_id=request_id,
+        )
+
+        def _enrich_items() -> list[ProcessedPhotoItem]:
+            enriched_items: list[ProcessedPhotoItem] = []
+            for item in photo.items:
+                matched = self.pantry_parser.resolve_master_ingredient(item.name)
+                if matched is not None:
+                    name = str(matched.get("name") or item.name)
+                    raw_code = matched.get("code")
+                    code = (
+                        str(raw_code).strip() or None if raw_code is not None else None
+                    )
+                else:
+                    name = item.name.strip()
+                    code = None
+                enriched_items.append(
+                    ProcessedPhotoItem(
+                        name=name,
+                        raw_name=item.name,
+                        code=code,
+                        quantity=item.quantity,
+                        unit=item.unit,
+                        confidence=item.confidence,
+                        note=item.note,
+                    )
+                )
+            return enriched_items
+
+        items = await asyncio.to_thread(_enrich_items)
         return ProcessedPhoto(items, photo.has_opaque_containers)
 
     async def process_receipt_input(
