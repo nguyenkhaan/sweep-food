@@ -156,18 +156,32 @@ OPENAI_OCR_MODEL: Final[str] = get_env_var("OPENAI_OCR_MODEL", "gpt-5.6-terra")
 OPENAI_INGREDIENT_PHOTO_MODEL: Final[str] = get_env_var(
     "OPENAI_INGREDIENT_PHOTO_MODEL", OPENAI_OCR_MODEL
 )
-INGREDIENT_PHOTO_MAX_DIM: Final[int] = get_positive_int_env("INGREDIENT_PHOTO_MAX_DIM", 1280)
+INGREDIENT_PHOTO_MAX_DIM: Final[int] = get_positive_int_env(
+    "INGREDIENT_PHOTO_MAX_DIM", 1280
+)
 OPENAI_OCR_GUARD_MODEL: Final[str] = get_env_var(
     "OPENAI_OCR_GUARD_MODEL", "gpt-4o-mini"
 )
 OPENAI_OCR_REASONING_EFFORT: Final[str] = get_reasoning_effort_env(
     "OPENAI_OCR_REASONING_EFFORT", "medium"
 )
+OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT: Final[str] = get_reasoning_effort_env(
+    "OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT", OPENAI_OCR_REASONING_EFFORT
+)
+INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS: Final[int] = get_positive_int_env(
+    "INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS", 4096
+)
 OPENAI_LLM_MODEL: Final[str] = get_env_var("OPENAI_LLM_MODEL", "gpt-4o-mini")
 # Model for FreshCheck "Khác" free-text sensory scoring (separate from the smart
 # parser's OPENAI_LLM_MODEL so each can be tuned on its own).
 OPENAI_FRESHCHECK_MODEL: Final[str] = get_env_var("OPENAI_FRESHCHECK_MODEL", "gpt-4o")
-OPENAI_TIMEOUT_SECONDS: Final[int] = get_positive_int_env("OPENAI_TIMEOUT_SECONDS", 30)
+OPENAI_TIMEOUT_SECONDS: Final[int] = get_positive_int_env("OPENAI_TIMEOUT_SECONDS", 45)
+OPENAI_GUARD_TIMEOUT_SECONDS: Final[int] = get_positive_int_env(
+    "OPENAI_GUARD_TIMEOUT_SECONDS", 12
+)
+INGREDIENT_PHOTO_DEADLINE_SECONDS: Final[int] = get_positive_int_env(
+    "INGREDIENT_PHOTO_DEADLINE_SECONDS", 60
+)
 GROQ_API_KEY: Final[str] = get_env_var("GROQ_API_KEY", "")
 GROQ_ASR_MODEL: Final[str] = get_env_var("GROQ_ASR_MODEL", "whisper-large-v3-turbo")
 GROQ_TIMEOUT_SECONDS: Final[int] = get_positive_int_env("GROQ_TIMEOUT_SECONDS", 60)

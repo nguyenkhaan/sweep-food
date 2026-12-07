@@ -1,8 +1,17 @@
 """Tests for environment-backed application settings."""
 
+import importlib
+
+import dotenv
 import pytest
 
-from src.core.setting import get_bool_env, get_http_base_url_env, get_positive_int_env
+from src.core import setting as setting_module
+from src.core.setting import (
+    get_bool_env,
+    get_http_base_url_env,
+    get_positive_int_env,
+    get_reasoning_effort_env,
+)
 
 
 @pytest.mark.parametrize("value,expected", [("true", True), ("FALSE", False)])
@@ -96,3 +105,72 @@ def test_positive_timeout_rejects_invalid_values(
         ValueError, match="Environment variable TEST_AI_TIMEOUT_SECONDS"
     ):
         get_positive_int_env("TEST_AI_TIMEOUT_SECONDS", 3)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("", ""),
+        ("minimal", "minimal"),
+        ("LOW", "low"),
+        (" medium ", "medium"),
+        ("high", "high"),
+    ],
+)
+def test_reasoning_effort_env_accepts_valid_values(
+    monkeypatch: pytest.MonkeyPatch, raw: str, expected: str
+) -> None:
+    monkeypatch.setenv("TEST_REASONING_EFFORT", raw)
+
+    assert get_reasoning_effort_env("TEST_REASONING_EFFORT", "medium") == expected
+
+
+def test_reasoning_effort_env_rejects_invalid_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_REASONING_EFFORT", "ultra")
+
+    with pytest.raises(ValueError, match="TEST_REASONING_EFFORT"):
+        get_reasoning_effort_env("TEST_REASONING_EFFORT", "medium")
+
+
+def test_photo_and_openai_default_settings_do_not_depend_on_dotenv(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    required_defaults = {
+        "DATABASE_URL": "postgresql+asyncpg://u:p@localhost:5432/db",
+        "REDIS_URL": "redis://localhost:6379/0",
+        "JWT_ACCESS_SECRET": "a" * 32,
+        "JWT_REFRESH_SECRET": "b" * 32,
+        "WIREMOCK_URL": "http://localhost:8080",
+        "EMAIL_SMTP_HOST": "localhost",
+        "EMAIL_FROM": "noreply@example.test",
+    }
+    for key, val in required_defaults.items():
+        monkeypatch.setenv(key, val)
+
+    for key in (
+        "OPENAI_TIMEOUT_SECONDS",
+        "OPENAI_GUARD_TIMEOUT_SECONDS",
+        "INGREDIENT_PHOTO_DEADLINE_SECONDS",
+        "OPENAI_OCR_REASONING_EFFORT",
+        "OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT",
+        "INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *args, **kwargs: False)
+    try:
+        reloaded = importlib.reload(setting_module)
+        assert reloaded.OPENAI_TIMEOUT_SECONDS == 45
+        assert reloaded.OPENAI_GUARD_TIMEOUT_SECONDS == 12
+        assert reloaded.INGREDIENT_PHOTO_DEADLINE_SECONDS == 60
+        assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "medium"
+        assert reloaded.INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS == 4096
+
+        monkeypatch.setenv("OPENAI_OCR_REASONING_EFFORT", "low")
+        reloaded = importlib.reload(setting_module)
+        assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "low"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(setting_module)

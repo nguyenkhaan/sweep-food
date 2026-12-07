@@ -467,8 +467,8 @@ async def test_text_route_runs_the_real_smart_parser(
         )
     )
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
     try:
         response = await api_client.post(
@@ -506,8 +506,8 @@ async def test_text_route_returns_null_category_when_unmatched(
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
     try:
         response = await api_client.post(
@@ -522,6 +522,7 @@ async def test_text_route_returns_null_category_when_unmatched(
     fields = response.json()["fields"]
     assert fields["master_ingredient_id"] is None
     assert fields["category"] is None
+
 
 @pytest.mark.anyio
 async def test_asr_rejects_invalid_audio_type(
@@ -616,6 +617,7 @@ async def test_ocr_label_route_openai_success(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/ocr/label returns 200 with MockTransport OpenAI response."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -636,13 +638,13 @@ async def test_ocr_label_route_openai_success(
         lambda req: httpx.Response(200, json=mock_resp)
     )
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    ocr_client = OpenAIVisionOCR(
-        api_key="test-key", http_client=mock_client
-    )
-    ai_service = AIExtractionService(ocr_client=ocr_client, image_guard=AcceptingGuard())  # type: ignore[arg-type]
+    ocr_client = OpenAIVisionOCR(api_key="test-key", http_client=mock_client)
+    ai_service = AIExtractionService(
+        ocr_client=ocr_client, image_guard=AcceptingGuard()
+    )  # type: ignore[arg-type]
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -685,7 +687,9 @@ async def test_ocr_sends_reasoning_effort_only_when_configured(
         bodies.append(json.loads(request.content))
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": '{"raw_text": "x", "items": []}'}}]},
+            json={
+                "choices": [{"message": {"content": '{"raw_text": "x", "items": []}'}}]
+            },
         )
 
     http_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -705,11 +709,13 @@ async def test_ocr_sends_reasoning_effort_only_when_configured(
     assert "max_tokens" not in bodies[0]
     assert "temperature" not in bodies[0]
 
+
 @pytest.mark.anyio
 async def test_ocr_label_route_openai_timeout_maps_to_504(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/ocr/label maps OpenAI timeout to HTTP 504."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -718,14 +724,14 @@ async def test_ocr_label_route_openai_timeout_maps_to_504(
 
     mock_transport = httpx.MockTransport(timeout_handler)
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    ocr_client = OpenAIVisionOCR(
-        api_key="test-key", http_client=mock_client
-    )
-    ai_service = AIExtractionService(ocr_client=ocr_client, image_guard=AcceptingGuard())  # type: ignore[arg-type]
+    ocr_client = OpenAIVisionOCR(api_key="test-key", http_client=mock_client)
+    ai_service = AIExtractionService(
+        ocr_client=ocr_client, image_guard=AcceptingGuard()
+    )  # type: ignore[arg-type]
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -747,6 +753,7 @@ async def test_ocr_label_route_openai_service_unavailable_maps_to_503(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/ocr/label maps 503 or connect error to HTTP 503."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -755,14 +762,14 @@ async def test_ocr_label_route_openai_service_unavailable_maps_to_503(
 
     mock_transport = httpx.MockTransport(error_handler)
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    ocr_client = OpenAIVisionOCR(
-        api_key="test-key", http_client=mock_client
-    )
-    ai_service = AIExtractionService(ocr_client=ocr_client, image_guard=AcceptingGuard())  # type: ignore[arg-type]
+    ocr_client = OpenAIVisionOCR(api_key="test-key", http_client=mock_client)
+    ai_service = AIExtractionService(
+        ocr_client=ocr_client, image_guard=AcceptingGuard()
+    )  # type: ignore[arg-type]
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -784,6 +791,7 @@ async def test_ocr_label_route_openai_bad_response_maps_to_502(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/ocr/label maps malformed response to HTTP 502."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -792,14 +800,14 @@ async def test_ocr_label_route_openai_bad_response_maps_to_502(
 
     mock_transport = httpx.MockTransport(bad_response_handler)
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    ocr_client = OpenAIVisionOCR(
-        api_key="test-key", http_client=mock_client
-    )
-    ai_service = AIExtractionService(ocr_client=ocr_client, image_guard=AcceptingGuard())  # type: ignore[arg-type]
+    ocr_client = OpenAIVisionOCR(api_key="test-key", http_client=mock_client)
+    ai_service = AIExtractionService(
+        ocr_client=ocr_client, image_guard=AcceptingGuard()
+    )  # type: ignore[arg-type]
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -821,6 +829,7 @@ async def test_asr_route_whisper_success(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/asr returns 200 with MockTransport Whisper response."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -830,14 +839,12 @@ async def test_asr_route_whisper_success(
         )
     )
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    whisper_client = GroqWhisperClient(
-        api_key="test-key", http_client=mock_client
-    )
+    whisper_client = GroqWhisperClient(api_key="test-key", http_client=mock_client)
     ai_service = AIExtractionService(whisper_client=whisper_client)
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -862,6 +869,7 @@ async def test_asr_route_whisper_timeout_maps_to_504(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/asr maps Groq Whisper timeout to HTTP 504."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -870,14 +878,12 @@ async def test_asr_route_whisper_timeout_maps_to_504(
 
     mock_transport = httpx.MockTransport(timeout_handler)
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    whisper_client = GroqWhisperClient(
-        api_key="test-key", http_client=mock_client
-    )
+    whisper_client = GroqWhisperClient(api_key="test-key", http_client=mock_client)
     ai_service = AIExtractionService(whisper_client=whisper_client)
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -899,6 +905,7 @@ async def test_asr_route_whisper_unavailable_maps_to_503(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/asr maps Groq 503 or connect failure to HTTP 503."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -906,14 +913,12 @@ async def test_asr_route_whisper_unavailable_maps_to_503(
         lambda req: httpx.Response(503, text="Groq Unavailable", request=req)
     )
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    whisper_client = GroqWhisperClient(
-        api_key="test-key", http_client=mock_client
-    )
+    whisper_client = GroqWhisperClient(api_key="test-key", http_client=mock_client)
     ai_service = AIExtractionService(whisper_client=whisper_client)
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -935,6 +940,7 @@ async def test_asr_route_whisper_bad_response_maps_to_502(
     api_client: httpx.AsyncClient,
 ) -> None:
     """POST /extractions/asr maps malformed Whisper JSON to HTTP 502."""
+
     async def get_user() -> AuthenticatedUser:
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
@@ -942,14 +948,12 @@ async def test_asr_route_whisper_bad_response_maps_to_502(
         lambda req: httpx.Response(200, text="not valid json", request=req)
     )
     mock_client = httpx.AsyncClient(transport=mock_transport)
-    whisper_client = GroqWhisperClient(
-        api_key="test-key", http_client=mock_client
-    )
+    whisper_client = GroqWhisperClient(api_key="test-key", http_client=mock_client)
     ai_service = AIExtractionService(whisper_client=whisper_client)
 
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
 
     try:
@@ -1023,7 +1027,9 @@ def test_speech_parser_on_sample_voice() -> None:
     """Speech parser extracts culinary items with quantities from spoken Vietnamese."""
     from AI.extraction.asr.speech_parser import parse_vietnamese_speech
 
-    transcript = "Hôm nay tôi vừa đi chợ mua nửa cân thịt bò và hai lạng tỏi với một bó hành lá."
+    transcript = (
+        "Hôm nay tôi vừa đi chợ mua nửa cân thịt bò và hai lạng tỏi với một bó hành lá."
+    )
     items = parse_vietnamese_speech(transcript)
     assert len(items) == 3
     names = [it["name"] for it in items]
@@ -1056,7 +1062,11 @@ def test_pantry_parser_master_code_matching_and_enrichment() -> None:
     assert matched["nutrition"]["energy_kcal"] > 0
 
     enriched = parser.enrich_item(
-        {"name": "0.5kg thịt bò tươi", "quantity_g": 500.0, "quantity_source": "extracted"}
+        {
+            "name": "0.5kg thịt bò tươi",
+            "quantity_g": 500.0,
+            "quantity_source": "extracted",
+        }
     )
     assert enriched["code"] == "20362"
     assert enriched["quantity_g"] == 500.0
@@ -1158,8 +1168,8 @@ async def test_rejected_image_returns_422_and_never_calls_ocr(
         image_guard=RejectingGuard(),  # type: ignore[arg-type]
     )
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
     try:
         resp = await api_client.post(
@@ -1195,8 +1205,8 @@ async def test_ocr_routes_reject_ingredients_photo(
         image_guard=IngredientsPhotoGuard(),  # type: ignore[arg-type]
     )
     app.dependency_overrides[require_authentication] = get_user
-    app.dependency_overrides[get_extraction_service] = lambda: (
-        make_extraction_service(ai_service)
+    app.dependency_overrides[get_extraction_service] = lambda: make_extraction_service(
+        ai_service
     )
     try:
         resp = await api_client.post(
@@ -1213,35 +1223,55 @@ async def test_ocr_routes_reject_ingredients_photo(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("category", [ImageCategory.OTHER, ImageCategory.INVOICE])
-async def test_process_photo_rejected_never_calls_recognizer(category: ImageCategory) -> None:
+async def test_process_photo_rejected_never_calls_recognizer(
+    category: ImageCategory,
+) -> None:
     from AI.errors import ImageNotSupportedError
 
     guard = Mock()
     guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
     recognizer = Mock()
     recognizer.recognize = AsyncMock()
-    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer)
+    service = AIExtractionService(
+        image_guard=guard, ingredient_photo_recognizer=recognizer
+    )
     with pytest.raises(ImageNotSupportedError):
         await service.process_ingredients_photo(b"image")
     recognizer.recognize.assert_not_awaited()
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("category", [ImageCategory.FOOD_LABEL, ImageCategory.INGREDIENTS_PHOTO])
+@pytest.mark.parametrize(
+    "category", [ImageCategory.FOOD_LABEL, ImageCategory.INGREDIENTS_PHOTO]
+)
 async def test_process_photo_enriches_names(category: ImageCategory) -> None:
     guard = Mock()
     guard.classify = AsyncMock(return_value=GuardVerdict(category, 0.9, ""))
     recognizer = Mock()
-    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
-        [RecognizedItem("sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")], True
-    ))
+    recognizer.recognize = AsyncMock(
+        return_value=RecognizedPhoto(
+            [
+                RecognizedItem(
+                    "sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới"
+                )
+            ],
+            True,
+        )
+    )
     parser = Mock()
     parser.enrich_item.return_value = {"name": "Sữa tươi", "code": 10001}
-    service = AIExtractionService(image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser)
+    service = AIExtractionService(
+        image_guard=guard, ingredient_photo_recognizer=recognizer, pantry_parser=parser
+    )
     photo = await service.process_ingredients_photo(b"image")
     item = photo.items[0]
     assert (item.name, item.raw_name, item.code) == ("Sữa tươi", "sữa tươi", "10001")
-    assert (item.quantity, item.unit, item.confidence, item.note) == (2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới")
+    assert (item.quantity, item.unit, item.confidence, item.note) == (
+        2,
+        PhotoUnit.PACK,
+        PhotoConfidence.HIGH,
+        "ngăn dưới",
+    )
     assert photo.has_opaque_containers is True
     parser.enrich_item.assert_called_once_with({"name": "sữa tươi"})
 
@@ -1249,9 +1279,11 @@ async def test_process_photo_enriches_names(category: ImageCategory) -> None:
 @pytest.mark.anyio
 async def test_process_photo_preserves_unmatched_name() -> None:
     recognizer = Mock()
-    recognizer.recognize = AsyncMock(return_value=RecognizedPhoto(
-        [RecognizedItem("rau lạ", None, None, PhotoConfidence.LOW, None)], False
-    ))
+    recognizer.recognize = AsyncMock(
+        return_value=RecognizedPhoto(
+            [RecognizedItem("rau lạ", None, None, PhotoConfidence.LOW, None)], False
+        )
+    )
     parser = Mock()
     parser.enrich_item.return_value = {"name": "rau lạ", "code": None}
     service = AIExtractionService(
@@ -1265,7 +1297,9 @@ async def test_process_photo_preserves_unmatched_name() -> None:
 
 
 @pytest.mark.anyio
-async def test_photo_recognizer_injected_and_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_photo_recognizer_injected_and_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from AI.extraction import service as module
 
     recognizer = Mock()
@@ -1407,3 +1441,131 @@ async def test_photo_ingredients_requires_auth(
         files={"file": ("photo.png", _png_bytes(), "image/png")},
     )
     assert response.status_code == 401
+
+
+@pytest.mark.anyio
+async def test_openai_client_respects_deadline_and_min_retry_headroom(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    import time
+
+    from AI.errors import ExtractionTimeoutError
+    from AI.llm.openai_client import OpenAIClient
+
+    calls = 0
+    slept: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        slept.append(delay)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = OpenAIClient(
+            api_key="test-key",
+            max_retries=2,
+            backoff_factor=0.05,
+            http_client=http_client,
+        )
+        deadline = time.monotonic() + 10.0
+        with pytest.raises(ExtractionTimeoutError):
+            await client.create_raw_chat_completion(
+                {"model": "gpt-4o-mini", "messages": []},
+                deadline=deadline,
+                min_retry_headroom=15.0,
+            )
+
+    assert calls == 1
+    assert slept == []
+
+
+@pytest.mark.anyio
+async def test_openai_client_stops_429_retry_when_retry_after_exceeds_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    import time
+
+    from AI.errors import ExtractionUnavailableError
+    from AI.llm.openai_client import OpenAIClient
+
+    calls = 0
+    slept: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        slept.append(delay)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(429, headers={"Retry-After": "30"})
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = OpenAIClient(
+            api_key="test-key",
+            max_retries=2,
+            http_client=http_client,
+        )
+        deadline = time.monotonic() + 10.0
+        with pytest.raises(ExtractionUnavailableError):
+            await client.create_raw_chat_completion(
+                {"model": "gpt-4o-mini", "messages": []},
+                deadline=deadline,
+            )
+
+    assert calls == 1
+    assert slept == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ('```json\n{"a": 1}\n```', '{"a": 1}'),
+        ('```\n[{"a": 1}]\n```', '[{"a": 1}]'),
+        ('  {"a": 1}  ', '{"a": 1}'),
+    ],
+)
+def test_strip_markdown_json_fence(raw: str, expected: str) -> None:
+    from AI.llm.openai_client import strip_markdown_json_fence
+
+    assert strip_markdown_json_fence(raw) == expected
+
+
+@pytest.mark.anyio
+async def test_image_guard_respects_strict_and_deadline() -> None:
+    import time
+
+    from AI.errors import ExtractionTimeoutError, ImagePreprocessingError
+
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"category": "ingredients_photo", "confidence": 0.9, "reason": "ok"}'
+                        }
+                    }
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        guard = OpenAIImageGuard(api_key="test-key", http_client=http_client)
+        with pytest.raises(ImagePreprocessingError):
+            await guard.classify(b"bad", strict=True)
+        with pytest.raises(ExtractionTimeoutError):
+            await guard.classify(_png_bytes(), deadline=time.monotonic() - 1.0)
+
+    assert calls == 0

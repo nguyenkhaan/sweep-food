@@ -15,8 +15,8 @@ from AI.llm.openai_client import OpenAIClient
 from src.core.setting import (
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
+    OPENAI_GUARD_TIMEOUT_SECONDS,
     OPENAI_OCR_GUARD_MODEL,
-    OPENAI_TIMEOUT_SECONDS,
 )
 
 GUARD_MAX_DIM = 720
@@ -84,23 +84,36 @@ class OpenAIImageGuard:
     ) -> None:
         self.api_key = api_key if api_key is not None else OPENAI_API_KEY
         self.model = model or OPENAI_OCR_GUARD_MODEL
-        self.timeout = timeout if timeout is not None else float(OPENAI_TIMEOUT_SECONDS)
+        self.timeout = (
+            timeout if timeout is not None else float(OPENAI_GUARD_TIMEOUT_SECONDS)
+        )
         self.openai_client = openai_client or OpenAIClient(
             api_key=self.api_key,
             base_url=(base_url or OPENAI_BASE_URL).rstrip("/"),
             model=self.model,
             timeout=self.timeout,
+            max_retries=1,
             http_client=http_client,
         )
 
-    async def classify(self, image_bytes: bytes) -> GuardVerdict:
+    async def classify(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        strict: bool = False,
+    ) -> GuardVerdict:
         """Return the guard verdict for one image."""
         if not self.api_key or not self.api_key.strip():
             raise ExtractionUnavailableError(
                 "OpenAI API key is missing or not configured."
             )
         b64_str, stats = await asyncio.to_thread(
-            encode_image_to_base64, image_bytes, max_dim=GUARD_MAX_DIM
+            encode_image_to_base64,
+            image_bytes,
+            max_dim=GUARD_MAX_DIM,
+            strict=strict,
         )
         messages = [
             {
@@ -121,7 +134,8 @@ class OpenAIImageGuard:
             messages,
             model=self.model,
             max_completion_tokens=256,
-            timeout=self.timeout,
+            timeout=timeout if timeout is not None else self.timeout,
+            deadline=deadline,
         )
         return _parse_verdict(payload)
 
