@@ -9,6 +9,51 @@ class AppL10nVi extends AppL10n {
   AppL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get fridgeCaptureTitle => 'Chụp tủ lạnh';
+
+  @override
+  String get fridgeCaptureSubtitle =>
+      'Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.';
+
+  @override
+  String get fridgeCaptureMode => 'Tủ lạnh';
+
+  @override
+  String get fridgeCaptureGuide =>
+      'Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.';
+
+  @override
+  String get fridgeCaptureBusy => 'Đang nhận diện nguyên liệu…';
+
+  @override
+  String get fridgeCaptureFailed => 'Chưa thể phân tích ảnh';
+
+  @override
+  String get fridgeServiceUnavailable => 'Nhận diện đang gián đoạn';
+
+  @override
+  String get fridgeServiceHint =>
+      'Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.';
+
+  @override
+  String get fridgeNothingAdded => 'Ảnh này chưa làm thay đổi kho.';
+
+  @override
+  String get fridgeAiUnsure => 'AI chưa chắc · Kiểm tra tên';
+
+  @override
+  String get fridgeOpaque =>
+      'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.';
+
+  @override
+  String get fridgeReviewIntro =>
+      'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.';
+
+  @override
+  String get fridgeCaptureRetryHint =>
+      'Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.';
+
+  @override
   String get availabilityRequired => 'Cần';
 
   @override
@@ -2528,4 +2573,21 @@ class AppL10nVi extends AppL10n {
   @override
   String get allergyUnverifiedWarning =>
       'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.';
+
+  @override
+  String get fridgeReviewTitle => 'Duyệt nguyên liệu';
+
+  @override
+  String get fridgeReviewMissingDetails =>
+      'Nhập tên và số lượng cho từng món đã chọn.';
+
+  @override
+  String get fridgeReviewMissingQuantity => 'Chưa có số lượng';
+
+  @override
+  String get fridgeReviewIdentityHint =>
+      'Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.';
+
+  @override
+  String get fridgeReviewUseManual => 'Dùng tên nhập tay';
 }

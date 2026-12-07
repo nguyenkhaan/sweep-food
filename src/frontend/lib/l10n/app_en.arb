@@ -1,5 +1,18 @@
 {
   "@@locale": "en",
+  "fridgeCaptureTitle": "Scan your fridge",
+  "fridgeCaptureSubtitle": "Photograph one shelf or choose a photo. Review each item before adding it.",
+  "fridgeCaptureMode": "Fridge",
+  "fridgeCaptureGuide": "Frame one shelf at eye level so each ingredient is clearly visible.",
+  "fridgeCaptureBusy": "Identifying ingredients…",
+  "fridgeCaptureFailed": "Couldn’t analyze this photo",
+  "fridgeServiceUnavailable": "Recognition is unavailable",
+  "fridgeServiceHint": "We couldn’t reach the recognition service. Try again later or add items manually.",
+  "fridgeNothingAdded": "Nothing from this photo has been added to your pantry.",
+  "fridgeAiUnsure": "Check identification",
+  "fridgeOpaque": "Food inside closed containers isn’t visible. Add it manually.",
+  "fridgeReviewIntro": "Select what you want to keep. Tap the pencil to correct an ingredient or its quantity.",
+  "fridgeCaptureRetryHint": "Check your connection and try again, or enter items manually. Nothing has been added.",
   "availabilityRequired": "Required",
   "availabilityPantry": "In pantry",
   "availabilityMissing": "Missing",
@@ -915,5 +928,10 @@
   "safetyDiagnosticConflict": "A recipe ingredient conflicts with this restriction.",
   "safetyDiagnosticUnknown": "There is not enough reviewed evidence to assess this restriction.",
   "safetyDiagnosticIngredient": "Ingredient in the recipe",
-  "allergyUnverifiedWarning": "Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating."
+  "allergyUnverifiedWarning": "Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating.",
+  "fridgeReviewTitle": "Review ingredients",
+  "fridgeReviewMissingDetails": "Enter a name and quantity for each selected item.",
+  "fridgeReviewMissingQuantity": "No quantity yet",
+  "fridgeReviewIdentityHint": "Select a catalog ingredient or enter a name manually.",
+  "fridgeReviewUseManual": "Use this name manually"
 }

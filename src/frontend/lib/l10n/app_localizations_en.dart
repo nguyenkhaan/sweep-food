@@ -9,6 +9,52 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get fridgeCaptureTitle => 'Scan your fridge';
+
+  @override
+  String get fridgeCaptureSubtitle =>
+      'Photograph one shelf or choose a photo. Review each item before adding it.';
+
+  @override
+  String get fridgeCaptureMode => 'Fridge';
+
+  @override
+  String get fridgeCaptureGuide =>
+      'Frame one shelf at eye level so each ingredient is clearly visible.';
+
+  @override
+  String get fridgeCaptureBusy => 'Identifying ingredients…';
+
+  @override
+  String get fridgeCaptureFailed => 'Couldn’t analyze this photo';
+
+  @override
+  String get fridgeServiceUnavailable => 'Recognition is unavailable';
+
+  @override
+  String get fridgeServiceHint =>
+      'We couldn’t reach the recognition service. Try again later or add items manually.';
+
+  @override
+  String get fridgeNothingAdded =>
+      'Nothing from this photo has been added to your pantry.';
+
+  @override
+  String get fridgeAiUnsure => 'Check identification';
+
+  @override
+  String get fridgeOpaque =>
+      'Food inside closed containers isn’t visible. Add it manually.';
+
+  @override
+  String get fridgeReviewIntro =>
+      'Select what you want to keep. Tap the pencil to correct an ingredient or its quantity.';
+
+  @override
+  String get fridgeCaptureRetryHint =>
+      'Check your connection and try again, or enter items manually. Nothing has been added.';
+
+  @override
   String get availabilityRequired => 'Required';
 
   @override
@@ -2556,4 +2602,21 @@ class AppL10nEn extends AppL10n {
   @override
   String get allergyUnverifiedWarning =>
       'Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating.';
+
+  @override
+  String get fridgeReviewTitle => 'Review ingredients';
+
+  @override
+  String get fridgeReviewMissingDetails =>
+      'Enter a name and quantity for each selected item.';
+
+  @override
+  String get fridgeReviewMissingQuantity => 'No quantity yet';
+
+  @override
+  String get fridgeReviewIdentityHint =>
+      'Select a catalog ingredient or enter a name manually.';
+
+  @override
+  String get fridgeReviewUseManual => 'Use this name manually';
 }

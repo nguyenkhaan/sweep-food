@@ -13,8 +13,11 @@ import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/features/catalog/domain/entities/ingredient.dart';
+import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/receipt_review_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/parsed_item_row.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
@@ -34,21 +37,26 @@ class ReceiptReviewScreen extends ConsumerWidget {
     final controller = ref.read(receiptReviewControllerProvider(job).notifier);
     final sweep = context.sweep;
     final isEmpty = state.items.isEmpty;
+    final isFridge = job.type == ScanType.fridge;
     // "All ticked" means every supported food; unsupported ones stay unticked.
     final supportedIdx = [
       for (var i = 0; i < state.items.length; i++)
-        if (state.items[i].isSupported) i,
+        if (isFridge || state.items[i].isSupported) i,
     ];
     final allSelected =
         supportedIdx.isNotEmpty && supportedIdx.every(state.isSelected);
 
     return EmeraldSystemOverlay(
-      child: Scaffold(
+      child: PopScope(
+        canPop: !state.saving,
+        child: AbsorbPointer(
+          absorbing: state.saving,
+          child: Scaffold(
         backgroundColor: context.colors.surface,
         body: Column(
           children: [
             EmeraldSplitHeader(
-              title: l10n.reviewReceiptTitle(state.items.length),
+              title: isFridge ? l10n.fridgeReviewTitle : l10n.reviewReceiptTitle(state.items.length),
               onBack: () => context.pop(),
             ),
             Expanded(
@@ -60,7 +68,18 @@ class ReceiptReviewScreen extends ConsumerWidget {
                   Gap.xxl * 2,
                 ),
                 children: [
-                  Row(
+                  if (isFridge) ...[
+                    Text(l10n.fridgeReviewIntro, style: context.text.bodyMedium),
+                    if (job.warnings.contains('ITEMS_IN_OPAQUE_CONTAINERS'))
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(AppIcons.info),
+                        title: Text(l10n.fridgeOpaque),
+                        trailing: const Icon(AppIcons.chevronRight),
+                        onTap: () => context.push('${Routes.pantry}/${Routes.addIngredient}'),
+                      ),
+                  ],
+                  if (!isFridge) Row(
                     children: [
                       Container(
                         width: 56,
@@ -148,7 +167,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       ParsedItemRow(
                         item: state.items[i],
                         selected: state.isSelected(i),
-                        unsupported: !state.items[i].isSupported,
+                        unsupported: !isFridge && !state.items[i].isSupported,
+                        showMissingQuantity: isFridge,
                         onToggle: () => controller.toggleItem(i),
                         onEdit: () =>
                             _editItem(context, i, state.items[i], controller),
@@ -217,7 +237,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (state.hasSelectedUnsupported) ...[
+                      if (!isFridge && state.hasSelectedUnsupported) ...[
                         Text(
                           l10n.scanRemoveUnsupportedHint,
                           textAlign: TextAlign.center,
@@ -229,8 +249,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       ],
                       FilledButton(
                         onPressed:
-                            state.selectedCount == 0 ||
-                                state.hasSelectedUnsupported
+                            state.saving || state.selectedCount == 0 ||
+                                (!isFridge && state.hasSelectedUnsupported)
                             ? null
                             : () async {
                                 try {
@@ -242,6 +262,9 @@ class ReceiptReviewScreen extends ConsumerWidget {
                                     context.l10n.scanAddedCountToPantry(count),
                                   );
                                   context.go(Routes.pantry);
+                                } on MissingFridgeDetailsException {
+                                  if (!context.mounted) return;
+                                  AppSnack.show(context, context.l10n.fridgeReviewMissingDetails);
                                 } on Object catch (e) {
                                   if (!context.mounted) return;
                                   AppSnack.show(
@@ -260,7 +283,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                             borderRadius: Radii.brMd,
                           ),
                         ),
-                        child: Text(
+                        child: state.saving ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(
                           state.selectedCount > 0
                               ? l10n.reviewAddCount(state.selectedCount)
                               : l10n.reviewPickAtLeastOne,
@@ -272,6 +295,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+          ),
+        ),
           ),
         ),
       ),
@@ -291,6 +316,10 @@ class ReceiptReviewScreen extends ConsumerWidget {
     );
     var selectedUnit = item.unit;
     var selectedTier = item.storageTier;
+    final isFridge = job.type == ScanType.fridge;
+    Ingredient? selectedIngredient;
+    var useManualName = false;
+    var query = item.name;
 
     await showAppBottomSheet<void>(
       context,
@@ -309,10 +338,51 @@ class ReceiptReviewScreen extends ConsumerWidget {
                   children: [
                     TextField(
                       controller: nameController,
+                      onChanged: isFridge
+                          ? (value) => setState(() {
+                              query = value;
+                              selectedIngredient = null;
+                              useManualName = true;
+                            })
+                          : null,
                       decoration: InputDecoration(
                         labelText: l10n.pantryFieldName,
                       ),
                     ),
+                    if (isFridge)
+                      Text(l10n.fridgeReviewIdentityHint, style: context.text.bodySmall),
+                    if (isFridge)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          selectedIngredient = null;
+                          useManualName = true;
+                        }),
+                        child: Text(l10n.fridgeReviewUseManual),
+                      ),
+                    if (isFridge)
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final results = ref.watch(ingredientSearchProvider(query));
+                          return results.maybeWhen(
+                            data: (items) => Wrap(
+                              spacing: Gap.xs,
+                              children: [
+                                for (final ingredient in items.take(8))
+                                  ActionChip(
+                                    label: Text(ingredient.name),
+                                    onPressed: () => setState(() {
+                                      selectedIngredient = ingredient;
+                                      useManualName = false;
+                                      nameController.text = ingredient.name;
+                                      query = ingredient.name;
+                                    }),
+                                  ),
+                              ],
+                            ),
+                            orElse: () => const SizedBox.shrink(),
+                          );
+                        },
+                      ),
                     Gap.gapSm,
                     Row(
                       children: [
@@ -320,7 +390,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                           flex: 2,
                           child: TextField(
                             controller: qtyController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: InputDecoration(
                               labelText: l10n.pantryStatQuantity,
                             ),
@@ -398,8 +468,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       label: l10n.commonSave,
                       onPressed: () {
                         final qty =
-                            double.tryParse(qtyController.text.trim()) ??
-                            item.quantity;
+                            double.tryParse(qtyController.text.trim().replaceAll(',', '.')) ??
+                            (isFridge ? 0 : item.quantity);
                         final newName = nameController.text.trim();
                         final renamed = newName != item.name;
                         controller.updateItem(
@@ -409,18 +479,18 @@ class ReceiptReviewScreen extends ConsumerWidget {
                             quantity: qty,
                             unit: selectedUnit,
                             // The food group follows the smart-parser match.
-                            category: renamed ? '' : item.category,
+                            category: selectedIngredient?.category ?? (useManualName || renamed ? '' : item.category),
                             storageTier: selectedTier,
                             isExpiryWarn: false,
-                            ingredientId: renamed ? null : item.ingredientId,
+                            ingredientId: selectedIngredient?.id ?? (useManualName || renamed ? null : item.ingredientId),
                             freshness:
-                                renamed || selectedTier != item.storageTier
+                                renamed || useManualName || selectedIngredient != null || selectedTier != item.storageTier
                                 ? null
                                 : item.freshness,
                           ),
                         );
                         // Renamed: let the smart parser look at the new name.
-                        if (renamed) controller.rematchItem(index);
+                        if (renamed && !isFridge) controller.rematchItem(index);
                         ctx.pop();
                       },
                     ),
@@ -432,6 +502,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
         ),
       ),
     );
+    nameController.dispose();
+    qtyController.dispose();
   }
 }
 

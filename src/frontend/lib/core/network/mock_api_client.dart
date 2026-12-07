@@ -1851,6 +1851,11 @@ class MockApiClient implements ApiClient {
     List<UploadFile> files = const [],
     Duration? receiveTimeout,
   }) async {
+    if (path == ApiPaths.extractionPhotoIngredients) {
+      throw const MockFixtureException(
+        'Ingredient photo extraction is unavailable in mock mode.',
+      );
+    }
     await Future<void>.delayed(_latency * 2);
     log.d('MOCK MULTIPART $path (${files.length} file)');
     // Scan endpoints return a canned ScanJob fixture in M4.

@@ -62,8 +62,10 @@ class PantryListController extends _$PantryListController {
   PantryRepository get _repo => ref.read(pantryRepositoryProvider);
   List<PantryItem> get _current => state.asData?.value ?? const [];
 
-  Future<PantryItem> add(PantryItemDraft draft) async {
-    final res = await _repo.add(draft);
+  Future<PantryItem> add(PantryItemDraft draft, {String? idempotencyKey}) async {
+    final res = idempotencyKey == null
+        ? await _repo.add(draft)
+        : await _repo.add(draft, idempotencyKey: idempotencyKey);
     return res.fold((f) => throw f, (item) {
       state = AsyncData([..._current, item]);
       ref.invalidate(pantrySummaryProvider);

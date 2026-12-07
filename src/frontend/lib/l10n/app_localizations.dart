@@ -97,6 +97,84 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @fridgeCaptureTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp tủ lạnh'**
+  String get fridgeCaptureTitle;
+
+  /// No description provided for @fridgeCaptureSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.'**
+  String get fridgeCaptureSubtitle;
+
+  /// No description provided for @fridgeCaptureMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ lạnh'**
+  String get fridgeCaptureMode;
+
+  /// No description provided for @fridgeCaptureGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.'**
+  String get fridgeCaptureGuide;
+
+  /// No description provided for @fridgeCaptureBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhận diện nguyên liệu…'**
+  String get fridgeCaptureBusy;
+
+  /// No description provided for @fridgeCaptureFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể phân tích ảnh'**
+  String get fridgeCaptureFailed;
+
+  /// No description provided for @fridgeServiceUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận diện đang gián đoạn'**
+  String get fridgeServiceUnavailable;
+
+  /// No description provided for @fridgeServiceHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.'**
+  String get fridgeServiceHint;
+
+  /// No description provided for @fridgeNothingAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này chưa làm thay đổi kho.'**
+  String get fridgeNothingAdded;
+
+  /// No description provided for @fridgeAiUnsure.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI chưa chắc · Kiểm tra tên'**
+  String get fridgeAiUnsure;
+
+  /// No description provided for @fridgeOpaque.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.'**
+  String get fridgeOpaque;
+
+  /// No description provided for @fridgeReviewIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.'**
+  String get fridgeReviewIntro;
+
+  /// No description provided for @fridgeCaptureRetryHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.'**
+  String get fridgeCaptureRetryHint;
+
   /// No description provided for @availabilityRequired.
   ///
   /// In vi, this message translates to:
@@ -4590,6 +4668,36 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.'**
   String get allergyUnverifiedWarning;
+
+  /// No description provided for @fridgeReviewTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Duyệt nguyên liệu'**
+  String get fridgeReviewTitle;
+
+  /// No description provided for @fridgeReviewMissingDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên và số lượng cho từng món đã chọn.'**
+  String get fridgeReviewMissingDetails;
+
+  /// No description provided for @fridgeReviewMissingQuantity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có số lượng'**
+  String get fridgeReviewMissingQuantity;
+
+  /// No description provided for @fridgeReviewIdentityHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.'**
+  String get fridgeReviewIdentityHint;
+
+  /// No description provided for @fridgeReviewUseManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng tên nhập tay'**
+  String get fridgeReviewUseManual;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

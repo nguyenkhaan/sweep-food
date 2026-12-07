@@ -22,6 +22,8 @@ _ParsedItemDraftDto _$ParsedItemDraftDtoFromJson(Map<String, dynamic> json) =>
       priceVnd: (json['price_vnd'] as num?)?.toInt(),
       isExpiryWarn: json['is_expiry_warn'] as bool? ?? false,
       masterIngredientId: json['master_ingredient_id'] as String?,
+      photoConfidence: json['photoConfidence'] as String?,
+      photoNote: json['photoNote'] as String?,
     );
 
 Map<String, dynamic> _$ParsedItemDraftDtoToJson(_ParsedItemDraftDto instance) =>
@@ -36,4 +38,6 @@ Map<String, dynamic> _$ParsedItemDraftDtoToJson(_ParsedItemDraftDto instance) =>
       'price_vnd': instance.priceVnd,
       'is_expiry_warn': instance.isExpiryWarn,
       'master_ingredient_id': instance.masterIngredientId,
+      'photoConfidence': instance.photoConfidence,
+      'photoNote': instance.photoNote,
     };

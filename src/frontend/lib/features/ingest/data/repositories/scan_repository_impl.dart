@@ -27,6 +27,10 @@ class ScanRepositoryImpl implements ScanRepository {
       _submit(ScanType.receipt, mediaPath: imagePath);
 
   @override
+  Future<Result<ScanJob>> scanFridge(String imagePath) =>
+      _submit(ScanType.fridge, mediaPath: imagePath);
+
+  @override
   Future<Result<ScanJob>> scanVoice({String? audioPath, String? transcript}) =>
       _submit(ScanType.voice, mediaPath: audioPath, transcript: transcript);
 

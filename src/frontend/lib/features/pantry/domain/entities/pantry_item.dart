@@ -10,6 +10,7 @@ part 'pantry_item.freezed.dart';
 enum PantrySource {
   labelScan('label_scan'),
   receiptScan('receipt_scan'),
+  photoScan('photo_scan'),
   voice('voice'),
   manual('manual'),
   cooked('cooked'); // leftover saved after cooking
@@ -25,6 +26,7 @@ enum PantrySource {
   String label(AppL10n l10n) => switch (this) {
     PantrySource.labelScan => l10n.pantrySourceLabelScan,
     PantrySource.receiptScan => l10n.pantrySourceReceiptScan,
+    PantrySource.photoScan => l10n.fridgeCaptureTitle,
     PantrySource.voice => l10n.pantrySourceVoice,
     PantrySource.manual => l10n.pantrySourceManual,
     PantrySource.cooked => l10n.pantrySourceCooked,

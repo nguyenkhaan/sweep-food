@@ -1,5 +1,18 @@
 {
   "@@locale": "vi",
+  "fridgeCaptureTitle": "Chụp tủ lạnh",
+  "fridgeCaptureSubtitle": "Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.",
+  "fridgeCaptureMode": "Tủ lạnh",
+  "fridgeCaptureGuide": "Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.",
+  "fridgeCaptureBusy": "Đang nhận diện nguyên liệu…",
+  "fridgeCaptureFailed": "Chưa thể phân tích ảnh",
+  "fridgeServiceUnavailable": "Nhận diện đang gián đoạn",
+  "fridgeServiceHint": "Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.",
+  "fridgeNothingAdded": "Ảnh này chưa làm thay đổi kho.",
+  "fridgeAiUnsure": "AI chưa chắc · Kiểm tra tên",
+  "fridgeOpaque": "Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.",
+  "fridgeReviewIntro": "Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.",
+  "fridgeCaptureRetryHint": "Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.",
   "availabilityRequired": "Cần",
   "availabilityPantry": "Trong tủ",
   "availabilityMissing": "Thiếu",
@@ -915,5 +928,10 @@
   "safetyDiagnosticConflict": "Một nguyên liệu trong công thức xung đột với hạn chế này.",
   "safetyDiagnosticUnknown": "Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.",
   "safetyDiagnosticIngredient": "Nguyên liệu trong công thức",
-  "allergyUnverifiedWarning": "Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn."
+  "allergyUnverifiedWarning": "Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.",
+  "fridgeReviewTitle": "Duyệt nguyên liệu",
+  "fridgeReviewMissingDetails": "Nhập tên và số lượng cho từng món đã chọn.",
+  "fridgeReviewMissingQuantity": "Chưa có số lượng",
+  "fridgeReviewIdentityHint": "Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.",
+  "fridgeReviewUseManual": "Dùng tên nhập tay"
 }

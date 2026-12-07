@@ -46,11 +46,11 @@ class PantryRemoteDataSource {
     );
   }
 
-  Future<PantryItemDto> add(PantryItemDraft draft) async {
+  Future<PantryItemDto> add(PantryItemDraft draft, {String? idempotencyKey}) async {
     final json = await _api.post(
       ApiPaths.inventoryBatches,
       body: draftToBody(draft),
-      headers: _idempotencyHeaders(),
+      headers: {'Idempotency-Key': idempotencyKey ?? Idempotency.newKey()},
     );
     return PantryItemDto.fromJson(json as Map<String, dynamic>);
   }

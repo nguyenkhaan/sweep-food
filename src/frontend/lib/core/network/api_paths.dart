@@ -59,6 +59,7 @@ abstract final class ApiPaths {
   // Extractions (real backend) — see api-contract.md §11
   static const extractionOcrLabel = '/extractions/ocr/label';
   static const extractionOcrInvoice = '/extractions/ocr/invoice';
+  static const extractionPhotoIngredients = '/extractions/photo/ingredients';
   static const extractionAsr = '/extractions/asr';
   static const extractionText = '/extractions/text';
   static String extractionBarcode(String barcode) =>

@@ -180,9 +180,11 @@ GoRouter appRouter(Ref ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) {
                       final modeQuery = state.uri.queryParameters['mode'];
-                      final initialMode = modeQuery == 'receipt'
-                          ? CameraScanMode.receipt
-                          : CameraScanMode.label;
+                      final initialMode = switch (modeQuery) {
+                        'fridge' => CameraScanMode.fridge,
+                        'receipt' => CameraScanMode.receipt,
+                        _ => CameraScanMode.label,
+                      };
                       return CameraCaptureScreen(initialMode: initialMode);
                     },
                   ),
@@ -223,8 +225,10 @@ GoRouter appRouter(Ref ref) {
                   GoRoute(
                     path: Routes.scanFailed, // '/pantry/scan/failed'
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) =>
-                        ScanFailedScreen(type: state.extra as ScanType?),
+                    builder: (context, state) => ScanFailedScreen(
+                      type: state.extra as ScanType?,
+                      serviceUnavailable: state.uri.queryParameters['service'] == 'unavailable',
+                    ),
                   ),
                 ],
               ),

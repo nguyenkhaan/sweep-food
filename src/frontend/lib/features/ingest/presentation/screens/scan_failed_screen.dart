@@ -14,17 +14,22 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 
 /// I-09 — Không đọc được tem nhãn / hóa đơn / giọng nói.
 class ScanFailedScreen extends StatelessWidget {
-  const ScanFailedScreen({this.type, super.key});
+  const ScanFailedScreen({this.type, this.serviceUnavailable = false, super.key});
 
   final ScanType? type;
+  final bool serviceUnavailable;
 
   String _title(AppL10n l10n) => switch (type) {
+    ScanType.fridge => serviceUnavailable ? l10n.fridgeServiceUnavailable : l10n.fridgeCaptureFailed,
     ScanType.receipt => l10n.scanFailReceiptTitle,
     ScanType.voice => l10n.scanFailVoiceTitle,
     _ => l10n.scanFailLabelTitle,
   };
 
   List<String> _reasons(AppL10n l10n) => switch (type) {
+    ScanType.fridge => serviceUnavailable
+        ? [l10n.fridgeServiceHint, l10n.fridgeNothingAdded]
+        : [l10n.fridgeCaptureGuide, l10n.fridgeCaptureRetryHint],
     ScanType.voice => [
       l10n.scanFailVoiceReason1,
       l10n.scanFailVoiceReason2,
