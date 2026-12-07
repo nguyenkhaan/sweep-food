@@ -13,13 +13,14 @@ import httpx
 
 from AI.errors import ExtractionBadResponseError, ExtractionUnavailableError
 from AI.extraction.ocr.image_preprocessor import encode_image_to_base64
-from AI.llm.openai_client import OpenAIClient
+from AI.llm.openai_client import OpenAIClient, strip_markdown_json_fence
 from src.core.setting import (
+    INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS,
     INGREDIENT_PHOTO_MAX_DIM,
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
     OPENAI_INGREDIENT_PHOTO_MODEL,
-    OPENAI_OCR_REASONING_EFFORT,
+    OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT,
     OPENAI_TIMEOUT_SECONDS,
 )
 
@@ -79,6 +80,37 @@ class RecognizedPhoto:
     has_opaque_containers: bool
 
 
+@dataclass(frozen=True)
+class RecognitionMetadata:
+    """Operational and token metadata for one ingredient photo recognition call."""
+
+    model: str
+    max_dim: int
+    processed_width: int
+    processed_height: int
+    encoded_bytes: int
+    mime_type: str
+    finish_reason: str | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    reasoning_tokens: int | None
+    cached_tokens: int | None
+    raw_usage: dict[str, object]
+    latency_ms: float
+
+
+def _as_optional_int(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return None
+
+
+def _as_int(value: object, default: int = 0) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return default
+
+
 def parse_recognized_photo(payload: object) -> RecognizedPhoto:
     """Validate and normalize a model response."""
     if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
@@ -131,6 +163,10 @@ class OpenAIIngredientPhotoRecognizer:
         timeout: float | None = None,
         max_dim: int | None = None,
         prompt: str | None = None,
+        reasoning_effort: str | None = None,
+        enhance_contrast: bool = False,
+        max_completion_tokens: int | None = None,
+        max_retries: int = 1,
         http_client: httpx.AsyncClient | None = None,
         openai_client: OpenAIClient | None = None,
     ) -> None:
@@ -139,24 +175,50 @@ class OpenAIIngredientPhotoRecognizer:
         self.timeout = timeout if timeout is not None else float(OPENAI_TIMEOUT_SECONDS)
         self.max_dim = max_dim if max_dim is not None else INGREDIENT_PHOTO_MAX_DIM
         self.prompt = prompt if prompt is not None else INGREDIENT_PHOTO_PROMPT
+        self.reasoning_effort = (
+            reasoning_effort
+            if reasoning_effort is not None
+            else OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT
+        )
+        self.enhance_contrast = enhance_contrast
+        self.max_completion_tokens = (
+            max_completion_tokens
+            if max_completion_tokens is not None
+            else INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS
+        )
+        self.max_retries = max(0, max_retries)
         self.openai_client = openai_client or OpenAIClient(
             api_key=self.api_key,
             base_url=base_url or OPENAI_BASE_URL,
             model=self.model,
             timeout=self.timeout,
+            max_retries=self.max_retries,
             http_client=http_client,
         )
 
-    async def recognize(self, image_bytes: bytes) -> RecognizedPhoto:
-        """Recognize an image and validate the model output."""
+    async def recognize_with_metadata(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        min_retry_headroom: float = 15.0,
+        request_id: str | None = None,
+    ) -> tuple[RecognizedPhoto, RecognitionMetadata]:
+        """Recognize an image and return both parsed items and operational metadata."""
         if not self.api_key.strip():
             raise ExtractionUnavailableError(
                 "OpenAI API key is missing or not configured."
             )
         start = time.monotonic()
         encoded, stats = await asyncio.to_thread(
-            encode_image_to_base64, image_bytes, max_dim=self.max_dim
+            encode_image_to_base64,
+            image_bytes,
+            max_dim=self.max_dim,
+            enhance_contrast=self.enhance_contrast,
+            strict=True,
         )
+        mime_type = str(stats.get("mime_type", "image/webp"))
         payload: dict[str, object] = {
             "model": self.model,
             "messages": [
@@ -167,7 +229,7 @@ class OpenAIIngredientPhotoRecognizer:
                         {
                             "type": "image_url",
                             "image_url": {
-                                "url": f"data:{stats.get('mime_type', 'image/webp')};base64,{encoded}",
+                                "url": f"data:{mime_type};base64,{encoded}",
                                 "detail": "high",
                             },
                         },
@@ -175,12 +237,16 @@ class OpenAIIngredientPhotoRecognizer:
                 }
             ],
             "response_format": {"type": "json_object"},
-            "max_completion_tokens": 2048,
+            "max_completion_tokens": self.max_completion_tokens,
         }
-        if OPENAI_OCR_REASONING_EFFORT:
-            payload["reasoning_effort"] = OPENAI_OCR_REASONING_EFFORT
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
         response = await self.openai_client.create_raw_chat_completion(
-            payload, timeout=self.timeout
+            payload,
+            timeout=timeout if timeout is not None else self.timeout,
+            max_retries=self.max_retries,
+            deadline=deadline,
+            min_retry_headroom=min_retry_headroom,
         )
         choices = response.get("choices")
         if (
@@ -189,31 +255,100 @@ class OpenAIIngredientPhotoRecognizer:
             or not isinstance(choices[0], dict)
         ):
             raise ExtractionBadResponseError("OpenAI response missing choices.")
-        message = choices[0].get("message")
+        first_choice = choices[0]
+        raw_finish_reason = first_choice.get("finish_reason")
+        finish_reason = (
+            raw_finish_reason if isinstance(raw_finish_reason, str) else None
+        )
+        if finish_reason == "length":
+            logger.warning(
+                "ingredient photo truncated finish_reason=length request_id=%s model=%s max_dim=%s",
+                request_id,
+                self.model,
+                self.max_dim,
+            )
+        message = first_choice.get("message")
         if (
             not isinstance(message, dict)
             or message.get("refusal")
             or not isinstance(message.get("content"), str)
         ):
             raise ExtractionBadResponseError("OpenAI response missing usable content.")
+        cleaned_content = strip_markdown_json_fence(message["content"])
         try:
-            decoded: object = json.loads(message["content"])
+            decoded: object = json.loads(cleaned_content)
         except (json.JSONDecodeError, TypeError) as error:
             raise ExtractionBadResponseError(
                 "OpenAI response was not valid JSON."
             ) from error
         photo = parse_recognized_photo(decoded)
-        usage = response.get("usage")
-        if not isinstance(usage, dict):
-            usage = {}
+        raw_usage_obj = response.get("usage")
+        raw_usage: dict[str, object] = (
+            dict(raw_usage_obj) if isinstance(raw_usage_obj, dict) else {}
+        )
+        prompt_details = raw_usage.get("prompt_tokens_details")
+        completion_details = raw_usage.get("completion_tokens_details")
+        cached_tokens = (
+            _as_optional_int(prompt_details.get("cached_tokens"))
+            if isinstance(prompt_details, dict)
+            else None
+        )
+        reasoning_tokens = (
+            _as_optional_int(completion_details.get("reasoning_tokens"))
+            if isinstance(completion_details, dict)
+            else None
+        )
+        prompt_tokens = _as_optional_int(raw_usage.get("prompt_tokens"))
+        completion_tokens = _as_optional_int(raw_usage.get("completion_tokens"))
+        latency_ms = (time.monotonic() - start) * 1000.0
+        metadata = RecognitionMetadata(
+            model=self.model,
+            max_dim=self.max_dim,
+            processed_width=_as_int(stats.get("processed_width")),
+            processed_height=_as_int(stats.get("processed_height")),
+            encoded_bytes=_as_int(stats.get("encoded_bytes")),
+            mime_type=mime_type,
+            finish_reason=finish_reason,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            reasoning_tokens=reasoning_tokens,
+            cached_tokens=cached_tokens,
+            raw_usage=raw_usage,
+            latency_ms=latency_ms,
+        )
         logger.info(
-            "ingredient photo model=%s max_dim=%s prompt_tokens=%s completion_tokens=%s latency_ms=%.0f item_count=%s",
+            "ingredient photo request_id=%s model=%s max_dim=%s prompt_tokens=%s "
+            "completion_tokens=%s reasoning_tokens=%s cached_tokens=%s "
+            "finish_reason=%s latency_ms=%.0f item_count=%s",
+            request_id,
             self.model,
             self.max_dim,
-            usage.get("prompt_tokens"),
-            usage.get("completion_tokens"),
-            (time.monotonic() - start) * 1000,
+            prompt_tokens,
+            completion_tokens,
+            reasoning_tokens,
+            cached_tokens,
+            finish_reason,
+            latency_ms,
             len(photo.items),
+        )
+        return photo, metadata
+
+    async def recognize(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        min_retry_headroom: float = 15.0,
+        request_id: str | None = None,
+    ) -> RecognizedPhoto:
+        """Recognize an image and validate the model output."""
+        photo, _ = await self.recognize_with_metadata(
+            image_bytes,
+            timeout=timeout,
+            deadline=deadline,
+            min_retry_headroom=min_retry_headroom,
+            request_id=request_id,
         )
         return photo
 
