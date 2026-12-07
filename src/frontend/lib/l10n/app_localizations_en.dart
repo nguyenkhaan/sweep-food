@@ -2185,15 +2185,89 @@ class AppL10nEn extends AppL10n {
       'Nutrition profile saved. Dish suggestions will refresh.';
 
   @override
+  String get nutritionCustomize => 'Customize profile';
+
+  @override
+  String get nutritionNoAllergiesDeclared => 'No allergies reported';
+
+  @override
+  String get nutritionNotDeclared => 'Not specified';
+
+  @override
+  String get nutritionKitchenPrefs => 'Servings (default)';
+
+  @override
+  String get foodOverviewHeading => 'Body & diet';
+
+  @override
+  String get foodSafetyHeading => 'Safety & preferences';
+
+  @override
+  String get foodMealHeading => 'Meal settings';
+
+  @override
+  String get foodNone => 'None';
+
+  @override
+  String get foodIncreaseServings => 'Increase default servings';
+
+  @override
+  String get foodDecreaseServings => 'Decrease default servings';
+
+  @override
+  String foodWeeklySummary(String energy, int protein, int days) {
+    return '$energy kcal · $protein g protein · $days days';
+  }
+
+  @override
+  String get foodSetupStart => 'Set up food profile';
+
+  @override
+  String get foodSetupContinue => 'Continue setup';
+
+  @override
+  String get foodSetupPartial => 'Setup in progress';
+
+  @override
+  String get foodSetupComplete => 'Setup complete';
+
+  @override
+  String get noAvoidedFoods => 'No ingredients avoided';
+
+  @override
+  String get formNotSetUp => 'Not set up';
+
+  @override
+  String get setupReminderTitle => 'Make suggestions fit your kitchen';
+
+  @override
+  String get setupWeeklyForm => 'Personalize your weekly menu';
+
+  @override
+  String get setupLater => 'Later';
+
+  @override
+  String get nutritionMeasurements => 'Height · Weight';
+
+  @override
+  String get nutritionMeasurementMissing => 'Not updated';
+
+  @override
+  String get nutritionNoKnownAllergies => 'No known allergies';
+
+  @override
+  String get nutritionNoHealthNotes => 'No special considerations';
+
+  @override
   String get nutritionProfileHouseholdTitle => 'Household size';
 
   @override
   String get nutritionProfileHouseholdHint =>
-      'Used to scale servings and ingredient quantities.';
+      'Servings selected when you open a recipe to cook. You can change them for that meal.';
 
   @override
   String nutritionProfileHouseholdValue(int count) {
-    return '$count people';
+    return '$count servings';
   }
 
   @override

@@ -2156,15 +2156,89 @@ class AppL10nVi extends AppL10n {
       'Đã lưu hồ sơ ăn uống. Gợi ý món sẽ được cập nhật.';
 
   @override
+  String get nutritionCustomize => 'Tùy chỉnh hồ sơ';
+
+  @override
+  String get nutritionNoAllergiesDeclared => 'Chưa khai báo dị ứng';
+
+  @override
+  String get nutritionNotDeclared => 'Chưa khai báo';
+
+  @override
+  String get nutritionKitchenPrefs => 'Khẩu phần (mặc định)';
+
+  @override
+  String get foodOverviewHeading => 'Thể trạng & chế độ';
+
+  @override
+  String get foodSafetyHeading => 'An toàn & khẩu vị';
+
+  @override
+  String get foodMealHeading => 'Thiết lập bữa ăn';
+
+  @override
+  String get foodNone => 'Không có';
+
+  @override
+  String get foodIncreaseServings => 'Tăng khẩu phần mặc định';
+
+  @override
+  String get foodDecreaseServings => 'Giảm khẩu phần mặc định';
+
+  @override
+  String foodWeeklySummary(String energy, int protein, int days) {
+    return '$energy kcal · $protein g đạm · $days ngày';
+  }
+
+  @override
+  String get foodSetupStart => 'Thiết lập hồ sơ ăn uống';
+
+  @override
+  String get foodSetupContinue => 'Tiếp tục thiết lập';
+
+  @override
+  String get foodSetupPartial => 'Đang thiết lập';
+
+  @override
+  String get foodSetupComplete => 'Đã hoàn tất';
+
+  @override
+  String get noAvoidedFoods => 'Không kiêng nguyên liệu nào';
+
+  @override
+  String get formNotSetUp => 'Chưa thiết lập';
+
+  @override
+  String get setupReminderTitle => 'Hoàn thiện gợi ý cho căn bếp';
+
+  @override
+  String get setupWeeklyForm => 'Cá nhân hóa thực đơn tuần';
+
+  @override
+  String get setupLater => 'Để sau';
+
+  @override
+  String get nutritionMeasurements => 'Chiều cao · Cân nặng';
+
+  @override
+  String get nutritionMeasurementMissing => 'Chưa cập nhật';
+
+  @override
+  String get nutritionNoKnownAllergies => 'Không có dị ứng đã biết';
+
+  @override
+  String get nutritionNoHealthNotes => 'Không có lưu ý đặc biệt';
+
+  @override
   String get nutritionProfileHouseholdTitle => 'Số người ăn';
 
   @override
   String get nutritionProfileHouseholdHint =>
-      'Dùng để nhân khẩu phần và định lượng nguyên liệu phù hợp.';
+      'Số phần được chọn sẵn khi bạn mở món để nấu. Bạn vẫn có thể đổi cho từng lần nấu.';
 
   @override
   String nutritionProfileHouseholdValue(int count) {
-    return '$count người';
+    return '$count phần';
   }
 
   @override

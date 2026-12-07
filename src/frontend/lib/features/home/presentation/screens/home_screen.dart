@@ -10,6 +10,7 @@ import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
+import 'package:sweepfood/features/home/presentation/widgets/setup_reminder.dart';
 import 'package:sweepfood/features/home/presentation/widgets/food_rescue_impact_card.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_header_bar.dart';
 import 'package:sweepfood/features/home/presentation/widgets/near_expiry_alert_strip.dart';
@@ -92,6 +93,10 @@ class _HomePulseBody extends StatelessWidget {
               onNotifications: () => context.push(Routes.notifications),
             ),
           ),
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: Gap.md),
+            sliver: SliverToBoxAdapter(child: SetupReminder()),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.xxl),
             sliver: SliverToBoxAdapter(
@@ -151,6 +156,7 @@ class _HomePulseBody extends StatelessWidget {
                 ),
                 Gap.gapSm,
               ],
+              const SetupReminder(),
               UpcomingMealSpotlightCard(
                 weeklyPlan: safetyAllowed ? data.weeklyPlan : null,
                 suggestions: safetyAllowed ? data.suggestions : const [],

@@ -382,7 +382,7 @@ class _UpcomingMealSpotlightCardState extends State<UpcomingMealSpotlightCard>
                             onPressed: () => entry == null
                                 ? context.push(Routes.mealPlan)
                                 : context.push(
-                                    '${Routes.suggestions}/dish/${entry.dishId}',
+                                    '${Routes.suggestions}/dish/${entry.dishId}?servings=${entry.servings.toInt()}',
                                     extra: suggestion,
                                   ),
                             icon: Icon(

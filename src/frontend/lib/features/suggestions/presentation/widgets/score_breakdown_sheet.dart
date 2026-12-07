@@ -59,7 +59,8 @@ class ScoreBreakdownSheet extends ConsumerWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.72,
         ),
-        child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,11 +153,12 @@ class ScoreBreakdownSheet extends ConsumerWidget {
               const SizedBox(height: Gap.xs),
               _AiFeatureList(suggestion: suggestion),
 
-              Gap.gapMd,
-              const NutritionDisclaimerBanner(compact: true),
             ],
           ),
-        ),
+          )),
+          Gap.gapSm,
+          const NutritionDisclaimerBanner(compact: true),
+        ]),
       ),
     );
   }

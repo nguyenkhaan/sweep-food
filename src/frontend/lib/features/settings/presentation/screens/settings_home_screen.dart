@@ -26,6 +26,7 @@ import 'package:sweepfood/features/reports/data/repositories/report_repository_i
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/rating_dialog.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/settings_group.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
 final _monthlyRescueProvider =
     FutureProvider.autoDispose<WasteReductionSummary>((ref) async {
@@ -59,12 +60,14 @@ class SettingsHomeScreen extends ConsumerWidget {
     final history = ref.watch(cookingHistoryControllerProvider).asData?.value;
     final version = ref.watch(_packageInfoProvider).asData?.value;
 
-    final dietSummary = user == null
-        ? ''
-        : l10n.nutritionProfileRowSubtitle(
-            user.nutritionProfile.householdSize,
-            user.nutritionProfile.diet.label(l10n),
-          );
+    final progress = FoodSetupProgress.fromPreferences(user?.rawPreferences ?? const {});
+    final configured = progress == FoodSetupProgress.complete;
+    final dietSummary = user == null ? '' : switch (progress) {
+      FoodSetupProgress.notStarted => l10n.foodSetupStart,
+      FoodSetupProgress.inProgress => l10n.foodSetupContinue,
+      FoodSetupProgress.complete => l10n.nutritionProfileRowSubtitle(
+          user.nutritionProfile.householdSize, user.nutritionProfile.diet.label(l10n)),
+    };
 
     return EmeraldSystemOverlay(
       child: Scaffold(
@@ -182,8 +185,9 @@ class SettingsHomeScreen extends ConsumerWidget {
                         icon: AppIcons.shield,
                         label: l10n.nutritionProfileTitle,
                         trailing: dietSummary.isEmpty ? null : dietSummary,
-                        onTap: () =>
-                            context.push(Routes.settingsNutritionProfile),
+                        onTap: () => context.push(configured
+                            ? Routes.settingsNutritionProfile
+                            : Routes.settingsNutritionSetup),
                       ),
                       SettingsRow(
                         icon: AppIcons.profile,

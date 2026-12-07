@@ -146,6 +146,10 @@ void main() {
       await _settle(tester);
 
       expect(find.textContaining('Chào buổi'), findsOneWidget);
+      expect(find.text('Thiết lập hồ sơ ăn uống'), findsOneWidget);
+      await tester.tap(find.text('Để sau'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hoàn thiện gợi ý cho căn bếp'), findsNothing);
       expect(find.text('Hôm nay ăn gì?'), findsOneWidget);
       expect(find.text('Bữa ăn sắp tới'), findsOneWidget);
       expect(find.text('Nhật ký giải cứu'), findsOneWidget);

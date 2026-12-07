@@ -50,8 +50,7 @@ class WeeklyPlanProgressCard extends ConsumerWidget {
     final numbers = NumberFormat.decimalPattern('vi');
 
     return HomePressable(
-      onTap: () =>
-          context.push(mp.completed ? Routes.mealPlan : Routes.mealPlanSetup),
+      onTap: () => context.push(Routes.mealPlan),
       builder: (context, pressed) => Container(
         padding: const EdgeInsets.all(Gap.md),
         decoration: context.homePanel,

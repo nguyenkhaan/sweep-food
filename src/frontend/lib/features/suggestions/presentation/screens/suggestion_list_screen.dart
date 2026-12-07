@@ -66,8 +66,17 @@ class SuggestionListScreen extends ConsumerWidget {
                   onRetry: () =>
                       ref.invalidate(suggestionListControllerProvider),
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
-                  data: (items) =>
-                      _List(key: ValueKey(initialFilter), initialFilter: initialFilter, items: items, pantry: pantry),
+                  data: (items) => Column(children: [
+                    Expanded(child: _List(key: ValueKey(initialFilter),
+                        initialFilter: initialFilter, items: items, pantry: pantry)),
+                    if (items.isNotEmpty ||
+                        ((items is! SuggestionResults || items.safetyDiagnostic == null) &&
+                         pantry.any((p) => p.status == PantryItemStatus.active)))
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.xs),
+                        child: _InlineDisclaimer(),
+                      ),
+                  ]),
                 ),
               ),
             ),
@@ -257,8 +266,6 @@ class _ListState extends ConsumerState<_List> {
               actionLabel: l10n.pantryAddIngredient,
               onAction: () => showAddEntryChooser(context),
             ),
-            Gap.gapMd,
-            const _InlineDisclaimer(),
           ],
         );
       }
@@ -323,8 +330,6 @@ class _ListState extends ConsumerState<_List> {
             ],
           ),
         ),
-        const SizedBox(height: Gap.xs),
-        const _InlineDisclaimer(),
         const SizedBox(height: Gap.sm),
         if (filtered.isEmpty)
           Padding(

@@ -3937,6 +3937,150 @@ abstract class AppL10n {
   /// **'Đã lưu hồ sơ ăn uống. Gợi ý món sẽ được cập nhật.'**
   String get nutritionProfileSaved;
 
+  /// No description provided for @nutritionCustomize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tùy chỉnh hồ sơ'**
+  String get nutritionCustomize;
+
+  /// No description provided for @nutritionNoAllergiesDeclared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa khai báo dị ứng'**
+  String get nutritionNoAllergiesDeclared;
+
+  /// No description provided for @nutritionNotDeclared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa khai báo'**
+  String get nutritionNotDeclared;
+
+  /// No description provided for @nutritionKitchenPrefs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khẩu phần (mặc định)'**
+  String get nutritionKitchenPrefs;
+
+  /// No description provided for @foodOverviewHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thể trạng & chế độ'**
+  String get foodOverviewHeading;
+
+  /// No description provided for @foodSafetyHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'An toàn & khẩu vị'**
+  String get foodSafetyHeading;
+
+  /// No description provided for @foodMealHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết lập bữa ăn'**
+  String get foodMealHeading;
+
+  /// No description provided for @foodNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có'**
+  String get foodNone;
+
+  /// No description provided for @foodIncreaseServings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tăng khẩu phần mặc định'**
+  String get foodIncreaseServings;
+
+  /// No description provided for @foodDecreaseServings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm khẩu phần mặc định'**
+  String get foodDecreaseServings;
+
+  /// No description provided for @foodWeeklySummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{energy} kcal · {protein} g đạm · {days} ngày'**
+  String foodWeeklySummary(String energy, int protein, int days);
+
+  /// No description provided for @foodSetupStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết lập hồ sơ ăn uống'**
+  String get foodSetupStart;
+
+  /// No description provided for @foodSetupContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục thiết lập'**
+  String get foodSetupContinue;
+
+  /// No description provided for @foodSetupPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thiết lập'**
+  String get foodSetupPartial;
+
+  /// No description provided for @foodSetupComplete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn tất'**
+  String get foodSetupComplete;
+
+  /// No description provided for @noAvoidedFoods.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kiêng nguyên liệu nào'**
+  String get noAvoidedFoods;
+
+  /// No description provided for @formNotSetUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thiết lập'**
+  String get formNotSetUp;
+
+  /// No description provided for @setupReminderTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn thiện gợi ý cho căn bếp'**
+  String get setupReminderTitle;
+
+  /// No description provided for @setupWeeklyForm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cá nhân hóa thực đơn tuần'**
+  String get setupWeeklyForm;
+
+  /// No description provided for @setupLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get setupLater;
+
+  /// No description provided for @nutritionMeasurements.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chiều cao · Cân nặng'**
+  String get nutritionMeasurements;
+
+  /// No description provided for @nutritionMeasurementMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa cập nhật'**
+  String get nutritionMeasurementMissing;
+
+  /// No description provided for @nutritionNoKnownAllergies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có dị ứng đã biết'**
+  String get nutritionNoKnownAllergies;
+
+  /// No description provided for @nutritionNoHealthNotes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lưu ý đặc biệt'**
+  String get nutritionNoHealthNotes;
+
   /// No description provided for @nutritionProfileHouseholdTitle.
   ///
   /// In vi, this message translates to:
@@ -3946,13 +4090,13 @@ abstract class AppL10n {
   /// No description provided for @nutritionProfileHouseholdHint.
   ///
   /// In vi, this message translates to:
-  /// **'Dùng để nhân khẩu phần và định lượng nguyên liệu phù hợp.'**
+  /// **'Số phần được chọn sẵn khi bạn mở món để nấu. Bạn vẫn có thể đổi cho từng lần nấu.'**
   String get nutritionProfileHouseholdHint;
 
   /// No description provided for @nutritionProfileHouseholdValue.
   ///
   /// In vi, this message translates to:
-  /// **'{count} người'**
+  /// **'{count} phần'**
   String nutritionProfileHouseholdValue(int count);
 
   /// No description provided for @nutritionProfileDietTitle.

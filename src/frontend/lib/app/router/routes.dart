@@ -48,6 +48,8 @@ abstract final class Routes {
   static const favoriteMenuDetail = '/favorites/menu/:id';
   static const settingsPreferences = '/settings/preferences';
   static const settingsNutritionProfile = '/settings/nutrition-profile';
+  static const settingsNutritionSetup = '/settings/nutrition-profile/setup';
+  static const settingsKitchenPreferences = '/settings/nutrition-profile/kitchen';
   static const settingsNotifications = '/settings/notifications';
   static const settingsAbout = '/settings/about';
   static const settingsSubscription = '/settings/subscription';

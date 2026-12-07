@@ -118,12 +118,12 @@ class EditableTargetCard extends StatelessWidget {
     required int max,
     required ValueChanged<int> onSave,
   }) async {
-    final controller = TextEditingController(text: '$initial');
+    int? value = initial;
     final result = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
-        return Padding(
+        return StatefulBuilder(builder: (ctx, refresh) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             Gap.lg,
             Gap.md,
@@ -143,32 +143,36 @@ class EditableTargetCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Gap.md),
-              TextField(
-                controller: controller,
+              TextFormField(
+                initialValue: '$initial',
                 autofocus: true,
+                selectAllOnFocus: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (text) => refresh(() {
+                  final n = int.tryParse(text);
+                  value = n != null && n >= min && n <= max ? n : null;
+                }),
+                onFieldSubmitted: (_) {
+                  if (value != null) Navigator.of(ctx).pop(value);
+                },
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: title,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: Gap.md),
               FilledButton(
-                onPressed: () {
-                  final parsed = int.tryParse(controller.text.trim());
-                  if (parsed != null) {
-                    Navigator.of(ctx).pop(parsed.clamp(min, max));
-                  }
-                },
+                onPressed: value == null ? null : () => Navigator.of(ctx).pop(value),
                 child: const Text('Áp dụng'),
               ),
             ],
           ),
-        );
+        ));
       },
     );
-    controller.dispose();
-    if (result != null) onSave(result);
+    if (context.mounted && result != null) onSave(result);
   }
 }
 
@@ -209,6 +213,11 @@ class _TargetMetricButton extends StatelessWidget {
                 color: context.sweep.textSecondary,
               ),
             ),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(AppIcons.edit, size: 14, color: cs.primary),
+              Gap.gapXs,
+              Text(context.l10n.commonEdit, style: context.text.labelMedium?.copyWith(color: cs.primary)),
+            ]),
           ],
         ),
       ),

@@ -32,8 +32,8 @@ import 'package:sweepfood/features/ingest/presentation/screens/voice_review_scre
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/notifications/presentation/screens/notification_center_screen.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/onboarding_pantry_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
-import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/add_ingredient_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
@@ -246,6 +246,7 @@ GoRouter appRouter(Ref ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => DishDetailScreen(
                       dishId: state.pathParameters['id']!,
+                      initialServings: int.tryParse(state.uri.queryParameters['servings'] ?? ''),
                       suggestion: state.extra as DishSuggestion?,
                     ),
                   ),
@@ -311,9 +312,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.mealPlanSetup,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => Stage2MealPlanWizardScreen(
-          isEditMode: state.extra == true,
-        ),
+        builder: (context, state) => const Stage1OnboardingFlowScreen(fromProfile: true),
       ),
       GoRoute(
         path: Routes.favorites,
@@ -377,6 +376,17 @@ GoRouter appRouter(Ref ref) {
         path: Routes.settingsNutritionProfile,
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const NutritionProfileScreen(),
+      ),
+      GoRoute(
+        path: Routes.settingsNutritionSetup,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) =>
+            Stage1OnboardingFlowScreen(fromProfile: true, section:
+                FoodProfileSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull),
+      ),
+      GoRoute(
+        path: Routes.settingsKitchenPreferences,
+        redirect: (_, _) => Routes.settingsNutritionProfile,
       ),
       GoRoute(
         path: Routes.settingsNotifications,

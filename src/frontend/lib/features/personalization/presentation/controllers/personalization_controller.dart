@@ -51,52 +51,26 @@ class PersonalizationController extends _$PersonalizationController {
     );
   }
 
-  /// Returns true only when the server confirms the conditional update.
-  Future<bool> saveStage1({
+  /// Saves both sections in one conditional preferences update.
+  Future<bool> saveProfile({
     required PersonalizationProfile personalization,
     required NutritionProfile nutrition,
-    BiometricsProfile? biometrics,
-    NutritionTargets? targets,
-    required SafetyEditBase? base,
-  }) async {
-    final updatedPers = personalization.copyWith(
-      onboardingCompletedAt:
-          personalization.onboardingCompletedAt ?? DateTime.now().toUtc(),
-    );
-    final updatedMealPlan = state.mealPlan.copyWith(
-      biometrics: biometrics ?? state.mealPlan.biometrics,
-      targets: targets ?? state.mealPlan.targets,
-    );
-    if (base == null) return false;
-    final patch = <String, dynamic>{
-      ...changedNutritionPreferences(base, nutrition),
-      'personalization_v1': updatedPers.toPreferencesMap(),
-      if (biometrics != null || targets != null)
-        'meal_plan_profile': updatedMealPlan.toPreferencesMap(),
-    };
-
-    return ref.read(safetySyncControllerProvider.notifier).submit(base, patch);
-  }
-
-  /// Conditionally saves the completed weekly meal-plan setup.
-  Future<bool> saveStage2({
     required MealPlanProfile mealPlan,
-    required PersonalizationProfile personalization,
-    required NutritionProfile nutrition,
     required SafetyEditBase? base,
   }) async {
-    final completedMealPlan = mealPlan.copyWith(
-      completed: true,
-      completedAt: mealPlan.completedAt ?? DateTime.now().toUtc(),
-    );
     if (base == null) return false;
-
+    final now = DateTime.now().toUtc();
     final patch = <String, dynamic>{
       ...changedNutritionPreferences(base, nutrition),
-      'personalization_v1': personalization.toPreferencesMap(),
-      'meal_plan_profile': completedMealPlan.toPreferencesMap(),
+      NutritionProfile.reviewConfirmedKey: true,
+      'personalization_v1': personalization.copyWith(
+        onboardingCompletedAt: personalization.onboardingCompletedAt ?? now,
+      ).toPreferencesMap(),
+      'meal_plan_profile': mealPlan.copyWith(
+        completed: true,
+        completedAt: mealPlan.completedAt ?? now,
+      ).toPreferencesMap(),
     };
-
     return ref.read(safetySyncControllerProvider.notifier).submit(base, patch);
   }
 }
