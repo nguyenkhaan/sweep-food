@@ -89,9 +89,7 @@ def build_event(
     """Build a report event already scoped to the requested metric version."""
     return WasteReductionEventModel(
         id=UUID(f"018f0f90-26e6-7ce7-8f61-{event_id:012d}"),
-        inventory_ledger_entry_id=UUID(
-            f"018f0f90-26e6-7ce7-8f62-{event_id:012d}"
-        ),
+        inventory_ledger_entry_id=UUID(f"018f0f90-26e6-7ce7-8f62-{event_id:012d}"),
         user_id=USER_ID,
         inventory_batch_id=UUID(f"018f0f90-26e6-7ce7-8f63-{event_id:012d}"),
         cooking_session_id=UUID(f"018f0f90-26e6-7ce7-8f64-{event_id:012d}"),

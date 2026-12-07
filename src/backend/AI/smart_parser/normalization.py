@@ -108,9 +108,14 @@ def strip_brand_noise(text: str) -> str:
 def detect_storage_mode(text: str) -> str:
     """Infer target storage compartment from natural Vietnamese text cues."""
     norm = normalize_text(text)
-    if any(k in norm for k in ["ngăn đá", "tủ đông", "cấp đông", "đông lạnh", "freezer"]):
+    if any(
+        k in norm for k in ["ngăn đá", "tủ đông", "cấp đông", "đông lạnh", "freezer"]
+    ):
         return "freezer_-18c"
-    if any(k in norm for k in ["nhiệt độ phòng", "ngoài trời", "để ngoài", "nhiệt độ thường", "bếp"]):
+    if any(
+        k in norm
+        for k in ["nhiệt độ phòng", "ngoài trời", "để ngoài", "nhiệt độ thường", "bếp"]
+    ):
         return "room_temp_25_30c"
     return "fridge_2_4c"
 
@@ -152,7 +157,7 @@ def parse_quantity_and_clean_name(
             # Bare numbers inside a name (\"thịt 3 chỉ\", \"cá 1 nắng\") are
             # identity, not weight. Only consider a bare number at either edge.
             if m_qty is None and (
-                not text[:match.start()].strip() or not text[match.end():].strip()
+                not text[: match.start()].strip() or not text[match.end() :].strip()
             ):
                 m_qty = match
         if m_qty:
@@ -176,7 +181,9 @@ def parse_quantity_and_clean_name(
                     lowered = text.lower()
                     unacc_lowered = strip_vietnamese_accents(lowered)
                     for food_key, overrides in FOOD_UNIT_OVERRIDES_G.items():
-                        if (food_key in lowered or food_key in unacc_lowered) and unit in overrides:
+                        if (
+                            food_key in lowered or food_key in unacc_lowered
+                        ) and unit in overrides:
                             base_unit_weight = overrides[unit]
                             break
                     qty_g = round(val * base_unit_weight, 1)

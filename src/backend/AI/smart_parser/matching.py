@@ -131,9 +131,7 @@ def _accent_similarity(query_token: str, alias_token: str) -> float:
 
 def _tone_of(token: str) -> str:
     """The tone marks of a token, in order (empty for the level tone)."""
-    return "".join(
-        c for c in unicodedata.normalize("NFD", token) if c in _TONE_MARKS
-    )
+    return "".join(c for c in unicodedata.normalize("NFD", token) if c in _TONE_MARKS)
 
 
 def _position_weight(index: int) -> float:
@@ -246,9 +244,9 @@ class PantryMatcher:
             canonical_name = normalize_text(entry["name"])
             if canonical_name:
                 self.alias_to_master[canonical_name] = entry
-                self.unaccented_to_master[
-                    strip_vietnamese_accents(canonical_name)
-                ] = entry
+                self.unaccented_to_master[strip_vietnamese_accents(canonical_name)] = (
+                    entry
+                )
 
         # 2. Index alias index from CatalogSnapshot / master_index
         for alias, codes in self.master_alias_index.items():
@@ -272,20 +270,16 @@ class PantryMatcher:
         # 3. Index FreshCheck KB synonyms and ingredient names
         for f_data in self.fresh_kb.get("ingredients", {}).values():
             f_code = _clean_code(f_data.get("code"))
-            entry = (
-                self.master_by_code.get(f_code)
-                if f_code
-                else None
-            )
-            master_entry = (
-                self._build_master_entry(f_code, entry)
-                if entry
-                else None
-            )
+            entry = self.master_by_code.get(f_code) if f_code else None
+            master_entry = self._build_master_entry(f_code, entry) if entry else None
 
             for name_vi in f_data.get("names_vi", []):
                 norm_f_name = normalize_text(name_vi)
-                if norm_f_name and master_entry and norm_f_name not in self.alias_to_master:
+                if (
+                    norm_f_name
+                    and master_entry
+                    and norm_f_name not in self.alias_to_master
+                ):
                     self.alias_to_master[norm_f_name] = master_entry
                     self.unaccented_to_master.setdefault(
                         strip_vietnamese_accents(norm_f_name), master_entry
@@ -341,9 +335,7 @@ class PantryMatcher:
             for token, ids in self._token_index.items()
         }
 
-    def _build_master_entry(
-        self, code: str, row: Mapping[str, Any]
-    ) -> dict[str, Any]:
+    def _build_master_entry(self, code: str, row: Mapping[str, Any]) -> dict[str, Any]:
         canonical_name = str(row.get("name_vi") or row.get("name") or code)
         category = str(row.get("category_vi") or row.get("category") or "")
         nutrition = _extract_nutrition(row) if row else None
@@ -363,9 +355,7 @@ class PantryMatcher:
             and not _is_quantity_token(t)
         ]
 
-    def resolve_master_ingredient(
-        self, query: str
-    ) -> dict[str, Any] | None:
+    def resolve_master_ingredient(self, query: str) -> dict[str, Any] | None:
         """Resolve a free-text ingredient name to the best master ingredient.
 
         Accent-bearing exact catalog names win immediately. Everything else is
@@ -404,9 +394,7 @@ class PantryMatcher:
         best_partial: tuple[tuple[float, int, float, int], _Alias, float] | None = None
         for alias_id in candidate_ids:
             alias = self._aliases[alias_id]
-            matched_weight, alias_mass = _ordered_overlap(
-                q_acc, q_un, alias, self._idf
-            )
+            matched_weight, alias_mass = _ordered_overlap(q_acc, q_un, alias, self._idf)
             alias_weight = sum(self._idf.get(t, 1.0) for t in alias.un)
             if alias_mass < MIN_ALIAS_COVERAGE * alias_weight:
                 continue

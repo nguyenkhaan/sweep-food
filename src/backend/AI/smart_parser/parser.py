@@ -80,22 +80,26 @@ class PantryParser:
         text = input_text.strip()
         parsed_raw_items: list[dict[str, Any]] = []
 
-        is_complex = len(text.splitlines()) > 1 or len(text.split()) > 4 or any(
-            k in text.lower()
-            for k in [
-                "hôm nay",
-                "đi chợ",
-                "mua",
-                "tủ lạnh",
-                "ngăn mát",
-                "ngăn đá",
-                "khay",
-                "kg",
-                "lạng",
-                "cân",
-                "với",
-                "và",
-            ]
+        is_complex = (
+            len(text.splitlines()) > 1
+            or len(text.split()) > 4
+            or any(
+                k in text.lower()
+                for k in [
+                    "hôm nay",
+                    "đi chợ",
+                    "mua",
+                    "tủ lạnh",
+                    "ngăn mát",
+                    "ngăn đá",
+                    "khay",
+                    "kg",
+                    "lạng",
+                    "cân",
+                    "với",
+                    "và",
+                ]
+            )
         )
 
         if prefer_llm and is_complex:
@@ -145,7 +149,12 @@ class PantryParser:
             for line in lines:
                 # Remove line numbering (e.g. '1. ') and price tokens (e.g. '45.000d', '59,000đ')
                 cleaned_line = re.sub(r"^\d+[\.\)]\s*", "", line)
-                cleaned_line = re.sub(r"\b\d+(?:[\.,]\d+)?\s*(?:đ|d|vnd)\b", "", cleaned_line, flags=re.IGNORECASE)
+                cleaned_line = re.sub(
+                    r"\b\d+(?:[\.,]\d+)?\s*(?:đ|d|vnd)\b",
+                    "",
+                    cleaned_line,
+                    flags=re.IGNORECASE,
+                )
                 name, qty_g, qty_source = parse_quantity_and_clean_name(cleaned_line)
                 if name and len(name) >= 2:
                     items.append(
@@ -167,7 +176,12 @@ class PantryParser:
             text,
             flags=re.IGNORECASE,
         ).strip()
-        cleaned_speech = re.sub(r"\b(?:để|cất|bỏ|cho vào)\s+(?:ngăn mát|ngăn đá|tủ lạnh|bếp|ngoài)\b.*$", "", cleaned_speech, flags=re.IGNORECASE).strip()
+        cleaned_speech = re.sub(
+            r"\b(?:để|cất|bỏ|cho vào)\s+(?:ngăn mát|ngăn đá|tủ lạnh|bếp|ngoài)\b.*$",
+            "",
+            cleaned_speech,
+            flags=re.IGNORECASE,
+        ).strip()
 
         # Split on delimiters: 'với', 'và', 'cùng', ',', ';'
         parts = re.split(r"\s+(?:với|và|cùng)\s+|[,;]+", cleaned_speech)
@@ -222,7 +236,13 @@ def get_pantry_parser(
                 master_usage=count_master_usage(snapshot.ingredients),
                 openai_client=openai_client,
             )
-        except (OSError, FileNotFoundError, json.JSONDecodeError, ValueError, KeyError) as exc:
+        except (
+            OSError,
+            FileNotFoundError,
+            json.JSONDecodeError,
+            ValueError,
+            KeyError,
+        ) as exc:
             logger.warning(
                 "Could not load catalog snapshot for PantryParser (%s), starting with empty master",
                 type(exc).__name__,

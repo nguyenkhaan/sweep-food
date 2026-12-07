@@ -27,30 +27,36 @@ from src.db import build_async_database_url
 
 logger = logging.getLogger(__name__)
 
-REFERENCE_DATA_TABLES: Final[frozenset[str]] = frozenset({
-    "ingredient_aliases",
-    "shelf_life_rules",
-    "master_ingredient_freshcheck_mappings",
-})
+REFERENCE_DATA_TABLES: Final[frozenset[str]] = frozenset(
+    {
+        "ingredient_aliases",
+        "shelf_life_rules",
+        "master_ingredient_freshcheck_mappings",
+    }
+)
 
-ACCOUNT_TABLES: Final[frozenset[str]] = frozenset({
-    "users",
-    "auth_sessions",
-    "device_registration",
-    "device_registrations",
-    "user_notification_preferences",
-    "user_notification_preference",
-    "premium_interest",
-    "premium_interests",
-})
+ACCOUNT_TABLES: Final[frozenset[str]] = frozenset(
+    {
+        "users",
+        "auth_sessions",
+        "device_registration",
+        "device_registrations",
+        "user_notification_preferences",
+        "user_notification_preference",
+        "premium_interest",
+        "premium_interests",
+    }
+)
 
-CATALOG_TABLES: Final[frozenset[str]] = frozenset({
-    "ingredient_categories",
-    "master_ingredients",
-    "ingredient_aliases",
-    "recipes",
-    "recipe_ingredients",
-})
+CATALOG_TABLES: Final[frozenset[str]] = frozenset(
+    {
+        "ingredient_categories",
+        "master_ingredients",
+        "ingredient_aliases",
+        "recipes",
+        "recipe_ingredients",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -97,7 +103,9 @@ class ReplaceCatalogPlan:
     retained_legacy_masters: dict[UUID, str] = field(default_factory=dict)
     retained_legacy_ingredients: dict[UUID, str] = field(default_factory=dict)
 
-    user_rows_to_delete: dict[str, list[UUID]] = field(default_factory=lambda: defaultdict(list))
+    user_rows_to_delete: dict[str, list[UUID]] = field(
+        default_factory=lambda: defaultdict(list)
+    )
     user_deletion_chains: dict[str, str] = field(default_factory=dict)
     preflight_counts: dict[str, int] = field(default_factory=dict)
     alias_duplicates_rejected: int = 0
@@ -177,8 +185,13 @@ async def build_replace_plan(
         plan.preflight_counts[tbl] = int(cnt_res.scalar() or 0)
 
     # 1. Categories
-    existing_cats_res = await conn.execute(text("SELECT id, name FROM ingredient_categories;"))
-    existing_cat_names = {r["name"].strip().casefold(): r["id"] for r in existing_cats_res.mappings().all()}
+    existing_cats_res = await conn.execute(
+        text("SELECT id, name FROM ingredient_categories;")
+    )
+    existing_cat_names = {
+        r["name"].strip().casefold(): r["id"]
+        for r in existing_cats_res.mappings().all()
+    }
     for cat in bundle_data.categories:
         if str(cat["name"]).strip().casefold() not in existing_cat_names:
             plan.categories_to_insert.append(cat)
@@ -213,24 +226,34 @@ async def build_replace_plan(
             plan.masters_to_insert.append(bm)
 
     # 3. Aliases
-    existing_aliases_res = await conn.execute(text("SELECT normalized_alias FROM ingredient_aliases;"))
+    existing_aliases_res = await conn.execute(
+        text("SELECT normalized_alias FROM ingredient_aliases;")
+    )
     existing_alias_norms = {r[0] for r in existing_aliases_res.all()}
     for alias in bundle_data.aliases:
         norm = cast(str, alias["normalized_alias"])
         if norm not in existing_alias_norms:
             alias_to_insert = dict(alias)
             orig_m_id = cast(UUID, alias["master_ingredient_id"])
-            alias_to_insert["master_ingredient_id"] = resolved_master_ids.get(orig_m_id, orig_m_id)
+            alias_to_insert["master_ingredient_id"] = resolved_master_ids.get(
+                orig_m_id, orig_m_id
+            )
             plan.aliases_to_insert.append(alias_to_insert)
 
     # 4. Recipes
     bundle_recipes = bundle_data.recipes
     bundle_recipe_ids = {cast(UUID, r["id"]) for r in bundle_recipes}
-    bundle_recipe_names = {str(r["name"]).strip().casefold(): cast(UUID, r["id"]) for r in bundle_recipes}
-    bundle_recipe_urls = {str(r["source_url"]).strip(): cast(UUID, r["id"]) for r in bundle_recipes}
+    bundle_recipe_names = {
+        str(r["name"]).strip().casefold(): cast(UUID, r["id"]) for r in bundle_recipes
+    }
+    bundle_recipe_urls = {
+        str(r["source_url"]).strip(): cast(UUID, r["id"]) for r in bundle_recipes
+    }
     plan.recipes_to_upsert = [dict(r) for r in bundle_recipes]
 
-    existing_recipes_res = await conn.execute(text("SELECT id, name, source_url FROM recipes;"))
+    existing_recipes_res = await conn.execute(
+        text("SELECT id, name, source_url FROM recipes;")
+    )
     existing_recipes = existing_recipes_res.mappings().all()
     all_legacy_recipe_ids = {r["id"] for r in existing_recipes}
     removed_recipe_candidates = all_legacy_recipe_ids - bundle_recipe_ids
@@ -243,7 +266,9 @@ async def build_replace_plan(
         plan.recipe_ingredients_to_upsert.append(ing_row)
 
     bundle_ing_ids = {cast(UUID, ing["id"]) for ing in bundle_data.recipe_ingredients}
-    existing_ings_res = await conn.execute(text("SELECT id, recipe_id FROM recipe_ingredients;"))
+    existing_ings_res = await conn.execute(
+        text("SELECT id, recipe_id FROM recipe_ingredients;")
+    )
     all_legacy_ings = existing_ings_res.mappings().all()
     all_legacy_ing_ids = {r["id"] for r in all_legacy_ings}
     removed_ing_candidates = all_legacy_ing_ids - bundle_ing_ids
@@ -261,7 +286,9 @@ async def build_replace_plan(
             if fk.src_table in CATALOG_TABLES:
                 continue
             refs_res = await conn.execute(
-                text(f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;")
+                text(
+                    f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;"
+                )
             )
             ref_ids = {r[0] for r in refs_res.all()}
             for rid in ref_ids:
@@ -269,12 +296,16 @@ async def build_replace_plan(
                     plan.retained_legacy_recipes[rid] = fk.src_table
 
         # Unprotected legacy recipes are marked for deletion
-        plan.unprotected_recipes_to_delete = removed_recipe_candidates - set(plan.retained_legacy_recipes.keys())
+        plan.unprotected_recipes_to_delete = removed_recipe_candidates - set(
+            plan.retained_legacy_recipes.keys()
+        )
 
         # Recipe ingredients protection (cooking_consumptions)
         for fk in fks_by_dst.get("recipe_ingredients", []):
             refs_res = await conn.execute(
-                text(f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;")
+                text(
+                    f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;"
+                )
             )
             ref_ids = {r[0] for r in refs_res.all()}
             for iid in ref_ids:
@@ -297,7 +328,9 @@ async def build_replace_plan(
             for fk in fks_by_dst.get("master_ingredients", []):
                 if fk.src_table == ref_tbl:
                     refs_res = await conn.execute(
-                        text(f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;")
+                        text(
+                            f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;"
+                        )
                     )
                     for r in refs_res.all():
                         if r[0] in existing_master_ids and r[0] not in kept_master_ids:
@@ -308,7 +341,9 @@ async def build_replace_plan(
             if fk.src_table in CATALOG_TABLES or fk.src_table in REFERENCE_DATA_TABLES:
                 continue
             refs_res = await conn.execute(
-                text(f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;")
+                text(
+                    f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;"
+                )
             )
             for r in refs_res.all():
                 if r[0] in existing_master_ids and r[0] not in kept_master_ids:
@@ -318,16 +353,26 @@ async def build_replace_plan(
         for ing_row in all_legacy_ings:
             if ing_row["id"] in plan.retained_legacy_ingredients:
                 mid_res = await conn.execute(
-                    text("SELECT master_ingredient_id FROM recipe_ingredients WHERE id = :id"),
+                    text(
+                        "SELECT master_ingredient_id FROM recipe_ingredients WHERE id = :id"
+                    ),
                     {"id": ing_row["id"]},
                 )
                 mid_val = mid_res.scalar()
-                if mid_val and mid_val in existing_master_ids and mid_val not in kept_master_ids:
-                    plan.retained_legacy_masters[mid_val] = "recipe_ingredients (retained)"
+                if (
+                    mid_val
+                    and mid_val in existing_master_ids
+                    and mid_val not in kept_master_ids
+                ):
+                    plan.retained_legacy_masters[mid_val] = (
+                        "recipe_ingredients (retained)"
+                    )
 
         # Unprotected masters not in keep set are deleted
         all_legacy_master_ids = existing_master_ids - kept_master_ids
-        plan.unprotected_masters_to_delete = all_legacy_master_ids - set(plan.retained_legacy_masters.keys())
+        plan.unprotected_masters_to_delete = all_legacy_master_ids - set(
+            plan.retained_legacy_masters.keys()
+        )
 
     else:
         # DELETE USER DATA MODE
@@ -340,14 +385,18 @@ async def build_replace_plan(
             for fk in fks_by_dst.get("master_ingredients", []):
                 if fk.src_table == ref_tbl:
                     refs_res = await conn.execute(
-                        text(f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;")
+                        text(
+                            f"SELECT DISTINCT {fk.src_column} FROM {fk.src_table} WHERE {fk.src_column} IS NOT NULL;"
+                        )
                     )
                     for r in refs_res.all():
                         if r[0] in existing_master_ids and r[0] not in kept_master_ids:
                             plan.retained_legacy_masters[r[0]] = ref_tbl
 
         all_legacy_master_ids = existing_master_ids - kept_master_ids
-        plan.unprotected_masters_to_delete = all_legacy_master_ids - set(plan.retained_legacy_masters.keys())
+        plan.unprotected_masters_to_delete = all_legacy_master_ids - set(
+            plan.retained_legacy_masters.keys()
+        )
 
         # Recursively find user rows referencing removed recipes/masters/ingredients
         target_deletions: list[tuple[str, str, set[UUID]]] = [
@@ -369,7 +418,11 @@ async def build_replace_plan(
 
             for fk in fks_by_dst.get(curr_target_table, []):
                 src_tbl = fk.src_table
-                if src_tbl in ACCOUNT_TABLES or src_tbl in REFERENCE_DATA_TABLES or src_tbl in CATALOG_TABLES:
+                if (
+                    src_tbl in ACCOUNT_TABLES
+                    or src_tbl in REFERENCE_DATA_TABLES
+                    or src_tbl in CATALOG_TABLES
+                ):
                     continue
 
                 # Query dependent rows in child user table
@@ -379,14 +432,18 @@ async def build_replace_plan(
                 child_ids: set[UUID] = set()
                 for i in range(0, len(id_list), chunk_size):
                     chunk = id_list[i : i + chunk_size]
-                    q = text(f"SELECT id FROM {src_tbl} WHERE {fk.src_column} = ANY(:ids);")
+                    q = text(
+                        f"SELECT id FROM {src_tbl} WHERE {fk.src_column} = ANY(:ids);"
+                    )
                     c_res = await conn.execute(q, {"ids": chunk})
                     child_ids.update(r[0] for r in c_res.all())
 
                 new_child_ids = child_ids - visited_deleted[src_tbl]
                 if new_child_ids:
                     visited_deleted[src_tbl].update(new_child_ids)
-                    chain_str = plan.user_deletion_chains.get(curr_target_table, curr_target_table)
+                    chain_str = plan.user_deletion_chains.get(
+                        curr_target_table, curr_target_table
+                    )
                     plan.user_deletion_chains[src_tbl] = f"{src_tbl} <- {chain_str}"
                     queue.append((src_tbl, new_child_ids))
 
@@ -398,7 +455,11 @@ async def build_replace_plan(
             user_graph[tbl] = set()
 
         for fk in fks:
-            if fk.src_table in visited_deleted and fk.dst_table in visited_deleted and fk.src_table != fk.dst_table:
+            if (
+                fk.src_table in visited_deleted
+                and fk.dst_table in visited_deleted
+                and fk.src_table != fk.dst_table
+            ):
                 # dst_table requires src_table (child) to be deleted first
                 user_graph[fk.dst_table].add(fk.src_table)
 
@@ -412,7 +473,11 @@ async def build_replace_plan(
             sorted_order = list(visited_deleted.keys())
 
         # Reorder user_rows_to_delete according to topological order
-        ordered_user_deletions = {tbl: plan.user_rows_to_delete[tbl] for tbl in sorted_order if tbl in plan.user_rows_to_delete}
+        ordered_user_deletions = {
+            tbl: plan.user_rows_to_delete[tbl]
+            for tbl in sorted_order
+            if tbl in plan.user_rows_to_delete
+        }
         plan.user_rows_to_delete = ordered_user_deletions
 
     # Check for recipe name/URL conflicts between retained legacy recipes and bundle recipes
@@ -423,19 +488,21 @@ async def build_replace_plan(
 
         is_retained = r_id in plan.retained_legacy_recipes
         conflicts = (
-            (r_name_low in bundle_recipe_names and bundle_recipe_names[r_name_low] != r_id)
-            or (r_url in bundle_recipe_urls and bundle_recipe_urls[r_url] != r_id)
-        )
+            r_name_low in bundle_recipe_names
+            and bundle_recipe_names[r_name_low] != r_id
+        ) or (r_url in bundle_recipe_urls and bundle_recipe_urls[r_url] != r_id)
         if conflicts:
             if is_retained:
                 short_id = str(r_id)[:8]
                 new_name = f"{r_row['name']} (legacy {short_id})"
                 new_url = f"{r_row['source_url']}?legacy={short_id}"
-                plan.conflicting_recipes_to_rename.append({
-                    "id": str(r_id),
-                    "name": new_name,
-                    "source_url": new_url,
-                })
+                plan.conflicting_recipes_to_rename.append(
+                    {
+                        "id": str(r_id),
+                        "name": new_name,
+                        "source_url": new_url,
+                    }
+                )
             else:
                 plan.unprotected_recipes_to_delete.add(r_id)
 
@@ -457,7 +524,9 @@ def write_backup(
         file_path = backup_dir / f"{table_name}.jsonl"
         with file_path.open("w", encoding="utf-8") as fh:
             for row in rows:
-                fh.write(json.dumps(row, default=json_serializer, ensure_ascii=False) + "\n")
+                fh.write(
+                    json.dumps(row, default=json_serializer, ensure_ascii=False) + "\n"
+                )
 
     # Write plan.json
     plan_dict = {
@@ -469,12 +538,24 @@ def write_backup(
         "recipes_to_upsert": len(plan.recipes_to_upsert),
         "recipe_ingredients_to_upsert": len(plan.recipe_ingredients_to_upsert),
         "conflicting_recipes_to_rename": plan.conflicting_recipes_to_rename,
-        "unprotected_recipes_to_delete": [str(x) for x in plan.unprotected_recipes_to_delete],
-        "unprotected_ingredients_to_delete": [str(x) for x in plan.unprotected_ingredients_to_delete],
-        "unprotected_masters_to_delete": [str(x) for x in plan.unprotected_masters_to_delete],
-        "retained_legacy_recipes": {str(k): v for k, v in plan.retained_legacy_recipes.items()},
-        "retained_legacy_masters": {str(k): v for k, v in plan.retained_legacy_masters.items()},
-        "user_rows_to_delete": {k: [str(x) for x in v] for k, v in plan.user_rows_to_delete.items()},
+        "unprotected_recipes_to_delete": [
+            str(x) for x in plan.unprotected_recipes_to_delete
+        ],
+        "unprotected_ingredients_to_delete": [
+            str(x) for x in plan.unprotected_ingredients_to_delete
+        ],
+        "unprotected_masters_to_delete": [
+            str(x) for x in plan.unprotected_masters_to_delete
+        ],
+        "retained_legacy_recipes": {
+            str(k): v for k, v in plan.retained_legacy_recipes.items()
+        },
+        "retained_legacy_masters": {
+            str(k): v for k, v in plan.retained_legacy_masters.items()
+        },
+        "user_rows_to_delete": {
+            k: [str(x) for x in v] for k, v in plan.user_rows_to_delete.items()
+        },
         "user_deletion_chains": plan.user_deletion_chains,
     }
     with (backup_dir / "plan.json").open("w", encoding="utf-8") as fh:
@@ -504,7 +585,9 @@ def print_plan_summary(plan: ReplaceCatalogPlan, options: ReplaceOptions) -> Non
     header = f"{'Table':<32} {'Inserted':<10} {'Updated':<10} {'Unchanged':<10} {'Deleted':<10} {'Retained':<10}"
     divider = "-" * 82
     print("\n" + "=" * 82)
-    print("CATALOG REPLACEMENT EXECUTION PLAN" + (" (DRY RUN)" if options.dry_run else ""))
+    print(
+        "CATALOG REPLACEMENT EXECUTION PLAN" + (" (DRY RUN)" if options.dry_run else "")
+    )
     print("=" * 82)
     print(header)
     print(divider)
@@ -539,21 +622,31 @@ def print_plan_summary(plan: ReplaceCatalogPlan, options: ReplaceOptions) -> Non
 
     print(divider)
     if plan.retained_legacy_recipes:
-        print(f"Retained Legacy Recipes ({len(plan.retained_legacy_recipes)} protected):")
+        print(
+            f"Retained Legacy Recipes ({len(plan.retained_legacy_recipes)} protected):"
+        )
         for rid, reason in list(plan.retained_legacy_recipes.items())[:5]:
             print(f"  {rid} (protected by: {reason})")
         if len(plan.retained_legacy_recipes) > 5:
-            print(f"  ... and {len(plan.retained_legacy_recipes) - 5} more (see plan.json)")
+            print(
+                f"  ... and {len(plan.retained_legacy_recipes) - 5} more (see plan.json)"
+            )
 
     if plan.retained_legacy_masters:
-        print(f"Retained Legacy Masters ({len(plan.retained_legacy_masters)} protected):")
+        print(
+            f"Retained Legacy Masters ({len(plan.retained_legacy_masters)} protected):"
+        )
         for mid, reason in list(plan.retained_legacy_masters.items())[:5]:
             print(f"  {mid} (protected by: {reason})")
         if len(plan.retained_legacy_masters) > 5:
-            print(f"  ... and {len(plan.retained_legacy_masters) - 5} more (see plan.json)")
+            print(
+                f"  ... and {len(plan.retained_legacy_masters) - 5} more (see plan.json)"
+            )
 
     if plan.conflicting_recipes_to_rename:
-        print(f"Conflicting Protected Recipes to Rename ({len(plan.conflicting_recipes_to_rename)}):")
+        print(
+            f"Conflicting Protected Recipes to Rename ({len(plan.conflicting_recipes_to_rename)}):"
+        )
         for item in plan.conflicting_recipes_to_rename:
             print(f"  {item['id']} -> {item['name']}")
     print("=" * 82 + "\n")
@@ -572,12 +665,16 @@ async def execute_replace_plan(
             if ids:
                 for i in range(0, len(ids), options.batch_size):
                     chunk = ids[i : i + options.batch_size]
-                    await conn.execute(text(f"DELETE FROM {tbl} WHERE id = ANY(:ids);"), {"ids": chunk})
+                    await conn.execute(
+                        text(f"DELETE FROM {tbl} WHERE id = ANY(:ids);"), {"ids": chunk}
+                    )
 
     # 1. Rename conflicting protected recipes to free unique(lower(name)) and unique(source_url)
     for conf in plan.conflicting_recipes_to_rename:
         await conn.execute(
-            text("UPDATE recipes SET name = :name, source_url = :source_url WHERE id = :id;"),
+            text(
+                "UPDATE recipes SET name = :name, source_url = :source_url WHERE id = :id;"
+            ),
             {"id": conf["id"], "name": conf["name"], "source_url": conf["source_url"]},
         )
 
@@ -586,13 +683,18 @@ async def execute_replace_plan(
         del_ings = list(plan.unprotected_ingredients_to_delete)
         for i in range(0, len(del_ings), options.batch_size):
             chunk = del_ings[i : i + options.batch_size]
-            await conn.execute(text("DELETE FROM recipe_ingredients WHERE id = ANY(:ids);"), {"ids": chunk})
+            await conn.execute(
+                text("DELETE FROM recipe_ingredients WHERE id = ANY(:ids);"),
+                {"ids": chunk},
+            )
 
     if plan.unprotected_recipes_to_delete:
         del_recs = list(plan.unprotected_recipes_to_delete)
         for i in range(0, len(del_recs), options.batch_size):
             chunk = del_recs[i : i + options.batch_size]
-            await conn.execute(text("DELETE FROM recipes WHERE id = ANY(:ids);"), {"ids": chunk})
+            await conn.execute(
+                text("DELETE FROM recipes WHERE id = ANY(:ids);"), {"ids": chunk}
+            )
 
     # 3. Insert categories
     if plan.categories_to_insert:
@@ -625,7 +727,15 @@ async def execute_replace_plan(
         for i in range(0, len(plan.masters_to_update), options.batch_size):
             chunk = plan.masters_to_update[i : i + options.batch_size]
             formatted_chunk = [
-                {**m, "canonical_unit": str(m["canonical_unit"].value if hasattr(m["canonical_unit"], "value") else m["canonical_unit"]), "other_nutrients": json.dumps(m["other_nutrients"])}
+                {
+                    **m,
+                    "canonical_unit": str(
+                        m["canonical_unit"].value
+                        if hasattr(m["canonical_unit"], "value")
+                        else m["canonical_unit"]
+                    ),
+                    "other_nutrients": json.dumps(m["other_nutrients"]),
+                }
                 for m in chunk
             ]
             await conn.execute(text(upd_master_stmt), formatted_chunk)
@@ -656,7 +766,15 @@ async def execute_replace_plan(
         for i in range(0, len(plan.masters_to_insert), options.batch_size):
             chunk = plan.masters_to_insert[i : i + options.batch_size]
             formatted_chunk = [
-                {**m, "canonical_unit": str(m["canonical_unit"].value if hasattr(m["canonical_unit"], "value") else m["canonical_unit"]), "other_nutrients": json.dumps(m["other_nutrients"])}
+                {
+                    **m,
+                    "canonical_unit": str(
+                        m["canonical_unit"].value
+                        if hasattr(m["canonical_unit"], "value")
+                        else m["canonical_unit"]
+                    ),
+                    "other_nutrients": json.dumps(m["other_nutrients"]),
+                }
                 for m in chunk
             ]
             await conn.execute(text(ins_master_stmt), formatted_chunk)
@@ -744,7 +862,11 @@ async def execute_replace_plan(
             formatted_chunk = [
                 {
                     **ing,
-                    "unit": str(ing["unit"].value if hasattr(ing["unit"], "value") else ing["unit"]),
+                    "unit": str(
+                        ing["unit"].value
+                        if hasattr(ing["unit"], "value")
+                        else ing["unit"]
+                    ),
                     "ai_attributes": json.dumps(ing["ai_attributes"]),
                 }
                 for ing in chunk
@@ -756,16 +878,39 @@ async def execute_replace_plan(
         del_masters = list(plan.unprotected_masters_to_delete)
         for i in range(0, len(del_masters), options.batch_size):
             chunk = del_masters[i : i + options.batch_size]
-            await conn.execute(text("DELETE FROM master_ingredients WHERE id = ANY(:ids);"), {"ids": chunk})
+            await conn.execute(
+                text("DELETE FROM master_ingredients WHERE id = ANY(:ids);"),
+                {"ids": chunk},
+            )
 
     # 9. Post-Checks inside transaction
-    cnt_ai_recipes = int((await conn.execute(text("SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;"))).scalar() or 0)
+    cnt_ai_recipes = int(
+        (
+            await conn.execute(
+                text("SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;")
+            )
+        ).scalar()
+        or 0
+    )
     if cnt_ai_recipes != len(plan.recipes_to_upsert):
-        raise ValueError(f"Post-check failed: expected {len(plan.recipes_to_upsert)} AI recipes, found {cnt_ai_recipes}")
+        raise ValueError(
+            f"Post-check failed: expected {len(plan.recipes_to_upsert)} AI recipes, found {cnt_ai_recipes}"
+        )
 
-    cnt_ai_ings = int((await conn.execute(text("SELECT count(*) FROM recipe_ingredients WHERE ai_attributes <> '{}'::jsonb;"))).scalar() or 0)
+    cnt_ai_ings = int(
+        (
+            await conn.execute(
+                text(
+                    "SELECT count(*) FROM recipe_ingredients WHERE ai_attributes <> '{}'::jsonb;"
+                )
+            )
+        ).scalar()
+        or 0
+    )
     if cnt_ai_ings != len(plan.recipe_ingredients_to_upsert):
-        raise ValueError(f"Post-check failed: expected {len(plan.recipe_ingredients_to_upsert)} AI ingredients, found {cnt_ai_ings}")
+        raise ValueError(
+            f"Post-check failed: expected {len(plan.recipe_ingredients_to_upsert)} AI ingredients, found {cnt_ai_ings}"
+        )
 
     # Generic FK Orphan Check
     for fk in fks:
@@ -785,10 +930,15 @@ async def execute_replace_plan(
     # Check account rows unchanged
     for acc_tbl in ACCOUNT_TABLES:
         if acc_tbl in plan.preflight_counts:
-            post_cnt = int((await conn.execute(text(f"SELECT count(*) FROM {acc_tbl};"))).scalar() or 0)
+            post_cnt = int(
+                (await conn.execute(text(f"SELECT count(*) FROM {acc_tbl};"))).scalar()
+                or 0
+            )
             pre_cnt = plan.preflight_counts[acc_tbl]
             if post_cnt != pre_cnt:
-                raise ValueError(f"Post-check failed: account table {acc_tbl} modified ({pre_cnt} -> {post_cnt})")
+                raise ValueError(
+                    f"Post-check failed: account table {acc_tbl} modified ({pre_cnt} -> {post_cnt})"
+                )
 
 
 async def run_replace_catalog(options: ReplaceOptions) -> ReplaceCatalogPlan:
@@ -831,9 +981,16 @@ async def run_replace_catalog(options: ReplaceOptions) -> ReplaceCatalogPlan:
 
             # The replacement deletes and overwrites rows across the whole catalog, so back up
             # every catalog table in full rather than only the rows the plan names.
-            for catalog_table in ("recipes", "recipe_ingredients", "master_ingredients", "ingredient_aliases"):
+            for catalog_table in (
+                "recipes",
+                "recipe_ingredients",
+                "master_ingredients",
+                "ingredient_aliases",
+            ):
                 res = await conn.execute(text(f"SELECT * FROM {catalog_table};"))
-                db_rows_to_backup[catalog_table] = [dict(r) for r in res.mappings().all()]
+                db_rows_to_backup[catalog_table] = [
+                    dict(r) for r in res.mappings().all()
+                ]
 
             write_backup(plan, db_rows_to_backup, backup_dir)
             print(f"Backup written successfully to: {backup_dir.resolve()}")

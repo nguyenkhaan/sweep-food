@@ -348,11 +348,21 @@ def run_transform_master_ingredients(
 ) -> None:
     """Transform and write master ingredients."""
     category_ids = category_ids_by_name(
-        load_rows(categories_input, "ingredient_categories.json", invalid_shape=ValueError)
+        load_rows(
+            categories_input, "ingredient_categories.json", invalid_shape=ValueError
+        )
     )
     rows = transform_master_ingredients(
-        load_rows(nutrition_input, "master_ingredients_nutrition.json", invalid_shape=ValueError),
-        load_rows(recipe_ingredients_input, "canonical_recipe_ingredients.json", invalid_shape=ValueError),
+        load_rows(
+            nutrition_input,
+            "master_ingredients_nutrition.json",
+            invalid_shape=ValueError,
+        ),
+        load_rows(
+            recipe_ingredients_input,
+            "canonical_recipe_ingredients.json",
+            invalid_shape=ValueError,
+        ),
         category_ids,
         load_qwen_extracted_map(qwen_map_input),
     )

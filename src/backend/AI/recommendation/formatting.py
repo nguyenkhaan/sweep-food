@@ -39,7 +39,10 @@ def _parse_dec(val: object) -> Decimal | None:
     except (InvalidOperation, ValueError):
         return None
 
-def _canonical_line(row: dict[str, Any], scale: Decimal) -> tuple[Decimal, str, Decimal]:
+
+def _canonical_line(
+    row: dict[str, Any], scale: Decimal
+) -> tuple[Decimal, str, Decimal]:
     """Scale the stored canonical quantity before converting it to pantry grams."""
     unit = str(row.get("unit") or "").upper()
     quantity = _parse_dec(row.get("required_quantity"))
@@ -56,16 +59,22 @@ def _canonical_line(row: dict[str, Any], scale: Decimal) -> tuple[Decimal, str, 
                 unit = "KG"
             elif label in {"l", "lít", "lit"}:
                 unit = "LITER"
-    if quantity is None or quantity <= 0 or unit not in {
-        "GRAM", "KG", "ML", "LITER", "PIECE", "PACK", "OTHER"
-    } or (unit == "OTHER" and "display_quantity" not in row):
+    if (
+        quantity is None
+        or quantity <= 0
+        or unit not in {"GRAM", "KG", "ML", "LITER", "PIECE", "PACK", "OTHER"}
+        or (unit == "OTHER" and "display_quantity" not in row)
+    ):
         quantity = estimated or Decimal(0)
         unit = "GRAM"
     if quantity <= 0:
         return Decimal(0), unit, Decimal(0)
     role = str(row.get("ingredient_role") or "").strip().lower()
     scaled = scale_canonical_quantity(
-        quantity, unit, scale, seasoning=role in {"seasoning", "garnish"},
+        quantity,
+        unit,
+        scale,
+        seasoning=role in {"seasoning", "garnish"},
         round_unscaled_fractional=True,
     )
     if unit in {"KG", "LITER"}:
@@ -73,7 +82,9 @@ def _canonical_line(row: dict[str, Any], scale: Decimal) -> tuple[Decimal, str, 
     elif unit in {"GRAM", "ML"}:
         grams = scaled
     else:
-        grams = scaled * estimated / quantity if estimated and estimated > 0 else Decimal(0)
+        grams = (
+            scaled * estimated / quantity if estimated and estimated > 0 else Decimal(0)
+        )
     return scaled, unit, grams
 
 
@@ -135,7 +146,9 @@ def format_candidate_recommendation(
     for ing in r_ings:
         if is_excluded_scope(ing):
             continue
-        clean_n = (ing.get("master_ingredient_name") or ing.get("cleaned_name") or "").strip()
+        clean_n = (
+            ing.get("master_ingredient_name") or ing.get("cleaned_name") or ""
+        ).strip()
         c = ing.get("master_ingredient_code")
         raw_t = (ing.get("raw_text") or "").strip()
         role = (ing.get("ingredient_role") or "").strip().lower()
@@ -188,7 +201,9 @@ def format_candidate_recommendation(
             )
             for row in group_rows
         )
-        tot_g = float(sum((_canonical_line(row, scale_dec)[2] for row in group_rows), Decimal(0)))
+        tot_g = float(
+            sum((_canonical_line(row, scale_dec)[2] for row in group_rows), Decimal(0))
+        )
 
         n_aliases = extract_pantry_name_aliases(n) | {n.strip().lower()}
         for cleaned in sorted(g["cleaned_names"]):
@@ -208,17 +223,21 @@ def format_candidate_recommendation(
         )
         # Staples only need to exist; every other line needs enough quantity
         # (the cook preview rejects shortfalls). Unknown stock counts as enough.
-        is_present = name_match and (
-            is_staple or available_g >= tot_g * _ENOUGH_RATIO
-        )
+        is_present = name_match and (is_staple or available_g >= tot_g * _ENOUGH_RATIO)
         is_accompaniment = is_optional_group
         first_raw = g["raw_texts"][0] if g["raw_texts"] else ""
 
         if not is_scaled and len(g["raw_texts"]) == 1:
-            if re.search(r"\b\d+([.,]\d+)?\s*(g|gr|gam|gram|kg|ml|l|lít)\b", first_raw, re.IGNORECASE):
+            if re.search(
+                r"\b\d+([.,]\d+)?\s*(g|gr|gam|gram|kg|ml|l|lít)\b",
+                first_raw,
+                re.IGNORECASE,
+            ):
                 display_str = first_raw
             else:
-                display_str = f"{first_raw} (~{int(tot_g)}g)" if tot_g > 0 else first_raw
+                display_str = (
+                    f"{first_raw} (~{int(tot_g)}g)" if tot_g > 0 else first_raw
+                )
         else:
             clean_label = ""
             if first_raw and len(g["raw_texts"]) == 1:
@@ -296,7 +315,8 @@ def format_candidate_recommendation(
             status_text = "Sẵn sàng nấu ngay 100%"
         status_badge = "ready"
     elif len(missing_ings) == 1 and (
-        feats.get("raw_weight_ratio", 0.0) >= 0.75 or feats.get("core_coverage", 0.0) >= 0.75
+        feats.get("raw_weight_ratio", 0.0) >= 0.75
+        or feats.get("core_coverage", 0.0) >= 0.75
     ):
         status_text = f"Co giãn linh hoạt (Thiếu nhẹ {missing_ings[0]['name']})"
         status_badge = "elastic"
@@ -325,6 +345,7 @@ def format_candidate_recommendation(
         for ing in r_ings
     ]
     computed_nutrition = compute_nutrition_from_lines(nutrition_lines, scale_dec)
+
     def scaled_value(value: object, factor: float = 1.0) -> float | None:
         parsed = _parse_dec(value)
         return round(float(parsed) * factor, 1) if parsed is not None else None
@@ -342,10 +363,13 @@ def format_candidate_recommendation(
         scaled_p = scaled_value(full_rec.get("total_protein_g"), scale_factor)
         scaled_f = scaled_value(full_rec.get("total_fat_g"), scale_factor)
         scaled_c = scaled_value(full_rec.get("total_carbs_g"), scale_factor)
-        cal_per_serving = scaled_value(full_rec.get("total_calories"), 1 / default_servings)
+        cal_per_serving = scaled_value(
+            full_rec.get("total_calories"), 1 / default_servings
+        )
 
     used_items = [
-        it for it in pantry_dict.get("items", [])
+        it
+        for it in pantry_dict.get("items", [])
         if pantry_item_matches(it, matched_groups)
     ]
     pantry_used = len(used_items)

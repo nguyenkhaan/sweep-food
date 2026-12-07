@@ -66,17 +66,26 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
     ingredient_id = uuid4()
     recipe_id = uuid4()
     recipe = RecipeModel(
-        id=recipe_id, name="Test dish", default_servings=Decimal(2),
-        total_calories=Decimal(100), other_nutrients={},
+        id=recipe_id,
+        name="Test dish",
+        default_servings=Decimal(2),
+        total_calories=Decimal(100),
+        other_nutrients={},
     )
     ingredient = MasterIngredientModel(
-        id=ingredient_id, name="Milk", category_id=uuid4(),
-        canonical_unit=MeasurementUnit.ML, other_nutrients={},
+        id=ingredient_id,
+        name="Milk",
+        category_id=uuid4(),
+        canonical_unit=MeasurementUnit.ML,
+        other_nutrients={},
     )
     lines = [
         RecipeIngredientModel(
-            id=uuid4(), recipe_id=recipe_id, master_ingredient_id=ingredient_id,
-            required_quantity=Decimal(quantity), unit=MeasurementUnit.ML,
+            id=uuid4(),
+            recipe_id=recipe_id,
+            master_ingredient_id=ingredient_id,
+            required_quantity=Decimal(quantity),
+            unit=MeasurementUnit.ML,
             is_optional=False,
         )
         for quantity in ("500", "250")
@@ -84,8 +93,11 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
     item = MealPlanItemModel(servings=2.0)
     now = datetime.now(UTC)
     existing = InventoryBatchModel(
-        id=uuid4(), master_ingredient_id=ingredient_id, current_quantity=0.5,
-        unit=MeasurementUnit.LITER, expires_at=now + timedelta(days=1),
+        id=uuid4(),
+        master_ingredient_id=ingredient_id,
+        current_quantity=0.5,
+        unit=MeasurementUnit.LITER,
+        expires_at=now + timedelta(days=1),
         created_at=now,
     )
 
@@ -112,7 +124,9 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
         Results([(item, recipe, line, ingredient) for line in lines]),
         Results([existing]),
     ]
-    shopping = ShoppingService(cast(AsyncSession, database), cast(InventoryService, object()))
+    shopping = ShoppingService(
+        cast(AsyncSession, database), cast(InventoryService, object())
+    )
     requirements = await shopping._requirements_for_plan(PLAN_ID)
     available = await shopping._available_quantities(uuid4(), requirements)
     assert len(requirements) == 1
@@ -121,13 +135,21 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
     assert missing == 250
 
     purchased = InventoryBatchModel(
-        id=uuid4(), master_ingredient_id=ingredient_id, current_quantity=missing,
-        unit=requirement.unit, expires_at=now + timedelta(days=2), created_at=now,
+        id=uuid4(),
+        master_ingredient_id=ingredient_id,
+        current_quantity=missing,
+        unit=requirement.unit,
+        expires_at=now + timedelta(days=2),
+        created_at=now,
     )
     preview = CookingHelper(cast(AsyncSession, database), FEFOService()).build_preview(
-        recipe, [(line, ingredient) for line in lines], [existing, purchased], 2.0,
+        recipe,
+        [(line, ingredient) for line in lines],
+        [existing, purchased],
+        2.0,
     )
     assert not preview.missing_ingredients
     assert [(d.batch_id, d.quantity) for d in preview.proposed_deductions] == [
-        (existing.id, 0.5), (purchased.id, 250.0),
+        (existing.id, 0.5),
+        (purchased.id, 250.0),
     ]

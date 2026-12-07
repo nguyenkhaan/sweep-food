@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import cast
 from types import SimpleNamespace
+from typing import cast
 from uuid import UUID
 
 import pytest
@@ -160,10 +160,15 @@ async def test_update_keeps_an_unused_planned_item_editable(monkeypatch) -> None
             _ScalarResult({}),
         ]
     )
-    async def load_snapshot(_session):
-        return SimpleNamespace(recipes_by_id={}, ingredients_by_recipe={}, master_by_code={})
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    async def load_snapshot(_session):
+        return SimpleNamespace(
+            recipes_by_id={}, ingredients_by_recipe={}, master_by_code={}
+        )
+
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot
+    )
     service = MealPlanService(cast(AsyncSession, database))
 
     response = await service.update_item(
@@ -189,18 +194,26 @@ def _safety_snapshot():
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("operation", ["add", "update"])
-@pytest.mark.parametrize("profile", [
-    {"allergies": ["sesame"]},
-    {"health_conditions": ["nguoi_tieu_duong"]},
-])
-async def test_manual_plan_write_rechecks_saved_restrictions(monkeypatch, operation, profile):
+@pytest.mark.parametrize(
+    "profile",
+    [
+        {"allergies": ["sesame"]},
+        {"health_conditions": ["nguoi_tieu_duong"]},
+    ],
+)
+async def test_manual_plan_write_rechecks_saved_restrictions(
+    monkeypatch, operation, profile
+):
     item = _item()
     responses = (
         [_ScalarResult(_plan()), _ScalarResult(_recipe()), _ScalarResult(profile)]
         if operation == "add"
         else [
-            _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
-            _ScalarResult(_recipe()), _ScalarResult(profile),
+            _ScalarResult(_plan()),
+            _ScalarResult(item),
+            _ScalarResult(None),
+            _ScalarResult(_recipe()),
+            _ScalarResult(profile),
         ]
     )
     database = _MealPlanSession(responses)
@@ -208,20 +221,27 @@ async def test_manual_plan_write_rechecks_saved_restrictions(monkeypatch, operat
     async def load_snapshot(_session):
         return _safety_snapshot()
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot
+    )
     service = MealPlanService(cast(AsyncSession, database))
     with pytest.raises(HTTPException) as error:
         if operation == "add":
             await service.add_item(
-                USER_ID, PLAN_ID,
+                USER_ID,
+                PLAN_ID,
                 CreateMealPlanItemRequestDTO(
-                    recipe_id=RECIPE_ID, planned_for=date(2026, 9, 7),
-                    meal_slot=MealSlot.DINNER, servings=2,
+                    recipe_id=RECIPE_ID,
+                    planned_for=date(2026, 9, 7),
+                    meal_slot=MealSlot.DINNER,
+                    servings=2,
                 ),
             )
         else:
             await service.update_item(
-                USER_ID, PLAN_ID, ITEM_ID,
+                USER_ID,
+                PLAN_ID,
+                ITEM_ID,
                 UpdateMealPlanItemRequestDTO(servings=3),
             )
     assert error.value.status_code == 409
@@ -236,10 +256,15 @@ async def test_swap_rejects_recipe_after_allergy_change_without_mutation(monkeyp
     replacement = _recipe()
     replacement.id = replacement_id
     item = _item()
-    database = _MealPlanSession([
-        _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
-        _ScalarResult(replacement), _ScalarResult({"allergies": ["sesame"]}),
-    ])
+    database = _MealPlanSession(
+        [
+            _ScalarResult(_plan()),
+            _ScalarResult(item),
+            _ScalarResult(None),
+            _ScalarResult(replacement),
+            _ScalarResult({"allergies": ["sesame"]}),
+        ]
+    )
 
     async def load_snapshot(_session):
         return SimpleNamespace(
@@ -250,11 +275,15 @@ async def test_swap_rejects_recipe_after_allergy_change_without_mutation(monkeyp
             master_by_code={},
         )
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot
+    )
     service = MealPlanService(cast(AsyncSession, database))
     with pytest.raises(HTTPException) as error:
         await service.update_item(
-            USER_ID, PLAN_ID, ITEM_ID,
+            USER_ID,
+            PLAN_ID,
+            ITEM_ID,
             UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
         )
     assert error.value.status_code == 409
@@ -269,25 +298,37 @@ async def test_swap_rechecks_avoided_ingredient_in_steps(monkeypatch):
     replacement = _recipe()
     replacement.id = replacement_id
     item = _item()
-    database = _MealPlanSession([
-        _ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(None),
-        _ScalarResult(replacement), _ScalarResult({"disliked_ingredients": ["tương ớt"]}),
-    ])
+    database = _MealPlanSession(
+        [
+            _ScalarResult(_plan()),
+            _ScalarResult(item),
+            _ScalarResult(None),
+            _ScalarResult(replacement),
+            _ScalarResult({"disliked_ingredients": ["tương ớt"]}),
+        ]
+    )
 
     async def load_snapshot(_session):
         return SimpleNamespace(
-            recipes_by_id={str(replacement_id): {
-                "id": str(replacement_id),
-                "instructions": {"steps": [{"text": "Pha sốt với tương ớt."}]},
-            }},
+            recipes_by_id={
+                str(replacement_id): {
+                    "id": str(replacement_id),
+                    "instructions": {"steps": [{"text": "Pha sốt với tương ớt."}]},
+                }
+            },
             ingredients_by_recipe={str(replacement_id): [{"cleaned_name": "carrot"}]},
             master_by_code={},
         )
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot
+    )
     with pytest.raises(HTTPException) as error:
         await MealPlanService(cast(AsyncSession, database)).update_item(
-            USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
+            USER_ID,
+            PLAN_ID,
+            ITEM_ID,
+            UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
         )
     assert error.value.status_code == 409
     assert "tương ớt" in error.value.detail

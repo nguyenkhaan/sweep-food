@@ -21,9 +21,7 @@ class ShoppingItemPath:
     item_id: UUID
 
 
-async def get_shopping_item_path(
-    list_id: UUID, item_id: UUID
-) -> ShoppingItemPath:
+async def get_shopping_item_path(list_id: UUID, item_id: UUID) -> ShoppingItemPath:
     """Retain named OpenAPI path parameters in one typed route value."""
     return ShoppingItemPath(list_id=list_id, item_id=item_id)
 

@@ -55,6 +55,7 @@ async def test_report_route_requires_authentication(
     api_client: httpx.AsyncClient,
 ) -> None:
     """The reports endpoint never exposes a cross-user aggregate anonymously."""
+
     async def get_fake_report_service() -> FakeReportService:
         """Avoid opening a database session before authentication fails."""
         return FakeReportService()
@@ -109,6 +110,7 @@ async def test_report_route_rejects_an_unknown_period(
     api_client: httpx.AsyncClient,
 ) -> None:
     """FastAPI returns the shared 422 envelope before invoking the service."""
+
     async def get_authenticated_user() -> AuthenticatedUser:
         """Authenticate the request so only query validation is under test."""
         return AuthenticatedUser(USER_ID, (UserRole.USER,))

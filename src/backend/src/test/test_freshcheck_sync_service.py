@@ -61,9 +61,7 @@ def _artifact() -> dict[str, object]:
                 "name_vi": "Archetype",
                 "applies_to_groups": ["group"],
                 "sensory_tiers": {},
-                "inspection_rubric": [
-                    {"options": [{"guidance_vi": "Quan sát kỹ."}]}
-                ],
+                "inspection_rubric": [{"options": [{"guidance_vi": "Quan sát kỹ."}]}],
                 "preservation_protocols": {},
                 "business_rules": [],
             }
@@ -171,7 +169,9 @@ def test_cli_dry_run_accepts_legacy_but_stage_rejects_it(
     def arguments(operation: str):
         return sync_freshcheck_kb.parse_arguments(["--artifact", str(path), operation])
 
-    assert asyncio.run(sync_freshcheck_kb.synchronize(arguments("--dry-run"))) == "dry_run"
+    assert (
+        asyncio.run(sync_freshcheck_kb.synchronize(arguments("--dry-run"))) == "dry_run"
+    )
     with pytest.raises(ArtifactValidationError, match="guidance_vi"):
         asyncio.run(sync_freshcheck_kb.synchronize(arguments("--stage")))
     create_engine.assert_not_called()
@@ -226,15 +226,20 @@ def test_cli_rolls_back_exact_legacy_artifact(
     session_context.__aenter__.return_value = session
     engine = AsyncMock()
     monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost/test")
-    monkeypatch.setattr(sync_freshcheck_kb, "create_async_engine", Mock(return_value=engine))
     monkeypatch.setattr(
-        sync_freshcheck_kb, "async_sessionmaker",
+        sync_freshcheck_kb, "create_async_engine", Mock(return_value=engine)
+    )
+    monkeypatch.setattr(
+        sync_freshcheck_kb,
+        "async_sessionmaker",
         Mock(return_value=Mock(return_value=session_context)),
     )
 
-    result = asyncio.run(sync_freshcheck_kb.synchronize(
-        sync_freshcheck_kb.parse_arguments(["--artifact", str(path), "--rollback"])
-    ))
+    result = asyncio.run(
+        sync_freshcheck_kb.synchronize(
+            sync_freshcheck_kb.parse_arguments(["--artifact", str(path), "--rollback"])
+        )
+    )
 
     assert result == "rolled_back"
     assert target.status is FreshCheckKBVersionStatus.ACTIVE

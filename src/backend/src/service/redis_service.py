@@ -55,8 +55,12 @@ class RedisService:
         await self._get_client().delete(key)
 
     async def compare_and_update(
-        self, key: str, expected: str, replacement: str | None,
-        cooldown_key: str | None = None, cooldown_seconds: int = 0,
+        self,
+        key: str,
+        expected: str,
+        replacement: str | None,
+        cooldown_key: str | None = None,
+        cooldown_seconds: int = 0,
     ) -> bool:
         """Atomically compare and update an expiring value, optionally locking it."""
         result = await self._get_client().eval(

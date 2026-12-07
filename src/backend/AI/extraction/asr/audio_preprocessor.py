@@ -34,9 +34,7 @@ def convert_to_16k_mono_flac(
     """Convert any audio file to 16000Hz, single channel (mono) FLAC."""
     ffmpeg = get_ffmpeg_binary()
     if not ffmpeg:
-        raise AudioPreprocessingError(
-            "ffmpeg binary not found in PATH or environment."
-        )
+        raise AudioPreprocessingError("ffmpeg binary not found in PATH or environment.")
 
     in_p = Path(input_path).resolve()
     if not in_p.exists():
@@ -127,15 +125,11 @@ def preprocess_audio_bytes(
     in_path = None
     out_path = None
     try:
-        with tempfile.NamedTemporaryFile(
-            suffix=in_suffix, delete=False
-        ) as tmp_input:
+        with tempfile.NamedTemporaryFile(suffix=in_suffix, delete=False) as tmp_input:
             in_path = tmp_input.name
             tmp_input.write(audio_bytes)
 
-        out_p = convert_to_16k_mono_flac(
-            Path(in_path), strip_silence=strip_silence
-        )
+        out_p = convert_to_16k_mono_flac(Path(in_path), strip_silence=strip_silence)
         out_path = str(out_p)
         flac_bytes = out_p.read_bytes()
         stats: dict[str, Any] = {
@@ -143,9 +137,7 @@ def preprocess_audio_bytes(
             "original_size": len(audio_bytes),
             "processed_size": len(flac_bytes),
             "ratio": (
-                round(len(flac_bytes) / len(audio_bytes), 3)
-                if audio_bytes
-                else 1.0
+                round(len(flac_bytes) / len(audio_bytes), 3) if audio_bytes else 1.0
             ),
         }
         return flac_bytes, stats

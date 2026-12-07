@@ -27,7 +27,9 @@ def test_scale_quantity_rounds_to_cookable_steps(
     expected: str,
 ) -> None:
     """Scaled lines never produce fractions like 0.3 g and never drop to zero."""
-    result = scale_quantity(Decimal(quantity), unit, Decimal(scale), seasoning=seasoning)
+    result = scale_quantity(
+        Decimal(quantity), unit, Decimal(scale), seasoning=seasoning
+    )
     assert result == Decimal(expected)
 
 
@@ -71,7 +73,9 @@ def _preview(ingredient_unit, category_name, batch_unit, batch_qty):
 
 def test_preview_never_reports_seasoning_as_missing() -> None:
     """An empty pantry must not block cooking because of salt or fish sauce."""
-    preview = _preview(MeasurementUnit.GRAM, "Gia vị, nước chấm", MeasurementUnit.GRAM, 1.0)
+    preview = _preview(
+        MeasurementUnit.GRAM, "Gia vị, nước chấm", MeasurementUnit.GRAM, 1.0
+    )
     assert not preview.missing_ingredients
 
 

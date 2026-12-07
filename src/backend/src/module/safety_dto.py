@@ -1,4 +1,5 @@
 """Explanations for one blocked, actually evaluated recipe."""
+
 from typing import Literal
 
 from pydantic import BaseModel

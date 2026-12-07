@@ -1,8 +1,9 @@
 """Read-only CP-SAT meal selection with batch-level inventory accounting."""
+
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
 from typing import Any
 
 from ortools.sat.python import cp_model
@@ -36,7 +37,9 @@ def _amount(value: object, unit: str, rounding: str) -> tuple[str, int] | None:
         return None
 
 
-def requirements(recipe: dict[str, Any], rows: list[dict[str, Any]], servings: float) -> dict[tuple[str, str], int] | None:
+def requirements(
+    recipe: dict[str, Any], rows: list[dict[str, Any]], servings: float
+) -> dict[tuple[str, str], int] | None:
     """Reject lines that cannot be accounted for without guessing conversions."""
     try:
         base = Decimal(str(recipe.get("default_servings")))
@@ -55,7 +58,14 @@ def requirements(recipe: dict[str, Any], rows: list[dict[str, Any]], servings: f
             quantity = Decimal(str(row.get("required_quantity")))
             if not quantity.is_finite() or quantity <= 0:
                 return None
-            scaled = scale_canonical_quantity(quantity, unit, scale, seasoning=str(row.get("ingredient_role") or "").lower() in {"seasoning", "garnish"}, round_unscaled_fractional=True)
+            scaled = scale_canonical_quantity(
+                quantity,
+                unit,
+                scale,
+                seasoning=str(row.get("ingredient_role") or "").lower()
+                in {"seasoning", "garnish"},
+                round_unscaled_fractional=True,
+            )
         except (InvalidOperation, ValueError, TypeError):
             return None
         parsed = _amount(scaled, unit, ROUND_CEILING)
@@ -83,9 +93,17 @@ def solve(
     lunch_scores: list[int] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     model = cp_model.CpModel()
-    active_dates = planned_dates if planned_dates else [starts_on + timedelta(days=d) for d in range(days)]
+    active_dates = (
+        planned_dates
+        if planned_dates
+        else [starts_on + timedelta(days=d) for d in range(days)]
+    )
     positions = [(day, slot) for day in active_dates for slot in slots]
-    x = {(p, r): model.new_bool_var(f"x_{p}_{r}") for p in range(len(positions)) for r in range(len(candidates))}
+    x = {
+        (p, r): model.new_bool_var(f"x_{p}_{r}")
+        for p in range(len(positions))
+        for r in range(len(candidates))
+    }
     for p in range(len(positions)):
         model.add(sum(x[p, r] for r in range(len(candidates))) >= 1)
         model.add(sum(x[p, r] for r in range(len(candidates))) <= 2)
@@ -107,10 +125,13 @@ def solve(
         if lunch_scores is not None:
             objective.extend(
                 lunch_scores[r] * x[p, r]
-                for p, (_, slot) in enumerate(positions) if slot == "LUNCH"
+                for p, (_, slot) in enumerate(positions)
+                if slot == "LUNCH"
             )
 
-    if (target_daily_kcal is not None or target_daily_protein_g is not None) and recipe_nutrition is not None:
+    if (
+        target_daily_kcal is not None or target_daily_protein_g is not None
+    ) and recipe_nutrition is not None:
         pos_by_day: dict[date, list[int]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             pos_by_day[day].append(p)
@@ -118,7 +139,9 @@ def solve(
             # Unknown selected nutrition is not zero: omit the day's nutrition
             # penalties unless every selected recipe has usable evidence.
             unknown = sum(
-                x[p, r] for p in day_positions for r in range(len(candidates))
+                x[p, r]
+                for p in day_positions
+                for r in range(len(candidates))
                 if recipe_nutrition[r] is None
             )
             complete = model.new_bool_var(f"nutrition_complete_{day_idx}")
@@ -150,23 +173,33 @@ def solve(
                     if recipe_nutrition[r] is not None
                 )
                 under_prot = model.new_int_var(0, 500, f"under_prot_{day_idx}")
-                model.add(day_prot + under_prot >= target_daily_protein_g).only_enforce_if(complete)
+                model.add(
+                    day_prot + under_prot >= target_daily_protein_g
+                ).only_enforce_if(complete)
                 model.add(under_prot == 0).only_enforce_if(complete.Not())
                 objective.append(-2 * under_prot)
-    keys = set(k for req in needs for k in req)
+    keys = {k for req in needs for k in req}
     for key in keys:
-        relevant = [(i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR)) for i, batch in enumerate(stock) if batch.code == key[0]]
+        relevant = [
+            (i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR))
+            for i, batch in enumerate(stock)
+            if batch.code == key[0]
+        ]
         allocations: dict[int, list[Any]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             demand = sum(req.get(key, 0) * x[p, r] for r, req in enumerate(needs))
-            max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])
+            max_demand = sum(
+                sorted((req.get(key, 0) for req in needs), reverse=True)[:2]
+            )
             if not max_demand:
                 continue
             parts = []
             for i, batch, amount in relevant:
                 if amount is None or amount[0] != key[1] or batch.expires_on <= day:
                     continue
-                v = model.new_int_var(0, min(amount[1], max_demand), f"stock_{i}_{p}_{key[0]}_{key[1]}")
+                v = model.new_int_var(
+                    0, min(amount[1], max_demand), f"stock_{i}_{p}_{key[0]}_{key[1]}"
+                )
                 allocations[i].append(v)
                 parts.append(v)
                 urgency = max(1, 8 - (batch.expires_on - day).days)
@@ -182,12 +215,24 @@ def solve(
     solver.parameters.max_time_in_seconds = 5.0
     solver.parameters.num_search_workers = 1
     status = solver.solve(model)
-    status_name = {cp_model.OPTIMAL: "OPTIMAL", cp_model.FEASIBLE: "FEASIBLE", cp_model.INFEASIBLE: "INFEASIBLE"}.get(status, "UNKNOWN")
+    status_name = {
+        cp_model.OPTIMAL: "OPTIMAL",
+        cp_model.FEASIBLE: "FEASIBLE",
+        cp_model.INFEASIBLE: "INFEASIBLE",
+    }.get(status, "UNKNOWN")
     if status_name not in {"OPTIMAL", "FEASIBLE"}:
         return status_name, []
     items = []
     for p, (day, slot) in enumerate(positions):
         for r, recipe in enumerate(candidates):
             if solver.value(x[p, r]):
-                items.append({"recipe_id": recipe["id"], "recipe_name": recipe["name"], "planned_for": day, "meal_slot": slot, "servings": servings})
+                items.append(
+                    {
+                        "recipe_id": recipe["id"],
+                        "recipe_name": recipe["name"],
+                        "planned_for": day,
+                        "meal_slot": slot,
+                        "servings": servings,
+                    }
+                )
     return status_name, items

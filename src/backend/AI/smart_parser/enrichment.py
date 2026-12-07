@@ -11,7 +11,19 @@ logger = logging.getLogger(__name__)
 
 STAPLE_CATEGORIES = frozenset({"Gia vị, nước chấm", "Dầu, mỡ, bơ"})
 STAPLE_KEYWORDS = frozenset(
-    {"muối", "tiêu", "đường", "nước mắm", "dầu ăn", "hạt nêm", "mì chính", "bột ngọt", "giấm", "tỏi khô", "hành khô"}
+    {
+        "muối",
+        "tiêu",
+        "đường",
+        "nước mắm",
+        "dầu ăn",
+        "hạt nêm",
+        "mì chính",
+        "bột ngọt",
+        "giấm",
+        "tỏi khô",
+        "hành khô",
+    }
 )
 
 
@@ -28,7 +40,12 @@ class PantryEnricher:
 
     def enrich_item(self, raw_item: dict[str, Any]) -> dict[str, Any]:
         """Enrich raw item entity with master ingredient code, nutrition, shelf life, and freshness tips."""
-        raw_name = str(raw_item.get("name") or raw_item.get("raw_name") or raw_item.get("raw_text") or "").strip()
+        raw_name = str(
+            raw_item.get("name")
+            or raw_item.get("raw_name")
+            or raw_item.get("raw_text")
+            or ""
+        ).strip()
         matched = self.matcher.resolve_master_ingredient(raw_name)
 
         code = raw_item.get("code") or (matched["code"] if matched else None)
@@ -38,9 +55,7 @@ class PantryEnricher:
             else (raw_name.capitalize() if raw_name else "Nguyên liệu")
         )
         category = (
-            matched.get("category")
-            if matched
-            else str(raw_item.get("category") or "")
+            matched.get("category") if matched else str(raw_item.get("category") or "")
         )
 
         try:
@@ -75,7 +90,9 @@ class PantryEnricher:
                 )
 
                 if matches_code or matches_name:
-                    shelf_spec = f_data.get("base_shelf_life_hours", {}).get(storage_mode)
+                    shelf_spec = f_data.get("base_shelf_life_hours", {}).get(
+                        storage_mode
+                    )
                     if shelf_spec and shelf_spec.get("value") is not None:
                         try:
                             shelf_hours = float(shelf_spec["value"])
@@ -88,8 +105,12 @@ class PantryEnricher:
                         freshness_info = {
                             "archetype": arch_id,
                             "archetype_name": arch.get("name_vi") or arch_id,
-                            "storage_tips": arch.get("preservation_protocols", {}).get("prep", [])[:2],
-                            "bad_practices": arch.get("preservation_protocols", {}).get("bad", [])[:1],
+                            "storage_tips": arch.get("preservation_protocols", {}).get(
+                                "prep", []
+                            )[:2],
+                            "bad_practices": arch.get("preservation_protocols", {}).get(
+                                "bad", []
+                            )[:1],
                         }
                     break
 

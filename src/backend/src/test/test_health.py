@@ -68,6 +68,7 @@ async def test_login_route_uses_authentication_dependency(
     api_client: httpx.AsyncClient,
 ) -> None:
     """The test-login route exposes the authenticated token identity."""
+
     async def get_authenticated_user() -> AuthenticatedUser:
         """Avoid database I/O while testing the route serialization contract."""
         return AuthenticatedUser(UUID(TEST_USER_ID), (UserRole.USER,))
@@ -88,6 +89,7 @@ async def test_login_route_uses_authentication_dependency(
 @pytest.mark.anyio
 async def test_role_route_requires_admin_role(api_client: httpx.AsyncClient) -> None:
     """The test-role route rejects a valid access token without ADMIN."""
+
     async def get_authenticated_user() -> AuthenticatedUser:
         """Avoid database I/O while preserving the role-policy test path."""
         return AuthenticatedUser(UUID(TEST_USER_ID), (UserRole.USER,))

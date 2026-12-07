@@ -9,7 +9,13 @@ from src.helper.contact import ContactEmail, PhoneNumber
 from src.module.user.nutrition_profile import validate_preferences_patch
 
 SAFETY_PREFERENCE_KEYS = frozenset(
-    {"diet", "dietary_preference", "health_conditions", "allergies", "disliked_ingredients"}
+    {
+        "diet",
+        "dietary_preference",
+        "health_conditions",
+        "allergies",
+        "disliked_ingredients",
+    }
 )
 
 

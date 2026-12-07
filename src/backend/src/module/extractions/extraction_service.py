@@ -111,6 +111,7 @@ def normalize_catalog_code(raw_code: object) -> str | None:
 
 _normalize_catalog_code = normalize_catalog_code
 
+
 class ExtractionService:
     """Validate uploads, call in-process AI extraction, and map response DTOs."""
 
@@ -202,9 +203,7 @@ class ExtractionService:
         info = await self._master_info_by_code(items)
         return {code: master_id for code, (master_id, _) in info.items()}
 
-    async def _process_image(
-        self, content: bytes, filename: str
-    ) -> dict[str, Any]:
+    async def _process_image(self, content: bytes, filename: str) -> dict[str, Any]:
         """Run guarded OCR; an off-topic image becomes a client-facing 422."""
         try:
             return await self._ai_service.process_receipt_input(
@@ -236,9 +235,7 @@ class ExtractionService:
 
         master_info = await self._master_info_by_code(items[:1])
         item = items[0]
-        matched_info = master_info.get(
-            normalize_catalog_code(item.get("code")) or ""
-        )
+        matched_info = master_info.get(normalize_catalog_code(item.get("code")) or "")
         master_id = matched_info[0] if matched_info else None
         category = matched_info[1] if matched_info else None
         warnings: list[str] = []
@@ -258,9 +255,7 @@ class ExtractionService:
         elif item.get("expiry_check") == "suspicious":
             warnings.append("EXPIRY_DATE_SUSPICIOUS")
         item_conf = item.get("confidence")
-        confidence = (
-            {"ingredient_name": item_conf} if item_conf is not None else {}
-        )
+        confidence = {"ingredient_name": item_conf} if item_conf is not None else {}
         if item_conf is None:
             warnings.append("CONFIDENCE_NOT_AVAILABLE")
 
@@ -285,9 +280,7 @@ class ExtractionService:
             warnings=warnings,
         )
 
-    async def extract_ocr_invoice(
-        self, file: UploadFile
-    ) -> InvoiceExtractionResponse:
+    async def extract_ocr_invoice(self, file: UploadFile) -> InvoiceExtractionResponse:
         """Return the provable subset of the current generic OCR response."""
         content = await file.read()
         _validate_image(file, content)
@@ -298,9 +291,7 @@ class ExtractionService:
         vendor_name = result.get("store_name")
         line_items: list[InvoiceLineItem] = []
         for item in items:
-            matched = master_info.get(
-                normalize_catalog_code(item.get("code")) or ""
-            )
+            matched = master_info.get(normalize_catalog_code(item.get("code")) or "")
             line_items.append(
                 InvoiceLineItem(
                     name=item["name"],
@@ -377,9 +368,7 @@ class ExtractionService:
 
         master_info = await self._master_info_by_code(items[:1])
         item = items[0]
-        matched_info = master_info.get(
-            normalize_catalog_code(item.get("code")) or ""
-        )
+        matched_info = master_info.get(normalize_catalog_code(item.get("code")) or "")
         master_id = matched_info[0] if matched_info else None
         category = matched_info[1] if matched_info else None
         warnings: list[str] = []
@@ -393,9 +382,7 @@ class ExtractionService:
         if quantity is None:
             warnings.append("QUANTITY_NOT_EXTRACTED")
         item_conf = item.get("confidence")
-        confidence = (
-            {"ingredient_name": item_conf} if item_conf is not None else {}
-        )
+        confidence = {"ingredient_name": item_conf} if item_conf is not None else {}
         if item_conf is None:
             warnings.append("CONFIDENCE_NOT_AVAILABLE")
 

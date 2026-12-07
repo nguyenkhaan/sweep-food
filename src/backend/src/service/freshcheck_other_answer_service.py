@@ -139,7 +139,9 @@ class FreshCheckOtherAnswerService:
             )
             verdict = _Verdict.model_validate(payload)
             if verdict.axes.keys() != other_answers.keys():
-                raise ValueError("The provider must evaluate exactly the requested axes")
+                raise ValueError(
+                    "The provider must evaluate exactly the requested axes"
+                )
             for axis_name, decision in verdict.axes.items():
                 if decision.status != "relevant" or decision.hard_stop:
                     continue
@@ -153,7 +155,9 @@ class FreshCheckOtherAnswerService:
         except (ExtractionTimeoutError, ExtractionUnavailableError) as error:
             raise HTTPException(503, detail="FRESHCHECK_LLM_UNAVAILABLE") from error
         except (ExtractionBadResponseError, ValidationError, ValueError) as error:
-            raise HTTPException(502, detail="FRESHCHECK_LLM_RESPONSE_INVALID") from error
+            raise HTTPException(
+                502, detail="FRESHCHECK_LLM_RESPONSE_INVALID"
+            ) from error
         finally:
             if self._client is None:
                 await client.aclose()

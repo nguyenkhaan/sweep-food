@@ -215,7 +215,9 @@ class ShoppingService:
             receipt = await self._receipt_after_integrity_error(receipt_request)
             if receipt is not None:
                 return self._replay_receipt(receipt, GenerateShoppingListResponseDTO)
-            raise ShoppingListConflictError("Shopping list generation conflicted") from error
+            raise ShoppingListConflictError(
+                "Shopping list generation conflicted"
+            ) from error
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -317,7 +319,9 @@ class ShoppingService:
             receipt = await self._receipt_after_integrity_error(receipt_request)
             if receipt is not None:
                 return self._replay_receipt(receipt, ShoppingListItemDTO)
-            raise ShoppingListConflictError("Shopping item creation conflicted") from error
+            raise ShoppingListConflictError(
+                "Shopping item creation conflicted"
+            ) from error
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -368,7 +372,9 @@ class ShoppingService:
             receipt = await self._receipt_after_integrity_error(receipt_request)
             if receipt is not None:
                 return self._replay_receipt(receipt, ShoppingListItemDTO)
-            raise ShoppingListConflictError("Shopping item update conflicted") from error
+            raise ShoppingListConflictError(
+                "Shopping item update conflicted"
+            ) from error
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -396,9 +402,13 @@ class ShoppingService:
             self._ensure_active(shopping_list)
             item = await self._find_item(shopping_list.id, item_id, lock=True)
             if self._is_generated(item):
-                raise ShoppingListConflictError("Generated shopping items cannot be deleted")
+                raise ShoppingListConflictError(
+                    "Generated shopping items cannot be deleted"
+                )
             if item.is_checked:
-                raise ShoppingListConflictError("Checked shopping items cannot be deleted")
+                raise ShoppingListConflictError(
+                    "Checked shopping items cannot be deleted"
+                )
             await self.db_session.delete(item)
             self._record_receipt(receipt_request, status.HTTP_204_NO_CONTENT, None)
             await self.db_session.commit()
@@ -407,7 +417,9 @@ class ShoppingService:
             receipt = await self._receipt_after_integrity_error(receipt_request)
             if receipt is not None:
                 return self._replay_delete_receipt(receipt)
-            raise ShoppingListConflictError("Shopping item deletion conflicted") from error
+            raise ShoppingListConflictError(
+                "Shopping item deletion conflicted"
+            ) from error
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -474,7 +486,9 @@ class ShoppingService:
         dto_type: type[ReceiptDTO],
     ) -> ShoppingMutationResult[ReceiptDTO]:
         if receipt.response_body is None:
-            raise ShoppingListConflictError("Stored shopping receipt has no response body")
+            raise ShoppingListConflictError(
+                "Stored shopping receipt has no response body"
+            )
         return ShoppingMutationResult(
             receipt.response_status,
             dto_type.model_validate(receipt.response_body),
@@ -483,7 +497,9 @@ class ShoppingService:
     @staticmethod
     def _replay_delete_receipt(receipt: ShoppingMutationReceiptModel) -> int:
         if receipt.response_status != status.HTTP_204_NO_CONTENT:
-            raise ShoppingListConflictError("Stored shopping receipt has an invalid status")
+            raise ShoppingListConflictError(
+                "Stored shopping receipt has an invalid status"
+            )
         return receipt.response_status
 
     def _record_receipt(
@@ -523,7 +539,11 @@ class ShoppingService:
             return
         if purchase is None:
             raise ValueError("purchase is required when checked is true")
-        quantity = item.missing_quantity if self._is_generated(item) else item.required_quantity
+        quantity = (
+            item.missing_quantity
+            if self._is_generated(item)
+            else item.required_quantity
+        )
         batch = await self.inventory_service.stage_batch(
             user_id,
             self._purchase_batch_request(item, ingredient, quantity, purchase),

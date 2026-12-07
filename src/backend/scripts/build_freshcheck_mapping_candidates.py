@@ -34,8 +34,12 @@ async def build_report(arguments: argparse.Namespace) -> None:
     """Read catalog and KB rows, then write only a local review report."""
     database_url = os.getenv(arguments.database_url_env)
     if not database_url:
-        raise ValueError(f"Environment variable {arguments.database_url_env} is required.")
-    engine = create_async_engine(build_async_database_url(database_url), pool_pre_ping=True)
+        raise ValueError(
+            f"Environment variable {arguments.database_url_env} is required."
+        )
+    engine = create_async_engine(
+        build_async_database_url(database_url), pool_pre_ping=True
+    )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with session_factory() as session:
@@ -46,7 +50,9 @@ async def build_report(arguments: argparse.Namespace) -> None:
                 ).all()
             )
             freshcheck = tuple(
-                FreshCheckIngredientReference(record.freshcheck_ingredient_id, tuple(record.names_vi))
+                FreshCheckIngredientReference(
+                    record.freshcheck_ingredient_id, tuple(record.names_vi)
+                )
                 for record in (
                     await session.scalars(
                         select(FreshCheckIngredientModel).where(
@@ -62,9 +68,21 @@ async def build_report(arguments: argparse.Namespace) -> None:
         json.dumps(
             {
                 "kb_version": arguments.kb_version,
-                "exact_name": [item.__dict__ | {"master_ingredient_id": str(item.master_ingredient_id)} for item in report.exact_name],
-                "ambiguous": [item.__dict__ | {"master_ingredient_id": str(item.master_ingredient_id)} for item in report.ambiguous],
-                "unmapped": [item.__dict__ | {"master_ingredient_id": str(item.master_ingredient_id)} for item in report.unmapped],
+                "exact_name": [
+                    item.__dict__
+                    | {"master_ingredient_id": str(item.master_ingredient_id)}
+                    for item in report.exact_name
+                ],
+                "ambiguous": [
+                    item.__dict__
+                    | {"master_ingredient_id": str(item.master_ingredient_id)}
+                    for item in report.ambiguous
+                ],
+                "unmapped": [
+                    item.__dict__
+                    | {"master_ingredient_id": str(item.master_ingredient_id)}
+                    for item in report.unmapped
+                ],
             },
             ensure_ascii=False,
             indent=2,

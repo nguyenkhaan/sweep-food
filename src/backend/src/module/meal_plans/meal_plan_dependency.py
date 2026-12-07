@@ -6,8 +6,8 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db import get_db_session
-from src.module.meal_plans.meal_plan_service import MealPlanService
 from src.module.meal_plans.meal_plan_proposal_service import MealPlanProposalService
+from src.module.meal_plans.meal_plan_service import MealPlanService
 
 
 async def get_meal_plan_service(

@@ -121,7 +121,9 @@ class FreshCheckEngine:
         request: FreshCheckAssessmentRequest,
     ) -> FreshCheckAssessmentResult:
         """Return a conservative expiry window for one validated KB snapshot."""
-        if not _has_timezone(request.now) or not _has_timezone(request.manufacturer_expires_at):
+        if not _has_timezone(request.now) or not _has_timezone(
+            request.manufacturer_expires_at
+        ):
             return _blocked_result(knowledge_base, request, "timezone")
         ingredient = knowledge_base.ingredients.get(request.freshcheck_ingredient_id)
         if ingredient is None:
@@ -144,14 +146,19 @@ class FreshCheckEngine:
             for axis in archetype.inspection_rubric
         ):
             return _blocked_result(
-                knowledge_base, request, "incomplete_observation",
-                archetype.archetype_id, _STORAGE_KEYS.get(request.storage_mode),
+                knowledge_base,
+                request,
+                "incomplete_observation",
+                archetype.archetype_id,
+                _STORAGE_KEYS.get(request.storage_mode),
                 reasons=("Chưa quan sát đủ các tiêu chí để đánh giá.",),
             )
         if request.manufacturer_expires_at is not None:
             return _manufacturer_result(knowledge_base, request)
         storage_key = _STORAGE_KEYS.get(request.storage_mode)
-        shelf_life = ingredient.base_shelf_life_hours.get(storage_key) if storage_key else None
+        shelf_life = (
+            ingredient.base_shelf_life_hours.get(storage_key) if storage_key else None
+        )
         shelf_life_hours, shelf_life_claim = _shelf_life_value(shelf_life)
         if shelf_life_hours is not None:
             if not _has_timezone(request.purchased_at):
@@ -159,8 +166,12 @@ class FreshCheckEngine:
             if request.purchased_at is None:
                 return _blocked_result(knowledge_base, request, "timing")
         return self._assess_sensory_state(
-            knowledge_base, request, archetype, storage_key,
-            shelf_life_hours, shelf_life_claim,
+            knowledge_base,
+            request,
+            archetype,
+            storage_key,
+            shelf_life_hours,
+            shelf_life_claim,
         )
 
     def _assess_sensory_state(
@@ -225,14 +236,19 @@ class FreshCheckEngine:
                 remaining_days_max=None,
                 manufacturer_expires_at=request.manufacturer_expires_at,
                 reason_code="no_reviewed_storage_basis",
-                reasons_vi=tuple(reasons) + ("Chưa có cơ sở bảo quản được thẩm định để ước tính thời gian còn lại.",),
+                reasons_vi=tuple(reasons)
+                + (
+                    "Chưa có cơ sở bảo quản được thẩm định để ước tính thời gian còn lại.",
+                ),
                 storage_tips_vi=_protocol_tips(archetype, "prep"),
                 claims=tuple(sorted(set(claims))),
             )
         assert request.purchased_at is not None
         elapsed_hours = max(
             0.0,
-            (request.now.astimezone(UTC) - request.purchased_at.astimezone(UTC)).total_seconds()
+            (
+                request.now.astimezone(UTC) - request.purchased_at.astimezone(UTC)
+            ).total_seconds()
             / 3600,
         )
         remaining_hours = shelf_life_hours - elapsed_hours
@@ -252,7 +268,9 @@ class FreshCheckEngine:
         maximum_hours = remaining_hours * score / 10
         maximum_hours = min(maximum_hours, _TIER_MAX_HOURS.get(tier, maximum_hours))
         if tier == "tier_3_warning":
-            reasons.append("Có dấu hiệu cảnh báo về chất lượng; kiểm tra kỹ trước khi sử dụng.")
+            reasons.append(
+                "Có dấu hiệu cảnh báo về chất lượng; kiểm tra kỹ trước khi sử dụng."
+            )
         return _numeric_result(
             knowledge_base,
             request,
@@ -275,7 +293,10 @@ def _manufacturer_result(
     assert request.manufacturer_expires_at is not None
     remaining_hours = max(
         0.0,
-        (request.manufacturer_expires_at.astimezone(UTC) - request.now.astimezone(UTC)).total_seconds()
+        (
+            request.manufacturer_expires_at.astimezone(UTC)
+            - request.now.astimezone(UTC)
+        ).total_seconds()
         / 3600,
     )
     return _numeric_result(
@@ -433,9 +454,11 @@ def _is_hard_stop(axis: JsonRecord, option: JsonRecord) -> bool:
 
 
 def _option_reason(option: JsonRecord) -> str:
-    return _string_value(option.get("reason_vi")) or _string_value(
-        option.get("label_vi")
-    ) or "Có dấu hiệu cần kiểm tra ngay"
+    return (
+        _string_value(option.get("reason_vi"))
+        or _string_value(option.get("label_vi"))
+        or "Có dấu hiệu cần kiểm tra ngay"
+    )
 
 
 def _tier_for_score(archetype: FreshCheckArchetype, score: float) -> str:
@@ -467,4 +490,8 @@ def _string_value(value: object) -> str | None:
 
 
 def _number_value(value: object) -> float | None:
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    return (
+        float(value)
+        if isinstance(value, (int, float)) and not isinstance(value, bool)
+        else None
+    )

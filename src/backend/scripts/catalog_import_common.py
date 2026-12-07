@@ -47,9 +47,19 @@ def uniquely_named_nutrition_rows(
     used_keys: set[tuple[str, str]] = set()
     codes: set[str] = set()
     for row in sorted(nutrition_rows, key=lambda row: str(row.get("code", ""))):
-        code, raw_name, raw_category = row.get("code"), row.get("name_vi"), row.get("category_vi")
-        if not isinstance(code, str) or not isinstance(raw_name, str) or not isinstance(raw_category, str):
-            raise TypeError("Nutrition rows require string code, name_vi, and category_vi.")
+        code, raw_name, raw_category = (
+            row.get("code"),
+            row.get("name_vi"),
+            row.get("category_vi"),
+        )
+        if (
+            not isinstance(code, str)
+            or not isinstance(raw_name, str)
+            or not isinstance(raw_category, str)
+        ):
+            raise TypeError(
+                "Nutrition rows require string code, name_vi, and category_vi."
+            )
         if code in codes:
             raise ValueError(f"Duplicate nutrition food code: {code!r}")
         codes.add(code)

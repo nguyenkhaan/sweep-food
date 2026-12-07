@@ -6,21 +6,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
-from src.module.meal_plans.meal_plan_dependency import get_meal_plan_service
-from src.module.meal_plans.meal_plan_dependency import get_meal_plan_proposal_service
+from src.module.meal_plans.meal_plan_dependency import (
+    get_meal_plan_proposal_service,
+    get_meal_plan_service,
+)
 from src.module.meal_plans.meal_plan_dto import (
-    CreateMealPlanItemRequestDTO,
     ConfirmProposalRequestDTO,
-    MealPlanProposalDTO,
-    MealPlanProposalRequestDTO,
+    CreateMealPlanItemRequestDTO,
     CreateMealPlanRequestDTO,
     MealPlanDTO,
     MealPlanItemDTO,
+    MealPlanProposalDTO,
+    MealPlanProposalRequestDTO,
     MealPlanViewDTO,
     UpdateMealPlanItemRequestDTO,
 )
-from src.module.meal_plans.meal_plan_service import MealPlanService
 from src.module.meal_plans.meal_plan_proposal_service import MealPlanProposalService
+from src.module.meal_plans.meal_plan_service import MealPlanService
 
 meal_plan_router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
 
@@ -29,7 +31,9 @@ meal_plan_router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
 async def post_meal_plan_proposal(
     body: MealPlanProposalRequestDTO,
     user: Annotated[AuthenticatedUser, Depends(require_authentication)],
-    service: Annotated[MealPlanProposalService, Depends(get_meal_plan_proposal_service)],
+    service: Annotated[
+        MealPlanProposalService, Depends(get_meal_plan_proposal_service)
+    ],
 ) -> MealPlanProposalDTO:
     return await service.propose(user.user_id, body)
 
@@ -39,12 +43,16 @@ async def confirm_meal_plan_proposal(
     meal_plan_id: UUID,
     body: ConfirmProposalRequestDTO,
     user: Annotated[AuthenticatedUser, Depends(require_authentication)],
-    service: Annotated[MealPlanProposalService, Depends(get_meal_plan_proposal_service)],
+    service: Annotated[
+        MealPlanProposalService, Depends(get_meal_plan_proposal_service)
+    ],
 ) -> dict:
     return await service.confirm(user.user_id, meal_plan_id, body)
 
 
-@meal_plan_router.post("", response_model=MealPlanDTO, status_code=status.HTTP_201_CREATED)
+@meal_plan_router.post(
+    "", response_model=MealPlanDTO, status_code=status.HTTP_201_CREATED
+)
 async def post_meal_plan(
     body: CreateMealPlanRequestDTO,
     user: Annotated[AuthenticatedUser, Depends(require_authentication)],
@@ -52,6 +60,7 @@ async def post_meal_plan(
 ) -> MealPlanDTO:
     """Create one owned, bounded meal plan."""
     return await service.create(user.user_id, body)
+
 
 @meal_plan_router.get("/", response_model=list[MealPlanViewDTO])
 async def get_all_meal_plan(
@@ -62,6 +71,7 @@ async def get_all_meal_plan(
 ) -> list[MealPlanViewDTO]:
     """List the caller's plans in a stable newest-first order."""
     return await service.get_all(user.user_id, limit, offset)
+
 
 @meal_plan_router.get("/{meal_plan_id}", response_model=MealPlanDTO)
 async def get_meal_plan(

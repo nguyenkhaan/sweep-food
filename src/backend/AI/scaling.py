@@ -13,25 +13,29 @@ SEASONING_EXPONENT = 0.7
 _COUNT_UNITS = frozenset({"PIECE", "PACK", "OTHER"})
 _BIG_UNITS = frozenset({"KG", "LITER"})
 _MASS_VOLUME_UNITS = frozenset({"GRAM", "ML"})
-_UNKNOWN_CONSUMED_MASS_SOURCES = frozenset({
-    "unknown_edible_yield",
-    "unknown_retained_wine",
-    "unknown_retained_coating",
-    "unknown_component_split",
-    "unknown_stock_extraction",
-    "unmatched_no_nutrition",
-})
-_VAGUE_UNIT_LABELS = frozenset({
-    "",
-    "phần ăn",
-    "phần",
-    "vừa đủ / chút ít",
-    "vừa đủ",
-    "ít",
-    "một ít",
-    "chút ít",
-    "tùy thích",
-})
+_UNKNOWN_CONSUMED_MASS_SOURCES = frozenset(
+    {
+        "unknown_edible_yield",
+        "unknown_retained_wine",
+        "unknown_retained_coating",
+        "unknown_component_split",
+        "unknown_stock_extraction",
+        "unmatched_no_nutrition",
+    }
+)
+_VAGUE_UNIT_LABELS = frozenset(
+    {
+        "",
+        "phần ăn",
+        "phần",
+        "vừa đủ / chút ít",
+        "vừa đủ",
+        "ít",
+        "một ít",
+        "chút ít",
+        "tùy thích",
+    }
+)
 _UNIT_ALIASES: dict[str, str] = {
     "tsbp": "muỗng canh",
     "tbsp": "muỗng canh",
@@ -282,9 +286,10 @@ def is_to_taste_line(
 
 def is_unmeasured_rule_seasoning(ai_attrs: Mapping[str, object] | None) -> bool:
     """Identify fallback seasoning quantities that were not measured at source."""
-    if extract_role(ai_attrs) not in {"seasoning", "garnish"} and extract_scope(
-        ai_attrs
-    ) != "excluded_seasoning":
+    if (
+        extract_role(ai_attrs) not in {"seasoning", "garnish"}
+        and extract_scope(ai_attrs) != "excluded_seasoning"
+    ):
         return False
     if extract_weight_source(ai_attrs) not in {
         "vague_portion_fallback",
@@ -331,9 +336,7 @@ def scale_canonical_quantity(
     unit_upper = unit_code.upper()
     if scale == 1:
         return quantity
-    effective = (
-        Decimal(str(float(scale) ** SEASONING_EXPONENT)) if seasoning else scale
-    )
+    effective = Decimal(str(float(scale) ** SEASONING_EXPONENT)) if seasoning else scale
     scaled = quantity * effective
     return _round_to_step(scaled, _step_for(scaled, unit_upper, seasoning=seasoning))
 
@@ -554,7 +557,9 @@ def compute_nutrition_from_lines(
 
     def rounded(key: str) -> Decimal | None:
         value = sums[key]
-        return value.quantize(quant, rounding=ROUND_HALF_UP) if value is not None else None
+        return (
+            value.quantize(quant, rounding=ROUND_HALF_UP) if value is not None else None
+        )
 
     other_out: dict[str, object] = {
         key: float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))

@@ -178,10 +178,26 @@ async def test_patch_profile_rejects_invalid_nutrition_preferences_with_422(
     "body",
     [
         {},
-        {"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": {}},
-        {"expected_user_id": str(USER_ID), "expected_preferences": None, "preferences": {"x": 1}},
-        {"expected_user_id": "bad", "expected_preferences": {}, "preferences": {"x": 1}},
-        {"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": []},
+        {
+            "expected_user_id": str(USER_ID),
+            "expected_preferences": {},
+            "preferences": {},
+        },
+        {
+            "expected_user_id": str(USER_ID),
+            "expected_preferences": None,
+            "preferences": {"x": 1},
+        },
+        {
+            "expected_user_id": "bad",
+            "expected_preferences": {},
+            "preferences": {"x": 1},
+        },
+        {
+            "expected_user_id": str(USER_ID),
+            "expected_preferences": {},
+            "preferences": [],
+        },
     ],
 )
 async def test_conditional_profile_rejects_malformed_payloads(
@@ -204,16 +220,24 @@ async def test_conditional_profile_rejects_malformed_payloads(
 
 
 @pytest.mark.anyio
-async def test_conditional_profile_requires_authentication(api_client: httpx.AsyncClient) -> None:
+async def test_conditional_profile_requires_authentication(
+    api_client: httpx.AsyncClient,
+) -> None:
     async def get_fake_user_service() -> FakeUserService:
         return FakeUserService()
 
     app.dependency_overrides[get_user_service] = get_fake_user_service
-    app.dependency_overrides[get_db_session] = lambda: None  # No bearer token: no DB read.
+    app.dependency_overrides[get_db_session] = lambda: (
+        None
+    )  # No bearer token: no DB read.
     try:
         response = await api_client.patch(
             "/api/users/profile/conditional",
-            json={"expected_user_id": str(USER_ID), "expected_preferences": {}, "preferences": {"x": 1}},
+            json={
+                "expected_user_id": str(USER_ID),
+                "expected_preferences": {},
+                "preferences": {"x": 1},
+            },
         )
     finally:
         app.dependency_overrides.pop(get_user_service, None)

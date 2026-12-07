@@ -73,7 +73,9 @@ class FakeShoppingCollectionService:
 
 
 @pytest.fixture(name="phase2_shopping_routes")
-async def _phase2_shopping_routes() -> AsyncGenerator[FakeShoppingCollectionService, None]:
+async def _phase2_shopping_routes() -> AsyncGenerator[
+    FakeShoppingCollectionService, None
+]:
     """Expose the collection route with authenticated fake dependencies."""
     service = FakeShoppingCollectionService()
 

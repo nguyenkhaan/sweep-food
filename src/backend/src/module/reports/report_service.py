@@ -123,7 +123,9 @@ class WasteReductionSnapshot:
         """Classify this one immutable snapshot using the completion timestamp."""
         ledger_id = self.inventory_ledger_entry.id
         if ledger_id is None or self.cooking_session_id is None:
-            raise ValueError("Waste-reduction evidence requires a flushed cooking ledger")
+            raise ValueError(
+                "Waste-reduction evidence requires a flushed cooking ledger"
+            )
         quantity = _positive_decimal(-self.inventory_ledger_entry.quantity_delta)
         mass_kg = _mass_kg(quantity, self.unit)
         exclusion_reason = _exclusion_reason(
@@ -253,7 +255,9 @@ def aggregate_waste_reduction_events(
     return WasteReductionReportDTO(
         total_saved_kg=_round_kg(total_saved_kg),
         period=period,
-        weekly_series=[_round_kg(weekly_totals[week_start]) for week_start in weekly_starts],
+        weekly_series=[
+            _round_kg(weekly_totals[week_start]) for week_start in weekly_starts
+        ],
         top_saved_ingredients=[
             TopSavedIngredientDTO(
                 name=ingredient.name,

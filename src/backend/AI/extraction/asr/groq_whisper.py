@@ -49,9 +49,7 @@ class GroqWhisperClient:
     ) -> None:
         self.api_key = api_key if api_key is not None else GROQ_API_KEY
         self.model = model or GROQ_ASR_MODEL
-        self.timeout = (
-            timeout if timeout is not None else float(GROQ_TIMEOUT_SECONDS)
-        )
+        self.timeout = timeout if timeout is not None else float(GROQ_TIMEOUT_SECONDS)
         self._client = http_client
 
     def _get_client(self) -> httpx.AsyncClient:
@@ -84,9 +82,7 @@ class GroqWhisperClient:
         )
 
         converted = stats.get("ffmpeg_available") and not stats.get("conversion_failed")
-        upload_filename = (
-            "audio.flac" if converted else filename
-        )
+        upload_filename = "audio.flac" if converted else filename
         upload_mime = (
             "audio/flac"
             if converted

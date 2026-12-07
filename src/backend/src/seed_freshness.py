@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import Sequence
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from uuid import UUID
 
+import yaml
 from dotenv import load_dotenv
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-import yaml
 
 from scripts.sync_freshcheck_kb import load_artifact
 from src.db import build_async_database_url
@@ -46,7 +46,9 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = BACKEND_ROOT.parents[1]
 FRESHNESS_ROOT = REPOSITORY_ROOT / "data_freshness"
 ARTIFACT_PATH = FRESHNESS_ROOT / "build" / "freshcheck_kb.json"
-REVIEWED_MAPPINGS_PATH = FRESHNESS_ROOT / "mappings" / "master_ingredient_freshcheck_mappings.yaml"
+REVIEWED_MAPPINGS_PATH = (
+    FRESHNESS_ROOT / "mappings" / "master_ingredient_freshcheck_mappings.yaml"
+)
 MAPPING_REVIEWER = "seed_freshness"
 MAPPING_NOTE = "Seeded from a unique exact-name match."
 
@@ -82,6 +84,7 @@ def load_reviewed_manifest(
             f"expected release version '{expected_kb_version}'."
         )
     return manifest
+
 
 @dataclass(frozen=True)
 class MappingPlan:
@@ -177,7 +180,9 @@ def build_mapping_plan(
             mapped_master_ids.add(mapping.master_ingredient_id)
 
     # 2. Carry forward active mappings from prior active release, failing closed on dangling references
-    available_freshcheck_ids = {item.freshcheck_ingredient_id for item in freshcheck_ingredients}
+    available_freshcheck_ids = {
+        item.freshcheck_ingredient_id for item in freshcheck_ingredients
+    }
     reviewed_only = reviewed_manifest is not None and reviewed_manifest.reviewed_only
     for active in active_mappings:
         if reviewed_only and active.master_ingredient_id not in mapped_master_ids:
@@ -196,7 +201,8 @@ def build_mapping_plan(
                     active.freshcheck_ingredient_id,
                     active.match_method,
                     active.reviewed_by,
-                    active.note or (
+                    active.note
+                    or (
                         f"Carried forward from active release {prior_active_kb_version}."
                         if prior_active_kb_version
                         else "Carried forward from active release."
@@ -209,15 +215,23 @@ def build_mapping_plan(
     # 3. Candidate exact-name matches from the new artifact for remaining catalog items
     candidates = build_mapping_candidates(catalog_ingredients, freshcheck_ingredients)
     for candidate in candidates.exact_name:
-        if not reviewed_only and candidate.master_ingredient_id not in mapped_master_ids:
+        if (
+            not reviewed_only
+            and candidate.master_ingredient_id not in mapped_master_ids
+        ):
             mappings.append(_reviewed_mapping(candidate))
             mapped_master_ids.add(candidate.master_ingredient_id)
 
     ambiguous_count = sum(
-        1 for item in candidates.ambiguous if item.master_ingredient_id not in mapped_master_ids
+        1
+        for item in candidates.ambiguous
+        if item.master_ingredient_id not in mapped_master_ids
     )
     unmapped_count = (
-        sum(item.master_ingredient_id not in mapped_master_ids for item in catalog_ingredients)
+        sum(
+            item.master_ingredient_id not in mapped_master_ids
+            for item in catalog_ingredients
+        )
         if reviewed_only
         else sum(
             item.master_ingredient_id not in mapped_master_ids
@@ -229,6 +243,7 @@ def build_mapping_plan(
         ambiguous_count,
         unmapped_count,
     )
+
 
 def _reviewed_mapping(candidate: ExactNameCandidate) -> ReviewedMapping:
     return ReviewedMapping(
@@ -287,11 +302,15 @@ async def seed_freshness(configuration: SeedConfiguration) -> SeedResult:
                 )
             )
             active_mappings: list[MasterIngredientFreshCheckMappingModel] = []
-            if active_version is not None and active_version.kb_version != configuration.artifact.kb_version:
+            if (
+                active_version is not None
+                and active_version.kb_version != configuration.artifact.kb_version
+            ):
                 active_mappings = (
                     await session.scalars(
                         select(MasterIngredientFreshCheckMappingModel).where(
-                            MasterIngredientFreshCheckMappingModel.kb_version == active_version.kb_version
+                            MasterIngredientFreshCheckMappingModel.kb_version
+                            == active_version.kb_version
                         )
                     )
                 ).all()
@@ -302,7 +321,9 @@ async def seed_freshness(configuration: SeedConfiguration) -> SeedResult:
                 artifact_ingredients(configuration.artifact),
                 reviewed_manifest=resolved_manifest,
                 active_mappings=active_mappings,
-                prior_active_kb_version=active_version.kb_version if active_version else None,
+                prior_active_kb_version=active_version.kb_version
+                if active_version
+                else None,
             )
             _require_exact_mapping(plan)
 
@@ -318,6 +339,7 @@ async def _catalog_ingredients(
 ) -> tuple[CatalogIngredient, ...]:
     records = (await session.scalars(select(MasterIngredientModel))).all()
     return tuple(CatalogIngredient(record.id, record.name) for record in records)
+
 
 def _require_exact_mapping(plan: MappingPlan) -> None:
     if not plan.mapping_manifest.mappings:
@@ -365,6 +387,7 @@ async def _apply_seed(
         plan.ambiguous_count,
         plan.unmapped_count,
     )
+
 
 def print_result(result: SeedResult) -> None:
     """Print a release summary without exposing credentials or ingredient data."""

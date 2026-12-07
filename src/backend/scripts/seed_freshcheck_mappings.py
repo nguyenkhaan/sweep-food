@@ -45,12 +45,13 @@ async def seed(arguments: argparse.Namespace) -> tuple[int, dict[str, object]]:
         raise MappingManifestValidationError(
             f"Environment variable {arguments.database_url_env} is required."
         )
-    engine = create_async_engine(build_async_database_url(database_url), pool_pre_ping=True)
+    engine = create_async_engine(
+        build_async_database_url(database_url), pool_pre_ping=True
+    )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        async with session_factory() as session:
-            async with session.begin():
-                inserted_count = await FreshCheckMappingSeedService(session).seed(manifest)
+        async with session_factory() as session, session.begin():
+            inserted_count = await FreshCheckMappingSeedService(session).seed(manifest)
         async with session_factory() as session:
             coverage = await _coverage_report(session, manifest.kb_version)
     finally:
@@ -62,12 +63,12 @@ async def _coverage_report(session: AsyncSession, kb_version: str) -> dict[str, 
     """Return reviewed coverage without inferring mappings from ambiguous names."""
     masters = tuple(
         CatalogIngredient(record.id, record.name)
-        for record in (
-            await session.scalars(select(MasterIngredientModel))
-        ).all()
+        for record in (await session.scalars(select(MasterIngredientModel))).all()
     )
     freshcheck = tuple(
-        FreshCheckIngredientReference(record.freshcheck_ingredient_id, tuple(record.names_vi))
+        FreshCheckIngredientReference(
+            record.freshcheck_ingredient_id, tuple(record.names_vi)
+        )
         for record in (
             await session.scalars(
                 select(FreshCheckIngredientModel).where(
@@ -79,9 +80,9 @@ async def _coverage_report(session: AsyncSession, kb_version: str) -> dict[str, 
     mapped_ids = set(
         (
             await session.scalars(
-                select(MasterIngredientFreshCheckMappingModel.master_ingredient_id).where(
-                    MasterIngredientFreshCheckMappingModel.kb_version == kb_version
-                )
+                select(
+                    MasterIngredientFreshCheckMappingModel.master_ingredient_id
+                ).where(MasterIngredientFreshCheckMappingModel.kb_version == kb_version)
             )
         ).all()
     )
@@ -107,7 +108,12 @@ def main() -> int:
     arguments = parse_arguments()
     try:
         inserted_count, coverage = asyncio.run(seed(arguments))
-    except (MappingManifestValidationError, MappingSeedError, OSError, yaml.YAMLError) as error:
+    except (
+        MappingManifestValidationError,
+        MappingSeedError,
+        OSError,
+        yaml.YAMLError,
+    ) as error:
         print(f"FreshCheck mapping seed failed: {error}")
         return 2
     except Exception:

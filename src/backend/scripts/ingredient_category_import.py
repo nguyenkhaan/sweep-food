@@ -97,7 +97,9 @@ def main() -> None:
     """Run the ingredient-category transformation."""
     args = parse_args()
     rows = transform_categories(
-        load_rows(args.input, "master_ingredients_nutrition.json", invalid_shape=ValueError)
+        load_rows(
+            args.input, "master_ingredients_nutrition.json", invalid_shape=ValueError
+        )
     )
     write_json(args.output, rows)
     print(f"Wrote {len(rows)} ingredient categories to {args.output}")

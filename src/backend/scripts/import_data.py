@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """Import normalized catalog JSON into PostgreSQL."""
 """
 uv run python scripts/ingredient_category_import.py
@@ -118,7 +119,9 @@ def require_contract(row: dict[str, Any], fields: set[str], label: str) -> None:
     if set(row) != fields:
         missing = sorted(fields - set(row))
         unknown = sorted(set(row) - fields)
-        raise DataValidationError(f"{label} has missing={missing} unknown={unknown} fields.")
+        raise DataValidationError(
+            f"{label} has missing={missing} unknown={unknown} fields."
+        )
 
 
 def text_value(value: object, field: str, *, nullable: bool = False) -> str | None:
@@ -157,7 +160,9 @@ def decimal_value(
     except InvalidOperation as error:
         raise DataValidationError(f"{field} is not a decimal value.") from error
     if not decimal.is_finite() or decimal < 0 or (positive and decimal <= 0):
-        raise DataValidationError(f"{field} must be {'positive' if positive else 'non-negative'}.")
+        raise DataValidationError(
+            f"{field} must be {'positive' if positive else 'non-negative'}."
+        )
     return decimal
 
 
@@ -177,7 +182,9 @@ def enum_value(
     try:
         return enum_type(value)
     except ValueError as error:
-        raise DataValidationError(f"{field} has an unsupported value: {value!r}.") from error
+        raise DataValidationError(
+            f"{field} has an unsupported value: {value!r}."
+        ) from error
 
 
 def require_unique(values: list[object], label: str) -> None:
@@ -188,8 +195,12 @@ def require_unique(values: list[object], label: str) -> None:
 
 def build_catalog_data(input_dir: Path) -> CatalogData:
     """Load, validate, convert, and cross-check one normalized catalog release."""
-    category_rows = load_rows(input_dir / "ingredient_categories.json", "ingredient_categories.json")
-    master_rows = load_rows(input_dir / "master_ingredients.json", "master_ingredients.json")
+    category_rows = load_rows(
+        input_dir / "ingredient_categories.json", "ingredient_categories.json"
+    )
+    master_rows = load_rows(
+        input_dir / "master_ingredients.json", "master_ingredients.json"
+    )
     recipe_rows = load_rows(input_dir / "recipes.json", "recipes.json")
     recipe_ingredient_rows = load_rows(
         input_dir / "recipe_ingredients.json", "recipe_ingredients.json"
@@ -218,13 +229,17 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
         require_contract(row, MASTER_FIELDS, "master ingredient")
         category_id = uuid_value(row["category_id"], "master.category_id")
         if category_id not in category_ids:
-            raise DataValidationError("master ingredient references an unknown category.")
+            raise DataValidationError(
+                "master ingredient references an unknown category."
+            )
         storage_mode = row["default_storage_mode"]
         masters.append(
             {
                 "id": uuid_value(row["id"], "master.id"),
                 "name": text_value(row["name"], "master.name"),
-                "description": text_value(row["description"], "master.description", nullable=True),
+                "description": text_value(
+                    row["description"], "master.description", nullable=True
+                ),
                 "category_id": category_id,
                 "default_media_url": text_value(
                     row["default_media_url"], "master.default_media_url", nullable=True
@@ -232,16 +247,30 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
                 "canonical_unit": enum_value(
                     row["canonical_unit"], MeasurementUnit, "master.canonical_unit"
                 ),
-                "calories": decimal_value(row["calories"], "master.calories", nullable=True),
-                "protein_g": decimal_value(row["protein_g"], "master.protein_g", nullable=True),
+                "calories": decimal_value(
+                    row["calories"], "master.calories", nullable=True
+                ),
+                "protein_g": decimal_value(
+                    row["protein_g"], "master.protein_g", nullable=True
+                ),
                 "fat_g": decimal_value(row["fat_g"], "master.fat_g", nullable=True),
-                "carbs_g": decimal_value(row["carbs_g"], "master.carbs_g", nullable=True),
-                "sugar_g": decimal_value(row["sugar_g"], "master.sugar_g", nullable=True),
-                "sodium_mg": decimal_value(row["sodium_mg"], "master.sodium_mg", nullable=True),
-                "other_nutrients": object_value(row["other_nutrients"], "master.other_nutrients"),
+                "carbs_g": decimal_value(
+                    row["carbs_g"], "master.carbs_g", nullable=True
+                ),
+                "sugar_g": decimal_value(
+                    row["sugar_g"], "master.sugar_g", nullable=True
+                ),
+                "sodium_mg": decimal_value(
+                    row["sodium_mg"], "master.sodium_mg", nullable=True
+                ),
+                "other_nutrients": object_value(
+                    row["other_nutrients"], "master.other_nutrients"
+                ),
                 "default_storage_mode": None
                 if storage_mode is None
-                else enum_value(storage_mode, StorageMode, "master.default_storage_mode"),
+                else enum_value(
+                    storage_mode, StorageMode, "master.default_storage_mode"
+                ),
                 "is_verified": row["is_verified"],
             }
         )
@@ -261,8 +290,14 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
         if status not in NUTRITION_STATUS:
             raise DataValidationError("recipe.nutrition_status is invalid.")
         cooking_minutes = row["estimated_cooking_minutes"]
-        if not isinstance(cooking_minutes, int) or isinstance(cooking_minutes, bool) or cooking_minutes < 0:
-            raise DataValidationError("recipe.estimated_cooking_minutes must be non-negative.")
+        if (
+            not isinstance(cooking_minutes, int)
+            or isinstance(cooking_minutes, bool)
+            or cooking_minutes < 0
+        ):
+            raise DataValidationError(
+                "recipe.estimated_cooking_minutes must be non-negative."
+            )
         estimated_cost = row["estimated_cost"]
         cost = (
             None
@@ -276,9 +311,15 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
                 "id": uuid_value(row["id"], "recipe.id"),
                 "name": text_value(row["name"], "recipe.name"),
                 "description": text_value(row["description"], "recipe.description"),
-                "instructions": object_value(row["instructions"], "recipe.instructions"),
-                "media_url": text_value(row["media_url"], "recipe.media_url", nullable=True),
-                "source_platform": text_value(row["source_platform"], "recipe.source_platform"),
+                "instructions": object_value(
+                    row["instructions"], "recipe.instructions"
+                ),
+                "media_url": text_value(
+                    row["media_url"], "recipe.media_url", nullable=True
+                ),
+                "source_platform": text_value(
+                    row["source_platform"], "recipe.source_platform"
+                ),
                 "source_url": text_value(row["source_url"], "recipe.source_url"),
                 "default_servings": decimal_value(
                     row["default_servings"], "recipe.default_servings", positive=True
@@ -300,7 +341,9 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
                 "total_sugar_g": decimal_value(
                     row["total_sugar_g"], "recipe.total_sugar_g", nullable=True
                 ),
-                "other_nutrients": object_value(row["other_nutrients"], "recipe.other_nutrients"),
+                "other_nutrients": object_value(
+                    row["other_nutrients"], "recipe.other_nutrients"
+                ),
                 "nutrition_status": status,
                 "tags": object_value(row["tags"], "recipe.tags"),
             }
@@ -328,9 +371,13 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
                 "recipe_id": recipe_id,
                 "master_ingredient_id": master_id,
                 "required_quantity": decimal_value(
-                    row["required_quantity"], "recipe ingredient.required_quantity", positive=True
+                    row["required_quantity"],
+                    "recipe ingredient.required_quantity",
+                    positive=True,
                 ),
-                "unit": enum_value(row["unit"], MeasurementUnit, "recipe ingredient.unit"),
+                "unit": enum_value(
+                    row["unit"], MeasurementUnit, "recipe ingredient.unit"
+                ),
                 "display_quantity": decimal_value(
                     row["display_quantity"],
                     "recipe ingredient.display_quantity",
@@ -342,7 +389,9 @@ def build_catalog_data(input_dir: Path) -> CatalogData:
                 ),
                 "is_optional": optional,
                 "preparation_note": text_value(
-                    row["preparation_note"], "recipe ingredient.preparation_note", nullable=True
+                    row["preparation_note"],
+                    "recipe ingredient.preparation_note",
+                    nullable=True,
                 ),
             }
         )
@@ -357,7 +406,9 @@ async def upsert_rows(
     for start in range(0, len(rows), batch_size):
         batch = rows[start : start + batch_size]
         statement = insert(table).values(batch)
-        updates = {field: statement.excluded[field] for field in batch[0] if field != "id"}
+        updates = {
+            field: statement.excluded[field] for field in batch[0] if field != "id"
+        }
         await session.execute(
             statement.on_conflict_do_update(index_elements=[table.c.id], set_=updates)
         )
@@ -367,7 +418,9 @@ async def import_catalog(
     database_url: str, data: CatalogData, *, dry_run: bool, batch_size: int
 ) -> None:
     """Write a validated release in dependency order within one transaction."""
-    engine = create_async_engine(build_async_database_url(database_url), pool_pre_ping=True)
+    engine = create_async_engine(
+        build_async_database_url(database_url), pool_pre_ping=True
+    )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with session_factory() as session:
@@ -386,7 +439,10 @@ async def import_catalog(
                     batch_size,
                 )
                 await upsert_rows(
-                    session, cast(Table, RecipeModel.__table__), data.recipes, batch_size
+                    session,
+                    cast(Table, RecipeModel.__table__),
+                    data.recipes,
+                    batch_size,
                 )
                 await upsert_rows(
                     session,

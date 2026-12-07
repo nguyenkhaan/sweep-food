@@ -20,13 +20,49 @@ def remove_accents(input_str: str) -> str:
 
 # Non-food blacklist for Vietnamese retail receipts (checked on unaccented text)
 NON_FOOD_UNACCENTED = [
-    "nuoc rua chen", "sunlight", "nuoc lau san", "xa phong", "lifebuoy",
-    "bot giat", "nuoc xa", "comfort", "downy", "khan giay", "giay ve sinh",
-    "khan uot", "bobby", "tui nilon", "tui tieu chuan", "tui dung", "tui xop",
-    "ban chai", "kem danh rang", "dau goi", "sua tam", "dao cao", "pin panasonic",
-    "giay cuon", "nuoc tay", "vim", "p/s", "puri", "softly", "sting", "tra xanh 190g",
-    "kdr", "loc 10 cuon", "thanh toan", "tien mat", "diem su dung", "tong dai", "ma tra cuu",
-    "quy khach", "hoa don", "chinh sach", "hd vat", "tich diem",
+    "nuoc rua chen",
+    "sunlight",
+    "nuoc lau san",
+    "xa phong",
+    "lifebuoy",
+    "bot giat",
+    "nuoc xa",
+    "comfort",
+    "downy",
+    "khan giay",
+    "giay ve sinh",
+    "khan uot",
+    "bobby",
+    "tui nilon",
+    "tui tieu chuan",
+    "tui dung",
+    "tui xop",
+    "ban chai",
+    "kem danh rang",
+    "dau goi",
+    "sua tam",
+    "dao cao",
+    "pin panasonic",
+    "giay cuon",
+    "nuoc tay",
+    "vim",
+    "p/s",
+    "puri",
+    "softly",
+    "sting",
+    "tra xanh 190g",
+    "kdr",
+    "loc 10 cuon",
+    "thanh toan",
+    "tien mat",
+    "diem su dung",
+    "tong dai",
+    "ma tra cuu",
+    "quy khach",
+    "hoa don",
+    "chinh sach",
+    "hd vat",
+    "tich diem",
 ]
 
 # Food classification knowledge base with baseline weights and shelf lives
@@ -55,7 +91,6 @@ FOOD_KNOWLEDGE: dict[str, dict[str, Any]] = {
     "trứng gà": {"default_w": 500.0, "expiry_h": 240.0, "is_staple": False},
     "trứng vịt": {"default_w": 600.0, "expiry_h": 240.0, "is_staple": False},
     "trứng cút": {"default_w": 200.0, "expiry_h": 168.0, "is_staple": False},
-
     # Fresh Vegetables, Tubers & Fruits (48 - 240h)
     "bắp cải thảo": {"default_w": 500.0, "expiry_h": 120.0, "is_staple": False},
     "cải thảo": {"default_w": 500.0, "expiry_h": 120.0, "is_staple": False},
@@ -84,11 +119,9 @@ FOOD_KNOWLEDGE: dict[str, dict[str, Any]] = {
     "cóc": {"default_w": 500.0, "expiry_h": 168.0, "is_staple": False},
     "nấm kim châm": {"default_w": 150.0, "expiry_h": 48.0, "is_staple": False},
     "nấm đùi gà": {"default_w": 200.0, "expiry_h": 72.0, "is_staple": False},
-
     # Prepared foods & bakery
     "bánh giò": {"default_w": 150.0, "expiry_h": 24.0, "is_staple": False},
     "bánh mì": {"default_w": 300.0, "expiry_h": 48.0, "is_staple": False},
-
     # Seasonings & Staples (Long shelf life: 720h+)
     "hành lá": {"default_w": 50.0, "expiry_h": 48.0, "is_staple": True},
     "hành tây": {"default_w": 250.0, "expiry_h": 168.0, "is_staple": False},
@@ -142,9 +175,7 @@ def _is_non_food(text: str) -> bool:
     return any(p in unacc for p in NON_FOOD_UNACCENTED)
 
 
-def _extract_weight_grams(
-    line_text: str, default_weight: float
-) -> tuple[float, bool]:
+def _extract_weight_grams(line_text: str, default_weight: float) -> tuple[float, bool]:
     """Extracts numeric weight in grams from line text (supports decimal KG, G, packs).
 
     Returns:
@@ -199,7 +230,9 @@ def _find_lookahead_scale_weight(lines: list[str], current_idx: int) -> float | 
 
         # Stop if we hit another clearly identifiable food item
         look_unacc = remove_accents(look_line)
-        if any(unacc_name in look_unacc for _, unacc_name, _ in FOOD_KNOWLEDGE_LIST[:15]):
+        if any(
+            unacc_name in look_unacc for _, unacc_name, _ in FOOD_KNOWLEDGE_LIST[:15]
+        ):
             break
 
         cleaned_look = look_line.replace(",", ".").strip()
@@ -240,7 +273,10 @@ def parse_receipt_text(raw_text: str) -> list[dict[str, Any]]:
         matched_standard_name = None
         matched_meta = None
         for std_name, unacc_name, meta in FOOD_KNOWLEDGE_LIST:
-            if re.search(r"\b" + re.escape(unacc_name) + r"\b", unacc_line) or unacc_name in unacc_line:
+            if (
+                re.search(r"\b" + re.escape(unacc_name) + r"\b", unacc_line)
+                or unacc_name in unacc_line
+            ):
                 matched_standard_name = std_name
                 matched_meta = meta
                 break
@@ -266,15 +302,17 @@ def parse_receipt_text(raw_text: str) -> list[dict[str, Any]]:
                 weight_g = float(matched_meta["default_w"])
                 is_extracted = False
 
-        parsed_items.append({
-            "name": canonical_name,
-            "raw_receipt_line": raw_line,
-            "quantity_g": weight_g,
-            "quantity_source": "extracted" if is_extracted else "estimated",
-            "unit": "g",
-            "hours_to_expire": float(matched_meta["expiry_h"]),
-            "is_staple": bool(matched_meta["is_staple"]),
-            "confidence": 0.96,
-        })
+        parsed_items.append(
+            {
+                "name": canonical_name,
+                "raw_receipt_line": raw_line,
+                "quantity_g": weight_g,
+                "quantity_source": "extracted" if is_extracted else "estimated",
+                "unit": "g",
+                "hours_to_expire": float(matched_meta["expiry_h"]),
+                "is_staple": bool(matched_meta["is_staple"]),
+                "confidence": 0.96,
+            }
+        )
 
     return parsed_items

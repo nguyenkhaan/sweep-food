@@ -28,16 +28,15 @@ don't understand the data flow well enough yet.
 
 ```python
 # GOOD
-def parse_response(data: bytes, encoding: str = "utf-8") -> dict[str, list[int]]:
-    ...
+def parse_response(data: bytes, encoding: str = "utf-8") -> dict[str, list[int]]: ...
+
 
 # BAD
-def parse_response(data, encoding="utf-8"):
-    ...
+def parse_response(data, encoding="utf-8"): ...
+
 
 # TERRIBLE
-def parse_response(data: Any) -> Any:
-    ...
+def parse_response(data: Any) -> Any: ...
 ```
 
 ### No Bare Excepts, No Broad Excepts
@@ -47,9 +46,7 @@ def parse_response(data: Any) -> Any:
 try:
     config = json.loads(raw_data)
 except json.JSONDecodeError as exc:
-    raise ConfigError(
-        f"Failed to parse config from {source}: {exc}"
-    ) from exc
+    raise ConfigError(f"Failed to parse config from {source}: {exc}") from exc
 
 # BAD: Catches everything including KeyboardInterrupt and SystemExit
 try:
@@ -91,12 +88,14 @@ to avoid it if at all possible.
 from pathlib import Path
 from collections.abc import Sequence
 
-def process(paths: Sequence[Path]) -> None:
-    ...
+
+def process(paths: Sequence[Path]) -> None: ...
+
 
 # BAD
 def process(paths):
     from pathlib import Path  # why is this here?
+
     ...
 ```
 
@@ -145,6 +144,7 @@ def append_item(item: str, target: list[str] | None = None) -> list[str]:
         target = []
     target.append(item)
     return target
+
 
 # BAD: The list is shared across ALL calls
 def append_item(item: str, target: list[str] = []) -> list[str]:

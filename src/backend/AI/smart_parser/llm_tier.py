@@ -62,7 +62,7 @@ class LLMExtractor:
         if not text or not text.strip():
             return []
 
-        user_content = f"INPUT TEXT:\n\"\"\"{text.strip()}\"\"\""
+        user_content = f'INPUT TEXT:\n"""{text.strip()}"""'
         messages = [
             {"role": "system", "content": LLM_SYSTEM_PROMPT},
             {"role": "user", "content": user_content},
@@ -103,7 +103,11 @@ class LLMExtractor:
                     qty_g = 200.0
 
                 storage_mode = str(it.get("storage_mode") or "fridge_2_4c")
-                if storage_mode not in ("fridge_2_4c", "freezer_-18c", "room_temp_25_30c"):
+                if storage_mode not in (
+                    "fridge_2_4c",
+                    "freezer_-18c",
+                    "room_temp_25_30c",
+                ):
                     storage_mode = "fridge_2_4c"
 
                 cleaned_items.append(
@@ -124,7 +128,13 @@ class LLMExtractor:
                 type(exc).__name__,
             )
             return []
-        except (KeyError, ValueError, TypeError, json.JSONDecodeError, httpx.HTTPError) as exc:
+        except (
+            KeyError,
+            ValueError,
+            TypeError,
+            json.JSONDecodeError,
+            httpx.HTTPError,
+        ) as exc:
             logger.warning(
                 "LLM tier extraction encountered unexpected %s, falling back to heuristic tier",
                 type(exc).__name__,

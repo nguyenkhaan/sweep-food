@@ -1,4 +1,5 @@
 """Seed deterministic local demo data for a fully migrated Sweep Food database."""
+
 # uv run -m src.seed
 import asyncio
 import hashlib

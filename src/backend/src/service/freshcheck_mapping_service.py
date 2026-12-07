@@ -348,7 +348,9 @@ def parse_mapping_manifest(payload: object) -> MappingManifest:
     if not isinstance(reviewed_only, bool):
         raise MappingManifestValidationError("reviewed_only must be a boolean.")
     if reviewed_only and not mappings:
-        raise MappingManifestValidationError("A reviewed-only manifest cannot be empty.")
+        raise MappingManifestValidationError(
+            "A reviewed-only manifest cannot be empty."
+        )
     return MappingManifest(kb_version, mappings, reviewed_only)
 
 

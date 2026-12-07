@@ -58,8 +58,10 @@ def select_urgent_round_robin(
     """Interleave recommendations across urgent expiring items to prevent starvation."""
     urgent_pantry_items = sorted(
         [
-            it for it in pantry_items
-            if not it.get("is_staple") and float(it.get("hours_to_expire") or 999.0) <= 24.0
+            it
+            for it in pantry_items
+            if not it.get("is_staple")
+            and float(it.get("hours_to_expire") or 999.0) <= 24.0
         ],
         key=lambda x: float(x.get("hours_to_expire") or 999.0),
     )
@@ -72,8 +74,10 @@ def select_urgent_round_robin(
 
     # Priority 0: Super-Hero dishes that rescue multiple urgent items
     super_heroes = [
-        c for c in scored_candidates
-        if len(c.get("rescued_items", [])) >= 2 and c.get("status_badge") in ("ready", "elastic")
+        c
+        for c in scored_candidates
+        if len(c.get("rescued_items", [])) >= 2
+        and c.get("status_badge") in ("ready", "elastic")
     ]
     for sh in super_heroes[:2]:
         top_recommendations.append(sh)
@@ -132,8 +136,12 @@ class RankerInference:
         model_path: str | Path | None = None,
         metadata_path: str | Path | None = None,
     ) -> None:
-        self.model_path = Path(model_path) if model_path is not None else DEFAULT_MODEL_PATH
-        self.metadata_path = Path(metadata_path) if metadata_path is not None else DEFAULT_METADATA_PATH
+        self.model_path = (
+            Path(model_path) if model_path is not None else DEFAULT_MODEL_PATH
+        )
+        self.metadata_path = (
+            Path(metadata_path) if metadata_path is not None else DEFAULT_METADATA_PATH
+        )
 
         self.booster: Any = None
         self.version: str = "3.1.0"
@@ -151,7 +159,10 @@ class RankerInference:
 
     def _load_booster(self) -> None:
         if not self.model_path.exists():
-            logger.info("Model file %s not found; using domain heuristic fallback.", self.model_path)
+            logger.info(
+                "Model file %s not found; using domain heuristic fallback.",
+                self.model_path,
+            )
             self.booster = None
             return
 
@@ -167,9 +178,14 @@ class RankerInference:
                 self.booster = None
                 return
             self.booster = booster
-            logger.info("LightGBM ranker loaded successfully (%d features).", len(FEATURE_COLS))
+            logger.info(
+                "LightGBM ranker loaded successfully (%d features).", len(FEATURE_COLS)
+            )
         except (LightGBMError, OSError, ValueError) as exc:
-            logger.warning("Failed to load LightGBM ranker (%s); using domain heuristic fallback.", exc)
+            logger.warning(
+                "Failed to load LightGBM ranker (%s); using domain heuristic fallback.",
+                exc,
+            )
             self.booster = None
 
     @property
@@ -204,10 +220,15 @@ class RankerInference:
 
         if self.booster is not None and lgbm_matrix:
             try:
-                scores_arr = self.booster.predict(np.array(lgbm_matrix, dtype=np.float64))
+                scores_arr = self.booster.predict(
+                    np.array(lgbm_matrix, dtype=np.float64)
+                )
                 scores = [float(s) for s in scores_arr]
             except (LightGBMError, ValueError, TypeError) as exc:
-                logger.warning("LightGBM prediction failed: %s; falling back to domain heuristic.", exc)
+                logger.warning(
+                    "LightGBM prediction failed: %s; falling back to domain heuristic.",
+                    exc,
+                )
                 scores = [
                     compute_domain_heuristic_score(
                         pantry_dict,

@@ -94,7 +94,6 @@ class FakeResult:
         return self.value
 
 
-
 class FakeResolver:
     """Fake ingredient resolver mapping test ingredient names to IDs."""
 
@@ -103,6 +102,7 @@ class FakeResolver:
 
     async def resolve(self, name: str, _session: AsyncSession) -> UUID | None:
         return self._mapping.get(name)
+
 
 class FakeDatabaseSession:
     """Provide deterministic query results and capture committed model state."""
@@ -200,6 +200,7 @@ async def test_create_custom_batch_persists_initial_stock_atomically() -> None:
     assert ledger.quantity_after == 2.0
     assert database.commit_count == 1
     assert database.rollback_count == 0
+
 
 @pytest.mark.anyio
 async def test_create_catalog_batch_without_printed_expiry_is_not_estimated() -> None:
@@ -305,7 +306,9 @@ async def test_create_batch_unrecognized_custom_name_rejects_with_422() -> None:
 
 
 @pytest.mark.anyio
-async def test_stage_batch_with_custom_name_unaffected_for_shopping_or_leftovers() -> None:
+async def test_stage_batch_with_custom_name_unaffected_for_shopping_or_leftovers() -> (
+    None
+):
     """stage_batch retains custom_name without parser gating for shopping purchases and leftovers."""
     database = FakeDatabaseSession([FakeResult(None)])
     service = InventoryService(cast(AsyncSession, database))
@@ -329,7 +332,9 @@ async def test_stage_batch_with_custom_name_unaffected_for_shopping_or_leftovers
 
 
 @pytest.mark.anyio
-async def test_create_batch_idempotency_retry_with_custom_name_returns_existing() -> None:
+async def test_create_batch_idempotency_retry_with_custom_name_returns_existing() -> (
+    None
+):
     """A retried create_batch with an existing Idempotency-Key returns the existing batch."""
     ingredient_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b208")
     existing_batch = InventoryBatchModel(
@@ -356,9 +361,7 @@ async def test_create_batch_idempotency_retry_with_custom_name_returns_existing(
         default_storage_mode=StorageMode.REFRIGERATED,
         other_nutrients={},
     )
-    database = FakeDatabaseSession(
-        [FakeResult(existing_batch), FakeResult(ingredient)]
-    )
+    database = FakeDatabaseSession([FakeResult(existing_batch), FakeResult(ingredient)])
     service = InventoryService(cast(AsyncSession, database))
 
     response = await service.create_batch(

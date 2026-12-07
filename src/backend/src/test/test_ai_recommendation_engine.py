@@ -17,6 +17,7 @@ from AI.catalog.snapshot import (
     invalidate_catalog_snapshot,
     load_snapshot_from_bundle,
 )
+from AI.recommendation.allergy import known_allergens
 from AI.recommendation.contextual_features import FEATURE_COLS, _pantry_index
 from AI.recommendation.engine import RecommendationEngine
 from AI.recommendation.formatting import format_candidate_recommendation
@@ -25,7 +26,6 @@ from AI.recommendation.ranking import (
     feasibility_rank_key,
     select_urgent_round_robin,
 )
-from AI.recommendation.allergy import known_allergens
 from AI.recommendation.scenario_rules import candidate_is_safe
 
 
@@ -96,7 +96,9 @@ def test_realistic_pantry_retrieves_candidates_and_honors_snapshot_ids(
         assert rec.status_badge in ("ready", "elastic", "shopping")
 
 
-def test_scenario_filter_an_chay(engine: RecommendationEngine, snapshot: CatalogSnapshot) -> None:
+def test_scenario_filter_an_chay(
+    engine: RecommendationEngine, snapshot: CatalogSnapshot
+) -> None:
     """Vegetarian scenario strictly enforces vegetarian tags and eliminates animal items."""
     request = {
         "items": [
@@ -130,18 +132,25 @@ def test_scenario_filter_nguoi_tieu_duong(engine: RecommendationEngine) -> None:
     assert not result.recommendations
 
 
-@pytest.mark.parametrize("profile", [
-    {"scenario_types": ["an_chay", "nguoi_tieu_duong"], "scenario_type": "an_chay"},
-    {"allergies": ["sesame"]},
-    {"allergies": ["soy"]},
-    {"allergies": ["peanut"]},
-    {"scenario_types": ["unsupported"]},
-])
-def test_engine_applies_complete_profile(engine: RecommendationEngine, profile: dict) -> None:
-    result = engine.recommend({
-        "items": [{"name": "đậu phụ", "quantity_g": 300}],
-        **profile,
-    })
+@pytest.mark.parametrize(
+    "profile",
+    [
+        {"scenario_types": ["an_chay", "nguoi_tieu_duong"], "scenario_type": "an_chay"},
+        {"allergies": ["sesame"]},
+        {"allergies": ["soy"]},
+        {"allergies": ["peanut"]},
+        {"scenario_types": ["unsupported"]},
+    ],
+)
+def test_engine_applies_complete_profile(
+    engine: RecommendationEngine, profile: dict
+) -> None:
+    result = engine.recommend(
+        {
+            "items": [{"name": "đậu phụ", "quantity_g": 300}],
+            **profile,
+        }
+    )
     assert result.status == "empty"
     assert not result.recommendations
 
@@ -149,8 +158,12 @@ def test_engine_applies_complete_profile(engine: RecommendationEngine, profile: 
 def test_blocked_retrieved_recipe_exposes_its_decision(engine, snapshot, monkeypatch):
     recipe_id = "315f6b5f-9354-4a1a-9a63-0f9795e7af89"
     recipe = snapshot.recipes_by_id[recipe_id]
-    monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [recipe])
-    result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
+    monkeypatch.setattr(
+        engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [recipe]
+    )
+    result = engine.recommend(
+        {"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]}
+    )
     assert result.status == "empty" and not result.recommendations
     assert result.safety_diagnostic["recipe_id"] == recipe_id
     decision = result.safety_diagnostic["decisions"][0]
@@ -165,33 +178,61 @@ def test_pantry_alternative_outside_shortlist_still_checks_every_restriction(sna
     ingredients = {}
     for i in range(1, 67):
         rid = str(UUID(int=i))
-        recipes[rid] = {"id": rid, "name": f"Món đối chứng {i}", "default_servings": 1,
-                        "instructions": {"steps": [{"text": "Nấu chín."}]}}
-        ingredients[rid] = [{
-            "recipe_id": rid, "cleaned_name": "trứng" if i != 66 else "cá",
-            "ingredient_role": "core", "estimated_weight_g": 50,
-        }]
+        recipes[rid] = {
+            "id": rid,
+            "name": f"Món đối chứng {i}",
+            "default_servings": 1,
+            "instructions": {"steps": [{"text": "Nấu chín."}]},
+        }
+        ingredients[rid] = [
+            {
+                "recipe_id": rid,
+                "cleaned_name": "trứng" if i != 66 else "cá",
+                "ingredient_role": "core",
+                "estimated_weight_g": 50,
+            }
+        ]
         if i <= 63:
-            ingredients[rid].append({"recipe_id": rid, "cleaned_name": "hành phi", "ingredient_role": "garnish"})
-    engine = RecommendationEngine(replace(
-        snapshot, recipes=list(recipes.values()), recipes_by_id=recipes,
-        ingredients=[row for rows in ingredients.values() for row in rows],
-        ingredients_by_recipe=ingredients,
-    ))
-    profile = {"items": [{"name": "trứng", "quantity_g": 200}], "disliked_ingredients": ["hành phi"]}
+            ingredients[rid].append(
+                {
+                    "recipe_id": rid,
+                    "cleaned_name": "hành phi",
+                    "ingredient_role": "garnish",
+                }
+            )
+    engine = RecommendationEngine(
+        replace(
+            snapshot,
+            recipes=list(recipes.values()),
+            recipes_by_id=recipes,
+            ingredients=[row for rows in ingredients.values() for row in rows],
+            ingredients_by_recipe=ingredients,
+        )
+    )
+    profile = {
+        "items": [{"name": "trứng", "quantity_g": 200}],
+        "disliked_ingredients": ["hành phi"],
+    }
     assert engine.recommend(profile).status == "empty"
     # Excluding an otherwise eligible dish must work independently of the profile.
     alternate = {**profile, "alternative_to_recipe_id": UUID(int=64)}
     assert [r.id for r in engine.recommend(alternate).recommendations] == [UUID(int=65)]
     assert not engine.recommend({**alternate, "allergies": ["sesame"]}).recommendations
-    assert not engine.recommend({**alternate, "scenario_types": ["nguoi_tieu_duong"]}).recommendations
+    assert not engine.recommend(
+        {**alternate, "scenario_types": ["nguoi_tieu_duong"]}
+    ).recommendations
 
 
 def test_no_retrieved_candidate_has_no_safety_diagnostic(engine, monkeypatch):
-    monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [])
-    result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
+    monkeypatch.setattr(
+        engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: []
+    )
+    result = engine.recommend(
+        {"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]}
+    )
     assert result.status == "empty"
     assert result.safety_diagnostic is None
+
 
 def test_data_quality_safety_filters() -> None:
     """Nutrition anomaly flag and incomplete flag reject candidate recipes."""
@@ -207,31 +248,59 @@ def test_data_quality_safety_filters() -> None:
 
 @pytest.mark.parametrize(
     ("name", "allergen"),
-    [("dầu mè", "sesame"), ("vừng rang", "sesame"),
-     ("nước tương", "soy"), ("đậu phụ", "soy"),
-     ("đậu phộng", "peanut"), ("lạc rang", "peanut")],
+    [
+        ("dầu mè", "sesame"),
+        ("vừng rang", "sesame"),
+        ("nước tương", "soy"),
+        ("đậu phụ", "soy"),
+        ("đậu phộng", "peanut"),
+        ("lạc rang", "peanut"),
+    ],
 )
-def test_allergen_positive_clues_and_unverified_absence(name: str, allergen: str) -> None:
+def test_allergen_positive_clues_and_unverified_absence(
+    name: str, allergen: str
+) -> None:
     ingredient = {"cleaned_name": name}
     assert allergen in known_allergens(ingredient)
     assert not candidate_is_safe({}, [ingredient], {}, {"allergies": [allergen]})
-    assert not candidate_is_safe({}, [{"cleaned_name": "cà chua"}], {}, {"allergies": [allergen]})
+    assert not candidate_is_safe(
+        {}, [{"cleaned_name": "cà chua"}], {}, {"allergies": [allergen]}
+    )
 
 
 def test_profile_constraints_are_combined_and_unknowns_fail_closed() -> None:
-    candidate = {"diet_tags": "ăn chay", "carbs_per_serving": 0, "sugar_g_per_serving": 0}
+    candidate = {
+        "diet_tags": "ăn chay",
+        "carbs_per_serving": 0,
+        "sugar_g_per_serving": 0,
+    }
     ingredients = [{"cleaned_name": "cà chua", "master_ingredient_code": "1"}]
     categories = {"1": "Rau"}
-    assert candidate_is_safe(candidate, ingredients, categories, {"scenario_types": ["an_chay"]})
-    assert not candidate_is_safe(candidate, ingredients, categories, {
-        "scenario_types": ["an_chay", "nguoi_tieu_duong"],
-    })
-    assert not candidate_is_safe(candidate, ingredients, categories, {"scenario_types": ["unknown"]})
-    assert not candidate_is_safe(candidate, ingredients, categories, {"allergies": ["unknown"]})
-    assert not candidate_is_safe(candidate, ingredients, categories, {"disliked_ingredients": ["CÀ CHUA"]})
+    assert candidate_is_safe(
+        candidate, ingredients, categories, {"scenario_types": ["an_chay"]}
+    )
+    assert not candidate_is_safe(
+        candidate,
+        ingredients,
+        categories,
+        {
+            "scenario_types": ["an_chay", "nguoi_tieu_duong"],
+        },
+    )
+    assert not candidate_is_safe(
+        candidate, ingredients, categories, {"scenario_types": ["unknown"]}
+    )
+    assert not candidate_is_safe(
+        candidate, ingredients, categories, {"allergies": ["unknown"]}
+    )
+    assert not candidate_is_safe(
+        candidate, ingredients, categories, {"disliked_ingredients": ["CÀ CHUA"]}
+    )
     assert not candidate_is_safe(candidate, [], categories, {})
     assert not candidate_is_safe(candidate, [{}], categories, {})
-    assert not candidate_is_safe(candidate, ingredients, {}, {"scenario_type": "an_chay"})
+    assert not candidate_is_safe(
+        candidate, ingredients, {}, {"scenario_type": "an_chay"}
+    )
 
 
 def test_vegetarian_filter_rejects_oyster_sauce_from_master_name() -> None:
@@ -240,64 +309,126 @@ def test_vegetarian_filter_rejects_oyster_sauce_from_master_name() -> None:
     categories = {"13027": "Gia vị", "20116": "Gia vị"}
     assert not candidate_is_safe(
         candidate,
-        [{"cleaned_name": "gia vị", "master_ingredient_name": "Dầu hào",
-          "master_ingredient_code": "13027"}],
-        categories, request,
+        [
+            {
+                "cleaned_name": "gia vị",
+                "master_ingredient_name": "Dầu hào",
+                "master_ingredient_code": "13027",
+            }
+        ],
+        categories,
+        request,
     )
     assert candidate_is_safe(
         candidate,
-        [{"cleaned_name": "dầu hào chay", "master_ingredient_name": "Dầu hào chay",
-          "master_ingredient_code": "20116"}],
-        categories, request,
+        [
+            {
+                "cleaned_name": "dầu hào chay",
+                "master_ingredient_name": "Dầu hào chay",
+                "master_ingredient_code": "20116",
+            }
+        ],
+        categories,
+        request,
     )
 
 
-@pytest.mark.parametrize("scenario", [
-    "nguoi_tieu_duong", "nguoi_cao_huyet_ap", "nguoi_benh_gout",
-    "nguoi_dau_da_day", "an_kieng_keto_lowcarb",
-])
-def test_health_scenarios_do_not_assume_missing_nutrients_are_zero(scenario: str) -> None:
-    ingredients = [{"cleaned_name": "cà chua", "master_ingredient_code": "1"}]
-    assert not candidate_is_safe({}, ingredients, {"1": "Rau"}, {"scenario_type": scenario})
-
-
-@pytest.mark.parametrize("scenario", [
-    "nguoi_tieu_duong", "nguoi_cao_huyet_ap", "nguoi_benh_gout",
-    "nguoi_dau_da_day", "an_kieng_keto_lowcarb",
-])
-@pytest.mark.parametrize("candidate", [
-    {},
-    {"carbs_per_serving": 0, "sodium_mg_per_serving": 0,
-     "sugar_g_per_serving": 0, "fiber_g_per_serving": 0},
-    {"carbs_per_serving": 12, "sodium_mg_per_serving": 100,
-     "sugar_g_per_serving": 2, "fiber_g_per_serving": 3,
-     "sodium_mg_coverage": 1, "sugar_g_coverage": 1,
-     "fiber_g_coverage": 1, "nutrition_confidence": 1},
-])
-def test_health_scenarios_reject_unverified_nutrients_even_with_full_coverage(
-    scenario: str, candidate: dict,
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "nguoi_tieu_duong",
+        "nguoi_cao_huyet_ap",
+        "nguoi_benh_gout",
+        "nguoi_dau_da_day",
+        "an_kieng_keto_lowcarb",
+    ],
+)
+def test_health_scenarios_do_not_assume_missing_nutrients_are_zero(
+    scenario: str,
 ) -> None:
     ingredients = [{"cleaned_name": "cà chua", "master_ingredient_code": "1"}]
-    assert not candidate_is_safe(candidate, ingredients, {"1": "Rau"}, {
-        "scenario_types": [scenario],
-    })
+    assert not candidate_is_safe(
+        {}, ingredients, {"1": "Rau"}, {"scenario_type": scenario}
+    )
 
 
-@pytest.mark.parametrize("scenarios", [
-    ["an_chay", "nguoi_benh_gout"],
-    ["nguoi_benh_gout", "an_chay"],
-    ["nguoi_tieu_duong", "nguoi_cao_huyet_ap"],
-    ["an_kieng_keto_lowcarb", "nguoi_dau_da_day"],
-])
-def test_combined_health_constraints_never_bypass_unknowns(scenarios: list[str]) -> None:
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "nguoi_tieu_duong",
+        "nguoi_cao_huyet_ap",
+        "nguoi_benh_gout",
+        "nguoi_dau_da_day",
+        "an_kieng_keto_lowcarb",
+    ],
+)
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        {},
+        {
+            "carbs_per_serving": 0,
+            "sodium_mg_per_serving": 0,
+            "sugar_g_per_serving": 0,
+            "fiber_g_per_serving": 0,
+        },
+        {
+            "carbs_per_serving": 12,
+            "sodium_mg_per_serving": 100,
+            "sugar_g_per_serving": 2,
+            "fiber_g_per_serving": 3,
+            "sodium_mg_coverage": 1,
+            "sugar_g_coverage": 1,
+            "fiber_g_coverage": 1,
+            "nutrition_confidence": 1,
+        },
+    ],
+)
+def test_health_scenarios_reject_unverified_nutrients_even_with_full_coverage(
+    scenario: str,
+    candidate: dict,
+) -> None:
+    ingredients = [{"cleaned_name": "cà chua", "master_ingredient_code": "1"}]
+    assert not candidate_is_safe(
+        candidate,
+        ingredients,
+        {"1": "Rau"},
+        {
+            "scenario_types": [scenario],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "scenarios",
+    [
+        ["an_chay", "nguoi_benh_gout"],
+        ["nguoi_benh_gout", "an_chay"],
+        ["nguoi_tieu_duong", "nguoi_cao_huyet_ap"],
+        ["an_kieng_keto_lowcarb", "nguoi_dau_da_day"],
+    ],
+)
+def test_combined_health_constraints_never_bypass_unknowns(
+    scenarios: list[str],
+) -> None:
     candidate = {"diet_tags": "ăn chay"}
     ingredients = [{"cleaned_name": "cà chua", "master_ingredient_code": "1"}]
-    assert candidate_is_safe(candidate, ingredients, {"1": "Rau"}, {
-        "scenario_types": ["an_chay"],
-    })
-    assert not candidate_is_safe(candidate, ingredients, {"1": "Rau"}, {
-        "scenario_types": scenarios,
-    })
+    assert candidate_is_safe(
+        candidate,
+        ingredients,
+        {"1": "Rau"},
+        {
+            "scenario_types": ["an_chay"],
+        },
+    )
+    assert not candidate_is_safe(
+        candidate,
+        ingredients,
+        {"1": "Rau"},
+        {
+            "scenario_types": scenarios,
+        },
+    )
 
 
 def test_badge_logic_ready_elastic_shopping() -> None:
@@ -307,28 +438,54 @@ def test_badge_logic_ready_elastic_shopping() -> None:
 
     # Ready dish: all ingredients present
     r_ings_ready = [
-        {"master_ingredient_name": "Trứng", "estimated_weight_g": 100, "ingredient_role": "core"},
+        {
+            "master_ingredient_name": "Trứng",
+            "estimated_weight_g": 100,
+            "ingredient_role": "core",
+        },
     ]
-    pantry_ready = {"items": [{"name": "Trứng", "quantity_g": 200, "hours_to_expire": 48}]}
+    pantry_ready = {
+        "items": [{"name": "Trứng", "quantity_g": 200, "hours_to_expire": 48}]
+    }
     feats_ready = {"core_coverage": 1.0}
 
     formatted_ready = format_candidate_recommendation(
-        cand, full_rec, score=1.0, feats=feats_ready,
-        r_ings=r_ings_ready, pantry_dict=pantry_ready, household_size=4,
+        cand,
+        full_rec,
+        score=1.0,
+        feats=feats_ready,
+        r_ings=r_ings_ready,
+        pantry_dict=pantry_ready,
+        household_size=4,
     )
     assert formatted_ready["status_badge"] == "ready"
 
     # Elastic dish: 1 missing ingredient with >= 75% coverage
     r_ings_elastic = [
-        {"master_ingredient_name": "Thịt heo", "estimated_weight_g": 300, "ingredient_role": "core"},
-        {"master_ingredient_name": "Hành lá", "estimated_weight_g": 20, "ingredient_role": "secondary"},
+        {
+            "master_ingredient_name": "Thịt heo",
+            "estimated_weight_g": 300,
+            "ingredient_role": "core",
+        },
+        {
+            "master_ingredient_name": "Hành lá",
+            "estimated_weight_g": 20,
+            "ingredient_role": "secondary",
+        },
     ]
-    pantry_elastic = {"items": [{"name": "Thịt heo", "quantity_g": 300, "hours_to_expire": 48}]}
+    pantry_elastic = {
+        "items": [{"name": "Thịt heo", "quantity_g": 300, "hours_to_expire": 48}]
+    }
     feats_elastic = {"core_coverage": 0.85}
 
     formatted_elastic = format_candidate_recommendation(
-        cand, full_rec, score=1.0, feats=feats_elastic,
-        r_ings=r_ings_elastic, pantry_dict=pantry_elastic, household_size=4,
+        cand,
+        full_rec,
+        score=1.0,
+        feats=feats_elastic,
+        r_ings=r_ings_elastic,
+        pantry_dict=pantry_elastic,
+        household_size=4,
     )
     assert formatted_elastic["status_badge"] == "elastic"
 
@@ -337,8 +494,18 @@ def test_merge_pantry_items_combines_batches_of_one_ingredient() -> None:
     """Batches of the same ingredient become one item with summed grams."""
     merged = merge_pantry_items(
         [
-            {"name": "Đùi gà", "quantity_g": 200, "hours_to_expire": 72, "is_staple": False},
-            {"name": "đùi  gà", "code": "7001", "quantity_g": 200, "hours_to_expire": 10},
+            {
+                "name": "Đùi gà",
+                "quantity_g": 200,
+                "hours_to_expire": 72,
+                "is_staple": False,
+            },
+            {
+                "name": "đùi  gà",
+                "code": "7001",
+                "quantity_g": 200,
+                "hours_to_expire": 10,
+            },
             {"name": "Trứng", "quantity_g": 100, "hours_to_expire": None},
             {"name": "Đùi gà", "quantity_g": 200, "hours_to_expire": None},
         ]
@@ -369,7 +536,11 @@ def test_rescued_items_are_unique_and_carry_required_grams() -> None:
     cand = {"id": "test-1", "name": "Gà chiên"}
     full_rec = {"id": "test-1", "name": "Gà chiên", "default_servings": 2}
     r_ings = [
-        {"master_ingredient_name": "Đùi gà", "estimated_weight_g": 300, "ingredient_role": "core"},
+        {
+            "master_ingredient_name": "Đùi gà",
+            "estimated_weight_g": 300,
+            "ingredient_role": "core",
+        },
     ]
     pantry = {
         "items": [
@@ -380,25 +551,47 @@ def test_rescued_items_are_unique_and_carry_required_grams() -> None:
     }
 
     formatted = format_candidate_recommendation(
-        cand, full_rec, score=1.0, feats={"core_coverage": 1.0},
-        r_ings=r_ings, pantry_dict=pantry, household_size=4,
+        cand,
+        full_rec,
+        score=1.0,
+        feats={"core_coverage": 1.0},
+        r_ings=r_ings,
+        pantry_dict=pantry,
+        household_size=4,
     )
 
     assert formatted["rescued_items"] == ["Đùi gà"]
-    assert formatted["rescued_requirements"] == [{"name": "Đùi gà", "required_g": 600.0}]
+    assert formatted["rescued_requirements"] == [
+        {"name": "Đùi gà", "required_g": 600.0}
+    ]
+
+
 def test_badge_checks_pantry_quantity_not_just_presence() -> None:
     """100 g of pork cannot make a 500 g dish ready; unknown stock stays presence-only."""
     cand = {"id": "q-1", "name": "Món test"}
     full_rec = {"id": "q-1", "name": "Món test", "default_servings": 4}
     r_ings = [
-        {"master_ingredient_name": "Thịt heo", "estimated_weight_g": 500, "ingredient_role": "core"},
-        {"master_ingredient_name": "Muối", "estimated_weight_g": 5, "ingredient_role": "seasoning"},
+        {
+            "master_ingredient_name": "Thịt heo",
+            "estimated_weight_g": 500,
+            "ingredient_role": "core",
+        },
+        {
+            "master_ingredient_name": "Muối",
+            "estimated_weight_g": 5,
+            "ingredient_role": "seasoning",
+        },
     ]
 
     def badge(item: dict[str, object]) -> str:
         return format_candidate_recommendation(
-            cand, full_rec, score=1.0, feats={"core_coverage": 1.0},
-            r_ings=r_ings, pantry_dict={"items": [item]}, household_size=4,
+            cand,
+            full_rec,
+            score=1.0,
+            feats={"core_coverage": 1.0},
+            r_ings=r_ings,
+            pantry_dict={"items": [item]},
+            household_size=4,
         )["status_badge"]
 
     assert badge({"name": "Thịt heo", "quantity_g": 100}) != "ready"
@@ -410,9 +603,24 @@ def test_tiering_rank_key() -> None:
     """Zero-waste heroes and ready dishes receive top ranking tiers."""
     ready_hero = {"status_badge": "ready", "is_zero_waste_hero": True, "score": 2.0}
     ready_normal = {"status_badge": "ready", "is_zero_waste_hero": False, "score": 2.0}
-    shopping_hero = {"status_badge": "shopping", "is_zero_waste_hero": True, "missing_ingredients": [{"name": "a"}], "score": 2.0}
-    elastic = {"status_badge": "elastic", "is_zero_waste_hero": False, "missing_ingredients": [{"name": "a"}], "score": 2.0}
-    shopping_normal = {"status_badge": "shopping", "is_zero_waste_hero": False, "missing_ingredients": [{"name": "a"}, {"name": "b"}], "score": 2.0}
+    shopping_hero = {
+        "status_badge": "shopping",
+        "is_zero_waste_hero": True,
+        "missing_ingredients": [{"name": "a"}],
+        "score": 2.0,
+    }
+    elastic = {
+        "status_badge": "elastic",
+        "is_zero_waste_hero": False,
+        "missing_ingredients": [{"name": "a"}],
+        "score": 2.0,
+    }
+    shopping_normal = {
+        "status_badge": "shopping",
+        "is_zero_waste_hero": False,
+        "missing_ingredients": [{"name": "a"}, {"name": "b"}],
+        "score": 2.0,
+    }
 
     assert feasibility_rank_key(ready_hero)[0] == 0
     assert feasibility_rank_key(ready_normal)[0] == 1
@@ -428,10 +636,34 @@ def test_urgent_round_robin_diversity() -> None:
         {"name": "Thịt ba chỉ", "hours_to_expire": 12, "is_staple": False},
     ]
     cands = [
-        {"id": "c1", "name": "Cá 1", "rescued_items": ["Cá basa"], "status_badge": "ready", "score": 3.0},
-        {"id": "c2", "name": "Cá 2", "rescued_items": ["Cá basa"], "status_badge": "ready", "score": 2.9},
-        {"id": "t1", "name": "Thịt 1", "rescued_items": ["Thịt ba chỉ"], "status_badge": "ready", "score": 2.8},
-        {"id": "t2", "name": "Thịt 2", "rescued_items": ["Thịt ba chỉ"], "status_badge": "ready", "score": 2.7},
+        {
+            "id": "c1",
+            "name": "Cá 1",
+            "rescued_items": ["Cá basa"],
+            "status_badge": "ready",
+            "score": 3.0,
+        },
+        {
+            "id": "c2",
+            "name": "Cá 2",
+            "rescued_items": ["Cá basa"],
+            "status_badge": "ready",
+            "score": 2.9,
+        },
+        {
+            "id": "t1",
+            "name": "Thịt 1",
+            "rescued_items": ["Thịt ba chỉ"],
+            "status_badge": "ready",
+            "score": 2.8,
+        },
+        {
+            "id": "t2",
+            "name": "Thịt 2",
+            "rescued_items": ["Thịt ba chỉ"],
+            "status_badge": "ready",
+            "score": 2.7,
+        },
     ]
 
     selected = select_urgent_round_robin(cands, pantry_items, top_k=4)
@@ -443,14 +675,18 @@ def test_urgent_round_robin_diversity() -> None:
 
 def test_fallback_to_heuristic(snapshot: CatalogSnapshot) -> None:
     """When model file is missing or invalid, falls back to Domain Heuristic with clear attribution."""
-    engine_fallback = RecommendationEngine(snapshot, model_path="nonexistent_file_path.txt")
+    engine_fallback = RecommendationEngine(
+        snapshot, model_path="nonexistent_file_path.txt"
+    )
     assert engine_fallback.ranker.ranker_model_name == "Domain Heuristic"
     assert "domain-heuristic" in engine_fallback.ranker.model_version_string
 
-    res = engine_fallback.recommend({
-        "items": [{"name": "thịt bò", "quantity_g": 300, "hours_to_expire": 24}],
-        "household_size": 2,
-    })
+    res = engine_fallback.recommend(
+        {
+            "items": [{"name": "thịt bò", "quantity_g": 300, "hours_to_expire": 24}],
+            "household_size": 2,
+        }
+    )
     assert res.status == "success"
     assert res.ranker_model == "Domain Heuristic"
     assert "domain-heuristic" in res.model_version
@@ -519,6 +755,7 @@ async def test_snapshot_caching_and_invalidation() -> None:
                     return items
 
             return _Result()
+
     session = _PopulatedSession()
     s1 = await get_catalog_snapshot(cast(AsyncSession, session))
     s2 = await get_catalog_snapshot()
@@ -529,14 +766,18 @@ async def test_snapshot_caching_and_invalidation() -> None:
     assert s3 is not s1
     assert s3.revision == s1.revision
 
+
 @pytest.mark.anyio
 async def test_deterministic_revision_order_independence() -> None:
     """Same rows returned in different order produce identical revision string."""
     from decimal import Decimal
+
     from AI.catalog.snapshot import load_snapshot
 
     class _R:
-        def __init__(self, r_id: UUID, name: str, features: dict[str, object] | None = None) -> None:
+        def __init__(
+            self, r_id: UUID, name: str, features: dict[str, object] | None = None
+        ) -> None:
             self.id = r_id
             self.name = name
             self.default_servings = Decimal(4)
@@ -576,6 +817,7 @@ async def test_deterministic_revision_order_independence() -> None:
 async def test_deterministic_revision_changes_on_feature_update() -> None:
     """Updating a recipe's ai_features produces a different revision string."""
     from decimal import Decimal
+
     from AI.catalog.snapshot import load_snapshot
 
     class _R:
@@ -591,8 +833,12 @@ async def test_deterministic_revision_changes_on_feature_update() -> None:
             self.total_sugar_g = Decimal(2)
             self.ai_features = features
 
-    r_orig = _R(UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b102"), "R1", {"dish_type": "Main"})
-    r_updated = _R(UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b102"), "R1", {"dish_type": "Soup"})
+    r_orig = _R(
+        UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b102"), "R1", {"dish_type": "Main"}
+    )
+    r_updated = _R(
+        UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b102"), "R1", {"dish_type": "Soup"}
+    )
 
     class _SessionSimple:
         def __init__(self, recipe_list: list[object]) -> None:

@@ -170,7 +170,8 @@ async def test_send_email_requires_a_recipient_and_known_template() -> None:
 
 @pytest.mark.parametrize("environment", ["dev", "qa"])
 def test_development_transport_uses_mailpit_without_authentication(
-    monkeypatch: pytest.MonkeyPatch, environment: str,
+    monkeypatch: pytest.MonkeyPatch,
+    environment: str,
 ) -> None:
     client = MagicMock()
     connection = MagicMock()

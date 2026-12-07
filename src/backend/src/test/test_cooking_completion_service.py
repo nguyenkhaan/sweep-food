@@ -45,8 +45,8 @@ from src.module.cooking.cooking_dto import (
 )
 from src.module.cooking.cooking_helper import (
     CookingCompletionConflictError,
-    InvalidCookingConsumptionError,
     InsufficientInventoryError,
+    InvalidCookingConsumptionError,
 )
 from src.module.cooking.cooking_service import CookingService
 from src.service.fefo_service import FEFOService
@@ -66,11 +66,25 @@ MEAL_PLAN_ITEM_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a040")
 class FakeScalarResult:
     """Expose the scalar result shape used by session and recipe queries."""
 
-    value: CookingSessionModel | MealPlanItemModel | MealPlanModel | RecipeModel | dict[str, object] | None
+    value: (
+        CookingSessionModel
+        | MealPlanItemModel
+        | MealPlanModel
+        | RecipeModel
+        | dict[str, object]
+        | None
+    )
 
     def scalar_one_or_none(
         self,
-    ) -> CookingSessionModel | MealPlanItemModel | MealPlanModel | RecipeModel | dict[str, object] | None:
+    ) -> (
+        CookingSessionModel
+        | MealPlanItemModel
+        | MealPlanModel
+        | RecipeModel
+        | dict[str, object]
+        | None
+    ):
         """Return the queued scalar result."""
         return self.value
 
@@ -137,7 +151,9 @@ class FakeDatabaseSession:
     async def commit(self) -> None:
         """Record a successful transaction commit."""
         if self.raise_integrity_error_on_commit:
-            raise IntegrityError("statement", {}, Exception("unique constraint violation"))
+            raise IntegrityError(
+                "statement", {}, Exception("unique constraint violation")
+            )
         self.commit_count += 1
 
     async def flush(self) -> None:
@@ -612,7 +628,9 @@ async def test_repeated_ingredient_uses_each_batch_only_once() -> None:
     later.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a042")
     later.expires_at = early.expires_at + timedelta(days=1)
     database = build_completion_database(early)
-    database.results[-2] = FakeIngredientResult([(first, ingredient), (second, ingredient)])
+    database.results[-2] = FakeIngredientResult(
+        [(first, ingredient), (second, ingredient)]
+    )
     database.results[-1] = FakeBatchResult([early, later])
     service = CookingService(cast(AsyncSession, database), FEFOService())
 
@@ -625,7 +643,9 @@ async def test_repeated_ingredient_uses_each_batch_only_once() -> None:
         (later.id, 0.25),
     ]
     response = await service.complete_session(
-        USER_ID, SESSION_ID, "repeated-ingredient",
+        USER_ID,
+        SESSION_ID,
+        "repeated-ingredient",
         CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
     )
     assert [(c.inventory_batch_id, c.quantity) for c in response.consumptions] == [
@@ -672,8 +692,12 @@ async def test_complete_rejects_small_required_shortfall() -> None:
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.complete_session(
-            USER_ID, SESSION_ID, "small-shortfall",
-            CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
+            USER_ID,
+            SESSION_ID,
+            "small-shortfall",
+            CompleteCookingSessionRequestDTO(
+                consumption_mode=CookingConsumptionMode.EXACT
+            ),
         )
     assert batch.current_quantity == 0.499
     assert database.commit_count == 0
@@ -687,11 +711,13 @@ async def test_custom_completion_cannot_omit_required_quantity() -> None:
     service = CookingService(cast(AsyncSession, database), FEFOService())
     request = CompleteCookingSessionRequestDTO(
         consumption_mode=CookingConsumptionMode.CUSTOM,
-        consumptions=[CookingConsumptionInputDTO(
-            recipe_ingredient_id=RECIPE_INGREDIENT_ID,
-            inventory_batch_id=BATCH_ID,
-            quantity=0.1,
-        )],
+        consumptions=[
+            CookingConsumptionInputDTO(
+                recipe_ingredient_id=RECIPE_INGREDIENT_ID,
+                inventory_batch_id=BATCH_ID,
+                quantity=0.1,
+            )
+        ],
     )
     with pytest.raises(InsufficientInventoryError):
         await service.complete_session(USER_ID, SESSION_ID, "custom-shortfall", request)
@@ -705,14 +731,16 @@ async def test_create_rejects_indeterminate_recipe_without_writes(quantity) -> N
     line, ingredient = build_recipe_ingredient()
     line.required_quantity = quantity
     batch = build_batch()
-    database = FakeDatabaseSession(results=[
-        FakeScalarResult(build_meal_plan()),
-        FakeScalarResult(build_meal_plan_item()),
-        FakeScalarResult({}),
-        FakeScalarResult(build_recipe()),
-        FakeIngredientResult([(line, ingredient)]),
-        FakeBatchResult([batch]),
-    ])
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_meal_plan()),
+            FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult({}),
+            FakeScalarResult(build_recipe()),
+            FakeIngredientResult([(line, ingredient)]),
+            FakeBatchResult([batch]),
+        ]
+    )
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.create_session(
@@ -725,8 +753,12 @@ async def test_create_rejects_indeterminate_recipe_without_writes(quantity) -> N
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("quantity", [None, 0])
-@pytest.mark.parametrize("mode", [CookingConsumptionMode.EXACT, CookingConsumptionMode.HALF])
-async def test_existing_session_rejects_indeterminate_recipe_without_writes(quantity, mode) -> None:
+@pytest.mark.parametrize(
+    "mode", [CookingConsumptionMode.EXACT, CookingConsumptionMode.HALF]
+)
+async def test_existing_session_rejects_indeterminate_recipe_without_writes(
+    quantity, mode
+) -> None:
     batch = build_batch()
     session = build_session()
     database = build_completion_database(batch, cooking_session=session)
@@ -735,7 +767,9 @@ async def test_existing_session_rejects_indeterminate_recipe_without_writes(quan
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.complete_session(
-            USER_ID, SESSION_ID, "invalid-recipe",
+            USER_ID,
+            SESSION_ID,
+            "invalid-recipe",
             CompleteCookingSessionRequestDTO(consumption_mode=mode),
         )
     assert batch.current_quantity == 1
@@ -746,13 +780,15 @@ async def test_existing_session_rejects_indeterminate_recipe_without_writes(quan
 
 @pytest.mark.anyio
 async def test_empty_recipe_rejects_creation_and_existing_completion() -> None:
-    database = FakeDatabaseSession(results=[
-        FakeScalarResult(build_meal_plan()),
-        FakeScalarResult(build_meal_plan_item()),
-        FakeScalarResult({}),
-        FakeScalarResult(build_recipe()),
-        FakeIngredientResult([]),
-    ])
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_meal_plan()),
+            FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult({}),
+            FakeScalarResult(build_recipe()),
+            FakeIngredientResult([]),
+        ]
+    )
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.create_session(
@@ -768,8 +804,12 @@ async def test_empty_recipe_rejects_creation_and_existing_completion() -> None:
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.complete_session(
-            USER_ID, SESSION_ID, "empty-recipe",
-            CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
+            USER_ID,
+            SESSION_ID,
+            "empty-recipe",
+            CompleteCookingSessionRequestDTO(
+                consumption_mode=CookingConsumptionMode.EXACT
+            ),
         )
     assert batch.current_quantity == 1
     assert session.idempotency_key is None
@@ -783,7 +823,9 @@ async def test_half_completion_accepts_stock_for_half_portion() -> None:
     database = build_completion_database(batch)
     service = CookingService(cast(AsyncSession, database), FEFOService())
     response = await service.complete_session(
-        USER_ID, SESSION_ID, "half-portion",
+        USER_ID,
+        SESSION_ID,
+        "half-portion",
         CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.HALF),
     )
     assert response.session.status is CookingSessionStatus.COMPLETED

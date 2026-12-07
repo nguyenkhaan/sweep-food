@@ -210,7 +210,9 @@ class RecommendationEngine:
                 continue
             r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
             decisions = []
-            if candidate_is_safe(cand, r_ings, self.categories_map, req_dict, decisions):
+            if candidate_is_safe(
+                cand, r_ings, self.categories_map, req_dict, decisions
+            ):
                 filtered_candidates.append(cand)
                 # Bound ranker work only after finding eligible pantry matches.
                 if excluded_id is not None and len(filtered_candidates) == 35:
@@ -283,13 +285,23 @@ class RecommendationEngine:
                     rank_score=float(cand["rank_score"]),
                     ranking_features=EngineRankingFeatures(
                         core_coverage=float(feats_dict.get("core_coverage", 0.0)),
-                        core_missing_count=float(feats_dict.get("core_missing_count", 0.0)),
-                        secondary_coverage=float(feats_dict.get("secondary_coverage", 0.0)),
-                        shopping_gap_items=float(feats_dict.get("shopping_gap_items", 0.0)),
+                        core_missing_count=float(
+                            feats_dict.get("core_missing_count", 0.0)
+                        ),
+                        secondary_coverage=float(
+                            feats_dict.get("secondary_coverage", 0.0)
+                        ),
+                        shopping_gap_items=float(
+                            feats_dict.get("shopping_gap_items", 0.0)
+                        ),
                         rescue_weight_g=float(feats_dict.get("rescue_weight_g", 0.0)),
-                        nutrition_confidence=float(feats_dict.get("nutrition_confidence", 0.0)),
+                        nutrition_confidence=float(
+                            feats_dict.get("nutrition_confidence", 0.0)
+                        ),
                         kcal_per_serving=float(feats_dict.get("kcal_per_serving", 0.0)),
-                        protein_per_serving=float(feats_dict.get("protein_per_serving", 0.0)),
+                        protein_per_serving=float(
+                            feats_dict.get("protein_per_serving", 0.0)
+                        ),
                         prep_complexity=float(feats_dict.get("prep_complexity", 0.0)),
                     ),
                     matched_ingredients=[

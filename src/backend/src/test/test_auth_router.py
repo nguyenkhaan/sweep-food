@@ -113,7 +113,9 @@ async def test_register_route_returns_the_generated_otp(
     ],
 )
 async def test_registration_and_login_reject_non_e164_phone(
-    api_client: httpx.AsyncClient, path: str, extra: dict,
+    api_client: httpx.AsyncClient,
+    path: str,
+    extra: dict,
 ) -> None:
     async def get_fake_auth_service() -> FakeAuthService:
         return FakeAuthService()
@@ -131,13 +133,20 @@ async def test_registration_and_login_reject_non_e164_phone(
     ("path", "extra"),
     [
         ("/api/auth/password/reset", {}),
-        ("/api/auth/verify/change-password", {
-            "otp": "123456", "purpose": "RESET_PASSWORD", "new_password": "new-password",
-        }),
+        (
+            "/api/auth/verify/change-password",
+            {
+                "otp": "123456",
+                "purpose": "RESET_PASSWORD",
+                "new_password": "new-password",
+            },
+        ),
     ],
 )
 async def test_password_http_endpoints_reject_synthetic_identifier(
-    api_client: httpx.AsyncClient, path: str, extra: dict,
+    api_client: httpx.AsyncClient,
+    path: str,
+    extra: dict,
 ) -> None:
     async def get_fake_auth_service() -> FakeAuthService:
         return FakeAuthService()

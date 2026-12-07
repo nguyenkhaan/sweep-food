@@ -138,9 +138,24 @@ class AIExtractionService:
         if raw_text.strip():
             raw_lower = raw_text.lower()
             label_indicators = [
-                "klt", "hsd", "nsx", "ndg", "nđg", "đơn giá", "don gia",
-                "kl:", "k.l:", "trọng lượng", "trong luong", "khối lượng", "khoi luong",
-                "hạn sử dụng", "han su dung", "ngày đóng gói", "ngay dong goi", "bao bì",
+                "klt",
+                "hsd",
+                "nsx",
+                "ndg",
+                "nđg",
+                "đơn giá",
+                "don gia",
+                "kl:",
+                "k.l:",
+                "trọng lượng",
+                "trong luong",
+                "khối lượng",
+                "khoi luong",
+                "hạn sử dụng",
+                "han su dung",
+                "ngày đóng gói",
+                "ngay dong goi",
+                "bao bì",
             ]
             if any(k in raw_lower for k in label_indicators):
                 parsed_label = self.label_parser.parse_label_text(raw_text)
@@ -200,9 +215,7 @@ class AIExtractionService:
             }
 
         parsed_items = parse_vietnamese_speech(effective_transcript)
-        enriched_items = [
-            self.pantry_parser.enrich_item(it) for it in parsed_items
-        ]
+        enriched_items = [self.pantry_parser.enrich_item(it) for it in parsed_items]
 
         return {
             "status": "success",
@@ -218,9 +231,7 @@ class AIExtractionService:
         The LLM tier is skipped: typed entries are short and interactive, so the
         deterministic dictionary and regex tiers keep latency and cost predictable.
         """
-        items = await self.pantry_parser.aparse_input_to_pantry(
-            text, prefer_llm=False
-        )
+        items = await self.pantry_parser.aparse_input_to_pantry(text, prefer_llm=False)
         return {
             "status": "success",
             "engine": "smart_parser",
@@ -250,9 +261,7 @@ def build_ai_extraction_service(
                 master_usage=count_master_usage(snapshot.ingredients),
             )
         except (OSError, ValueError, KeyError) as exc:
-            logger.warning(
-                "Could not load catalog snapshot for AI extraction: %s", exc
-            )
+            logger.warning("Could not load catalog snapshot for AI extraction: %s", exc)
             pantry_matcher = CatalogPantryParser()
 
     return AIExtractionService(

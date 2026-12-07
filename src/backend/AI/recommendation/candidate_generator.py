@@ -60,7 +60,11 @@ class CandidateGenerator:
         for r_id, ing_list in self.recipe_ingredients.items():
             non_staple_count = 0
             for ing in ing_list:
-                code = str(ing.get("master_ingredient_code") or "").strip().replace(".0", "")
+                code = (
+                    str(ing.get("master_ingredient_code") or "")
+                    .strip()
+                    .replace(".0", "")
+                )
                 name = (ing.get("cleaned_name") or "").strip().lower()
                 role = (ing.get("ingredient_role") or "core").strip().lower()
 
@@ -126,25 +130,37 @@ class CandidateGenerator:
             core_overlap = 0
             rescues = False
             for ing in ings:
-                c = str(ing.get("master_ingredient_code") or "").strip().replace(".0", "")
+                c = (
+                    str(ing.get("master_ingredient_code") or "")
+                    .strip()
+                    .replace(".0", "")
+                )
                 n = (ing.get("cleaned_name") or "").strip().lower()
                 role = (ing.get("ingredient_role") or "core").strip().lower()
                 if role in ("seasoning", "garnish", "accompaniment"):
                     continue
 
                 ing_aliases = extract_pantry_name_aliases(n)
-                matched = (bool(c) and c in pantry_codes) or bool(ing_aliases & pantry_names)
+                matched = (bool(c) and c in pantry_codes) or bool(
+                    ing_aliases & pantry_names
+                )
                 if matched:
                     overlap += 1
                     if role == "core":
                         core_overlap += 1
-                if (bool(c) and c in expiring_codes) or bool(ing_aliases & expiring_names):
+                if (bool(c) and c in expiring_codes) or bool(
+                    ing_aliases & expiring_names
+                ):
                     rescues = True
 
             if overlap < 1:
                 continue
 
-            rough_score = (overlap / total_req) + 0.25 * min(core_overlap, 1) + (0.5 if rescues else 0.0)
+            rough_score = (
+                (overlap / total_req)
+                + 0.25 * min(core_overlap, 1)
+                + (0.5 if rescues else 0.0)
+            )
             scored.append((rough_score, r_id))
             score_map[r_id] = rough_score
 
@@ -154,14 +170,18 @@ class CandidateGenerator:
 
         selected_ids: set[str] = set()
         for matches in candidates_per_item:
-            selected_ids.update(islice((rid for _, rid in scored if rid in matches), 12))
+            selected_ids.update(
+                islice((rid for _, rid in scored if rid in matches), 12)
+            )
 
         for _, r_id in scored[:top_n]:
             selected_ids.add(r_id)
 
         sorted_urgent_ids = sorted(
             urgent_candidate_ids,
-            key=lambda rid: (0, -score_map[rid], rid) if rid in score_map else (1, 0.0, rid),
+            key=lambda rid: (
+                (0, -score_map[rid], rid) if rid in score_map else (1, 0.0, rid)
+            ),
         )
         for r_id in sorted_urgent_ids:
             if len(selected_ids) >= top_n + 25:
@@ -171,6 +191,8 @@ class CandidateGenerator:
 
         final_ids = sorted(
             [r_id for r_id in selected_ids if r_id in self.recipes],
-            key=lambda rid: (0, -score_map[rid], rid) if rid in score_map else (1, 0.0, rid),
+            key=lambda rid: (
+                (0, -score_map[rid], rid) if rid in score_map else (1, 0.0, rid)
+            ),
         )
         return [self.recipes[r_id] for r_id in final_ids]

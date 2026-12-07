@@ -234,7 +234,9 @@ def test_shopping_openapi_documents_idempotent_mutations() -> None:
     app.openapi_schema = None
     paths = cast(dict[str, object], app.openapi()["paths"])
     generate = cast(dict[str, object], paths["/api/shopping-lists/generate"])["post"]
-    parameters = cast(list[dict[str, object]], cast(dict[str, object], generate)["parameters"])
+    parameters = cast(
+        list[dict[str, object]], cast(dict[str, object], generate)["parameters"]
+    )
 
     assert any(
         parameter["name"] == "Idempotency-Key"

@@ -12,7 +12,9 @@ def _write_json(path: Path, name: str, rows: list[dict[str, object]]) -> None:
     (path / name).write_text(json.dumps(rows), encoding="utf-8")
 
 
-def _write_release(path: Path, master_id: str = "22222222-2222-4222-8222-222222222222") -> None:
+def _write_release(
+    path: Path, master_id: str = "22222222-2222-4222-8222-222222222222"
+) -> None:
     category_id = "11111111-1111-4111-8111-111111111111"
     recipe_id = "33333333-3333-4333-8333-333333333333"
     _write_json(
