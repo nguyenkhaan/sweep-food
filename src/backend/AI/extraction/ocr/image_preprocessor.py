@@ -9,6 +9,8 @@ from typing import Any
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from AI.errors import ImagePreprocessingError
+
 logger = logging.getLogger(__name__)
 
 
@@ -17,6 +19,7 @@ def preprocess_image_bytes(
     max_dim: int = 1600,
     quality: int = 85,
     enhance_contrast: bool = True,
+    strict: bool = False,
 ) -> tuple[bytes, dict[str, Any]]:
     """Decode, downscale to max_dim, enhance contrast, and re-encode image bytes.
 
@@ -33,8 +36,13 @@ def preprocess_image_bytes(
         raise ValueError("Image bytes must not be empty.")
 
     try:
-        img = Image.open(io.BytesIO(image_bytes))
-    except (UnidentifiedImageError, OSError, ValueError):
+        img: Image.Image = Image.open(io.BytesIO(image_bytes))
+        img.load()
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        if strict:
+            raise ImagePreprocessingError(
+                "Image file is corrupted or unreadable"
+            ) from exc
         # Fallback for raw/mock bytes: pass through directly
         return image_bytes, {
             "original_width": 0,
@@ -42,10 +50,19 @@ def preprocess_image_bytes(
             "processed_width": 0,
             "processed_height": 0,
             "downscaled": False,
+            "mime_type": "image/webp",
+            "encoded_bytes": len(image_bytes),
         }
 
-    # Ensure RGB orientation/channels
-    if img.mode != "RGB":
+    try:
+        img = ImageOps.exif_transpose(img)
+    except (OSError, ValueError, SyntaxError):
+        logger.debug("Invalid EXIF orientation ignored")
+    if img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info:
+        rgba = img.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        img = Image.alpha_composite(background, rgba).convert("RGB")
+    elif img.mode != "RGB":
         img = img.convert("RGB")
 
     orig_w, orig_h = img.size
@@ -67,12 +84,14 @@ def preprocess_image_bytes(
             logger.debug("Image autocontrast skipped: %s", exc)
 
     out_buf = io.BytesIO()
+    mime_type = "image/webp"
     try:
         img.save(out_buf, format="WEBP", quality=quality)
     except (OSError, ValueError):
         # Fallback to JPEG if WEBP writer is unavailable
         out_buf = io.BytesIO()
         img.save(out_buf, format="JPEG", quality=quality)
+        mime_type = "image/jpeg"
 
     compressed_bytes = out_buf.getvalue()
     stats: dict[str, Any] = {
@@ -81,6 +100,8 @@ def preprocess_image_bytes(
         "processed_width": cur_w,
         "processed_height": cur_h,
         "downscaled": downscaled,
+        "mime_type": mime_type,
+        "encoded_bytes": len(compressed_bytes),
     }
     return compressed_bytes, stats
 
@@ -89,10 +110,17 @@ def encode_image_to_base64(
     image_bytes: bytes,
     max_dim: int = 1600,
     quality: int = 85,
+    *,
+    enhance_contrast: bool = True,
+    strict: bool = False,
 ) -> tuple[str, dict[str, Any]]:
     """Preprocess image and return base64 encoded string with stats."""
     comp_bytes, stats = preprocess_image_bytes(
-        image_bytes, max_dim=max_dim, quality=quality
+        image_bytes,
+        max_dim=max_dim,
+        quality=quality,
+        enhance_contrast=enhance_contrast,
+        strict=strict,
     )
     b64_str = base64.b64encode(comp_bytes).decode("utf-8")
     return b64_str, stats

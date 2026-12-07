@@ -154,7 +154,7 @@ class OpenAIIngredientPhotoRecognizer:
                 "OpenAI API key is missing or not configured."
             )
         start = time.monotonic()
-        encoded, _ = await asyncio.to_thread(
+        encoded, stats = await asyncio.to_thread(
             encode_image_to_base64, image_bytes, max_dim=self.max_dim
         )
         payload: dict[str, object] = {
@@ -167,7 +167,7 @@ class OpenAIIngredientPhotoRecognizer:
                         {
                             "type": "image_url",
                             "image_url": {
-                                "url": f"data:image/webp;base64,{encoded}",
+                                "url": f"data:{stats.get('mime_type', 'image/webp')};base64,{encoded}",
                                 "detail": "high",
                             },
                         },

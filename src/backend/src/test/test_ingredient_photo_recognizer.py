@@ -99,6 +99,38 @@ def test_parse_non_bool_opaque_is_false() -> None:
 
 
 @pytest.mark.anyio
+async def test_recognize_uses_dynamic_mime_type_from_encoder(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from AI.extraction.photo import ingredient_photo_recognizer as module
+
+    monkeypatch.setattr(
+        module,
+        "encode_image_to_base64",
+        lambda *args, **kwargs: ("encoded", {"mime_type": "image/jpeg"}),
+    )
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": '{"items": []}'}}]}
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        recognizer = module.OpenAIIngredientPhotoRecognizer(
+            api_key="key", http_client=client
+        )
+        await recognizer.recognize(b"image")
+    messages = bodies[0]["messages"]
+    assert isinstance(messages, list)
+    assert (
+        messages[0]["content"][1]["image_url"]["url"]
+        == "data:image/jpeg;base64,encoded"
+    )
+
+
+@pytest.mark.anyio
 async def test_recognize_sends_high_detail_and_json_format() -> None:
     bodies: list[dict[str, object]] = []
 

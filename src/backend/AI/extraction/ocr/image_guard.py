@@ -99,7 +99,7 @@ class OpenAIImageGuard:
             raise ExtractionUnavailableError(
                 "OpenAI API key is missing or not configured."
             )
-        b64_str, _stats = await asyncio.to_thread(
+        b64_str, stats = await asyncio.to_thread(
             encode_image_to_base64, image_bytes, max_dim=GUARD_MAX_DIM
         )
         messages = [
@@ -110,7 +110,7 @@ class OpenAIImageGuard:
                     {
                         "type": "image_url",
                         "image_url": {
-                            "url": f"data:image/webp;base64,{b64_str}",
+                            "url": f"data:{stats.get('mime_type', 'image/webp')};base64,{b64_str}",
                             "detail": "low",
                         },
                     },
@@ -143,7 +143,8 @@ def _parse_verdict(payload: object) -> GuardVerdict:
     raw_confidence = payload.get("confidence")
     confidence = (
         float(raw_confidence)
-        if isinstance(raw_confidence, (int, float)) and not isinstance(raw_confidence, bool)
+        if isinstance(raw_confidence, (int, float))
+        and not isinstance(raw_confidence, bool)
         else 0.0
     )
     return GuardVerdict(
