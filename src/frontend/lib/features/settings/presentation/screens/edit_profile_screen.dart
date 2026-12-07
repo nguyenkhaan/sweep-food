@@ -18,7 +18,9 @@ import 'package:sweepfood/features/auth/presentation/widgets/kitchen_avatar.dart
 
 /// P-01a — edit the signed-in user's display name (Concept B · Format 1).
 class EditProfileScreen extends ConsumerStatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen({this.pickAvatar = false, super.key});
+
+  final bool pickAvatar;
 
   @override
   ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -36,6 +38,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final user = ref.read(sessionControllerProvider).asData?.value?.user;
     _accountId = user?.id;
     _name = TextEditingController(text: user?.name ?? '');
+    if (widget.pickAvatar) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickAvatar();
+      });
+    }
   }
 
   @override

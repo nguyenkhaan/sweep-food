@@ -84,7 +84,24 @@ class ProfileScreen extends ConsumerWidget {
                               ],
                             ),
                             Gap.gapMd,
-                            KitchenAvatar(name: user?.name ?? '', size: 72),
+                            IconButton(
+                              tooltip: l10n.avatarChoose,
+                              padding: EdgeInsets.zero,
+                              onPressed: user == null ? null : () => context.push(
+                                '${Routes.settingsEditProfile}?pickAvatar=true',
+                              ),
+                              icon: Stack(
+                                alignment: Alignment.bottomRight,
+                                children: [
+                                  KitchenAvatar(name: user?.name ?? '', size: 72),
+                                  CircleAvatar(
+                                    radius: Gap.sm,
+                                    backgroundColor: sweep.heroSurfaceElevated,
+                                    child: Icon(AppIcons.edit, size: Gap.md, color: sweep.onHeroSurface),
+                                  ),
+                                ],
+                              ),
+                            ),
                             const SizedBox(height: Gap.sm),
                             Text(
                               user?.name ?? '—',

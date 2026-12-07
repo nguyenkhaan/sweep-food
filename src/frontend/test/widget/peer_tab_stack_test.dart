@@ -48,9 +48,27 @@ void main() {
             .pixels;
         selected.value = 4;
         await t.pump();
-        await t.pump(const Duration(milliseconds: 60));
+        void expectOnlyTarget(int target) {
+          expect(find.byType(ListView), findsOneWidget);
+          expect(find.text('tab$target/0'), findsOneWidget);
+          for (final layer in t.widgetList<Opacity>(find.ancestor(
+            of: find.byType(ListView),
+            matching: find.byType(Opacity),
+          ))) {
+            expect(layer.opacity, 1);
+          }
+        }
+        expectOnlyTarget(4);
+        for (var ms = 0; ms < 65; ms++) {
+          await t.pump(const Duration(milliseconds: 1));
+          expectOnlyTarget(4);
+        }
         selected.value = 2;
         await t.pump();
+        for (var ms = 0; ms <= 180; ms++) {
+          expectOnlyTarget(2);
+          await t.pump(const Duration(milliseconds: 1));
+        }
         await t.pumpAndSettle();
         expect(builds, {0, 2, 4});
         expect(find.text('tab2/0'), findsOneWidget);

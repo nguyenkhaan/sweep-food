@@ -131,7 +131,7 @@ class SettingsHomeScreen extends ConsumerWidget {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, 96),
+              padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.sm),
               sliver: SliverList.list(
                 children: [
                   _RescueHero(summary: rescue),

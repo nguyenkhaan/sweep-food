@@ -340,7 +340,9 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.settingsEditProfile,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => const EditProfileScreen(),
+        builder: (context, state) => EditProfileScreen(
+          pickAvatar: state.uri.queryParameters['pickAvatar'] == 'true',
+        ),
       ),
       GoRoute(
         path: Routes.settingsChangePassword,
