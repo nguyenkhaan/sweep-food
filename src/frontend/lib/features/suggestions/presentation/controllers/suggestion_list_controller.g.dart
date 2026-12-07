@@ -97,7 +97,7 @@ final class SuggestionListControllerProvider
 }
 
 String _$suggestionListControllerHash() =>
-    r'4f78cc4522f66edb847cef2c5626aad771dd0c58';
+    r'a9e5cfe306dc844e9ef09b8bf6e3be8b6d306180';
 
 /// S-01 list. Re-fetches whenever the filter changes; the server does the
 /// `0.4E + 0.3A + 0.2P + 0.1U` scoring.

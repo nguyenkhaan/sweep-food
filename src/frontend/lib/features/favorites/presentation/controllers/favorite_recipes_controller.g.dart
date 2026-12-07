@@ -38,7 +38,7 @@ final class FavoriteRecipesControllerProvider
 }
 
 String _$favoriteRecipesControllerHash() =>
-    r'e7debf5aa54ade5c5c730f39fec6519e3b9f1de1';
+    r'932174cd590b1b893cfcdb0949120e9de9902032';
 
 abstract class _$FavoriteRecipesController
     extends $AsyncNotifier<List<FavoriteRecipe>> {

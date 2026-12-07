@@ -104,7 +104,7 @@ final class MealPlanControllerProvider
 }
 
 String _$mealPlanControllerHash() =>
-    r'ddbe502115aae7ce06214833a856656157e2f003';
+    r'4308662cc0591a0306c7c2b75b1dbf90933d539d';
 
 /// M-01 weekly grid. Re-fetches when the week changes. Assigning an empty
 /// cell creates a new `meal-plans/{id}/items` row; re-assigning a filled one

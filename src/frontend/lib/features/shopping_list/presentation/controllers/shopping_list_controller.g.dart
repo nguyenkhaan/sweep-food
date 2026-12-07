@@ -37,7 +37,7 @@ final class ShoppingListControllerProvider
 }
 
 String _$shoppingListControllerHash() =>
-    r'5b57b846effbd439441b336796467b9c4e07ad03';
+    r'fdf5f2d91d73eac97d12d51829b8791d65de1aba';
 
 /// Current user's active shopping list and its mutations.
 

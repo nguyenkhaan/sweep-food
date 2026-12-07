@@ -92,18 +92,13 @@ class NutritionProfileScreen extends ConsumerWidget {
                   weekly.targets.dailyProteinG, weekly.schedule.plannedWeekdays.length) : l10n.formNotSetUp,
               onTap: () => edit(FoodProfileSection.targets)),
           ])),
-          const SizedBox(height: 16),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(AppIcons.info, size: 14, color: context.homeMeta), Gap.gapXs,
-            Expanded(child: Text(l10n.nutritionDisclaimer,
-                style: context.text.bodySmall?.copyWith(color: context.homeMeta, height: 1.45))),
-          ]),
         ])),
       ]),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(color: context.homeCanvas, border: Border(top: BorderSide(color: context.homeLine))),
         child: SafeArea(top: false, minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: FilledButton.icon(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50),
               backgroundColor: context.homeBrand, foregroundColor: context.colors.onPrimary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
@@ -112,7 +107,14 @@ class NutritionProfileScreen extends ConsumerWidget {
               FoodSetupProgress.complete => l10n.nutritionCustomize,
               FoodSetupProgress.inProgress => l10n.foodSetupContinue,
               FoodSetupProgress.notStarted => l10n.foodSetupStart,
-            }), onPressed: edit)),
+            }), onPressed: edit),
+            Gap.gapXs,
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(AppIcons.info, size: 14, color: context.homeMeta), Gap.gapXs,
+              Expanded(child: Text(l10n.nutritionDisclaimer,
+                  style: context.text.bodySmall?.copyWith(color: context.homeMeta, height: 1.45))),
+            ]),
+          ])),
       ),
     ));
   }

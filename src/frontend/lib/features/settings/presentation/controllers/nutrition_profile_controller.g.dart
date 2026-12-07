@@ -50,7 +50,7 @@ final class NutritionProfileControllerProvider
 }
 
 String _$nutritionProfileControllerHash() =>
-    r'df242fca2e10c80f20818a469615064f87d72372';
+    r'ad0b987c8b2efbc80d66ac834043fc6ddd1a0ade';
 
 /// Manages editing & saving the 5-field Nutrition Profile via `PATCH /users/profile`.
 

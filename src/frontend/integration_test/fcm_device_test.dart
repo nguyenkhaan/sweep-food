@@ -9,6 +9,7 @@
 // POST /api/send-notification and asserts Firebase accepted it. Background the
 // app afterwards to see the notification land in the tray.
 import 'package:dio/dio.dart';
+import '../test/helpers/live_otp_capture.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -61,7 +62,9 @@ void main() {
     expect(token!.length, greaterThan(20));
 
     final store = _MemStore();
+    final otpCapture = LiveOtpCapture();
     final dio = Dio(BaseOptions(baseUrl: _baseUrl))
+      ..interceptors.add(otpCapture)
       ..interceptors.add(AuthInterceptor(store, baseUrl: _baseUrl));
     final api = DioApiClient(dio);
     final auth = AuthRepositoryImpl(AuthRemoteDataSource(api), store);
@@ -72,7 +75,7 @@ void main() {
     await auth.register(phone: phone, password: password, name: 'FCM Device');
     final session = await auth.verifyRegisterAndLogin(
       phone: phone,
-      otp: '123456',
+      otp: otpCapture.takeOtp(),
       password: password,
     );
     session.fold((f) => fail('sign-in failed: $f'), (_) {});

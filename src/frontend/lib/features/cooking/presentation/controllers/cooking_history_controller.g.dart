@@ -41,7 +41,7 @@ final class CookingHistoryControllerProvider
 }
 
 String _$cookingHistoryControllerHash() =>
-    r'230e2bd435e83d955d647f95fcee59321853eab2';
+    r'e900b4c4124ff33f74d98f6e547de9a70fdbdd76';
 
 /// D-08 — the completed-cooking-session list (`GET /cooking/history`).
 
@@ -135,7 +135,7 @@ final class CookingHistoryDetailProvider
 }
 
 String _$cookingHistoryDetailHash() =>
-    r'63f152516acfbcb1bdfd886078758af57c753ea3';
+    r'76f3936d79386bcd8a27db35f8b36be7598aa614';
 
 /// One completed session in full (`GET /cooking/history/{id}`).
 

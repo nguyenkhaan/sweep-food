@@ -42,7 +42,7 @@ final class PersonalizationControllerProvider
 }
 
 String _$personalizationControllerHash() =>
-    r'3faee7e26bec7349237834cde1b4bc0dea128ecf';
+    r'4c011eb403fd4389102c83d36c6db5ee92b30ce3';
 
 abstract class _$PersonalizationController
     extends $Notifier<PersonalizationState> {

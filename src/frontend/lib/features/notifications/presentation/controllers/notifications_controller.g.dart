@@ -41,7 +41,7 @@ final class NotificationsControllerProvider
 }
 
 String _$notificationsControllerHash() =>
-    r'9f9ffca1bf3a658f611d9f8cadc753043582ac44';
+    r'3c851a373637f34cf561daf05e2525945de2bfc6';
 
 /// T-01 Trung tâm thông báo. Loads the list; `markRead` / `markAllRead` update
 /// optimistically and roll back on failure.

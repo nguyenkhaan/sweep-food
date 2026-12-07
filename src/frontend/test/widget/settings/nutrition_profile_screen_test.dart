@@ -122,6 +122,13 @@ void main() {
         _ => 'Thiết lập hồ sơ ăn uống',
       };
       expect(find.text(action), findsOneWidget);
+      final notice = find.text('Gợi ý tham khảo, không thay lời khuyên của bác sĩ');
+      final footerPosition = tester.getRect(notice);
+      expect(footerPosition.top, greaterThan(tester.getRect(find.text(action)).bottom));
+      expect(footerPosition.bottom, lessThanOrEqualTo(850));
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(notice), footerPosition);
       expect(find.text('Chỉnh sửa'), findsNothing);
     });
   }
