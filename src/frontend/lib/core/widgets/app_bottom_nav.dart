@@ -35,7 +35,8 @@ class AppBottomNav extends StatelessWidget {
       l10n.navShopping,
       l10n.navProfile,
     ];
-    final duration = AppMotion.resolve(context, context.motion.fast);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final duration = Duration(milliseconds: reduced ? 0 : 180);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -74,7 +75,7 @@ class AppBottomNav extends StatelessWidget {
           selectedIndex: currentIndex,
           animationDuration: duration,
           onDestinationSelected: (idx) {
-            AppHaptics.selection();
+            if (idx != currentIndex) AppHaptics.selection();
             onTap(idx);
           },
           destinations: [
@@ -87,7 +88,21 @@ class AppBottomNav extends StatelessWidget {
                         child: Icon(_icons[i]),
                       )
                     : Icon(_icons[i]),
-                selectedIcon: Icon(_icons[i]),
+                selectedIcon: reduced
+                    ? Icon(_icons[i])
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (context, t, child) => Transform.scale(
+                          scale: t < .25
+                              ? 1 - .12 * t / .25
+                              : t < .65
+                              ? .88 + .18 * (t - .25) / .4
+                              : 1 + .06 * (1 - t) / .35,
+                          child: child,
+                        ),
+                        child: Icon(_icons[i]),
+                      ),
                 label: labels[i],
               ),
           ],

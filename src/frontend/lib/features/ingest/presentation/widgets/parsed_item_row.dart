@@ -23,6 +23,7 @@ class ParsedItemRow extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.unsupported = false,
+    this.showMissingQuantity = false,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class ParsedItemRow extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool unsupported;
+  final bool showMissingQuantity;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,10 @@ class ParsedItemRow extends StatelessWidget {
         ? item.quantity.round().toString()
         : item.quantity.toStringAsFixed(1);
     final subtitle = [
-      '$qty ${item.unit.label}',
+      if (showMissingQuantity && item.quantity <= 0)
+        context.l10n.fridgeReviewMissingQuantity
+      else
+        '$qty ${item.unit.label}',
       if (item.category.trim().isNotEmpty) item.category.trim(),
       item.storageTier.shortLabel(context.l10n),
     ].join(' · ');
@@ -100,6 +105,10 @@ class ParsedItemRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (item.photoConfidence == 'LOW')
+                      Text(context.l10n.fridgeAiUnsure, style: context.text.labelSmall?.copyWith(color: sweep.soon.fg)),
+                    if (item.photoNote?.isNotEmpty == true)
+                      Text(item.photoNote!, style: context.text.bodySmall?.copyWith(color: sweep.textSecondary)),
                   ],
                 ),
               ),

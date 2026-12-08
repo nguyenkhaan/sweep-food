@@ -9,6 +9,8 @@ import 'package:sweepfood/core/widgets/app_text_button.dart';
 import 'package:sweepfood/features/personalization/domain/entities/meal_plan_profile.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/food_icon_grid_tile.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/height_drum_picker.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/personalization_scaffold.dart';
@@ -18,16 +20,34 @@ import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/widgets/nutrition_disclaimer_banner.dart';
 
-/// Stage 1: Fast 4-step first-run onboarding (Biometrics -> Diet/Health -> Allergies)
-/// -> navigates to `Routes.onboardingPantry`.
+/// Unified dietary and weekly meal-plan setup.
 class Stage1OnboardingFlowScreen extends ConsumerWidget {
-  const Stage1OnboardingFlowScreen({super.key});
+  const Stage1OnboardingFlowScreen({this.fromProfile = false, this.section, super.key});
+
+  final bool fromProfile;
+  final FoodProfileSection? section;
+
+  void _leaveSetup(BuildContext context, bool saved) {
+    if (context.canPop()) {
+      context.pop(saved);
+    } else {
+      context.go(Routes.profile);
+    }
+  }
 
   Future<void> _finish(
     BuildContext context,
     WidgetRef ref, {
     required bool skipped,
   }) async {
+    if (skipped) {
+      if (fromProfile) {
+        _leaveSetup(context, false);
+      } else {
+        context.push(Routes.onboardingPantry);
+      }
+      return;
+    }
     bool synced;
     try {
       synced = await ref
@@ -40,6 +60,11 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
     if (!context.mounted) return;
     if (!synced) {
       context.showSnack(context.l10n.safetySyncPending);
+      return;
+    }
+    if (fromProfile) {
+      _leaveSetup(context, true);
+      return;
     }
     context.push(Routes.onboardingPantry);
   }
@@ -48,30 +73,46 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(stage1OnboardingControllerProvider);
     final ctrl = ref.read(stage1OnboardingControllerProvider.notifier);
-    final isLast = state.step == Stage1OnboardingState.totalSteps - 1;
+    final weekly = ref.watch(stage2MealPlanWizardControllerProvider);
+    final weeklyCtrl = ref.read(stage2MealPlanWizardControllerProvider.notifier);
+    final goal = state.goal;
+    final quick = fromProfile && section != null && ctrl.canEditSection ? section : null;
+    final step = quick?.step ?? state.step;
+    final isLast = quick != null || ctrl.isLastStep;
+    final canContinue = step != 7 ||
+        (weekly.schedule.activeMainSlotCount >= 1 &&
+            weekly.schedule.plannedWeekdays.isNotEmpty);
 
     return PersonalizationScaffold(
-      totalSteps: Stage1OnboardingState.totalSteps,
-      currentStep: state.step,
+      totalSteps: quick == null ? ctrl.displayedSteps : 1,
+      currentStep: quick == null ? step : 0,
+      footer: step == 2 || step == 5
+          ? const NutritionDisclaimerBanner(compact: true) : null,
       direction: state.direction,
-      stepKey: ValueKey('stage1_step_${state.step}'),
+      stepKey: ValueKey('stage1_step_$step'),
       isSaving: state.isSaving,
-      onBack: state.step > 0 ? ctrl.prevStep : null,
+      onBack: !ctrl.isFirstStep
+          ? ctrl.prevStep
+          : fromProfile ? () => _leaveSetup(context, false) : null,
+      canPopAtRoot: false,
       trailingAction: AppTextButton(
         label: context.l10n.commonSkip,
         onPressed: state.isSaving
             ? null
             : () => _finish(context, ref, skipped: true),
       ),
-      primaryLabel: context.l10n.commonContinue,
-      onPrimaryPressed: () {
+      primaryLabel: isLast
+          ? context.l10n.nutritionProfileSaveCta
+          : context.l10n.commonContinue,
+      onPrimaryPressed: !canContinue ? null : () {
         if (isLast) {
+          if (quick == FoodProfileSection.health) weeklyCtrl.updateBiometrics(state.biometrics, state.goal);
           _finish(context, ref, skipped: false);
         } else {
           ctrl.nextStep();
         }
       },
-      body: switch (state.step) {
+      body: switch (step) {
         0 => _StepBasics(state: state, ctrl: ctrl),
         1 => _StepHeightWeight(state: state, ctrl: ctrl),
         2 => _StepDietAndHealth(
@@ -79,10 +120,16 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
           onSelectDiet: ctrl.selectDiet,
           onToggleHealth: ctrl.toggleHealthCondition,
         ),
-        _ => _StepAllergies(
+        3 => _StepAllergies(
           state: state,
           onToggleAllergy: ctrl.toggleAllergy,
           onClearAllergies: ctrl.clearAllergies,
+        ),
+        _ => Stage2WizardStep(
+          step: step - 4,
+          state: weekly,
+          ctrl: weeklyCtrl,
+          goal: goal,
         ),
       },
     );
@@ -270,8 +317,6 @@ class _StepDietAndHealth extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: Gap.md),
-        const NutritionDisclaimerBanner(compact: true),
       ],
     );
   }

@@ -39,8 +39,13 @@ class PantryRepositoryImpl implements PantryRepository {
   /// place of a printed date — records it through the batch assessment. The
   /// item is already saved at that point, so an assessment failure keeps the
   /// saved batch (without an expiry) instead of failing the whole add.
-  Future<PantryItemDto> _addWithFreshness(PantryItemDraft draft) async {
-    final saved = await _remote.add(draft);
+  Future<PantryItemDto> _addWithFreshness(
+    PantryItemDraft draft, {
+    String? idempotencyKey,
+  }) async {
+    final saved = idempotencyKey == null
+        ? await _remote.add(draft)
+        : await _remote.add(draft, idempotencyKey: idempotencyKey);
     final estimate = draft.freshness;
     if (estimate == null || draft.expiryDate != null) return saved;
     try {
@@ -70,7 +75,7 @@ class PantryRepositoryImpl implements PantryRepository {
       sort: sort,
       page: page,
     );
-    return Paginated.single([for (final d in dtos) d.toEntity()]);
+    return dtos.map((d) => d.toEntity());
   });
 
   @override
@@ -80,7 +85,7 @@ class PantryRepositoryImpl implements PantryRepository {
       sort: PantrySort.priority,
       page: 1,
     );
-    final items = [for (final d in dtos) d.toEntity()];
+    final items = [for (final d in dtos.items) d.toEntity()];
     final countByTier = <StorageTier, int>{};
     for (final item in items) {
       countByTier[item.storageTier] = (countByTier[item.storageTier] ?? 0) + 1;
@@ -99,8 +104,8 @@ class PantryRepositoryImpl implements PantryRepository {
   });
 
   @override
-  Future<Result<PantryItem>> add(PantryItemDraft draft) =>
-      runGuarded(() async => (await _addWithFreshness(draft)).toEntity());
+  Future<Result<PantryItem>> add(PantryItemDraft draft, {String? idempotencyKey}) =>
+      runGuarded(() async => (await _addWithFreshness(draft, idempotencyKey: idempotencyKey)).toEntity());
 
   @override
   Future<Result<List<PantryItem>>> addBatch(List<PantryItemDraft> drafts) =>

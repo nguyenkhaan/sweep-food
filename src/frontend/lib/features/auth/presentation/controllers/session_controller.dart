@@ -198,7 +198,6 @@ class SessionController extends _$SessionController {
               ),
         nutritionProfile: nutritionProfile,
         rawPreferences: rawPreferences,
-        avatarUrl: json['avatar_url']?.toString(),
       );
     } on Object {
       return null;
@@ -217,7 +216,6 @@ class SessionController extends _$SessionController {
           'dietary_preference': user.dietaryPreference?.wire,
           'nutrition_profile': user.nutritionProfile.toPreferencesMap(),
           'raw_preferences': user.rawPreferences,
-          'avatar_url': user.avatarUrl,
         }),
       );
 }

@@ -2,31 +2,101 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/network/mock_api_client.dart';
+import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/features/auth/domain/entities/session.dart';
+import 'package:sweepfood/features/auth/domain/entities/user.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/dishes/presentation/screens/dish_detail_screen.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 import '../../helpers/test_providers.dart';
-
+class _HouseholdSession extends SessionController {
+  @override
+  Future<Session?> build() async => const Session(
+    user: User(
+      id: 'household-user',
+      phone: '1',
+      nutritionProfile: NutritionProfile(householdSize: 3),
+    ),
+    accessToken: 'access',
+    refreshToken: 'refresh',
+  );
+}
+class _ConfirmedSafety extends SafetySyncController {
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final client = MockApiClient(latency: Duration.zero);
+  setUpAll(() async {
+    // Load bundled inventory outside the widget clock.
+    await client.post(ApiPaths.recipeAvailability, body: {'recipe_id': 'd1', 'servings': 2});
+  });
+  testWidgets('servings are visit-local and explicit values win', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Widget app(String dishId, {int? servings}) => ProviderScope(
+      overrides: [
+        sessionControllerProvider.overrideWith(_HouseholdSession.new),
+        safetySyncControllerProvider.overrideWith(_ConfirmedSafety.new),
+      ],
+      child: MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: DishDetailScreen(dishId: dishId, initialServings: servings),
+      ),
+    );
+
+    await tester.pumpWidget(app('d1'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('3 phần'), findsWidgets);
+    await tester.tap(find.byTooltip('Tăng khẩu phần'));
+    await tester.pump();
+    expect(find.text('4 phần'), findsWidgets);
+
+    await tester.pumpWidget(app('d2'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('3 phần'), findsWidgets);
+
+    await tester.pumpWidget(app('d1', servings: 2));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('2 phần'), findsWidgets);
+  });
+
   testWidgets(
     'DishDetailScreen cook button opens PostCookConfirmSheet (AISC Section 6.3.5)',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 2000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             ...confirmedSafetyOverrides(),
+            ...apiOverrides(client),
           ],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
             localizationsDelegates: AppL10n.localizationsDelegates,
             theme: AppTheme.light,
-            home: const DishDetailScreen(dishId: 'd1'),
+            home: const DishDetailScreen(dishId: 'd1', initialServings: 2),
           ),
         ),
       );
@@ -56,4 +126,45 @@ void main() {
       );
     },
   );
+  testWidgets('confirmation shows scaled stock quantities for five servings', (tester) async {
+    const preview = CookingPreview(
+      mealPlanItemId: 'meal',
+      recipeId: 'recipe',
+      recipeName: 'Canh gà',
+      servings: 5,
+      scaledIngredients: [
+        ScaledPreviewIngredient(
+          recipeIngredientId: 'seasoning',
+          ingredientName: 'Hạt nêm',
+          quantity: 5,
+          unit: MeasurementUnit.gram,
+          displayQuantity: 1.5,
+          displayUnit: 'muỗng cà phê',
+        ),
+        ScaledPreviewIngredient(
+          recipeIngredientId: 'herb',
+          ingredientName: 'Rau ngổ',
+          quantity: 19,
+          unit: MeasurementUnit.gram,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.light,
+          home: const Scaffold(body: PostCookConfirmSheet(preview: preview, dishName: 'Canh gà')),
+        ),
+      ),
+    );
+    expect(find.text('5 g'), findsOneWidget);
+    expect(find.text('19 g'), findsOneWidget);
+    expect(find.text('1,5 muỗng cà phê'), findsNothing);
+    expect(find.textContaining('5 phần'), findsOneWidget);
+    expect(find.text('Dùng một nửa'), findsNothing);
+    expect(find.text('Dùng đúng định lượng'), findsOneWidget);
+  });
 }

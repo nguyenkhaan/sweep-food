@@ -6,9 +6,10 @@ import 'package:flutter/material.dart';
 /// Rounded corner-bracket guide with a gentle scanning beam drawn over the
 /// camera preview. [portrait] uses a tall frame for receipts; labels use wide.
 class ViewfinderOverlay extends StatefulWidget {
-  const ViewfinderOverlay({this.portrait = false, this.color, super.key});
+  const ViewfinderOverlay({this.portrait = false, this.shelf = false, this.color, super.key});
 
   final bool portrait;
+  final bool shelf;
   final Color? color;
 
   @override
@@ -43,8 +44,8 @@ class _ViewfinderOverlayState extends State<ViewfinderOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final w = widget.portrait ? 280.0 : 260.0;
-    final h = widget.portrait ? 340.0 : 180.0;
+    final w = widget.shelf ? MediaQuery.sizeOf(context).width * .86 : widget.portrait ? 280.0 : 260.0;
+    final h = widget.shelf ? (w * .74).clamp(0.0, MediaQuery.sizeOf(context).height * .32).toDouble() : widget.portrait ? 340.0 : 180.0;
     final accent =
         widget.color ?? Theme.of(context).colorScheme.primaryContainer;
 

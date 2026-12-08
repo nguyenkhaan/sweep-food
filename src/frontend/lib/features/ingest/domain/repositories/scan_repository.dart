@@ -13,6 +13,9 @@ abstract interface class ScanRepository {
   /// OCR a purchase receipt into a line-item list (I-04 → I-05).
   Future<Result<ScanJob>> scanReceipt(String imagePath);
 
+  /// Extract visible ingredients from a fridge or ingredient photo.
+  Future<Result<ScanJob>> scanFridge(String imagePath);
+
   /// Transcribe a spoken ingredient list (I-06 → I-07). Either an [audioPath]
   /// or a already-recognized [transcript] may be supplied.
   Future<Result<ScanJob>> scanVoice({String? audioPath, String? transcript});

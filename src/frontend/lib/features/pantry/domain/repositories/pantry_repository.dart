@@ -30,7 +30,7 @@ abstract interface class PantryRepository {
 
   Future<Result<PantrySummary>> summary();
 
-  Future<Result<PantryItem>> add(PantryItemDraft draft);
+  Future<Result<PantryItem>> add(PantryItemDraft draft, {String? idempotencyKey});
 
   Future<Result<List<PantryItem>>> addBatch(List<PantryItemDraft> drafts);
 

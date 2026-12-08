@@ -110,22 +110,13 @@ class CookingController extends _$CookingController {
       final existing = plan.entryAt(today, slot);
       if (existing != null &&
           existing.dishId == dishId &&
+          existing.servings == servings &&
           existing.status == MealPlanItemStatus.planned) {
         entry = existing;
         break;
       }
     }
-    if (entry != null) {
-      if (entry.servings != servings) {
-        final updated = await mealPlanRepo.updateEntry(
-          weekStart: plan.weekStart,
-          itemId: entry.id,
-          dishId: dishId,
-          servings: servings,
-        );
-        entry = updated.valueOrThrow;
-      }
-    } else {
+    if (entry == null) {
       final freeSlot = _slotsFromNow()
           .where((s) => plan.entryAt(today, s) == null)
           .firstOrNull;

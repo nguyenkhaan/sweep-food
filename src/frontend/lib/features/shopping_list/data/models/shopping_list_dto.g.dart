@@ -18,6 +18,15 @@ _ShoppingListItemDto _$ShoppingListItemDtoFromJson(Map<String, dynamic> json) =>
       unit: json['unit'] as String,
       estimatedCost: json['estimated_cost'] as num?,
       isChecked: json['is_checked'] as bool? ?? false,
+      picked: json['picked'] as bool? ?? false,
+      purchasedQuantity: (json['purchased_quantity'] as num?)?.toDouble(),
+      category: json['category'] as String? ?? '',
+      defaultStorageMode: json['default_storage_mode'] as String?,
+      storageDays:
+          (json['storage_days'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, (e as num).toInt()),
+          ) ??
+          const <String, int>{},
       isGenerated: json['is_generated'] as bool? ?? true,
       sourceRecipeIds:
           (json['source_recipe_ids'] as List<dynamic>?)
@@ -40,6 +49,11 @@ Map<String, dynamic> _$ShoppingListItemDtoToJson(
   'unit': instance.unit,
   'estimated_cost': instance.estimatedCost,
   'is_checked': instance.isChecked,
+  'picked': instance.picked,
+  'purchased_quantity': instance.purchasedQuantity,
+  'category': instance.category,
+  'default_storage_mode': instance.defaultStorageMode,
+  'storage_days': instance.storageDays,
   'is_generated': instance.isGenerated,
   'source_recipe_ids': instance.sourceRecipeIds,
   'inventory_batch_id': instance.inventoryBatchId,

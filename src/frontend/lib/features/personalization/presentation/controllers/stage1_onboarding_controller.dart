@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/features/personalization/domain/entities/meal_plan_profile.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
-import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -20,7 +20,7 @@ class Stage1OnboardingState {
     this.isSaving = false,
   });
 
-  static const int totalSteps = 4;
+  static const int totalSteps = 9;
 
   final int step;
   final StepDirection direction;
@@ -29,6 +29,12 @@ class Stage1OnboardingState {
   final List<HealthCondition> healthConditions;
   final List<AllergyGroup> allergies;
   final bool isSaving;
+
+  PrimaryGoal get goal => switch (diet) {
+    DietaryPreference.lowCalorie => PrimaryGoal.loseWeight,
+    DietaryPreference.highProtein => PrimaryGoal.buildMuscle,
+    _ => PrimaryGoal.reduceWaste,
+  };
 
   Stage1OnboardingState copyWith({
     int? step,
@@ -51,6 +57,12 @@ class Stage1OnboardingState {
   }
 }
 
+enum FoodProfileSection {
+  health(2), allergies(3), targets(5), ingredients(6);
+  const FoodProfileSection(this.step);
+  final int step;
+}
+
 final stage1OnboardingControllerProvider =
     NotifierProvider.autoDispose<Stage1OnboardingController, Stage1OnboardingState>(
       Stage1OnboardingController.new,
@@ -59,12 +71,19 @@ final stage1OnboardingControllerProvider =
 class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
   SafetyEditBase? _base;
   late PersonalizationState _initial;
+  bool _skipWeekly = false;
+  int _firstStep = 0;
   @override
   Stage1OnboardingState build() {
     _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final current = ref.read(personalizationControllerProvider);
     _initial = current;
+    final dietaryDone = _base != null &&
+        NutritionProfile.hasConfirmedReview(_base!.preferences);
+    _firstStep = dietaryDone && !current.mealPlan.completed ? 4 : 0;
+    _skipWeekly = !dietaryDone && current.mealPlan.completed;
     return Stage1OnboardingState(
+      step: _firstStep,
       biometrics: current.mealPlan.biometrics,
       diet: current.nutrition.diet,
       healthConditions: current.nutrition.healthConditions,
@@ -129,16 +148,17 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
   }
 
   void nextStep() {
-    if (state.step < Stage1OnboardingState.totalSteps - 1) {
-      state = state.copyWith(
-        step: state.step + 1,
-        direction: StepDirection.forward,
-      );
+    final last = _skipWeekly ? 3 : Stage1OnboardingState.totalSteps - 1;
+    if (state.step >= last) return;
+    if (state.step == 3) {
+      final weekly = ref.read(stage2MealPlanWizardControllerProvider.notifier);
+      weekly.updateBiometrics(state.biometrics, state.goal);
     }
+    state = state.copyWith(step: state.step + 1, direction: StepDirection.forward);
   }
 
   void prevStep() {
-    if (state.step > 0) {
+    if (state.step > _firstStep) {
       state = state.copyWith(
         step: state.step - 1,
         direction: StepDirection.backward,
@@ -146,59 +166,43 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
     }
   }
 
+  bool get isLastStep => state.step == (_skipWeekly ? 3 : 8);
+  bool get isFirstStep => state.step == _firstStep;
+  int get displayedSteps => _skipWeekly ? 4 : Stage1OnboardingState.totalSteps;
+  bool get canEditSection => _initial.mealPlan.completed && _base != null &&
+      NutritionProfile.hasConfirmedReview(_base!.preferences);
+
   Future<bool> submit({bool skipped = false}) async {
     if (state.isSaving) return false;
+    if (skipped) return true;
     state = state.copyWith(isSaving: true);
     try {
-
-    final base = _initial;
-    if (skipped) {
-      final synced = await ref
-          .read(personalizationControllerProvider.notifier)
-          .saveStage1(
-            base: _base,
-            personalization: base.personalization,
-            nutrition: base.nutrition,
-          );
-      return synced;
-    }
-    final chosenDiet = state.diet;
-    final derivedGoal = switch (chosenDiet) {
-      DietaryPreference.lowCalorie => PrimaryGoal.loseWeight,
-      DietaryPreference.highProtein => PrimaryGoal.buildMuscle,
-      _ => PrimaryGoal.reduceWaste,
-    };
-
-    final pers = base.personalization.copyWith(primaryGoal: derivedGoal);
-    final nutrition = base.nutrition.copyWith(
-      diet: chosenDiet,
-      healthConditions: state.healthConditions,
-      allergies: state.allergies,
-    );
-
-    final computed = NutritionCalculator.computeTargets(
-      sex: state.biometrics.sex,
-      age: state.biometrics.age,
-      heightCm: state.biometrics.heightCm,
-      weightKg: state.biometrics.weightKg,
-      activity: state.biometrics.activityLevel,
-      goal: derivedGoal,
-    );
-    final initialTargets = NutritionTargets(
-      dailyKcal: computed.dailyKcal,
-      dailyProteinG: computed.dailyProteinG,
-    );
-
-    final synced = await ref
-        .read(personalizationControllerProvider.notifier)
-        .saveStage1(
-          base: _base,
-          personalization: pers,
-          nutrition: nutrition,
-          biometrics: state.biometrics,
-          targets: initialTargets,
-        );
-    return synced;
+      final weekly = ref.read(stage2MealPlanWizardControllerProvider);
+      final goal = state.goal;
+      final personalization = _initial.personalization.copyWith(
+        primaryGoal: goal,
+        cookingStyles: weekly.cookingStyles,
+        lovedIngredients: weekly.lovedIngredients,
+      );
+      final nutrition = _initial.nutrition.copyWith(
+        diet: state.diet,
+        healthConditions: state.healthConditions,
+        allergies: state.allergies,
+        dislikedIngredients: weekly.dislikedIngredients,
+      );
+      final mealPlan = _initial.mealPlan.copyWith(
+        biometrics: _skipWeekly
+            ? state.biometrics
+            : weekly.biometrics,
+        targets: weekly.targets,
+        schedule: weekly.schedule,
+      );
+      return await ref.read(personalizationControllerProvider.notifier).saveProfile(
+        base: _base,
+        personalization: personalization,
+        nutrition: nutrition,
+        mealPlan: mealPlan,
+      );
     } finally {
       if (ref.mounted) state = state.copyWith(isSaving: false);
     }

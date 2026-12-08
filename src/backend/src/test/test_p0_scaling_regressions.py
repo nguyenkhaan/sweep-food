@@ -21,9 +21,9 @@ from AI.catalog.importer import (
 )
 from AI.recommendation.formatting import format_candidate_recommendation
 from AI.scaling import (
-    SEASONING_CATEGORY_NAME,
     NutritionLineInput,
     compute_nutrition_from_lines,
+    SEASONING_CATEGORY_NAME,
     is_optional_ingredient,
     is_sublinear_scaling,
     scale_canonical_quantity,
@@ -33,16 +33,16 @@ from src.model.enum_model import MeasurementUnit
 from src.model.ingredient_category_model import IngredientCategoryModel
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
-from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.recipe_ingredient_model import RecipeIngredientModel
 from src.model.recipe_model import RecipeModel
+from src.module.cooking.cooking_helper import CookingHelper
+from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.shopping_list_item_model import ShoppingListItemModel
 from src.model.shopping_list_model import ShoppingListModel
-from src.module.cooking.cooking_helper import CookingHelper
 from src.module.inventory.inventory_service import InventoryService
-from src.module.recipes.recipe_service import RecipeService
 from src.module.shopping_lists.shopping_dto import GenerateShoppingListRequestDTO
 from src.module.shopping_lists.shopping_service import ShoppingService
+from src.module.recipes.recipe_service import RecipeService
 from src.service.fefo_service import FEFOService
 from src.service.recipe_quantity import compute_recipe_nutrition
 
@@ -287,6 +287,28 @@ def test_category_vs_role_and_spoon_and_fraction_cleanup() -> None:
         is False
     )
 
+    # A catalog garnish role does not by itself make an ingredient optional.
+    for name in ("Lá giang", "Rau mùi tàu", "Rau ngổ"):
+        ingredient = _master(name, "Rau, quả, củ dùng làm rau")
+        line = _ri(
+            uuid4(), ingredient, Decimal("150"), MeasurementUnit.GRAM,
+            ai_attrs={"ingredient_role": "garnish", "nutrition_scope": "included"},
+        )
+        helper = CookingHelper(cast(AsyncSession, None), FEFOService())
+        recipe = RecipeModel(id=line.recipe_id, name="Canh", default_servings=4)
+        availability = helper.build_availability(recipe, [(line, ingredient)], [], 2)
+        item = availability.items[0]
+        assert item.is_optional is False
+        assert item.state == "shortage"
+        assert item.required_quantity == 75
+        assert helper.build_preview(recipe, [(line, ingredient)], [], 2).missing_ingredients[0].ingredient_name == name
+
+    assert is_optional_ingredient(
+        is_optional=True,
+        is_seasoning_category=False,
+        ai_attrs={"ingredient_role": "garnish"},
+    )
+
     # Original measured mass is preserved at the recipe's default servings.
     assert scale_canonical_quantity(
         Decimal("13.600"),
@@ -369,15 +391,15 @@ def test_excluded_scope_omitted_from_recipe_preview_and_formatting() -> None:
                 "unit_vi": "phần ăn",
             },
         ],
-        pantry_dict={
-            "items": [{"name": "Muối", "quantity_g": 100.0, "is_staple": True}]
-        },
+        pantry_dict={"items": [{"name": "Muối", "quantity_g": 100.0, "is_staple": True}]},
         household_size=1.0,
     )
     assert formatted["matched_ingredients"] == []
     assert formatted["missing_ingredients"] == []
     assert [i["name"] for i in formatted["optional_ingredients"]] == ["Ngò rí"]
     assert formatted["staple_ingredients"][0]["display"] == "Muối (0.25 muỗng cà phê)"
+
+
 
 
 def test_compute_recipe_nutrition_does_not_fallback_when_master_missing() -> None:
@@ -424,41 +446,26 @@ def test_catalog_has_no_kg_in_gram_or_liters_in_ml() -> None:
         req = cast(Decimal, ri["required_quantity"])
         if uv == "kg" and unit == MeasurementUnit.GRAM and req < Decimal(10):
             kg_in_gram += 1
-        if (
-            uv in {"l", "lít", "lit"}
-            and unit in {MeasurementUnit.GRAM, MeasurementUnit.ML}
-            and req < Decimal(10)
-        ):
+        if uv in {"l", "lít", "lit"} and unit in {MeasurementUnit.GRAM, MeasurementUnit.ML} and req < Decimal(10):
             lit_in_gram += 1
+
 
     assert kg_in_gram == 0
     assert lit_in_gram == 0
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "unknown_edible_yield",
-        "unknown_retained_wine",
-        "unknown_retained_coating",
-        "unknown_component_split",
-        "unknown_stock_extraction",
-        "unmatched_no_nutrition",
-    ],
-)
+@pytest.mark.parametrize("source", [
+    "unknown_edible_yield", "unknown_retained_wine", "unknown_retained_coating",
+    "unknown_component_split", "unknown_stock_extraction", "unmatched_no_nutrition",
+])
 def test_unknown_consumed_mass_never_uses_purchase_mass(source: str) -> None:
     def line(weight_source: str, quantity: str) -> NutritionLineInput:
         return NutritionLineInput(
-            required_quantity=Decimal(quantity),
-            unit_code="GRAM",
-            is_optional=False,
-            is_seasoning_category=False,
+            required_quantity=Decimal(quantity), unit_code="GRAM",
+            is_optional=False, is_seasoning_category=False,
             ai_attrs={"weight_source": weight_source, "nutrition_scope": "included"},
-            per_100g_calories=Decimal(100),
-            per_100g_protein_g=None,
-            per_100g_fat_g=None,
-            per_100g_carbs_g=None,
-            per_100g_sugar_g=None,
+            per_100g_calories=Decimal(100), per_100g_protein_g=None,
+            per_100g_fat_g=None, per_100g_carbs_g=None, per_100g_sugar_g=None,
             per_100g_sodium_mg=None,
         )
 
@@ -472,21 +479,12 @@ def test_unknown_consumed_mass_never_uses_purchase_mass(source: str) -> None:
 def test_unknown_mass_does_not_fall_back_to_recipe_totals() -> None:
     recipe_id = uuid4()
     recipe = RecipeModel(
-        id=recipe_id,
-        name="Test",
-        total_calories=Decimal(500),
-        other_nutrients={},
+        id=recipe_id, name="Test", total_calories=Decimal(500), other_nutrients={},
     )
     master = _master("Bầu", "Rau", calories=Decimal(100))
     ingredient = _ri(
-        recipe_id,
-        master,
-        Decimal(700),
-        MeasurementUnit.GRAM,
-        ai_attrs={
-            "weight_source": "unknown_edible_yield",
-            "nutrition_scope": "included",
-        },
+        recipe_id, master, Decimal(700), MeasurementUnit.GRAM,
+        ai_attrs={"weight_source": "unknown_edible_yield", "nutrition_scope": "included"},
     )
     totals = compute_recipe_nutrition(recipe, [(ingredient, master)], Decimal(1))
     assert totals.calories is None
@@ -496,17 +494,11 @@ def test_unknown_mass_does_not_fall_back_to_recipe_totals() -> None:
 def test_nutrition_tracks_completeness_per_nutrient_and_excludes_lines() -> None:
     def line(calories, protein, sodium, *, attrs=None, quantity=Decimal(100)):
         return NutritionLineInput(
-            required_quantity=quantity,
-            unit_code="GRAM",
-            is_optional=False,
-            is_seasoning_category=False,
-            ai_attrs=attrs,
-            per_100g_calories=calories,
-            per_100g_protein_g=protein,
-            per_100g_fat_g=Decimal(0),
-            per_100g_carbs_g=None,
-            per_100g_sugar_g=Decimal(0),
-            per_100g_sodium_mg=sodium,
+            required_quantity=quantity, unit_code="GRAM", is_optional=False,
+            is_seasoning_category=False, ai_attrs=attrs,
+            per_100g_calories=calories, per_100g_protein_g=protein,
+            per_100g_fat_g=Decimal(0), per_100g_carbs_g=None,
+            per_100g_sugar_g=Decimal(0), per_100g_sodium_mg=sodium,
         )
 
     totals = compute_nutrition_from_lines(
@@ -515,8 +507,7 @@ def test_nutrition_tracks_completeness_per_nutrient_and_excludes_lines() -> None
             line(None, Decimal(2), None),
             line(None, None, None, attrs={"nutrition_scope": "excluded"}),
         ],
-        Decimal(1),
-        allowed_other_keys=frozenset({"sodium_mg"}),
+        Decimal(1), allowed_other_keys=frozenset({"sodium_mg"}),
     )
     assert totals is not None
     assert totals.calories is None
@@ -531,18 +522,13 @@ def test_nutrition_tracks_completeness_per_nutrient_and_excludes_lines() -> None
 def test_missing_quantity_blocks_subtotal_and_recipe_fallback(quantity) -> None:
     recipe_id = uuid4()
     recipe = RecipeModel(
-        id=recipe_id,
-        name="Test",
-        total_calories=Decimal(500),
-        other_nutrients={},
+        id=recipe_id, name="Test", total_calories=Decimal(500), other_nutrients={},
     )
     master = _master("Rau", "Rau", calories=Decimal(100))
     known = _ri(recipe_id, master, Decimal(100), MeasurementUnit.GRAM)
     missing = _ri(recipe_id, master, Decimal(100), MeasurementUnit.GRAM)
     missing.required_quantity = quantity
-    totals = compute_recipe_nutrition(
-        recipe, [(known, master), (missing, master)], Decimal(1)
-    )
+    totals = compute_recipe_nutrition(recipe, [(known, master), (missing, master)], Decimal(1))
     assert totals.calories is None
     assert totals.protein_g is None
 
@@ -552,38 +538,21 @@ def test_recipe_totals_fallback_only_without_ingredient_lines() -> None:
     assert compute_recipe_nutrition(recipe, [], Decimal("0.5")).calories == Decimal(250)
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "unknown_component_split",
-        "unknown_stock_extraction",
-        "unmatched_no_nutrition",
-    ],
-)
+@pytest.mark.parametrize("source", [
+    "unknown_component_split", "unknown_stock_extraction", "unmatched_no_nutrition",
+])
 def test_recommendation_does_not_display_partial_nutrition(source: str) -> None:
     formatted = format_candidate_recommendation(
         cand={"id": str(uuid4())},
         full_rec={"name": "Test", "default_servings": 1, "total_calories": 500},
-        score=1.0,
-        feats={},
+        score=1.0, feats={},
         r_ings=[
-            {
-                "cleaned_name": "Rau",
-                "unit": "GRAM",
-                "required_quantity": 100,
-                "calories": 100,
-                "protein_g": 2,
-            },
-            {
-                "cleaned_name": "Khác",
-                "unit": "GRAM",
-                "required_quantity": 100,
-                "weight_source": source,
-                "calories": 200,
-            },
+            {"cleaned_name": "Rau", "unit": "GRAM", "required_quantity": 100,
+             "calories": 100, "protein_g": 2},
+            {"cleaned_name": "Khác", "unit": "GRAM", "required_quantity": 100,
+             "weight_source": source, "calories": 200},
         ],
-        pantry_dict={"items": []},
-        household_size=1,
+        pantry_dict={"items": []}, household_size=1,
     )
     assert formatted["calories_total"] is None
     assert formatted["calories_per_serving"] is None
@@ -594,24 +563,15 @@ def test_recommendation_does_not_display_partial_nutrition(source: str) -> None:
 def test_vague_seasoning_excluded_but_measured_count_included(scope: str) -> None:
     def line(quantity: str, unit: str) -> NutritionLineInput:
         return NutritionLineInput(
-            required_quantity=Decimal(100),
-            unit_code="GRAM",
-            is_optional=True,
-            is_seasoning_category=True,
+            required_quantity=Decimal(100), unit_code="GRAM",
+            is_optional=True, is_seasoning_category=True,
             ai_attrs={
-                "ingredient_role": "seasoning",
-                "nutrition_scope": scope,
-                "weight_source": "vague_portion_fallback",
-                "estimated_weight_g": "100",
-                "required_quantity": quantity,
-                "unit": "OTHER",
-                "unit_vi": unit,
+                "ingredient_role": "seasoning", "nutrition_scope": scope,
+                "weight_source": "vague_portion_fallback", "estimated_weight_g": "100",
+                "required_quantity": quantity, "unit": "OTHER", "unit_vi": unit,
             },
-            per_100g_calories=Decimal(100),
-            per_100g_protein_g=None,
-            per_100g_fat_g=None,
-            per_100g_carbs_g=None,
-            per_100g_sugar_g=None,
+            per_100g_calories=Decimal(100), per_100g_protein_g=None,
+            per_100g_fat_g=None, per_100g_carbs_g=None, per_100g_sugar_g=None,
             per_100g_sodium_mg=None,
         )
 
@@ -629,21 +589,13 @@ def test_import_preserves_source_display_and_profiles_scale_once() -> None:
     recipe_id, master_id = uuid4(), uuid4()
     rows = []
     for quantity, unit in [("3", "trái"), ("", "phần ăn")]:
-        rows.append(
-            {
-                "id": str(uuid4()),
-                "recipe_id": str(recipe_id),
-                "master_ingredient_code": "salt",
-                "cleaned_name": "muối",
-                "required_quantity": quantity,
-                "unit": "OTHER",
-                "unit_vi": unit,
-                "estimated_weight_g": "30",
-                "ingredient_role": "seasoning",
-                "nutrition_scope": "included",
-                "weight_source": "vague_portion_fallback",
-            }
-        )
+        rows.append({
+            "id": str(uuid4()), "recipe_id": str(recipe_id),
+            "master_ingredient_code": "salt", "cleaned_name": "muối",
+            "required_quantity": quantity, "unit": "OTHER", "unit_vi": unit,
+            "estimated_weight_g": "30", "ingredient_role": "seasoning",
+            "nutrition_scope": "included", "weight_source": "vague_portion_fallback",
+        })
     measured, vague = transform_recipe_ingredients(
         rows, {recipe_id}, {"salt": master_id}, {}, uuid4(), {}, ImportReport()
     )
@@ -653,37 +605,21 @@ def test_import_preserves_source_display_and_profiles_scale_once() -> None:
     assert vague["display_unit"] == "phần ăn"
     attrs = cast(dict[str, object], vague["ai_attributes"])
     display = scale_culinary_display(
-        display_qty=None,
-        display_unit="phần ăn",
-        canonical_qty=Decimal(30),
-        canonical_unit="GRAM",
-        scale=Decimal(1),
-        seasoning=True,
-        is_optional_or_sublinear=True,
-        ai_attrs=attrs,
-        ingredient_name="muối",
+        display_qty=None, display_unit="phần ăn", canonical_qty=Decimal(30),
+        canonical_unit="GRAM", scale=Decimal(1), seasoning=True,
+        is_optional_or_sublinear=True, ai_attrs=attrs, ingredient_name="muối",
         target_servings=Decimal(4),
     )
     assert display == (Decimal("0.75"), "muỗng cà phê")
 
 
-@pytest.mark.parametrize(
-    ("quantity", "unit"), [("13.6", "g"), ("0.3", "muỗng cà phê"), ("0.5", "trái")]
-)
+@pytest.mark.parametrize(("quantity", "unit"), [("13.6", "g"), ("0.3", "muỗng cà phê"), ("0.5", "trái")])
 def test_unscaled_measured_display_preserves_fraction(quantity: str, unit: str) -> None:
     assert scale_culinary_display(
-        display_qty=Decimal(quantity),
-        display_unit=unit,
-        canonical_qty=Decimal(quantity),
-        canonical_unit="GRAM",
-        scale=Decimal(1),
-        seasoning=True,
-        is_optional_or_sublinear=True,
-        ai_attrs={
-            "required_quantity": quantity,
-            "unit_vi": unit,
-            "weight_source": "unit_conversion_std",
-        },
+        display_qty=Decimal(quantity), display_unit=unit,
+        canonical_qty=Decimal(quantity), canonical_unit="GRAM", scale=Decimal(1),
+        seasoning=True, is_optional_or_sublinear=True,
+        ai_attrs={"required_quantity": quantity, "unit_vi": unit, "weight_source": "unit_conversion_std"},
     ) == (Decimal(quantity), unit)
 
 
@@ -693,37 +629,27 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     """Independent examples cover repeated count lines and missing optional amounts."""
     recipe_id, plan_id, user_id = uuid4(), uuid4(), uuid4()
     recipe = RecipeModel(
-        id=recipe_id,
-        name="Scaling fixture",
-        default_servings=Decimal(2),
+        id=recipe_id, name="Scaling fixture", default_servings=Decimal(2),
         other_nutrients={},
     )
     egg = _master("Egg", "Produce")
     flour = _master("Flour", "Produce")
     garnish = _master("Garnish", "Produce")
     rows = [
-        (_ri(recipe_id, egg, Decimal(2), MeasurementUnit.PIECE), egg),
-        (_ri(recipe_id, egg, Decimal(1), MeasurementUnit.PIECE), egg),
-        (_ri(recipe_id, flour, Decimal(100), MeasurementUnit.GRAM), flour),
-        (
-            _ri(
-                recipe_id,
-                garnish,
-                Decimal(2),
-                MeasurementUnit.GRAM,
-                is_optional=True,
-                display_qty=None,
-                display_unit="phần ăn",
-                ai_attrs={
-                    "ingredient_role": "garnish",
-                    "weight_source": "vague_portion_fallback",
-                    "required_quantity": "",
-                    "unit": "OTHER",
-                    "unit_vi": "phần ăn",
-                },
-            ),
-            garnish,
-        ),
+        (_ri(recipe_id, egg, Decimal("2"), MeasurementUnit.PIECE), egg),
+        (_ri(recipe_id, egg, Decimal("1"), MeasurementUnit.PIECE), egg),
+        (_ri(recipe_id, flour, Decimal("100"), MeasurementUnit.GRAM), flour),
+        (_ri(
+            recipe_id, garnish, Decimal("2"), MeasurementUnit.GRAM,
+            is_optional=True, display_qty=None, display_unit="phần ăn",
+            ai_attrs={
+                "ingredient_role": "garnish",
+                "weight_source": "vague_portion_fallback",
+                "required_quantity": "",
+                "unit": "OTHER",
+                "unit_vi": "phần ăn",
+            },
+        ), garnish),
     ]
     item = MealPlanItemModel(servings=float(servings))
     query_rows = [(item, recipe, line, master) for line, master in rows]
@@ -745,20 +671,14 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     shopping._available_quantities = AsyncMock(return_value={})
     shopping._record_receipt = lambda *args: None
     await shopping.generate(
-        user_id,
-        GenerateShoppingListRequestDTO(meal_plan_id=plan_id),
-        "scaling",
+        user_id, GenerateShoppingListRequestDTO(meal_plan_id=plan_id), "scaling",
     )
     items = {
         obj.master_ingredient_id: shopping._to_item_dto(obj, None)
-        for obj in added
-        if isinstance(obj, ShoppingListItemModel)
+        for obj in added if isinstance(obj, ShoppingListItemModel)
     }
     preview = CookingHelper(session, FEFOService()).build_preview(
-        recipe,
-        rows,
-        [],
-        float(servings),
+        recipe, rows, [], float(servings),
     )
     scaled = {line.recipe_ingredient_id: line for line in preview.scaled_ingredients}
     missing = {line.recipe_ingredient_id: line for line in preview.missing_ingredients}
@@ -766,12 +686,7 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     # These values are hand-calculated from the two-serving recipe, not from
     # the scaling implementation used by both services.
     expected_egg_lines = [
-        (1, 0.5),
-        (2, 1),
-        (3, 1.5),
-        (4, 2),
-        (5, 2.5),
-        (6, 3),
+        (1, 0.5), (2, 1), (3, 1.5), (4, 2), (5, 2.5), (6, 3),
     ][servings - 1]
     expected_egg_total = [1.5, 3, 4.5, 6, 7.5, 9][servings - 1]
     expected_flour = [50, 100, 150, 200, 250, 300][servings - 1]
@@ -779,21 +694,17 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     for index, expected in enumerate(expected_egg_lines):
         line = rows[index][0]
         assert (scaled[line.id].required_quantity, scaled[line.id].unit) == (
-            expected,
-            MeasurementUnit.PIECE,
+            expected, MeasurementUnit.PIECE,
         )
         assert (missing[line.id].missing_quantity, missing[line.id].unit) == (
-            expected,
-            MeasurementUnit.PIECE,
+            expected, MeasurementUnit.PIECE,
         )
     flour_line = rows[2][0]
     assert (scaled[flour_line.id].required_quantity, scaled[flour_line.id].unit) == (
-        expected_flour,
-        MeasurementUnit.GRAM,
+        expected_flour, MeasurementUnit.GRAM,
     )
     assert (missing[flour_line.id].missing_quantity, missing[flour_line.id].unit) == (
-        expected_flour,
-        MeasurementUnit.GRAM,
+        expected_flour, MeasurementUnit.GRAM,
     )
     assert set(missing) == {rows[0][0].id, rows[1][0].id, flour_line.id}
     for master, quantity, unit in (
@@ -801,8 +712,7 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
         (flour, expected_flour, MeasurementUnit.GRAM),
     ):
         assert (items[master.id].required_quantity, items[master.id].unit) == (
-            quantity,
-            unit,
+            quantity, unit,
         )
         assert items[master.id].available_quantity == 0
         assert items[master.id].missing_quantity == quantity
@@ -818,9 +728,7 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
     """Shopping totals and cooking allocations use the same partial inventory."""
     recipe_id, plan_id, user_id = uuid4(), uuid4(), uuid4()
     recipe = RecipeModel(
-        id=recipe_id,
-        name="Partial stock",
-        default_servings=Decimal(2),
+        id=recipe_id, name="Partial stock", default_servings=Decimal(2),
         other_nutrients={},
     )
     flour = _master("Flour", "Produce")
@@ -830,11 +738,8 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
     ]
     batches = [
         InventoryBatchModel(
-            id=uuid4(),
-            master_ingredient_id=flour.id,
-            current_quantity=quantity,
-            unit=MeasurementUnit.GRAM,
-            expires_at=datetime(2099, 1, day, tzinfo=UTC),
+            id=uuid4(), master_ingredient_id=flour.id, current_quantity=quantity,
+            unit=MeasurementUnit.GRAM, expires_at=datetime(2099, 1, day, tzinfo=UTC),
             created_at=datetime(2026, 1, 1, tzinfo=UTC),
         )
         for quantity, day in ((20.0, 1), (30.0, 2))
@@ -863,18 +768,13 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
     shopping._find_active_list = AsyncMock(return_value=None)
     shopping._record_receipt = lambda *args: None
     await shopping.generate(
-        user_id,
-        GenerateShoppingListRequestDTO(meal_plan_id=plan_id),
-        "partial-stock",
+        user_id, GenerateShoppingListRequestDTO(meal_plan_id=plan_id), "partial-stock",
     )
     items = [obj for obj in added if isinstance(obj, ShoppingListItemModel)]
     assert len(items) == 1
     shopping_item = shopping._to_item_dto(items[0], flour.name)
     preview = CookingHelper(session, FEFOService()).build_preview(
-        recipe,
-        [(line, flour) for line in lines],
-        batches,
-        float(servings),
+        recipe, [(line, flour) for line in lines], batches, float(servings),
     )
 
     # Hand-calculated for two recipe lines of 120 g and 80 g per two
@@ -882,32 +782,17 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
     expected_required = [100, 200, 300, 400, 500, 600][servings - 1]
     expected_missing = [50, 150, 250, 350, 450, 550][servings - 1]
     assert (shopping_item.required_quantity, shopping_item.unit) == (
-        expected_required,
-        MeasurementUnit.GRAM,
+        expected_required, MeasurementUnit.GRAM,
     )
     assert shopping_item.available_quantity == 50
     assert shopping_item.missing_quantity == expected_missing
-    assert (
-        sum(line.required_quantity for line in preview.scaled_ingredients)
-        == expected_required
-    )
+    assert sum(line.required_quantity for line in preview.scaled_ingredients) == expected_required
     assert all(line.unit == MeasurementUnit.GRAM for line in preview.scaled_ingredients)
-    assert [
-        (entry.batch_id, entry.quantity, entry.unit)
-        for entry in preview.proposed_deductions
-    ] == [
+    assert [(entry.batch_id, entry.quantity, entry.unit) for entry in preview.proposed_deductions] == [
         (batches[0].id, 20, MeasurementUnit.GRAM),
         (batches[1].id, 30, MeasurementUnit.GRAM),
     ]
     assert sum(entry.recipe_quantity for entry in preview.proposed_deductions) == 50
-    assert all(
-        entry.recipe_unit == MeasurementUnit.GRAM
-        for entry in preview.proposed_deductions
-    )
-    assert (
-        sum(entry.missing_quantity for entry in preview.missing_ingredients)
-        == expected_missing
-    )
-    assert all(
-        entry.unit == MeasurementUnit.GRAM for entry in preview.missing_ingredients
-    )
+    assert all(entry.recipe_unit == MeasurementUnit.GRAM for entry in preview.proposed_deductions)
+    assert sum(entry.missing_quantity for entry in preview.missing_ingredients) == expected_missing
+    assert all(entry.unit == MeasurementUnit.GRAM for entry in preview.missing_ingredients)

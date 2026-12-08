@@ -94,7 +94,7 @@ final class PantryListControllerProvider
 }
 
 String _$pantryListControllerHash() =>
-    r'b7000934ddd8eefa0dda2985abb45ab66ce491ca';
+    r'512b4c97c1714fc70858723da39470e9f7bae630';
 
 /// Loads the full active pantry list (mock returns everything) and owns the
 /// mutations. Filtering/sorting is applied client-side by [pantryListView].
@@ -266,4 +266,4 @@ final class PantrySummaryProvider
   }
 }
 
-String _$pantrySummaryHash() => r'ebc24cbddc7f291d1ca0d90c68bc0a040310ff2c';
+String _$pantrySummaryHash() => r'01b729713fd6ec81c5f243643c81bcda6f256220';

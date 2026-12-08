@@ -53,12 +53,14 @@ class FreshnessQuestionsResponseDto {
     required this.freshcheckIngredientId,
     required this.archetypeId,
     required this.questions,
+    this.storageGuide = const {},
   });
 
   final String kbVersion;
   final String freshcheckIngredientId;
   final String archetypeId;
   final List<FreshnessQuestionDto> questions;
+  final Map<String, String> storageGuide;
 
   /// Identifies the actual questionnaire, including changes within a release.
   String get identity => jsonEncode([
@@ -75,6 +77,7 @@ class FreshnessQuestionsResponseDto {
     kbVersion: json['kb_version'] as String? ?? '',
     freshcheckIngredientId: json['freshcheck_ingredient_id'] as String? ?? '',
     archetypeId: json['archetype_id'] as String? ?? '',
+    storageGuide: (json['storage_guide'] as Map?)?.cast<String, String>() ?? const {},
     questions: (json['questions'] as List<dynamic>? ?? [])
         .map((e) => FreshnessQuestionDto.fromJson(e as Map<String, dynamic>))
         .toList(),

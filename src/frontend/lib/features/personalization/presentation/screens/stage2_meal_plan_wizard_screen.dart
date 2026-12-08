@@ -1,136 +1,39 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/editable_target_card.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/food_icon_grid_tile.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/ingredient_chip_cloud.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/meal_photo_toggle_card.dart';
-import 'package:sweepfood/features/personalization/presentation/widgets/milestone_celebration_view.dart';
-import 'package:sweepfood/features/personalization/presentation/widgets/personalization_scaffold.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/repeat_pattern_card.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/selection_option_card.dart';
-import 'package:sweepfood/shared/widgets/nutrition_disclaimer_banner.dart';
 
-/// Stage 2: Deep 7-step Weekly Meal-Plan Setup Wizard (Solo v1) + Milestone Celebration.
-class Stage2MealPlanWizardScreen extends ConsumerWidget {
-  const Stage2MealPlanWizardScreen({this.isEditMode = false, super.key});
+/// The weekly input pages, hosted by the unified personalization wizard.
+class Stage2WizardStep extends StatelessWidget {
+  const Stage2WizardStep({
+    required this.step,
+    required this.state,
+    required this.ctrl,
+    required this.goal,
+    super.key,
+  });
 
-  final bool isEditMode;
-
-  Future<void> _completeAndReturn(BuildContext context, WidgetRef ref) async {
-    bool synced;
-    try {
-      synced = await ref
-          .read(stage2MealPlanWizardControllerProvider.notifier)
-          .submit();
-    } catch (_) {
-      if (context.mounted) context.showSnack(context.l10n.safetySyncError);
-      return;
-    }
-    if (!context.mounted) return;
-    if (!synced) {
-      context.showSnack(context.l10n.safetySyncPending);
-    }
-    context.pop(!isEditMode);
-  }
+  final int step;
+  final Stage2WizardState state;
+  final Stage2MealPlanWizardController ctrl;
+  final PrimaryGoal goal;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(stage2MealPlanWizardControllerProvider);
-    final ctrl = ref.read(stage2MealPlanWizardControllerProvider.notifier);
-    final goal = ref
-        .watch(personalizationControllerProvider)
-        .personalization
-        .primaryGoal;
-
-    final primaryLabel = state.isCelebration
-        ? (isEditMode ? 'Lưu thay đổi' : 'Tạo thực đơn tuần đầu tiên')
-        : context.l10n.commonContinue;
-
-    return PersonalizationScaffold(
-      totalSteps: Stage2WizardState.totalInputSteps,
-      currentStep: state.step.clamp(0, Stage2WizardState.totalInputSteps - 1),
-      direction: state.direction,
-      stepKey: ValueKey('stage2_step_${state.step}'),
-      isSaving: state.isSaving,
-      hideChrome: state.isCelebration,
-      headerPill: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 4),
-        decoration: BoxDecoration(
-          color: context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(Radii.pill),
-        ),
-        child: Text(
-          'Thực đơn 1 người',
-          style: context.text.labelSmall?.copyWith(
-            color: context.colors.primary,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0,
-          ),
-        ),
-      ),
-      trailingAction: IconButton(
-        tooltip: context.l10n.commonClose,
-        icon: const Icon(AppIcons.close),
-        onPressed: state.isSaving ? null : () => context.pop(false),
-      ),
-      onBack: state.step > 0 && !state.isCelebration ? ctrl.prevStep : null,
-      secondaryBottomAction: state.step == 0
-          ? TextButton(
-              onPressed: ctrl.jumpToCustomTargets,
-              child: const Text(
-                'Tôi đã biết chỉ số calo & đạm của mình',
-                style: TextStyle(decoration: TextDecoration.underline),
-              ),
-            )
-          : null,
-      bottomSummary: _buildBottomSummary(context, state),
-      primaryLabel: primaryLabel,
-      onPrimaryPressed: state.canContinue
-          ? () {
-              if (state.isCelebration) {
-                _completeAndReturn(context, ref);
-              } else {
-                ctrl.nextStep();
-              }
-            }
-          : null,
-      body: switch (state.step) {
-        0 => _StepActivity(state: state, ctrl: ctrl),
-        1 => _StepTargets(state: state, ctrl: ctrl, goal: goal),
-        2 => _StepStyleAndTaste(state: state, ctrl: ctrl),
-        3 => _StepSchedule(state: state, ctrl: ctrl),
-        4 => _StepRepeat(state: state, ctrl: ctrl),
-        _ => MilestoneCelebrationView(
-          totalMeals: state.schedule.totalPlannedMeals,
-        ),
-      },
-    );
-  }
-
-  Widget? _buildBottomSummary(BuildContext context, Stage2WizardState state) {
-    if (state.step != 3) return null;
-    final preview = NutritionCalculator.computePerMealPreview(
-      dailyKcal: state.targets.dailyKcal,
-      dailyProteinG: state.targets.dailyProteinG,
-      schedule: state.schedule,
-    );
-    return Text(
-      '${state.schedule.plannedWeekdays.length} ngày · ${state.schedule.totalPlannedMeals} bữa · ~${preview.kcalPerMeal} kcal & ${preview.proteinPerMeal}g đạm/bữa',
-      textAlign: TextAlign.center,
-      style: context.text.bodySmall?.copyWith(
-        color: context.sweep.textSecondary,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => switch (step) {
+    0 => _StepActivity(state: state, ctrl: ctrl),
+    1 => _StepTargets(state: state, ctrl: ctrl, goal: goal),
+    2 => _StepStyleAndTaste(state: state, ctrl: ctrl),
+    3 => _StepSchedule(state: state, ctrl: ctrl),
+    _ => _StepRepeat(state: state, ctrl: ctrl),
+  };
 }
 
 class _StepActivity extends StatelessWidget {
@@ -236,8 +139,6 @@ class _StepTargets extends StatelessWidget {
           weightKg: state.biometrics.weightKg,
           isCustomOverride: state.targets.isCustomOverride,
         ),
-        const SizedBox(height: Gap.md),
-        const NutritionDisclaimerBanner(compact: true),
       ],
     );
   }
@@ -428,12 +329,11 @@ class _StepSchedule extends StatelessWidget {
           onToggle: () => ctrl.toggleMainMealSlot('DINNER'),
         ),
         const SizedBox(height: Gap.sm),
-        Container(
-          decoration: BoxDecoration(
-            color: context.colors.surfaceContainerLowest,
-            borderRadius: Radii.brLg,
-            border: Border.all(color: context.sweep.hairline),
-          ),
+        Material(
+          color: context.colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(borderRadius: Radii.brLg,
+              side: BorderSide(color: context.sweep.hairline)),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               SwitchListTile.adaptive(

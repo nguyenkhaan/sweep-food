@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/receipt_review_screen.dart';
@@ -76,4 +77,35 @@ void main() {
       expect(find.text('Chọn ít nhất 1 mục'), findsNothing);
     },
   );
+
+  testWidgets('fridge review shows missing quantity without receipt details', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.light,
+          home: const ReceiptReviewScreen(
+            job: ScanJob(
+              id: 'fridge',
+              type: ScanType.fridge,
+              storeName: 'Hidden store',
+              warnings: ['ITEMS_IN_OPAQUE_CONTAINERS'],
+              items: [ParsedItemDraft(name: 'Cà chua', photoConfidence: 'LOW', photoNote: 'Bị che một phần')],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Duyệt nguyên liệu'), findsOneWidget);
+    expect(find.text('Hidden store'), findsNothing);
+    expect(find.textContaining('Chưa có số lượng'), findsOneWidget);
+    expect(find.textContaining('AI chưa chắc'), findsOneWidget);
+    expect(find.text('Bị che một phần'), findsOneWidget);
+    expect(find.textContaining('hộp kín'), findsOneWidget);
+  });
 }

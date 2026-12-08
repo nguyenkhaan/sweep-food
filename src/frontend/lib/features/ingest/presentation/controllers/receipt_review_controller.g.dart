@@ -69,7 +69,7 @@ final class ReceiptReviewControllerProvider
 }
 
 String _$receiptReviewControllerHash() =>
-    r'd2d7121d146d97426117a96210fe2c30fd6687e2';
+    r'121e28b6b32862e41fe83a2131b1a07c252b2f27';
 
 /// Seeds from the receipt OCR [ScanJob]. Every supported line is ticked by
 /// default; a food the smart parser cannot recognize starts (and is kept)

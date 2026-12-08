@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
-import 'package:sweepfood/core/widgets/app_logo.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_pressable.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -13,35 +13,34 @@ class HomeHeaderBar extends StatelessWidget {
     required this.unread,
     required this.onQuickAdd,
     required this.onNotifications,
-    this.userName,
+    this.totalItems,
     super.key,
   });
 
   final int unread;
   final VoidCallback onQuickAdd;
   final VoidCallback onNotifications;
-  final String? userName;
+  final int? totalItems;
 
-  static String greetingLine(AppL10n l10n, String? userName) {
+  static String greetingLine(AppL10n l10n, int? totalItems) {
     final hour = DateTime.now().hour;
     final base = hour < 11
         ? l10n.greetingMorning
         : (hour < 14
               ? l10n.greetingNoon
               : (hour < 18 ? l10n.greetingAfternoon : l10n.greetingEvening));
-    final trimmed = userName?.trim() ?? '';
-    return trimmed.isEmpty ? base : '$base, $trimmed';
+    return totalItems == null ? base : '$base · Kho có $totalItems món';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = context.colors;
+    final actionFill = Colors.white.withValues(alpha: 0.12);
     final sweep = context.sweep;
-    final greeting = greetingLine(l10n, userName);
+    final greeting = greetingLine(l10n, totalItems);
 
     return DecoratedBox(
-      decoration: BoxDecoration(color: sweep.heroSurface),
+      decoration: BoxDecoration(color: context.homeHero),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -49,15 +48,13 @@ class HomeHeaderBar extends StatelessWidget {
             bottom: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                Gap.lg,
+                Gap.md,
                 Gap.xs,
-                Gap.lg,
+                Gap.md,
                 Gap.md,
               ),
               child: Row(
                 children: [
-                  const AppLogo(size: 30),
-                  const SizedBox(width: Gap.sm),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,11 +62,9 @@ class HomeHeaderBar extends StatelessWidget {
                       children: [
                         Text(
                           greeting,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: context.text.labelLarge?.copyWith(
-                            color: sweep.onHeroMuted,
-                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 13,
                           ),
                         ),
                         Text(
@@ -78,7 +73,9 @@ class HomeHeaderBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: context.text.titleLarge?.copyWith(
                             color: sweep.onHeroSurface,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 22,
+                            letterSpacing: -0.44,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -88,7 +85,7 @@ class HomeHeaderBar extends StatelessWidget {
                   _HeaderIconCircle(
                     icon: AppIcons.add,
                     tooltip: l10n.homeQuickAdd,
-                    bg: sweep.heroSurfaceElevated,
+                    bg: actionFill,
                     fg: sweep.onHeroSurface,
                     border: sweep.onHeroSurface.withValues(alpha: 0.16),
                     onTap: () {
@@ -100,7 +97,7 @@ class HomeHeaderBar extends StatelessWidget {
                   _HeaderBellButton(
                     unread: unread,
                     tooltip: l10n.notifTitle,
-                    bg: sweep.heroSurfaceElevated,
+                    bg: actionFill,
                     border: sweep.onHeroSurface.withValues(alpha: 0.16),
                     fg: sweep.onHeroSurface,
                     badgeBorder: sweep.heroSurfaceElevated,
@@ -113,7 +110,7 @@ class HomeHeaderBar extends StatelessWidget {
           Container(
             height: 18,
             decoration: BoxDecoration(
-              color: cs.surface,
+              color: context.homeCanvas,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
               ),

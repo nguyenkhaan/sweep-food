@@ -12,6 +12,7 @@ import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.d
 import 'package:sweepfood/features/pantry/domain/entities/freshness_estimate.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/freshness_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/storage_reference.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 /// FreshCheck before an item is saved: the user answers the sensory questions,
@@ -219,6 +220,8 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (kb.storageGuide.isNotEmpty && result?.blocked != true)
+                        StorageReference(guide: kb.storageGuide, tier: widget.storageTier),
                       FreshnessQuestionsForm(
                         key: ValueKey('${widget.masterIngredientId}:${kb.identity}'),
                         questions: kb.questions,

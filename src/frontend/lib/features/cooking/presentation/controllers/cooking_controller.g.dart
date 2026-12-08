@@ -59,7 +59,7 @@ final class CookingControllerProvider
   }
 }
 
-String _$cookingControllerHash() => r'1befdffbedee2b2a05b40bdb21627a93fccc4f0b';
+String _$cookingControllerHash() => r'1c2c5f664a99b89c44b3e0a5063fb552c7fe07fc';
 
 /// Drives the post-cook flow: preview → session → complete → expose the
 /// [CookResult] for the D-05 / D-07 screen. Applying the result also

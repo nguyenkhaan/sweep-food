@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/app/router/route_guards.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/shell/app_shell.dart';
+import 'package:sweepfood/app/shell/peer_tab_stack.dart';
 import 'package:sweepfood/features/auth/presentation/screens/active_sessions_screen.dart';
 import 'package:sweepfood/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:sweepfood/features/auth/presentation/screens/login_screen.dart';
@@ -31,8 +32,8 @@ import 'package:sweepfood/features/ingest/presentation/screens/voice_review_scre
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/notifications/presentation/screens/notification_center_screen.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/onboarding_pantry_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
-import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/add_ingredient_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
@@ -117,7 +118,7 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         navigatorContainerBuilder: (context, navigationShell, children) =>
-            _BranchStackContainer(
+            PeerTabStack(
               currentIndex: navigationShell.currentIndex,
               children: children,
             ),
@@ -136,7 +137,7 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.pantry,
-                builder: (context, state) => const PantryScreen(),
+                builder: (context, state) => PantryScreen(healthFilter: state.uri.queryParameters['health']),
                 routes: [
                   GoRoute(
                     path: Routes.addIngredient, // '/pantry/add'
@@ -179,9 +180,11 @@ GoRouter appRouter(Ref ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) {
                       final modeQuery = state.uri.queryParameters['mode'];
-                      final initialMode = modeQuery == 'receipt'
-                          ? CameraScanMode.receipt
-                          : CameraScanMode.label;
+                      final initialMode = switch (modeQuery) {
+                        'fridge' => CameraScanMode.fridge,
+                        'receipt' => CameraScanMode.receipt,
+                        _ => CameraScanMode.label,
+                      };
                       return CameraCaptureScreen(initialMode: initialMode);
                     },
                   ),
@@ -222,8 +225,10 @@ GoRouter appRouter(Ref ref) {
                   GoRoute(
                     path: Routes.scanFailed, // '/pantry/scan/failed'
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) =>
-                        ScanFailedScreen(type: state.extra as ScanType?),
+                    builder: (context, state) => ScanFailedScreen(
+                      type: state.extra as ScanType?,
+                      serviceUnavailable: state.uri.queryParameters['service'] == 'unavailable',
+                    ),
                   ),
                 ],
               ),
@@ -234,13 +239,14 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.suggestions,
-                builder: (context, state) => const SuggestionListScreen(),
+                builder: (context, state) => SuggestionListScreen(initialFilter: state.uri.queryParameters['filter']),
                 routes: [
                   GoRoute(
                     path: Routes.dish, // '/suggestions/dish/:id'
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => DishDetailScreen(
                       dishId: state.pathParameters['id']!,
+                      initialServings: int.tryParse(state.uri.queryParameters['servings'] ?? ''),
                       suggestion: state.extra as DishSuggestion?,
                     ),
                   ),
@@ -306,9 +312,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.mealPlanSetup,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => Stage2MealPlanWizardScreen(
-          isEditMode: state.extra == true,
-        ),
+        builder: (context, state) => const Stage1OnboardingFlowScreen(fromProfile: true),
       ),
       GoRoute(
         path: Routes.favorites,
@@ -339,7 +343,9 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.settingsEditProfile,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => const EditProfileScreen(),
+        builder: (context, state) => EditProfileScreen(
+          pickAvatar: state.uri.queryParameters['pickAvatar'] == 'true',
+        ),
       ),
       GoRoute(
         path: Routes.settingsChangePassword,
@@ -372,6 +378,17 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const NutritionProfileScreen(),
       ),
       GoRoute(
+        path: Routes.settingsNutritionSetup,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) =>
+            Stage1OnboardingFlowScreen(fromProfile: true, section:
+                FoodProfileSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull),
+      ),
+      GoRoute(
+        path: Routes.settingsKitchenPreferences,
+        redirect: (_, _) => Routes.settingsNutritionProfile,
+      ),
+      GoRoute(
         path: Routes.settingsNotifications,
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const NotificationSettingsScreen(),
@@ -390,32 +407,3 @@ GoRouter appRouter(Ref ref) {
   );
 }
 
-class _BranchStackContainer extends StatelessWidget {
-  const _BranchStackContainer({
-    required this.currentIndex,
-    required this.children,
-  });
-
-  final int currentIndex;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return IndexedStack(
-      index: currentIndex,
-      children: [
-        for (var i = 0; i < children.length; i++)
-          Offstage(
-            offstage: i != currentIndex,
-            child: TickerMode(
-              enabled: i == currentIndex,
-              // Inactive IndexedStack tabs stay mounted inside the AppShell route
-              // subtree; disable Hero participation off-tab so shared dish tags
-              // never collide when navigating to DishDetailScreen.
-              child: HeroMode(enabled: i == currentIndex, child: children[i]),
-            ),
-          ),
-      ],
-    );
-  }
-}

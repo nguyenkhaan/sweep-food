@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sweepfood/core/error/app_exception.dart';
 import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/network/mock_api_client.dart' as fixtures;
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/ingest/data/datasources/scan_remote_data_source.dart';
 import 'package:sweepfood/features/ingest/data/repositories/scan_repository_impl.dart';
@@ -132,6 +134,80 @@ void main() {
       expect(job.items.last.unit, MeasurementUnit.piece);
     },
   );
+
+  test('scanFridge preserves visible counts and requires unknowns to be edited', () async {
+    when(
+      () => api.postMultipart(
+        ApiPaths.extractionPhotoIngredients,
+        fields: any(named: 'fields'),
+        files: any(named: 'files'),
+        receiveTimeout: any(named: 'receiveTimeout'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'request_id': 'photo-1',
+        'status': 'PARTIAL',
+        'provider': 'SWEEP_FOOD_AI',
+        'raw_text': '',
+        'fields': {
+          'line_items': [
+            {
+              'name': 'Trứng gà',
+              'raw_name': 'trứng gà',
+              'master_ingredient_id': 'egg-id',
+              'category': 'Trứng',
+              'quantity': 6,
+              'unit': 'PIECE',
+              'confidence': 'HIGH',
+              'note': null,
+            },
+            {
+              'name': 'Sữa',
+              'master_ingredient_id': 'milk-id',
+              'quantity': 2,
+              'unit': 'PACK',
+            },
+            {'name': 'Rau', 'quantity': null, 'unit': null},
+            {'name': 'Thịt', 'quantity': 5, 'unit': 'KG'},
+          ],
+        },
+        'confidence': <String, dynamic>{},
+        'warnings': ['LOW_CONFIDENCE_ITEMS'],
+        'persisted': false,
+      },
+    );
+
+    final job = rightOrFail(await repo.scanFridge('/tmp/fridge.jpg'));
+    expect(job.type, ScanType.fridge);
+    expect(job.status, ScanStatus.completed);
+    expect(job.sourcePath, '/tmp/fridge.jpg');
+    expect(job.items, hasLength(4));
+    expect(job.items[0].quantity, 6);
+    expect(job.items[0].unit, MeasurementUnit.piece);
+    expect(job.items[0].ingredientId, 'egg-id');
+    expect(job.items[0].expiryDate, isNull);
+    expect(job.items[1].quantity, 2);
+    expect(job.items[1].unit, MeasurementUnit.pack);
+    expect(job.items[2].quantity, 0);
+    expect(job.items[2].isValid, isFalse);
+    expect(job.items[3].quantity, 0);
+    expect(job.items[3].isValid, isFalse);
+    verify(
+      () => api.postMultipart(
+        ApiPaths.extractionPhotoIngredients,
+        fields: any(named: 'fields'),
+        files: any(named: 'files'),
+        receiveTimeout: any(named: 'receiveTimeout'),
+      ),
+    ).called(1);
+  });
+
+  test('mock fridge extraction fails instead of inventing detections', () async {
+    await expectLater(
+      fixtures.MockApiClient().postMultipart(ApiPaths.extractionPhotoIngredients),
+      throwsA(isA<MockFixtureException>()),
+    );
+  });
 
   test('lookupBarcode maps BarcodeExtractionResponse to ScanJob', () async {
     when(

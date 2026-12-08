@@ -8,7 +8,7 @@ part 'user.freezed.dart';
 ///
 /// Backend contract (`docs/api-contract.md` §12): sign-in is by **phone (E.164)**
 /// + password. `GET /users/profile` is the source — [name]/[email] are optional
-/// there, and [nutritionProfile]/[avatarUrl] are read from its `preferences`
+/// there, and [nutritionProfile] and the avatar are read from its `preferences`
 /// JSONB map.
 @freezed
 abstract class User with _$User {
@@ -22,8 +22,13 @@ abstract class User with _$User {
     DietaryPreference? dietaryPreference,
     @Default(NutritionProfile()) NutritionProfile nutritionProfile,
     @Default(<String, dynamic>{}) Map<String, dynamic> rawPreferences,
-    String? avatarUrl,
   }) = _User;
+
+  /// Validated inline avatar from the authenticated profile preferences.
+  String? get avatarJpegBase64 {
+    final value = rawPreferences['avatar_jpeg_base64'];
+    return value is String ? value : null;
+  }
 
   /// First name / display handle for the greeting header (H-01).
   String get displayName {

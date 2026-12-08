@@ -20,10 +20,12 @@ import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_c
 import 'package:sweepfood/features/pantry/presentation/widgets/adjust_quantity_sheet.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/pantry_item_tile.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/tier_segmented_control.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 
 /// K-01 — Kho thực phẩm (Concept B Split Hero).
 class PantryScreen extends ConsumerStatefulWidget {
-  const PantryScreen({super.key});
+  const PantryScreen({this.healthFilter, super.key});
+  final String? healthFilter;
 
   @override
   ConsumerState<PantryScreen> createState() => _PantryScreenState();
@@ -393,11 +395,16 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             ),
 
             // ── Tier Filters + Pantry List ────────────────────────────────
+            if (widget.healthFilter != null)
+              InputChip(label: Text(PantryHealth.values.where((b) => b.name == widget.healthFilter).firstOrNull?.label ?? 'Tất cả'),
+                onDeleted: () => context.go(Routes.pantry)),
             TierSegmentedControl(
               selected: filter.tier,
               counts: counts,
-              onSelected: (t) =>
-                  ref.read(pantryFilterControllerProvider.notifier).setTier(t),
+              onSelected: (t) {
+                ref.read(pantryFilterControllerProvider.notifier).setTier(t);
+                if (widget.healthFilter != null) context.go(Routes.pantry);
+              },
             ),
             Gap.gapXs,
             Expanded(
@@ -409,6 +416,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                   value: listAsync,
                   onRetry: () => ref.invalidate(pantryListControllerProvider),
                   data: (_) => _PantryList(
+                    healthFilter: widget.healthFilter,
                     selectedIds: _selectedIds,
                     onToggleSelect: _toggleSelect,
                   ),
@@ -500,7 +508,8 @@ class _HeroSortButton extends StatelessWidget {
 }
 
 class _PantryList extends ConsumerWidget {
-  const _PantryList({required this.selectedIds, required this.onToggleSelect});
+  const _PantryList({required this.selectedIds, required this.onToggleSelect, this.healthFilter});
+  final String? healthFilter;
 
   final Set<String> selectedIds;
   final ValueChanged<String> onToggleSelect;
@@ -508,7 +517,11 @@ class _PantryList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final items = ref.watch(pantryListViewProvider);
+    final sorted = ref.watch(pantryListViewProvider);
+    final bucket = PantryHealth.values.where((b) => b.name == healthFilter).firstOrNull;
+    final all = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
+    final groups = bucket == null ? null : pantryHealthGroups(all);
+    final items = groups == null ? sorted : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
 
     if (items.isEmpty) {

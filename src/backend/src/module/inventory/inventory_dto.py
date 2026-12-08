@@ -276,6 +276,11 @@ class InventoryLedgerEntryDTO(BaseModel):
 
     id: UUID
     inventory_batch_id: UUID
+    ingredient_id: UUID | None = None
+    ingredient_name: str | None = None
+    recipe_id: UUID | None = None
+    recipe_name: str | None = None
+    shopping_session_id: str | None = None
     event_type: InventoryLedgerEventType
     quantity_before: float
     quantity_delta: float

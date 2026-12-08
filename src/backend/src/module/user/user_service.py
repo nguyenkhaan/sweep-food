@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.model.enum_model import OTPChannel, OTPPurpose
 from src.model.user_model import UserModel
 from src.module.user.user_dto import (
-    SAFETY_PREFERENCE_KEYS,
     ConditionalUserProfileRequestDTO,
     CurrentUserDTO,
     EmailRequestDTO,
     EmailVerificationRequestDTO,
     PhoneRequestDTO,
     PhoneVerificationRequestDTO,
+    SAFETY_PREFERENCE_KEYS,
     UpdateUserProfileRequestDTO,
     UserOTPIssueResponseDTO,
     UserProfileDTO,
@@ -36,9 +36,7 @@ class UserDomainError(HTTPException):
 
     def __init__(self, detail: str | None = None) -> None:
         """Build a stable user-facing domain error."""
-        super().__init__(
-            status_code=self.status_code, detail=detail or self.default_detail
-        )
+        super().__init__(status_code=self.status_code, detail=detail or self.default_detail)
 
 
 class UserNotFoundError(UserDomainError):
@@ -125,24 +123,23 @@ class UserService:
         request: UpdateUserProfileRequestDTO,
     ) -> UserProfileDTO:
         """Update supplied profile fields for the authenticated user only."""
+        if request.expected_user_id is not None and request.expected_user_id != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wrong account")
         try:
             result = await self.db_session.execute(
-                select(UserModel)
-                .where(UserModel.id == user_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
+                select(UserModel).where(UserModel.id == user_id)
+                .with_for_update().execution_options(populate_existing=True)
             )
             user = result.scalar_one_or_none()
             if user is None:
                 raise UserNotFoundError()
             if "name" in request.model_fields_set:
                 user.name = request.name
-            if (
-                "preferences" in request.model_fields_set
-                and request.preferences is not None
-            ):
+            if "preferences" in request.model_fields_set and request.preferences is not None:
                 existing_preferences = (
-                    dict(user.preferences) if isinstance(user.preferences, dict) else {}
+                    dict(user.preferences)
+                    if isinstance(user.preferences, dict)
+                    else {}
                 )
                 existing_preferences.update(request.preferences)
                 user.preferences = existing_preferences
@@ -168,28 +165,20 @@ class UserService:
     ) -> UserProfileDTO:
         """Apply a patch only against the reviewed snapshot under a row lock."""
         if request.expected_user_id != user_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Wrong account"
-            )
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wrong account")
         try:
             result = await self.db_session.execute(
-                select(UserModel)
-                .where(UserModel.id == user_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
+                select(UserModel).where(UserModel.id == user_id)
+                .with_for_update().execution_options(populate_existing=True)
             )
             user = result.scalar_one_or_none()
             if user is None:
                 raise UserNotFoundError()
-            current = (
-                dict(user.preferences) if isinstance(user.preferences, dict) else {}
-            )
+            current = dict(user.preferences) if isinstance(user.preferences, dict) else {}
             expected = request.expected_preferences
             patch = request.preferences
 
-            def same(
-                left: dict[str, object], right: dict[str, object], key: str
-            ) -> bool:
+            def same(left: dict[str, object], right: dict[str, object], key: str) -> bool:
                 if (key in left) != (key in right):
                     return False
                 return key not in left or json.dumps(

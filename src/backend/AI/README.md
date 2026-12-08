@@ -19,6 +19,15 @@ capabilities in-process; there is no separate AI service.
 Source of the bundled data: `sweep-food-AI/data/main` (catalog `catalog-r1259-n31-2e025e6abc8e`).
 The `data/` tree is byte-preserved (`.gitattributes`); do not reformat it.
 
+## Allergy filtering
+
+Recommendation and meal-plan gates exclude explicit allergen matches in recipe
+names, ingredient lines and cooking steps. A known allergy with no text match is
+allowed, but remains `UNKNOWN`: product labels, substitutions and cross-contact
+are not verified. API responses carry `ALLERGEN_CHECK_REQUIRED`, and clients
+must warn users to check product labels and preparation before buying or eating.
+Unknown allergy codes and unsupported health-condition rules remain blocked.
+
 ## Snapshot freshness and quantity semantics
 
 Database-backed snapshots are cached per process for 60 seconds. The next request

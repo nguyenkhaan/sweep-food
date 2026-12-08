@@ -7,10 +7,10 @@ never opens the configured application database or changes a shared KB release.
 from __future__ import annotations
 
 import asyncio
-import json
-import sys
 from datetime import UTC, datetime
+import json
 from pathlib import Path
+import sys
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 # Ensure backend root is on sys.path
@@ -19,16 +19,14 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 import httpx
-import yaml
-from sqlalchemy.dialects.postgresql import JSONB as pgJSONB
-from sqlalchemy.dialects.postgresql import UUID as pgUUID
+from sqlalchemy.dialects.postgresql import JSONB as pgJSONB, UUID as pgUUID
 from sqlalchemy.dialects.sqlite.base import SQLiteDDLCompiler
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.schema import CheckConstraint, Index
+import yaml
 
 # --- 1. SQLite compilation adaptors for PostgreSQL-only types ---
-
 
 @compiles(pgUUID, "sqlite")
 def _compile_pg_uuid_sqlite(_type, _compiler, **_kw):
@@ -57,11 +55,7 @@ def _compile_check_constraint_sqlite(element, compiler, **_kw):
     text = str(element.sqltext)
     if "~" in text or "::" in text:
         return None
-    name_str = (
-        f"CONSTRAINT {compiler.preparer.format_constraint(element)} "
-        if element.name
-        else ""
-    )
+    name_str = f"CONSTRAINT {compiler.preparer.format_constraint(element)} " if element.name else ""
     return f"{name_str}CHECK ({text})"
 
 
@@ -103,12 +97,7 @@ from src.service.freshcheck_sync_service import (
 
 REPO_ROOT = BACKEND_ROOT.parents[1]
 KB_ARTIFACT_PATH = REPO_ROOT / "data_freshness" / "build" / "freshcheck_kb.json"
-MAPPINGS_PATH = (
-    REPO_ROOT
-    / "data_freshness"
-    / "mappings"
-    / "master_ingredient_freshcheck_mappings.yaml"
-)
+MAPPINGS_PATH = REPO_ROOT / "data_freshness" / "mappings" / "master_ingredient_freshcheck_mappings.yaml"
 
 TABLES = [
     FreshCheckSourceModel.__table__,
@@ -156,9 +145,7 @@ async def run_smoke() -> int:
         async with sessions() as session, session.begin():
             sync = FreshCheckSyncService(session)
             await sync.stage(artifact, actor="isolated-smoke")
-            session.add(
-                IngredientCategoryModel(id=category_id, name="FreshCheck smoke")
-            )
+            session.add(IngredientCategoryModel(id=category_id, name="FreshCheck smoke"))
             await session.flush()
             for item in artifact.ingredients.values():
                 session.add(
@@ -178,9 +165,7 @@ async def run_smoke() -> int:
 
         now = datetime.now(UTC).isoformat()
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(
-            transport=transport, base_url="http://testserver"
-        ) as client:
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
             for ingredient_id, item in artifact.ingredients.items():
                 expected = artifact.archetypes[item["archetype"]]["inspection_rubric"]
                 master_id = str(masters[item["code"]])
@@ -193,6 +178,15 @@ async def run_smoke() -> int:
                 assert questions["kb_version"] == artifact.kb_version
                 assert questions["freshcheck_ingredient_id"] == ingredient_id
                 assert questions["archetype_id"] == item["archetype"]
+                guide = questions["storage_guide"]
+                assert guide["scope"] and guide["source"] and guide["url"].startswith("https://")
+                if ingredient_id == "dua_leo":
+                    assert "4–6 ngày" in guide["REFRIGERATED"] and "Không khuyến nghị" in guide["FROZEN"]
+                    assert "remind_FROZEN" not in guide
+                if ingredient_id == "rau_muong":
+                    assert "REFRIGERATED" not in guide and "sau khi cắt" in guide["prepared"]
+                if ingredient_id == "thit_nac_heo_bam":
+                    assert guide["remind_REFRIGERATED"] == "P1D" and guide["remind_FROZEN"] == "P3M"
                 assert [q["question_vi"] for q in questions["questions"]] == [
                     axis["question_vi"] for axis in expected
                 ]
@@ -239,11 +233,7 @@ async def run_smoke() -> int:
 
             unknown = await client.get(
                 "/api/freshness/questions",
-                params={
-                    "master_ingredient_id": str(
-                        uuid5(NAMESPACE_URL, "out-of-scope-garlic")
-                    )
-                },
+                params={"master_ingredient_id": str(uuid5(NAMESPACE_URL, "out-of-scope-garlic"))},
             )
             assert unknown.status_code == 422
             incomplete = await client.post(
@@ -269,9 +259,7 @@ async def run_smoke() -> int:
             )
             assert cross_food.status_code == 422
         print("PASS: 100 distinct API questionnaires, 100 sensory assessments,")
-        print(
-            "100 hard-stop decisions, idempotent mapping seed, scope and uncertainty."
-        )
+        print("100 hard-stop decisions, idempotent mapping seed, scope and uncertainty.")
         return 0
     finally:
         if old_session is None:

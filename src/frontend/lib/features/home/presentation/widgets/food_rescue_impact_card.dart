@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:sweepfood/app/router/routes.dart';
-import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
+import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_pressable.dart';
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
@@ -16,78 +17,95 @@ class FoodRescueImpactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.colors;
-    final sweep = context.sweep;
+    final month = DateTime.now().month;
     final summary = this.summary;
 
-    return Container(
-      padding: const EdgeInsets.all(Gap.md),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLowest,
-        borderRadius: Radii.brLg,
-        border: Border.all(color: sweep.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Nhật ký giải cứu',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+    return HomePressable(
+      onTap: () => context.push(Routes.reports),
+      builder: (context, _) => Container(
+        decoration: context.homePanel,
+        padding: Insets.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Nhật ký giải cứu', style: context.homeTitle),
+                ),
+                Text(
+                  'Chi tiết ›',
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.homeBrand,
                   ),
                 ),
-              ),
-              const SizedBox(width: Gap.xs),
-              HomePressable(
-                onTap: () => context.push(Routes.reports),
-                builder: (context, pressed) => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Chi tiết',
-                      style: context.text.labelMedium?.copyWith(
-                        color: cs.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    TrailingIconNudge(
-                      pressed: pressed,
-                      icon: AppIcons.arrowRight,
-                      size: 14,
-                      color: cs.primary,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Gap.sm),
-          if (summary == null)
-            Text(
-              'Không thể tải báo cáo lúc này.',
-              style: context.text.bodySmall?.copyWith(
-                color: sweep.textSecondary,
-              ),
-            )
-          else
-            _MetricTile(
-              value: summary.wasteAvoidedLabel,
-              label: 'Tránh lãng phí · ${summary.periodLabel}',
+              ],
             ),
-        ],
+            Gap.gapXs,
+            Text(
+              'Tháng $month',
+              style: context.text.bodySmall?.copyWith(color: context.homeMeta),
+            ),
+            Gap.gapSm,
+            if (summary == null)
+              const Text('Không thể tải báo cáo lúc này.')
+            else if (summary.wasteAvoidedKg <= 0)
+              const Text(
+                'Dùng nguyên liệu sắp hạn để bắt đầu ghi nhận thành tích tháng này.',
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricTile(
+                      label: 'Đã cứu',
+                      highlight: true,
+                      value: summary.wasteAvoidedKg < 1
+                          ? '${(summary.wasteAvoidedKg * 1000).round()} g'
+                          : '${NumberFormat('0.#', 'vi').format(summary.wasteAvoidedKg)} kg',
+                    ),
+                  ),
+                  _divider(context),
+                  Expanded(
+                    child: _MetricTile(
+                      label: 'Kịp hạn',
+                      value: summary.onTimePercent == null
+                          ? '—'
+                          : '${summary.onTimePercent}%',
+                    ),
+                  ),
+                  _divider(context),
+                  Expanded(
+                    child: _MetricTile(
+                      label: 'Món đã cứu',
+                      value: summary.savedIngredientCount == null
+                          ? '—'
+                          : '${summary.savedIngredientCount} món',
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _divider(BuildContext context) => Container(
+    width: 1,
+    height: 36,
+    color: context.homeLine,
+    margin: const EdgeInsets.symmetric(horizontal: Gap.xs),
+  );
 }
 
 class _MetricTile extends StatelessWidget {
-  const _MetricTile({required this.value, required this.label});
+  const _MetricTile({
+    required this.value,
+    required this.label,
+    this.highlight = false,
+  });
+  final bool highlight;
 
   final String value;
   final String label;
@@ -101,8 +119,9 @@ class _MetricTile extends StatelessWidget {
           value,
           style: AppTypography.tabular(
             context.text.titleMedium?.copyWith(
-              color: context.colors.primary,
-              fontWeight: FontWeight.w800,
+              color: highlight ? context.homeBrand : context.homeInk,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -119,4 +138,3 @@ class _MetricTile extends StatelessWidget {
     );
   }
 }
-

@@ -31,6 +31,8 @@ _WasteReductionSummaryDto _$WasteReductionSummaryDtoFromJson(
   itemsUsedBeforeExpiry: (json['items_used_before_expiry'] as num).toInt(),
   wasteAvoidedKg: (json['waste_avoided_kg'] as num).toDouble(),
   dishesCooked: (json['dishes_cooked'] as num).toInt(),
+  onTimePercent: (json['on_time_percent'] as num?)?.toInt(),
+  savedIngredientCount: (json['saved_ingredient_count'] as num?)?.toInt(),
   weeklyBars:
       (json['weekly_bars'] as List<dynamic>?)
           ?.map((e) => WasteBarDto.fromJson(e as Map<String, dynamic>))
@@ -51,6 +53,8 @@ Map<String, dynamic> _$WasteReductionSummaryDtoToJson(
   'items_used_before_expiry': instance.itemsUsedBeforeExpiry,
   'waste_avoided_kg': instance.wasteAvoidedKg,
   'dishes_cooked': instance.dishesCooked,
+  'on_time_percent': instance.onTimePercent,
+  'saved_ingredient_count': instance.savedIngredientCount,
   'weekly_bars': instance.weeklyBars,
   'by_category': instance.byCategory,
 };

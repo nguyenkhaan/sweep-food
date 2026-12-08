@@ -42,6 +42,8 @@ class WasteReductionReportDTO(BaseModel):
     """M7 waste-reduction fields plus calendar and evidence coverage metadata."""
 
     total_saved_kg: Decimal
+    saved_ingredient_count: int = Field(default=0, ge=0)
+    on_time_percent: int | None = Field(default=None, ge=0, le=100)
     period: WasteReductionPeriod
     weekly_series: list[Decimal]
     top_saved_ingredients: list[TopSavedIngredientDTO]

@@ -22,6 +22,7 @@ class PersonalizationScaffold extends StatelessWidget {
     this.headerPill,
     this.bottomSummary,
     this.secondaryBottomAction,
+    this.footer,
     this.isSaving = false,
     this.canPopAtRoot = true,
     this.hideChrome = false,
@@ -40,6 +41,7 @@ class PersonalizationScaffold extends StatelessWidget {
   final Widget? headerPill;
   final Widget? bottomSummary;
   final Widget? secondaryBottomAction;
+  final Widget? footer;
   final bool isSaving;
   final bool canPopAtRoot;
   final bool hideChrome;
@@ -55,7 +57,7 @@ class PersonalizationScaffold extends StatelessWidget {
     return PopScope(
       canPop: currentStep == 0 && canPopAtRoot,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && currentStep > 0) {
+        if (!didPop) {
           onBack?.call();
         }
       },
@@ -213,6 +215,7 @@ class PersonalizationScaffold extends StatelessWidget {
                             ),
                     ),
                   ),
+                  if (footer != null) ...[Gap.gapXs, footer!],
                 ],
               ),
             ),

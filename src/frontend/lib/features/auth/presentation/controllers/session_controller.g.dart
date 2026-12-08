@@ -51,7 +51,7 @@ final class SessionControllerProvider
   SessionController create() => SessionController();
 }
 
-String _$sessionControllerHash() => r'fa7de27815eb315ecf79e681b1eeb6d3f8f1cc9a';
+String _$sessionControllerHash() => r'13af0970a27553e994702f6a44ec27035c80d2c7';
 
 /// App-wide auth state. `AsyncData(null)` = signed out, `AsyncData(session)` =
 /// signed in, `AsyncLoading` = still reviving a persisted session (Splash).

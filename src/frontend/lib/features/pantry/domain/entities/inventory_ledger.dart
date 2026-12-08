@@ -58,6 +58,11 @@ abstract class InventoryLedgerEntry with _$InventoryLedgerEntry {
     required double quantityAfter,
     required MeasurementUnit unit,
     String? cookingSessionId,
+    String? ingredientId,
+    String? ingredientName,
+    String? recipeId,
+    String? recipeName,
+    String? shoppingSessionId,
     String? reason,
     required DateTime createdAt,
   }) = _InventoryLedgerEntry;

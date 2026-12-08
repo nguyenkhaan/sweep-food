@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
-import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+
+class _SyncedWizard extends Stage1OnboardingController {
+  @override
+  Stage1OnboardingState build() => const Stage1OnboardingState();
+
+  @override
+  Future<bool> submit({bool skipped = false}) async => true;
+}
 
 Widget _wrap(Widget child, {ThemeData? theme, bool disableAnimations = false, double textScale = 1.0}) {
   return MaterialApp(
@@ -57,22 +66,51 @@ void main() {
     expect(find.text('Bạn có dị ứng thực phẩm nào không?'), findsOneWidget);
   });
 
-  testWidgets('Stage 2 starts at Activity, supports shortcut and Reduced Motion', (tester) async {
-    final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: _wrap(
-          const Stage2MealPlanWizardScreen(),
-          disableAnimations: true,
-        ),
+  testWidgets('profile setup can be skipped, reopened and saved to the same tab', (tester) async {
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (context, _) => Scaffold(body: TextButton(
+        onPressed: () => context.push('/setup'), child: const Text('Thiết lập ngay'),
+      ))),
+      GoRoute(path: '/setup', builder: (_, _) => const Stage1OnboardingFlowScreen(fromProfile: true)),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [stage1OnboardingControllerProvider.overrideWith(_SyncedWizard.new)],
+      child: MaterialApp.router(
+        routerConfig: router, theme: AppTheme.light, locale: const Locale('vi'),
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        supportedLocales: AppL10n.supportedLocales,
       ),
-    );
+    ));
+    await tester.tap(find.text('Thiết lập ngay'));
     await tester.pumpAndSettle();
-    expect(find.text('Mức độ vận động của bạn?'), findsOneWidget);
-
-    await tester.tap(find.text('Tôi đã biết chỉ số calo & đạm của mình'));
+    await tester.tap(find.text('Bỏ qua'));
     await tester.pumpAndSettle();
-    expect(find.text('Mục tiêu mỗi ngày của bạn'), findsOneWidget);
+    await tester.tap(find.text('Thiết lập ngay'));
+    await tester.pumpAndSettle();
+    for (var step = 1; step < 9; step++) {
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+      if (step == 5) {
+        for (final (unit, amount) in [('g đạm / ngày', '92'), ('kcal / ngày', '2180')]) {
+          await tester.tap(find.text(unit));
+          await tester.pumpAndSettle();
+          final input = find.byType(TextFormField);
+          await tester.enterText(input, '0');
+          await tester.pump();
+          expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Áp dụng')).onPressed, isNull);
+          await tester.enterText(input, amount);
+          await tester.pump();
+          await tester.tap(find.text('Áp dụng'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('92'), findsOneWidget);
+        expect(find.text('2180'), findsOneWidget);
+      }
+    }
+    await tester.tap(find.text('Lưu hồ sơ ăn uống'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thiết lập ngay'), findsOneWidget);
   });
+
 }

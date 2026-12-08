@@ -20,6 +20,9 @@ class ScanController extends _$ScanController {
   Future<ScanJob> scanReceipt(String imagePath) =>
       _run((r) => r.scanReceipt(imagePath));
 
+  Future<ScanJob> scanFridge(String imagePath) =>
+      _run((r) => r.scanFridge(imagePath));
+
   Future<ScanJob> scanVoice({String? audioPath, String? transcript}) =>
       _run((r) => r.scanVoice(audioPath: audioPath, transcript: transcript));
 

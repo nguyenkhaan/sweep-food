@@ -59,6 +59,7 @@ abstract final class ApiPaths {
   // Extractions (real backend) — see api-contract.md §11
   static const extractionOcrLabel = '/extractions/ocr/label';
   static const extractionOcrInvoice = '/extractions/ocr/invoice';
+  static const extractionPhotoIngredients = '/extractions/photo/ingredients';
   static const extractionAsr = '/extractions/asr';
   static const extractionText = '/extractions/text';
   static String extractionBarcode(String barcode) =>
@@ -95,6 +96,7 @@ abstract final class ApiPaths {
 
   // Shopping lists (real backend)
   static const shoppingLists = '/shopping-lists';
+  static const activeShoppingList = '$shoppingLists/active';
   static const shoppingListsGenerate = '/shopping-lists/generate';
   static String shoppingList(String id) => '/shopping-lists/$id';
   static String shoppingListItems(String listId) =>

@@ -11,6 +11,7 @@ import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/screens/suggestion_list_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
@@ -51,7 +52,11 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: confirmedSafetyOverrides(),
+          overrides: [
+            ...confirmedSafetyOverrides(),
+            suggestionStockProvider.overrideWith((ref, portion) =>
+                portion.$1 == 'd1' ? (readyPercent: 40, rescueNames: ['Rau ngổ']) : null),
+          ],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -78,8 +83,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Vì sao hợp với hồ sơ của bạn'), findsOneWidget);
-      expect(find.textContaining('Điểm = 0.4·E'), findsOneWidget);
-      expect(find.textContaining('Dùng đồ cận hạn'), findsOneWidget);
+      expect(find.text('Giải cứu: Rau ngổ'), findsOneWidget);
+      expect(find.text('Đủ 40% nguyên liệu chính'), findsWidgets);
     },
   );
 

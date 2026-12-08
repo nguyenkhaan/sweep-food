@@ -11,6 +11,7 @@ library;
 /// Needs the backend up with `ENV=dev` and `python -m src.seed` already run
 /// (seed ingredients: Spinach, Chicken breast, Fresh milk, Rice).
 import 'package:dio/dio.dart';
+import '../helpers/live_otp_capture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/core/network/dio_api_client.dart';
 import 'package:sweepfood/core/network/interceptors/auth_interceptor.dart';
@@ -60,7 +61,9 @@ void main() {
 
   setUp(() async {
     final store = _MemStore();
+    final otpCapture = LiveOtpCapture();
     final dio = Dio(BaseOptions(baseUrl: _baseUrl))
+      ..interceptors.add(otpCapture)
       ..interceptors.add(AuthInterceptor(store, baseUrl: _baseUrl));
     final api = DioApiClient(dio);
     final auth = AuthRepositoryImpl(AuthRemoteDataSource(api), store);
@@ -71,7 +74,7 @@ void main() {
     await auth.register(phone: phone, password: password, name: 'Catalog Live');
     final session = await auth.verifyRegisterAndLogin(
       phone: phone,
-      otp: '123456',
+      otp: otpCapture.takeOtp(),
       password: password,
     );
     session.fold((f) => fail('sign-in failed: $f'), (_) {});

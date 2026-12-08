@@ -13,6 +13,8 @@ import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
@@ -23,6 +25,7 @@ import 'package:sweepfood/features/personalization/presentation/controllers/safe
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
 /// 7-Day Strip + Vertical Culinary Timeline Sáng → Trưa → Tối → Bữa phụ).
@@ -119,6 +122,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
+                      const AllergyWarningBanner(),
                       TactileCard(
                         color: cs.primaryContainer,
                         borderColor: cs.primary.withValues(alpha: 0.35),
@@ -266,9 +270,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final mealPlanState = ref.read(personalizationControllerProvider).mealPlan;
-    if (!mealPlanState.completed) {
-      final shouldGenerate = await context.push<bool>(Routes.mealPlanSetup);
+    final prefs = ref.read(sessionControllerProvider).asData?.value?.user.rawPreferences;
+    if (FoodSetupProgress.fromPreferences(prefs ?? const {}) != FoodSetupProgress.complete) {
+      final shouldGenerate = await context.push<bool>(Routes.settingsNutritionSetup);
       if (shouldGenerate != true || !context.mounted) return;
       _showProposalSheet(context, ref, planId, weekStart);
       return;

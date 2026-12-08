@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_groups.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -43,20 +44,27 @@ void main() {
       items: [itemToBuy, itemBought, itemInPantry],
     );
 
-    test(
-      'grouped() filters out checked (bought) items regardless of showInStock',
-      () {
-        final hiddenStock = list.grouped(showInStock: false);
-        expect(hiddenStock['Từ công thức'], hasLength(1));
-        expect(hiddenStock['Từ công thức']!.first.id, 'item-1');
-
-        final withStock = list.grouped(showInStock: true);
-        expect(withStock['Từ công thức'], hasLength(2));
-        final ids = withStock['Từ công thức']!.map((i) => i.id).toList();
-        expect(ids, containsAll(['item-1', 'item-3']));
-        expect(ids, isNot(contains('item-2')));
-      },
-    );
+    test('groups compatible units by catalog ID, not by display name', () {
+      final groups = shoppingGroups([
+        itemToBuy.copyWith(ingredientId: 'beef'),
+        itemToBuy.copyWith(
+          id: 'b',
+          ingredientId: 'beef',
+          name: 'Bò',
+          unit: MeasurementUnit.kilogram,
+          quantity: .25,
+        ),
+        itemToBuy.copyWith(id: 'c', ingredientId: 'other-beef'),
+        itemToBuy.copyWith(
+          id: 'd',
+          ingredientId: 'beef',
+          unit: MeasurementUnit.piece,
+        ),
+      ]);
+      expect(groups, hasLength(3));
+      expect(groups.first.item.quantity, 750);
+      expect(groups.first.ids, ['item-1', 'b']);
+    });
 
     test(
       'toBuy and toBuyCount only include unchecked and not-in-pantry items',

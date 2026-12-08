@@ -1,3 +1,5 @@
+import 'package:sweepfood/core/utils/formatters/ingredient_name.dart';
+
 enum AvailabilityState { sufficient, shortage, unknown }
 
 class RecipeAvailabilityItem {
@@ -45,6 +47,8 @@ class RecipeAvailabilityItem {
   final double? missingQuantity;
   final AvailabilityState state;
   final bool isOptional;
+
+  bool get isChecklistMain => !isOptional && !isAromaticHerb(name);
 }
 
 class RecipeAvailabilityAllocation {
@@ -78,11 +82,13 @@ class RecipeAvailability {
     required this.servings,
     required this.items,
     this.proposedDeductions = const [],
+    this.hasAllocationEvidence = true,
   });
 
   factory RecipeAvailability.fromJson(Map<String, dynamic> json) => RecipeAvailability(
     recipeId: json['recipe_id'] as String,
     servings: (json['servings'] as num).toDouble(),
+    hasAllocationEvidence: json['proposed_deductions'] is List,
     items: (json['items'] as List<dynamic>)
         .map((item) => RecipeAvailabilityItem.fromJson(item as Map<String, dynamic>))
         .toList(),
@@ -95,4 +101,23 @@ class RecipeAvailability {
   final double servings;
   final List<RecipeAvailabilityItem> items;
   final List<RecipeAvailabilityAllocation> proposedDeductions;
+  final bool hasAllocationEvidence;
+
+  /// Same counted lines as the recipe checklist, at this response's servings.
+  /// A missing measurement is not a measured shortage.
+  int? get mainReadyPercent {
+    var total = 0, ready = 0;
+    for (final item in items) {
+      if (!item.isChecklistMain) continue;
+      if (item.state == AvailabilityState.unknown ||
+          item.requiredQuantity?.isFinite != true ||
+          item.availableQuantity?.isFinite != true ||
+          item.missingQuantity?.isFinite != true) {
+        return null;
+      }
+      total++;
+      if (item.state == AvailabilityState.sufficient) ready++;
+    }
+    return total == 0 ? null : (100 * ready / total).round();
+  }
 }

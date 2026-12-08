@@ -9,6 +9,52 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get fridgeCaptureTitle => 'Scan your fridge';
+
+  @override
+  String get fridgeCaptureSubtitle =>
+      'Photograph one shelf or choose a photo. Review each item before adding it.';
+
+  @override
+  String get fridgeCaptureMode => 'Fridge';
+
+  @override
+  String get fridgeCaptureGuide =>
+      'Frame one shelf at eye level so each ingredient is clearly visible.';
+
+  @override
+  String get fridgeCaptureBusy => 'Identifying ingredients…';
+
+  @override
+  String get fridgeCaptureFailed => 'Couldn’t analyze this photo';
+
+  @override
+  String get fridgeServiceUnavailable => 'Recognition is unavailable';
+
+  @override
+  String get fridgeServiceHint =>
+      'We couldn’t reach the recognition service. Try again later or add items manually.';
+
+  @override
+  String get fridgeNothingAdded =>
+      'Nothing from this photo has been added to your pantry.';
+
+  @override
+  String get fridgeAiUnsure => 'Check identification';
+
+  @override
+  String get fridgeOpaque =>
+      'Food inside closed containers isn’t visible. Add it manually.';
+
+  @override
+  String get fridgeReviewIntro =>
+      'Select what you want to keep. Tap the pencil to correct an ingredient or its quantity.';
+
+  @override
+  String get fridgeCaptureRetryHint =>
+      'Check your connection and try again, or enter items manually. Nothing has been added.';
+
+  @override
   String get availabilityRequired => 'Required';
 
   @override
@@ -28,6 +74,24 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get availabilityDemo => 'Demo data — not your real pantry';
+
+  @override
+  String dishReadyCount(int ready, int total) {
+    return '$ready/$total main ingredients ready';
+  }
+
+  @override
+  String dishStockOnHand(String amount) {
+    return '$amount on hand';
+  }
+
+  @override
+  String get dishStockAbsent => 'Not in pantry';
+
+  @override
+  String dishSeasoningCount(int count) {
+    return 'Seasonings & herbs ($count)';
+  }
 
   @override
   String get appName => 'SweepFood';
@@ -762,17 +826,45 @@ class AppL10nEn extends AppL10n {
   String get dishCookedThis => 'I cooked this';
 
   @override
-  String dishAddedToShopping(int count) {
-    return 'Added $count ingredients to the shopping list';
+  String get cartCovered => 'Your cart already covers this serving size.';
+
+  @override
+  String get cartPartial =>
+      'Some ingredients are in your cart. Only the difference will be added.';
+
+  @override
+  String get cartSaving => 'Adding to cart…';
+
+  @override
+  String get cartOpen => 'View cart';
+
+  @override
+  String get cartChecking => 'Checking cart…';
+
+  @override
+  String get cartCheckFailed =>
+      'Couldn\'t confirm your cart. Retrying won\'t add duplicates.';
+
+  @override
+  String cartTopUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Top up $count items',
+      one: 'Top up 1 item',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get dishShoppingNotReady =>
-      'Shopping list isn\'t ready — try again later.';
-
-  @override
   String dishAddMissing(int count) {
-    return 'Add $count missing ingredients to the shopping list';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count missing items to cart',
+      one: 'Add 1 missing item to cart',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -807,6 +899,21 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get homeWhatToEat => 'What\'s for dinner?';
+
+  @override
+  String get homePantryTitle => 'In your pantry';
+
+  @override
+  String get homeMealCooked => 'Cooked';
+
+  @override
+  String homeMealStockPercent(int percent) {
+    return '$percent% of main ingredients ready';
+  }
+
+  @override
+  String get suggestionNoRescue =>
+      'No near-expiry batches are used for this dish.';
 
   @override
   String get homeEmptyTitle => 'Your pantry is empty';
@@ -1677,6 +1784,12 @@ class AppL10nEn extends AppL10n {
   String get editProfileSaved => 'Profile updated.';
 
   @override
+  String get avatarChoose => 'Choose profile photo';
+
+  @override
+  String get avatarInvalid => 'Choose a valid image no larger than 5 MiB.';
+
+  @override
   String get changePasswordTitle => 'Change password';
 
   @override
@@ -1756,7 +1869,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shoppingEmptyBody =>
-      'Plan your week, then build a shopping list in one tap.';
+      'Choose a recipe and add its missing ingredients to your cart.';
 
   @override
   String get shoppingPlanWeek => 'Plan the week';
@@ -1785,11 +1898,130 @@ class AppL10nEn extends AppL10n {
   String get shoppingFromRecipe => 'From recipe';
 
   @override
-  String get shoppingPurchaseTitle => 'Confirm purchase';
+  String get cartMeat => 'Meat & seafood';
+
+  @override
+  String get cartProduce => 'Produce & herbs';
+
+  @override
+  String get cartDairy => 'Eggs & dairy';
+
+  @override
+  String get cartDry => 'Seasonings & dry goods';
+
+  @override
+  String get cartOther => 'Other aisle';
+
+  @override
+  String get cartStocked => 'Already in pantry';
+
+  @override
+  String get cartPicked => 'Purchased';
+
+  @override
+  String get cartTransferred => 'Added to pantry';
+
+  @override
+  String get cartOpenPantry => 'View pantry';
+
+  @override
+  String get cartUpdateFailed =>
+      'Couldn\'t update the cart. Check the list and try again.';
+
+  @override
+  String cartTransfer(int count) {
+    return 'Move $count purchased items to pantry';
+  }
+
+  @override
+  String cartRecipeAmount(String amount) {
+    return 'Need $amount';
+  }
+
+  @override
+  String get cartActualAmount => 'Actual amount purchased';
+
+  @override
+  String cartStoreTitle(int count) {
+    return 'Move to pantry ($count)';
+  }
+
+  @override
+  String cartStoreSave(int count) {
+    return 'Save $count to pantry';
+  }
 
   @override
   String get shoppingPurchaseSubtitle =>
-      'This helps save it to your pantry as soon as you tick it bought.';
+      'Suggested storage and dates. Tap an item to edit.';
+
+  @override
+  String get cartToday => 'Today';
+
+  @override
+  String get cartCustomDate => 'Choose date';
+
+  @override
+  String get cartExpiryLabel => 'Estimated use-by';
+
+  @override
+  String get cartStorageLabel => 'Storage';
+
+  @override
+  String get storageGuideTitle => 'Other storage options & source';
+
+  @override
+  String get storageGuideReference => 'Reference duration';
+
+  @override
+  String get storageGuideUnknown => 'No applicable reference';
+
+  @override
+  String get storageGuideNote =>
+      'Conditions must match. Freezer times describe quality; moving food does not make it fresh again.';
+
+  @override
+  String get storageGuideShelf => 'Cool, dry shelf (not a hot kitchen)';
+
+  @override
+  String get storageGuideFridge => 'Refrigerator · ≤4 °C';
+
+  @override
+  String get storageGuideFreezer => 'Freezer · ≤−18 °C';
+
+  @override
+  String storageGuideReminder(String date) {
+    return 'Bought today, conditions met · Remind me $date';
+  }
+
+  @override
+  String get storageGuideUseDate => 'Use this date';
+
+  @override
+  String get cartExpand => 'Edit item';
+
+  @override
+  String get cartCollapse => 'Collapse';
+
+  @override
+  String get cartReference => 'Reference';
+
+  @override
+  String get cartReferenceReminders => 'Reference reminder dates';
+
+  @override
+  String cartSuggestedDays(int count) {
+    return '+$count days · Suggested';
+  }
+
+  @override
+  String get cartFreshCheck => 'FreshCheck';
+
+  @override
+  String get cartFreshCheckDescription => 'Answer questions to check freshness';
+
+  @override
+  String get cartQuantityError => 'Enter a positive number';
 
   @override
   String get shoppingPurchaseExpiryPick => 'Pick expiry date';
@@ -1953,15 +2185,89 @@ class AppL10nEn extends AppL10n {
       'Nutrition profile saved. Dish suggestions will refresh.';
 
   @override
+  String get nutritionCustomize => 'Customize profile';
+
+  @override
+  String get nutritionNoAllergiesDeclared => 'No allergies reported';
+
+  @override
+  String get nutritionNotDeclared => 'Not specified';
+
+  @override
+  String get nutritionKitchenPrefs => 'Servings (default)';
+
+  @override
+  String get foodOverviewHeading => 'Body & diet';
+
+  @override
+  String get foodSafetyHeading => 'Safety & preferences';
+
+  @override
+  String get foodMealHeading => 'Meal settings';
+
+  @override
+  String get foodNone => 'None';
+
+  @override
+  String get foodIncreaseServings => 'Increase default servings';
+
+  @override
+  String get foodDecreaseServings => 'Decrease default servings';
+
+  @override
+  String foodWeeklySummary(String energy, int protein, int days) {
+    return '$energy kcal · $protein g protein · $days days';
+  }
+
+  @override
+  String get foodSetupStart => 'Set up food profile';
+
+  @override
+  String get foodSetupContinue => 'Continue setup';
+
+  @override
+  String get foodSetupPartial => 'Setup in progress';
+
+  @override
+  String get foodSetupComplete => 'Setup complete';
+
+  @override
+  String get noAvoidedFoods => 'No ingredients avoided';
+
+  @override
+  String get formNotSetUp => 'Not set up';
+
+  @override
+  String get setupReminderTitle => 'Make suggestions fit your kitchen';
+
+  @override
+  String get setupWeeklyForm => 'Personalize your weekly menu';
+
+  @override
+  String get setupLater => 'Later';
+
+  @override
+  String get nutritionMeasurements => 'Height · Weight';
+
+  @override
+  String get nutritionMeasurementMissing => 'Not updated';
+
+  @override
+  String get nutritionNoKnownAllergies => 'No known allergies';
+
+  @override
+  String get nutritionNoHealthNotes => 'No special considerations';
+
+  @override
   String get nutritionProfileHouseholdTitle => 'Household size';
 
   @override
   String get nutritionProfileHouseholdHint =>
-      'Used to scale servings and ingredient quantities.';
+      'Servings selected when you open a recipe to cook. You can change them for that meal.';
 
   @override
   String nutritionProfileHouseholdValue(int count) {
-    return '$count people';
+    return '$count servings';
   }
 
   @override
@@ -2232,6 +2538,20 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String get passportSavedMass => 'Food saved';
+
+  @override
+  String get passportOnTime => 'On time';
+
+  @override
+  String get passportMeals => 'Meals cooked';
+
+  @override
+  String passportFavoritesCount(int count) {
+    return '$count saved';
+  }
+
+  @override
   String get safetySyncPending =>
       'Your changes are not confirmed by the server. Connect and retry before using recommendations or meal planning.';
 
@@ -2352,4 +2672,25 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get safetyDiagnosticIngredient => 'Ingredient in the recipe';
+
+  @override
+  String get allergyUnverifiedWarning =>
+      'Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating.';
+
+  @override
+  String get fridgeReviewTitle => 'Review ingredients';
+
+  @override
+  String get fridgeReviewMissingDetails =>
+      'Enter a name and quantity for each selected item.';
+
+  @override
+  String get fridgeReviewMissingQuantity => 'No quantity yet';
+
+  @override
+  String get fridgeReviewIdentityHint =>
+      'Select a catalog ingredient or enter a name manually.';
+
+  @override
+  String get fridgeReviewUseManual => 'Use this name manually';
 }

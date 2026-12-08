@@ -1,11 +1,12 @@
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 
-/// The three multimodal ingestion channels (M4). `wire` is the API/mock token.
+/// Multimodal ingestion channels. `wire` is the API/mock token.
 enum ScanType {
   label('label'),
   receipt('receipt'),
-  voice('voice');
+  voice('voice'),
+  fridge('ingredients_photo');
 
   const ScanType(this.wire);
 
@@ -16,6 +17,7 @@ enum ScanType {
     ScanType.label => ApiPaths.extractionOcrLabel,
     ScanType.receipt => ApiPaths.extractionOcrInvoice,
     ScanType.voice => ApiPaths.extractionAsr,
+    ScanType.fridge => ApiPaths.extractionPhotoIngredients,
   };
 
   /// Which [PantrySource] a saved item from this channel carries.
@@ -23,6 +25,7 @@ enum ScanType {
     ScanType.label => PantrySource.labelScan,
     ScanType.receipt => PantrySource.receiptScan,
     ScanType.voice => PantrySource.voice,
+    ScanType.fridge => PantrySource.photoScan,
   };
 
   static ScanType fromWire(String? value) => ScanType.values.firstWhere(

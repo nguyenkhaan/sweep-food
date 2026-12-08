@@ -10,12 +10,13 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.functions import count
 
+from src.model.cooking_session_model import CookingSessionModel
 from src.model.enum_model import (
     ExpirationSource,
     InventoryBatchStatus,
@@ -28,6 +29,7 @@ from src.model.enum_model import (
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.inventory_ledger_entry_model import InventoryLedgerEntryModel
 from src.model.master_ingredient_model import MasterIngredientModel
+from src.model.recipe_model import RecipeModel
 from src.model.shelf_life_rule_model import ShelfLifeRuleModel
 from src.module.extractions.extraction_service import normalize_catalog_code
 from src.module.inventory.inventory_dto import (
@@ -768,7 +770,22 @@ class InventoryService:
                 ).scalar_one()
             )
             result = await self.db_session.execute(
-                select(InventoryLedgerEntryModel)
+                select(
+                    InventoryLedgerEntryModel, InventoryBatchModel.master_ingredient_id,
+                    func.coalesce(MasterIngredientModel.name, InventoryBatchModel.custom_name),
+                    CookingSessionModel.recipe_id, RecipeModel.name,
+                )
+                .select_from(InventoryLedgerEntryModel)
+                .outerjoin(InventoryBatchModel, and_(
+                    InventoryBatchModel.id == InventoryLedgerEntryModel.inventory_batch_id,
+                    InventoryBatchModel.user_id == user_id,
+                ))
+                .outerjoin(MasterIngredientModel, MasterIngredientModel.id == InventoryBatchModel.master_ingredient_id)
+                .outerjoin(CookingSessionModel, and_(
+                    CookingSessionModel.id == InventoryLedgerEntryModel.cooking_session_id,
+                    CookingSessionModel.user_id == user_id,
+                ))
+                .outerjoin(RecipeModel, RecipeModel.id == CookingSessionModel.recipe_id)
                 .where(*filters)
                 .order_by(
                     InventoryLedgerEntryModel.created_at.desc(),
@@ -777,9 +794,8 @@ class InventoryService:
                 .offset((query.page - 1) * query.per_page)
                 .limit(query.per_page)
             )
-            entries = list(result.scalars().all())
             return InventoryLedgerListResponseDTO(
-                items=[self._map_ledger(entry) for entry in entries],
+                items=[self._map_ledger(*row) for row in result],
                 total=total,
                 page=query.page,
                 per_page=query.per_page,
@@ -1072,10 +1088,23 @@ class InventoryService:
         return batch.unit
 
     @staticmethod
-    def _map_ledger(entry: InventoryLedgerEntryModel) -> InventoryLedgerEntryDTO:
+    def _map_ledger(entry: InventoryLedgerEntryModel, ingredient_id: UUID | None,
+                    ingredient_name: str | None, recipe_id: UUID | None,
+                    recipe_name: str | None) -> InventoryLedgerEntryDTO:
+        # Bulk cart transfers write all lines in one PostgreSQL transaction.
+        # CURRENT_TIMESTAMP is constant for that transaction, not for the cart's lifetime.
+        shopping_session_id = None
+        if entry.event_type == InventoryLedgerEventType.INITIAL_STOCK and entry.reason == "Shopping item purchase":
+            cart = (entry.idempotency_key or "").rpartition(":")[0]
+            shopping_session_id = f"{cart}:{entry.created_at.isoformat()}" if cart else str(entry.id)
         return InventoryLedgerEntryDTO(
             id=entry.id,
             inventory_batch_id=entry.inventory_batch_id,
+            ingredient_id=ingredient_id,
+            ingredient_name=ingredient_name,
+            recipe_id=recipe_id,
+            recipe_name=recipe_name,
+            shopping_session_id=shopping_session_id,
             event_type=entry.event_type,
             quantity_before=entry.quantity_before,
             quantity_delta=entry.quantity_delta,

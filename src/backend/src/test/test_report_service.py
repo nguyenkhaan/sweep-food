@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ClauseElement
 
-from src.model.enum_model import InventoryBatchType, MeasurementUnit
+from src.model.enum_model import InventoryBatchType, InventoryLedgerEventType, MeasurementUnit
 from src.model.waste_reduction_event_model import WasteReductionEventModel
 from src.module.reports import report_service
 from src.module.reports.report_dto import WasteReductionPeriod
@@ -89,7 +89,9 @@ def build_event(
     """Build a report event already scoped to the requested metric version."""
     return WasteReductionEventModel(
         id=UUID(f"018f0f90-26e6-7ce7-8f61-{event_id:012d}"),
-        inventory_ledger_entry_id=UUID(f"018f0f90-26e6-7ce7-8f62-{event_id:012d}"),
+        inventory_ledger_entry_id=UUID(
+            f"018f0f90-26e6-7ce7-8f62-{event_id:012d}"
+        ),
         user_id=USER_ID,
         inventory_batch_id=UUID(f"018f0f90-26e6-7ce7-8f63-{event_id:012d}"),
         cooking_session_id=UUID(f"018f0f90-26e6-7ce7-8f64-{event_id:012d}"),
@@ -178,6 +180,8 @@ def test_aggregate_uses_all_eligible_mass_but_returns_only_top_five() -> None:
     )
 
     assert response.total_saved_kg == Decimal("1.601")
+    assert response.saved_ingredient_count == 2
+    assert response.on_time_percent is None  # Missing evidence is not 100%.
     assert response.weekly_series == [Decimal("1.601")]
     assert response.weekly_labels == [date(2026, 8, 31)]
     assert response.top_saved_ingredients[0].name == "Tomato ripe"
@@ -226,6 +230,7 @@ async def test_report_service_queries_only_current_user_and_metric_version(
             ),
             FakeScalarResult(datetime(2026, 9, 1, 1, tzinfo=UTC)),
             FakeScalarResult(3),
+            FakeEventResult([]),
         ]
     )
     monkeypatch.setattr(
@@ -245,3 +250,17 @@ async def test_report_service_queries_only_current_user_and_metric_version(
     assert METRIC_VERSION in first_query_parameters.values()
     assert response.total_saved_kg == Decimal("0.5")
     assert response.coverage.missing_evidence_count == 3
+
+
+def test_on_time_rate_weights_mass_not_number_of_movements() -> None:
+    bounds = current_period_bounds(WasteReductionPeriod.MONTH)
+    response = aggregate_waste_reduction_events(
+        [], period=WasteReductionPeriod.MONTH, bounds=bounds,
+        coverage=WasteReductionCoverage(None, 0, 0), other_movements=[
+            (InventoryLedgerEventType.MANUAL_CONSUMPTION, Decimal("0.3"), True),
+            (InventoryLedgerEventType.MANUAL_CONSUMPTION, Decimal("0.1"), False),
+            (InventoryLedgerEventType.DISCARDED, Decimal("0.1"), False),
+            (InventoryLedgerEventType.DISCARDED, Decimal("0.8"), True),
+        ],
+    )
+    assert response.on_time_percent == 60

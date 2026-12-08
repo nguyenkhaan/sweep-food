@@ -5,7 +5,6 @@ import 'package:sweepfood/features/personalization/domain/entities/personalizati
 import 'package:sweepfood/features/personalization/domain/entities/personalization_profile.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 
 @immutable
 class Stage2WizardState {
@@ -77,15 +76,13 @@ final stage2MealPlanWizardControllerProvider = NotifierProvider.autoDispose<
 >(Stage2MealPlanWizardController.new);
 
 class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
-  SafetyEditBase? _base;
-  late PersonalizationState _initial;
+  late PrimaryGoal _goal;
   @override
   Stage2WizardState build() {
-    _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final current = ref.read(personalizationControllerProvider);
-    _initial = current;
     final bio = current.mealPlan.biometrics;
     final goal = current.personalization.primaryGoal;
+    _goal = goal;
     final computed = NutritionCalculator.computeTargets(
       sex: bio.sex,
       age: bio.age,
@@ -110,13 +107,19 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
       schedule: current.mealPlan.schedule,
     );
   }
+  void updateBiometrics(BiometricsProfile biometrics, PrimaryGoal goal) {
+    final next = biometrics.copyWith(activityLevel: state.biometrics.activityLevel);
+    if (next == state.biometrics && goal == _goal) return;
+    _goal = goal;
+    _recalculateTargetsIfAuto(next);
+  }
 
   void _recalculateTargetsIfAuto(BiometricsProfile nextBio) {
     if (state.targets.isCustomOverride) {
       state = state.copyWith(biometrics: nextBio);
       return;
     }
-    final goal = ref.read(personalizationControllerProvider).personalization.primaryGoal;
+    final goal = _goal;
     final computed = NutritionCalculator.computeTargets(
       sex: nextBio.sex,
       age: nextBio.age,
@@ -182,7 +185,7 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
   }
 
   void resetTargetsToFormula() {
-    final goal = ref.read(personalizationControllerProvider).personalization.primaryGoal;
+    final goal = _goal;
     final computed = NutritionCalculator.computeTargets(
       sex: state.biometrics.sex,
       age: state.biometrics.age,
@@ -342,39 +345,4 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
     }
   }
 
-  Future<bool> submit() async {
-    if (state.isSaving) return false;
-    state = state.copyWith(isSaving: true);
-    try {
-
-    final base = _initial;
-    final updatedPers = base.personalization.copyWith(
-      cookingStyles: state.cookingStyles,
-      lovedIngredients: state.lovedIngredients,
-    );
-    final updatedNutrition = base.nutrition.copyWith(
-      dislikedIngredients: state.dislikedIngredients,
-    );
-    final mealPlan = MealPlanProfile(
-      completed: true,
-      completedAt: DateTime.now().toUtc(),
-      mode: 'solo',
-      biometrics: state.biometrics,
-      targets: state.targets,
-      schedule: state.schedule,
-    );
-
-    final synced = await ref
-        .read(personalizationControllerProvider.notifier)
-        .saveStage2(
-          base: _base,
-          mealPlan: mealPlan,
-          personalization: updatedPers,
-          nutrition: updatedNutrition,
-        );
-    return synced;
-    } finally {
-      if (ref.mounted) state = state.copyWith(isSaving: false);
-    }
-  }
 }
