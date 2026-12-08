@@ -65,6 +65,9 @@ class AuthInterceptor extends Interceptor {
       final retry = req
         ..extra[_retriedKey] = true
         ..headers['Authorization'] = 'Bearer $token';
+      if (retry.data is FormData) {
+        retry.data = (retry.data as FormData).clone();
+      }
       final response = await _refresher.fetch<dynamic>(retry);
       return handler.resolve(response);
     } on DioException catch (e) {

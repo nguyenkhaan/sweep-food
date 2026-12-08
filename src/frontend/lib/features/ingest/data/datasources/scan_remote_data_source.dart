@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
@@ -28,7 +31,7 @@ class ScanRemoteDataSource {
             field: 'file',
             path: mediaPath,
             filename: null,
-            contentType: type == ScanType.voice ? 'audio/wav' : null,
+            contentType: _resolveContentType(type, mediaPath),
           ),
       ],
       receiveTimeout: AppConstants.aiUploadReceiveTimeout,
@@ -39,6 +42,59 @@ class ScanRemoteDataSource {
       if (recovered != null) return recovered;
     }
     return ScanJobDto.fromJson(payload, fallbackType: type);
+  }
+
+  /// Resolves an explicit backend-accepted MIME type so uploads never fall
+  /// back to `application/octet-stream` (which `/extractions/*` rejects with
+  /// HTTP 422).
+  String? _resolveContentType(ScanType type, String mediaPath) {
+    if (type == ScanType.voice) return 'audio/wav';
+    final lower = mediaPath.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    return _sniffImageMimeType(mediaPath);
+  }
+
+  String? _sniffImageMimeType(String mediaPath) {
+    if (kIsWeb) return null;
+    try {
+      final file = File(mediaPath);
+      if (!file.existsSync()) return null;
+      final raf = file.openSync();
+      try {
+        final header = raf.readSync(12);
+        if (header.length >= 8 &&
+            header[0] == 0x89 &&
+            header[1] == 0x50 &&
+            header[2] == 0x4E &&
+            header[3] == 0x47) {
+          return 'image/png';
+        }
+        if (header.length >= 3 &&
+            header[0] == 0xFF &&
+            header[1] == 0xD8 &&
+            header[2] == 0xFF) {
+          return 'image/jpeg';
+        }
+        if (header.length >= 12 &&
+            header[0] == 0x52 &&
+            header[1] == 0x49 &&
+            header[2] == 0x46 &&
+            header[3] == 0x46 &&
+            header[8] == 0x57 &&
+            header[9] == 0x45 &&
+            header[10] == 0x42 &&
+            header[11] == 0x50) {
+          return 'image/webp';
+        }
+      } finally {
+        raf.closeSync();
+      }
+    } on Object {
+      // Fall back to Dio's default extension inference if the file cannot be read.
+    }
+    return null;
   }
 
   /// The current ASR envelope is backward-compatible and exposes only the

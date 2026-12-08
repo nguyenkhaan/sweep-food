@@ -137,7 +137,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.pantry,
-                builder: (context, state) => PantryScreen(healthFilter: state.uri.queryParameters['health']),
+                builder: (context, state) => PantryScreen(
+                  healthFilter: state.uri.queryParameters['health'],
+                ),
                 routes: [
                   GoRoute(
                     path: Routes.addIngredient, // '/pantry/add'
@@ -181,7 +183,7 @@ GoRouter appRouter(Ref ref) {
                     builder: (context, state) {
                       final modeQuery = state.uri.queryParameters['mode'];
                       final initialMode = switch (modeQuery) {
-                        'fridge' => CameraScanMode.fridge,
+                        'fridge' || 'ingredients' => CameraScanMode.fridge,
                         'receipt' => CameraScanMode.receipt,
                         _ => CameraScanMode.label,
                       };
@@ -227,7 +229,8 @@ GoRouter appRouter(Ref ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => ScanFailedScreen(
                       type: state.extra as ScanType?,
-                      serviceUnavailable: state.uri.queryParameters['service'] == 'unavailable',
+                      serviceUnavailable:
+                          state.uri.queryParameters['service'] == 'unavailable',
                     ),
                   ),
                 ],
@@ -239,14 +242,18 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.suggestions,
-                builder: (context, state) => SuggestionListScreen(initialFilter: state.uri.queryParameters['filter']),
+                builder: (context, state) => SuggestionListScreen(
+                  initialFilter: state.uri.queryParameters['filter'],
+                ),
                 routes: [
                   GoRoute(
                     path: Routes.dish, // '/suggestions/dish/:id'
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => DishDetailScreen(
                       dishId: state.pathParameters['id']!,
-                      initialServings: int.tryParse(state.uri.queryParameters['servings'] ?? ''),
+                      initialServings: int.tryParse(
+                        state.uri.queryParameters['servings'] ?? '',
+                      ),
                       suggestion: state.extra as DishSuggestion?,
                     ),
                   ),
@@ -312,7 +319,8 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.mealPlanSetup,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => const Stage1OnboardingFlowScreen(fromProfile: true),
+        builder: (context, state) =>
+            const Stage1OnboardingFlowScreen(fromProfile: true),
       ),
       GoRoute(
         path: Routes.favorites,
@@ -380,9 +388,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.settingsNutritionSetup,
         parentNavigatorKey: _rootKey,
-        builder: (context, state) =>
-            Stage1OnboardingFlowScreen(fromProfile: true, section:
-                FoodProfileSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull),
+        builder: (context, state) => Stage1OnboardingFlowScreen(
+          fromProfile: true,
+          section: FoodProfileSection.values
+              .where((s) => s.name == state.uri.queryParameters['section'])
+              .firstOrNull,
+        ),
       ),
       GoRoute(
         path: Routes.settingsKitchenPreferences,
@@ -406,4 +417,3 @@ GoRouter appRouter(Ref ref) {
     ],
   );
 }
-
