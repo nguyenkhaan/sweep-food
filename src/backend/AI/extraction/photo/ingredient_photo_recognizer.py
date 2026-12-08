@@ -27,15 +27,19 @@ from src.core.setting import (
 logger = logging.getLogger(__name__)
 
 INGREDIENT_PHOTO_PROMPT: Final[str] = (
-    "List each distinct visible raw ingredient or unprepared food once. "
-    "Do not guess contents of closed or opaque containers or unreadable bottles and jars; "
-    "set has_opaque_containers to true if present. Ignore cooked dishes and non-food objects. "
-    "Use common lowercase Vietnamese names without quantities. Supply quantity only when "
-    "clearly countable with unit PIECE or PACK; otherwise both are null. Never estimate weight. "
-    "Set confidence to HIGH, MEDIUM, or LOW. Note is a short Vietnamese description of "
-    "location or packaging, about 60 characters, or null. Return only JSON: "
-    '{"items": [{"name": "string", "quantity": null, "unit": null, '
-    '"confidence": "HIGH|MEDIUM|LOW", "note": null}], "has_opaque_containers": false}.'
+    "You are identifying visible cooking ingredients in a photo of a fridge, counter, or grocery haul for a Vietnamese pantry app.\n"
+    "Scan the entire image carefully (all open shelves, clear-front drawers, open boxes, bowls, transparent plastic bags, mesh bags, and clearly visible milk cartons, condensed milk, or yogurt cups).\n"
+    "List each distinct visible raw ingredient, fresh produce, or clearly visible dairy/pantry staple ONCE.\n"
+    "Strict anti-hallucination rules:\n"
+    "- ONLY include an item when you can clearly see and recognize it in focus.\n"
+    "- Every item must match a specific object you can point to in this image; never add an item just because it is commonly kept in fridges or was mentioned above.\n"
+    '- OMIT anything out of focus, blurred in the background, hidden inside opaque/cloudy plastic bags, or ambiguous — do NOT guess generic labels like "rau xanh" or "nấm" when unsure.\n'
+    '- Do NOT split one ingredient into two entries (e.g. pork with skin is one "thịt heo"; multiple cucumbers are one "dưa chuột").\n'
+    "- Do NOT guess contents of closed opaque containers, pots with lids, or unreadable bottles/jars; set has_opaque_containers to true if any are present.\n"
+    "- Ignore cooked dishes, prepared salads/meals (including any vegetables, mushrooms, or herbs garnishing a cooked dish), water/soda/beer/juice bottles, cosmetics, toys, and all non-food objects.\n"
+    "Use common lowercase Vietnamese names without quantities. Supply quantity only when clearly countable with unit PIECE or PACK; otherwise both are null. Never estimate weight.\n"
+    "Set confidence to HIGH, MEDIUM, or LOW. Note is a short Vietnamese description of location or packaging (max 60 chars) or null.\n"
+    'Return only JSON: {"items": [{"name": "string", "quantity": null, "unit": null, "confidence": "HIGH|MEDIUM|LOW", "note": null}], "has_opaque_containers": false}.'
 )
 
 

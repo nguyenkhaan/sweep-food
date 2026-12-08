@@ -156,6 +156,7 @@ def test_photo_and_openai_default_settings_do_not_depend_on_dotenv(
         "OPENAI_OCR_REASONING_EFFORT",
         "OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT",
         "INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS",
+        "INGREDIENT_PHOTO_MAX_DIM",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -165,12 +166,17 @@ def test_photo_and_openai_default_settings_do_not_depend_on_dotenv(
         assert reloaded.OPENAI_TIMEOUT_SECONDS == 45
         assert reloaded.OPENAI_GUARD_TIMEOUT_SECONDS == 12
         assert reloaded.INGREDIENT_PHOTO_DEADLINE_SECONDS == 60
-        assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "medium"
+        assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "low"
         assert reloaded.INGREDIENT_PHOTO_MAX_COMPLETION_TOKENS == 4096
+        assert reloaded.INGREDIENT_PHOTO_MAX_DIM == 720
 
-        monkeypatch.setenv("OPENAI_OCR_REASONING_EFFORT", "low")
+        monkeypatch.setenv("OPENAI_OCR_REASONING_EFFORT", "high")
         reloaded = importlib.reload(setting_module)
         assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "low"
+
+        monkeypatch.setenv("OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT", "medium")
+        reloaded = importlib.reload(setting_module)
+        assert reloaded.OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT == "medium"
     finally:
         monkeypatch.undo()
         importlib.reload(setting_module)

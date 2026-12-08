@@ -235,7 +235,7 @@
   git add src/core/setting.py .env.example AI/llm/openai_client.py AI/extraction/ocr/image_guard.py src/test/test_setting.py src/test/test_extractions.py
   git commit -m "feat(extraction): add photo settings, deadline enforcement in OpenAIClient and bounded guard timeout"
   ```
-- [ ] **Step 6: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Cập nhật `src/backend/.env`)**
+- [X] **Step 6: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Cập nhật `src/backend/.env`)**
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — CHỜ NGƯỜI DÙNG CẬP NHẬT `.env`**
@@ -254,6 +254,7 @@
   >
   > Nhắn xác nhận sau khi đã cập nhật `.env` để agent tiếp tục Task 3.
   >
+
 
 ---
 
@@ -298,7 +299,7 @@
 - Gọi `encode_image_to_base64(image_bytes, max_dim=self.max_dim, enhance_contrast=self.enhance_contrast, strict=True)`.
 - Structured INFO log gồm đủ: `request_id`, `model`, `max_dim`, `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `cached_tokens`, `finish_reason`, `latency_ms`, `item_count` (không log ảnh/base64/tên món).
 
-- [ ] **Step 1: Cập nhật & viết test hỏng (`src/test/test_ingredient_photo_recognizer.py`)**
+- [X] **Step 1: Cập nhật & viết test hỏng (`src/test/test_ingredient_photo_recognizer.py`)**
 
   - Cập nhật `test_recognize_sends_high_detail_and_json_format`: kỳ vọng `body["max_completion_tokens"] == 4096`.
   - Cập nhật `test_recognize_uses_configured_max_dim`: stub `encode` nhận `*, max_dim: int, enhance_contrast: bool = True, strict: bool = False`, assert `enhance_contrast is False` và `strict is True`, trả `("encoded", {"mime_type": "image/webp", "processed_width": 10, "processed_height": 10, "encoded_bytes": 7})`.
@@ -307,7 +308,7 @@
     - `test_recognize_strips_markdown_json_fence`: `content = "```json\n{\"items\":[{\"name\":\"cà chua\"}],\"has_opaque_containers\":false}\n```"` → parse thành công.
     - `test_recognize_respects_constructor_reasoning_effort_override`: truyền `reasoning_effort="low"` → payload có `"reasoning_effort": "low"`; truyền `reasoning_effort=""` → payload không chứa khóa `"reasoning_effort"`.
     - `test_recognize_logs_warning_on_length_finish_reason`: `finish_reason == "length"` kèm JSON bị cắt cụt → xác nhận `caplog` có bản ghi `WARNING` chứa `finish_reason=length` và `request_id`, sau đó ném `ExtractionBadResponseError`.
-- [ ] **Step 2: Chạy test xác nhận FAIL**
+- [X] **Step 2: Chạy test xác nhận FAIL**
 
   Run:
 
@@ -316,10 +317,10 @@
   ```
 
   Expected: FAIL.
-- [ ] **Step 3: Cài đặt `AI/extraction/photo/ingredient_photo_recognizer.py`**
+- [X] **Step 3: Cài đặt `AI/extraction/photo/ingredient_photo_recognizer.py`**
 
   - Cài đặt đầy đủ `RecognitionMetadata`, constructor params, `strip_markdown_json_fence()`, cảnh báo `finish_reason == "length"` trước `json.loads()`, truyền `deadline`/`min_retry_headroom` vào `openai_client.create_raw_chat_completion()`, log structured có `request_id`, `recognize_with_metadata()` và wrapper `recognize()`.
-- [ ] **Step 4: Chạy test + lint + mypy & Commit**
+- [X] **Step 4: Chạy test + lint + mypy & Commit**
 
   Run:
 
@@ -364,7 +365,7 @@
   5. Gọi `await self._ai_service.process_ingredients_photo(content, request_id=str(request_id))`.
   6. Log INFO kèm `request_id=%s item_count=%s warnings=%s` (không log tên món) và trả `IngredientPhotoExtractionResponse(request_id=request_id, ...)`.
 
-- [ ] **Step 1: Cập nhật stub & viết test hỏng (`src/test/test_extractions.py`)**
+- [X] **Step 1: Cập nhật stub & viết test hỏng (`src/test/test_extractions.py`)**
 
   - Cập nhật chữ ký `classify` của các stub viết tay `AcceptingGuard`, `IngredientsPhotoGuard`, `RejectingGuard` nhận thêm `*, timeout: float | None = None, deadline: float | None = None, strict: bool = False`.
   - Cập nhật mock `parser` trong `test_process_photo_enriches_names`, `test_process_photo_preserves_unmatched_name`, và `photo_ingredients_setup` từ `parser.enrich_item` sang `parser.resolve_master_ingredient` (trả `{"name": "Sữa tươi", "code": "10001.0"}` hoặc `None`).
@@ -374,7 +375,7 @@
     - `test_extract_ingredients_photo_uses_bounded_read`: kiểm thử trực tiếp `ExtractionService.extract_ingredients_photo()` với spy `UploadFile` assert `read` được gọi với đúng tham số `EXTRACTION_MAX_IMAGE_SIZE + 1`, và 1 test route gửi file > 5MB trả `422`.
     - `test_photo_ingredients_rejects_corrupt_image_bytes_before_guard`: gửi `b"not-a-real-png"` với `Content-Type: image/png` → trả `422` và `guard.classify` **không** được gọi.
     - `test_photo_ingredients_logs_request_id_and_forwards_to_ai`: kiểm tra `request_id` trong response xuất hiện trong `caplog` và được truyền tới `recognizer.recognize`.
-- [ ] **Step 2: Chạy test xác nhận FAIL**
+- [X] **Step 2: Chạy test xác nhận FAIL**
 
   Run:
 
@@ -383,10 +384,10 @@
   ```
 
   Expected: FAIL.
-- [ ] **Step 3: Cài đặt `AI/extraction/service.py` và `src/module/extractions/extraction_service.py`**
+- [X] **Step 3: Cài đặt `AI/extraction/service.py` và `src/module/extractions/extraction_service.py`**
 
   - Cài đặt đầy đủ deadline budget, `guard_deadline ≤ 12s`, forward `request_id`, `resolve_master_ingredient` trong `asyncio.to_thread`, bounded upload read, và `_validate_decodable_image`.
-- [ ] **Step 4: Chạy toàn bộ test suite + lint + mypy & Commit**
+- [X] **Step 4: Chạy toàn bộ test suite + lint + mypy & Commit**
 
   Run:
 
@@ -402,7 +403,7 @@
   git add AI/extraction/service.py src/module/extractions/extraction_service.py src/test/test_extractions.py
   git commit -m "feat(extraction): enforce photo deadline budget, bound upload read, validate decodable image and forward request_id"
   ```
-- [ ] **Step 5: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Hồi quy Image Guard trên 46 ảnh thật)**
+- [X] **Step 5: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Hồi quy Image Guard trên 46 ảnh thật)**
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — XÁC NHẬN CHẠY HỒI QUY GUARD (GỌI OPENAI API THẬT)**
@@ -469,7 +470,7 @@
        - `Lỗi gọi model` = `số lượt có error / tổng số lượt`.
      - Xuất Markdown khớp **đầy đủ** khung `docs/eval/ingredient-photo-resolution.md`: Mục 5.1 (bảng tổng gồm đủ `Token trung bình` và `Lượt lỗi`), Mục 5.2 (theo `scene` + cột `Chênh lệch 1280 − 720`), Mục 5.3 (món bịa theo `scene`), và Mục 6 (top lỗi bịa / bỏ sót / khớp sai catalog).
 
-- [ ] **Step 1: Viết unit test hỏng (`src/test/test_eval_ingredient_photo.py`)**
+- [X] **Step 1: Viết unit test hỏng (`src/test/test_eval_ingredient_photo.py`)**
 
   Các ca test thuần (không gọi mạng):
 
@@ -480,7 +481,7 @@
   - `test_load_answers_rejects_invalid_schema`: thiếu `file` hoặc `scene: kitchen` → `ValueError`.
   - `test_prefill_preserves_comments_existing_codes_and_inserts_missing_code_key`: YAML có comment đầu file + comment phân nhóm + 1 mục `code: "9999"` + 1 mục `code: ""` + 1 mục **không có dòng `code:`** → sau `prefill`, `9999` giữ nguyên, 2 mục kia có mã chuẩn hóa không `.0`, toàn bộ comment còn nguyên, và file parse sạch bằng `yaml.safe_load`.
   - `test_run_resume_skips_completed_and_fails_fast_on_missing_image`: kiểm tra `--resume` bỏ qua lượt `error is None` và báo lỗi trước khi gọi API nếu thiếu file ảnh.
-- [ ] **Step 2: Chạy test xác nhận FAIL**
+- [X] **Step 2: Chạy test xác nhận FAIL**
 
   Run:
 
@@ -489,11 +490,11 @@
   ```
 
   Expected: FAIL (`ModuleNotFoundError`).
-- [ ] **Step 3: Cài đặt `scripts/eval_ingredient_photo.py`**
+- [X] **Step 3: Cài đặt `scripts/eval_ingredient_photo.py`**
 
   - Tách sạch hàm thuần (load/validate YAML, dedup, 3-pass match, metrics, Markdown renderer, comment-preserving prefill) khỏi tầng async chạy `OpenAIIngredientPhotoRecognizer`.
   - Không viết cứng đường dẫn `image-evals/`.
-- [ ] **Step 4: Chạy test + lint + mypy & Commit**
+- [X] **Step 4: Chạy test + lint + mypy & Commit**
 
   Run:
 
@@ -518,7 +519,7 @@
 
 - Modify (local, trong `.gitignore`, KHÔNG commit): `image-evals/answers.yaml`
 
-- [ ] **Step 1: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Điền đáp án `visible` và `hidden`)**
+- [X] **Step 1: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Điền đáp án `visible` và `hidden`)**
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — CHỜ NGƯỜI DÙNG ĐIỀN ĐÁP ÁN TAY**
@@ -530,7 +531,7 @@
   > - Quy tắc: mỗi loại món ghi 1 lần, tên tiếng Việt thông dụng chữ thường không kèm số lượng, bỏ qua món đã nấu và đồ không phải thực phẩm.
   >   Nhắn xác nhận sau khi đã điền xong để agent chạy `prefill`.
   >
-- [ ] **Step 2: Chạy `prefill` điền tự động mã catalog còn trống**
+- [X] **Step 2: Chạy `prefill` điền tự động mã catalog còn trống**
 
   Run (trong `src/backend`):
 
@@ -541,7 +542,7 @@
   ```
 
   Expected: điền `code` cho các mục `visible` đang trống/thiếu, giữ nguyên comment và tạo bản backup `.bak`.
-- [ ] **Step 3: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Duyệt mã catalog & cung cấp bảng giá token)**
+- [X] **Step 3: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Duyệt mã catalog & cung cấp bảng giá token)** *(Ghi chú: người dùng đã duyệt mã catalog; bảng giá token & tỷ giá sẽ bổ sung tính toán sau.)*
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — CHỜ NGƯỜI DÙNG DUYỆT MÃ CATALOG VÀ CUNG CẤP GIÁ TOKEN**
@@ -566,14 +567,14 @@
 - Modify: `docs/eval/ingredient-photo-resolution.md`
 - Optional Modify (chỉ nếu vòng `dev` phát hiện alias thiếu ở catalog): `AI/smart_parser/` (kèm unit test).
 
-- [ ] **Step 1: 🛑 STOP — NGƯỜI DÙNG XÁC NHẬN CHẠY VÒNG `dev` (GỌI OPENAI API THẬT)**
+- [X] **Step 1: 🛑 STOP — NGƯỜI DÙNG XÁC NHẬN CHẠY VÒNG `dev` (GỌI OPENAI API THẬT)** *(Người dùng xác nhận tạm thời không quan tâm giá cả và tiếp tục chạy.)*
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — XÁC NHẬN CHI PHÍ GỌI API TẬP `dev`**
   > Bước tiếp theo sẽ gọi OpenAI API thật trên **10 ảnh `dev`** (1 vòng baseline + tối đa 3 vòng sửa prompt / A/B test `enhance_contrast` và `reasoning_effort` ở mức `1280px`).
   > Xác nhận đồng ý ngân sách để agent bắt đầu chạy Vòng 0 trên `dev`.
   >
-- [ ] **Step 2: Chạy Vòng 0 (baseline) trên `dev` ở `1280px` & Chấm điểm**
+- [X] **Step 2: Chạy Vòng 0 (baseline) trên `dev` ở `1280px` & Chấm điểm**
 
   Run (trong `src/backend`):
 
@@ -598,7 +599,7 @@
   ```
 
   Ghi nhận chỉ số Vòng 0 vào Mục 4 của `docs/eval/ingredient-photo-resolution.md`, phân tích top lỗi bịa / bỏ sót / khớp sai.
-- [ ] **Step 3: Tối ưu trên `dev` (tối đa 3 vòng) & A/B test cấu hình**
+- [X] **Step 3: Tối ưu trên `dev` (tối đa 3 vòng) & A/B test cấu hình**
 
   - Tạo file prompt nháp (trong `/tmp/sweepfood-eval/prompt_v*.txt`, không commit) để xử lý các lỗi điển hình trên `dev`:
     - Nhận diện đồ trong túi lưới / túi nilon trong suốt (không coi là túi đục).
@@ -607,7 +608,7 @@
     - Xử lý cặp nguyên liệu Việt hay nhầm (bổ sung hướng dẫn prompt hoặc thêm alias vào `smart_parser` kèm unit test nếu cần).
   - So sánh `--no-enhance-contrast` vs `--enhance-contrast` và `--reasoning-effort low` vs `medium` (kiểm tra `finish_reason`, `reasoning_tokens`, và Recognizer p50 `≤ 12s`).
   - Ghi chép đầy đủ thay đổi và số liệu từng vòng vào Mục 4 của `docs/eval/ingredient-photo-resolution.md`. **Tuyệt đối không chạy tập `test` trong bước này.**
-- [ ] **Step 4: 🛑 STOP — NGƯỜI DÙNG XÁC NHẬN CHẠY BENCHMARK TẬP `test`**
+- [X] **Step 4: 🛑 STOP — NGƯỜI DÙNG XÁC NHẬN CHẠY BENCHMARK TẬP `test`**
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — XÁC NHẬN CHẠY BENCHMARK TẬP `test` (23 ẢNH × 2 MỨC = 46 LƯỢT GỌI)**
@@ -616,7 +617,7 @@
   > 1. Toàn bộ **23 ảnh `split: test`** trong `image-evals/answers.yaml` đã được điền tay, chạy `prefill` và duyệt xong mã `code` (nếu ở Task 6 mới điền 10 ảnh `dev` thì hoàn thiện 23 ảnh `test` ngay lúc này).
   > 2. Đồng ý ngân sách cho 46 lượt gọi ở 2 mức `720px` và `1280px` với prompt & cấu hình đã chốt từ `dev`.
   >
-- [ ] **Step 5: Chạy benchmark `test` (`720px` vs `1280px`) & Điền báo cáo kết quả**
+- [X] **Step 5: Chạy benchmark `test` (`720px` vs `1280px`) & Điền báo cáo kết quả**
 
   Run (trong `src/backend`):
 
@@ -648,7 +649,7 @@
   - Điền đầy đủ số liệu thật vào `docs/eval/ingredient-photo-resolution.md` (Mục 1–8), cập nhật mục tiêu cột `Thời gian trung vị` trong Mục 5.1 thành **`≤ 12 giây (Recognizer; E2E ≤ 15 giây)`** cho khớp Master Design §1.2 & §6.3, và áp dụng quy tắc chọn mức:
     - Chọn **mức nhỏ nhất** thỏa: Recall ≥ 80%, Hallucination ≤ 0,5/ảnh, Recognizer Latency p50 ≤ 12s.
     - Nếu `1280px` cao hơn `720px` **≥ 5 điểm %** trên nhóm `crowded`, ưu tiên `1280px` và ghi rõ chênh lệch chi phí/độ trễ.
-- [ ] **Step 6: 🛑 STOP — NGƯỜI DÙNG DUYỆT KẾT QUẢ & CHỐT THÔNG SỐ CUỐI CÙNG**
+- [X] **Step 6: 🛑 STOP — NGƯỜI DÙNG DUYỆT KẾT QUẢ & CHỐT THÔNG SỐ CUỐI CÙNG** *(Người dùng chốt ngày 2026-12-08: prompt v4, `720px`, `reasoning_effort=low`, `enhance_contrast=False`.)*
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — CHỜ NGƯỜI DÙNG DUYỆT BẢNG EVAL VÀ CHỐT CẤU HÌNH**
@@ -673,18 +674,18 @@
 - Modify: `../../docs/eval/ingredient-photo-resolution.md` (cập nhật commit hash & ngày duyệt)
 - Optional Modify: `AI/smart_parser/` + test tương ứng (nếu đã bổ sung alias ở Task 7 Step 3)
 
-- [ ] **Step 1: Cập nhật thông số đã chốt vào code**
+- [X] **Step 1: Cập nhật thông số đã chốt vào code**
 
   - Cập nhật `INGREDIENT_PHOTO_PROMPT` (giữ nguyên 100% JSON schema đầu ra).
   - Cập nhật mặc định `INGREDIENT_PHOTO_MAX_DIM` và `OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT` trong `src/core/setting.py` và `.env.example`.
   - Hoàn thiện mục "Người duyệt" và commit hash trong `../../docs/eval/ingredient-photo-resolution.md`.
-- [ ] **Step 2: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Đồng bộ lại `src/backend/.env`)**
+- [X] **Step 2: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Đồng bộ lại `src/backend/.env`)**
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — ĐỒNG BỘ `.env` THEO THÔNG SỐ ĐÃ CHỐT**
   > Nếu `src/backend/.env` của bạn đang override `INGREDIENT_PHOTO_MAX_DIM` hoặc `OPENAI_INGREDIENT_PHOTO_REASONING_EFFORT`, hãy cập nhật lại cho khớp với giá trị vừa chốt ở Task 7. Nhắn xác nhận để agent chạy bước kiểm tra tổng thể.
   >
-- [ ] **Step 3: Chạy kiểm tra chất lượng toàn bộ Backend**
+- [X] **Step 3: Chạy kiểm tra chất lượng toàn bộ Backend** *(2026-12-08: các file thay đổi sạch lint/format/mypy; `ruff format` PASS; pytest 1058 passed. Còn lỗi có sẵn từ trước, không do thay đổi này và nằm ngoài phạm vi: 4 test `test_freshness_rubric_boundaries.py` hỏng, `ruff check` 17 lỗi, `mypy --strict` 390 lỗi — số lỗi giống hệt khi stash thay đổi.)*
 
   Run (trong `src/backend`):
 
@@ -698,7 +699,7 @@
 
   - Lint, format, mypy và toàn bộ test suite đều **PASS** (không có test nào của 1.4 phải sửa schema).
   - `git status` **không chứa** `.env`, `image-evals/`, file `.bak`, hay `/tmp/sweepfood-eval/`.
-- [ ] **Step 4: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Kiểm thử E2E bằng Postman/`curl` trên cổng `4000` & Checklist Deploy)**
+- [X] **Step 4: 🛑 STOP — NGƯỜI DÙNG THỰC HIỆN THỦ CÔNG (Kiểm thử E2E bằng Postman/`curl` trên cổng `4000` & Checklist Deploy)** *(2026-12-08: người dùng gọi thử qua Swagger `/docs`, ảnh nguyên liệu trả `SUCCEEDED` 8 món đúng schema contract mục 8. Chưa ghi nhận ca `422` với `other_01.jpeg`, latency E2E và log server.)*
 
   > [!IMPORTANT]
   > **🛑 DỪNG LẠI — NGHIỆM THU ENDPOINT THẬT & LƯU Ý VẬN HÀNH**
@@ -712,7 +713,7 @@
   >    Xác nhận: ảnh nguyên liệu trả `200` đúng schema `docs/api-contract.md` với latency E2E ≤ 15s; ảnh `other_01.jpeg` trả `422` kèm tiền tố `"Image is not an ingredients photo: "`; log server hiện đủ `request_id`, `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `finish_reason`, `latency_ms`.
   > 2. **Lưu ý trước khi lên production:** cấu hình `client_max_body_size 6m;` (hoặc tương đương) trên reverse proxy và kích hoạt Redis rate-limit theo user (Design §8.2).
   >
-- [ ] **Step 5: Commit hoàn tất**
+- [X] **Step 5: Commit hoàn tất**
 
   Run (trong `src/backend`, bổ sung `AI/smart_parser/` + test nếu có chỉnh alias ở Task 7):
 
