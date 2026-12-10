@@ -1,11 +1,13 @@
 # Created by https://www.toptal.com/developers/gitignore/api/python,flutter,kotlin
 # Edit at https://www.toptal.com/developers/gitignore?templates=python,flutter,kotlin
 data123/
+.env.production
 image-evals/
 ### Flutter ###
 # Flutter/Dart/Pub related
 **/doc/api/
 .dart_tool/
+render-deployment.md
 .flutter-plugins
 .flutter-plugins-dependencies
 .fvm/flutter_sdk
