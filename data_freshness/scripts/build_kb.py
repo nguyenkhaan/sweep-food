@@ -11,12 +11,12 @@ import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import yaml
 
-if __package__:
-    from .household_storage import compile_guides
+if TYPE_CHECKING or __package__:
+    from scripts.household_storage import compile_guides
 else:
     from household_storage import compile_guides
 
@@ -91,7 +91,9 @@ def load_knowledge_base() -> KnowledgeBase:
             ingredients[ingredient_id] = ingredient
 
     for ingredient_id, guide in compile_guides(REPO_ROOT, ingredients).items():
-        archetypes[ingredients[ingredient_id]["archetype"]]["preservation_protocols"]["household_storage"] = guide
+        archetypes[ingredients[ingredient_id]["archetype"]]["preservation_protocols"][
+            "household_storage"
+        ] = guide
 
     return KnowledgeBase(sources, claims, archetypes, ingredients)
 

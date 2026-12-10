@@ -51,15 +51,29 @@ jobs:
           version: "0.12.5"
           enable-cache: true
 
-      - name: Build and validate FreshCheck artifact
+      - name: Install FreshCheck dependencies
         working-directory: data_freshness
-        run: |
-          uv sync --all-groups --frozen
-          uv run python scripts/build_kb.py
-          timeout 100s uv run pytest -q tests
-          uv run ruff check scripts/build_kb.py tests/test_kb_invariants.py
-          uv run ruff format --check scripts/build_kb.py tests/test_kb_invariants.py
-          uv run mypy --strict scripts/build_kb.py
+        run: uv sync --all-groups --frozen
+
+      - name: Build FreshCheck artifact
+        working-directory: data_freshness
+        run: uv run python scripts/build_kb.py
+
+      - name: Test FreshCheck invariants
+        working-directory: data_freshness
+        run: timeout 100s uv run pytest -q tests
+
+      - name: Lint FreshCheck scripts
+        working-directory: data_freshness
+        run: uv run ruff check scripts/build_kb.py tests/test_kb_invariants.py
+
+      - name: Check FreshCheck formatting
+        working-directory: data_freshness
+        run: uv run ruff format --check scripts/build_kb.py tests/test_kb_invariants.py
+
+      - name: Type-check FreshCheck builder
+        working-directory: data_freshness
+        run: uv run mypy --strict scripts/build_kb.py
 
       - name: Validate backend sync, migrations, and downstream contracts
         working-directory: src/backend
