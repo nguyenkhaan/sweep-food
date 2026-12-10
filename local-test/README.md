@@ -84,3 +84,20 @@ Trong **Mua sắm**, tick cả dòng để chuyển sang **Đã mua** (chưa nh�
 **Chụp tủ lạnh:** vào **Kho → Thêm nguyên liệu → Chụp tủ lạnh**. Chụp một ngăn có đủ sáng, hoặc chọn ảnh từ thư viện. Để thử đường truyền mà không dùng ảnh cá nhân, có thể dùng `data_freshness/reference_images/vegetable/4007-carrots-usda.jpg`. Kiểm tra từng dòng nhận diện, sửa số lượng/đơn vị nếu cần và bỏ chọn những món không muốn lưu. Kho chỉ thay đổi sau khi xác nhận. Thử thêm một lần với quyền camera bị từ chối: lựa chọn ảnh có sẵn vẫn phải dùng được.
 
 Nhận diện thật dùng `POST /api/extractions/photo/ingredients`, cần phiên đăng nhập và khóa OpenAI của **backend thử nghiệm**. `/health/ai` báo `ready` không đảm bảo khóa này đã được cấu hình. Nếu dịch vụ không khả dụng, app phải cho thử lại hoặc nhập tay, không trả danh sách nguyên liệu giả. Không đưa khóa vào Flutter hay Git.
+
+## 3. Tài khoản demo của BE local (không dùng cho FE mock)
+
+| Dùng để thử | Số đăng nhập trên app | Số E.164 khi gọi API | Mật khẩu |
+|---|---|---|---|
+| Bếp có sẵn: ban đầu có 300 g gà, 500 g gạo tẻ, 400 g cà chua, 250 g cà rốt, 150 g nấm rơm; chưa khai dị ứng | `0900003101` | `+84900003101` | `123456` |
+| Bếp mới: ban đầu tủ trống, chưa làm cá nhân hóa | `0900003102` | `+84900003102` | `123456` |
+
+Đây là trạng thái **ban đầu**, không tự reset sau mỗi lần chạy. Nếu app đang đăng nhập tài khoản khác, đăng xuất trước khi đổi user. Mật khẩu 6 chữ số chỉ dành cho hai tài khoản demo này, **không phải OTP**. Tạo tài khoản khác qua app như bình thường: mật khẩu mới cần ít nhất 8 ký tự. SMS được chuyển tới [WireMock local](http://127.0.0.1:8000/__admin/requests); tìm request `/mock/sms` đúng số điện thoại và lấy `otp` trong **request body**. Email thử nằm ở [Mailpit](http://127.0.0.1:8025). Không dùng số thật hay mở các cổng này ra Internet.
+
+## 4. Dừng mà không mất tủ
+
+```powershell
+docker compose -f "$env:LOCALAPPDATA\SweepFood\local-backend\compose.yaml" stop
+```
+
+Lần sau chạy lại bước 1. **Không dùng `down -v`**: tùy chọn `-v` xóa volume chứa tài khoản và kho. Nếu API không lên, xem `docker compose -f "$env:LOCALAPPDATA\SweepFood\local-backend\compose.yaml" logs --tail 50 api`. OCR/ASR không bật trong cấu hình local mặc định; không chép khóa production vào repo hoặc thư mục hướng dẫn.
