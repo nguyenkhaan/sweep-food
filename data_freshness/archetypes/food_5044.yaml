@@ -1,0 +1,165 @@
+{
+  "archetype": "FOOD_5044",
+  "name_vi": "thanh long",
+  "applies_to_groups": [
+    "thanh long"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Tai còn gắn, vỏ nguyên",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của thanh long nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Tai khô héo nhưng vỏ chưa thối",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi thanh long tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vết tì khô nhỏ; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vết nứt hoặc đầu quả mốc, rỉ dịch thối",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Tai lá và vỏ thanh long ra sao?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Tai còn gắn, vỏ nguyên; hoặc tai khô héo nhưng vỏ chưa thối; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi tai còn gắn và vỏ nguyên, hoặc tai khô héo nhưng vỏ không thấy mốc hay thối ướt.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Gốc tai hoặc vỏ phủ mốc, mục ướt",
+          "guidance_vi": "Chọn khi thấy gốc tai hoặc vỏ phủ mốc, mục ướt; không chỉ do tai khô héo.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi tai hoặc vỏ bị che, không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Thân quả thanh long có vùng dập?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy vùng sụp ướt; hoặc vết tì khô nhỏ; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi không thấy vùng sụp ướt hoặc chỉ có vết tì nhỏ khô, không mốc hay dịch thối.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vùng dập nhũn ướt lan rộng",
+          "guidance_vi": "Chọn khi thấy vùng dập nhũn ướt lan rộng trên thân quả, không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ thân quả hoặc vùng nghi dập.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Hai đầu và vết nứt vỏ thanh long thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy mốc hoặc dịch; hoặc vết nứt nhỏ khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi hai đầu và vết nứt không thấy mốc hay dịch; vết nứt nhỏ nếu có vẫn khô.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vết nứt hoặc đầu quả mốc, rỉ dịch thối",
+          "guidance_vi": "Chọn khi thấy mốc hoặc dịch thối rỉ ở đầu quả hay vết nứt.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ hai đầu hoặc vết nứt cần kiểm tra.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ thanh long nguyên quả khô ráo trong ngăn mát; tránh đè dập và để riêng quả có dấu hiệu hư.",
+      "Nếu đã cắt để chế biến, giữ phần cắt trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

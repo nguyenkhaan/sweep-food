@@ -1,0 +1,165 @@
+{
+  "archetype": "FOOD_5040",
+  "name_vi": "Ổi, quả chín",
+  "applies_to_groups": [
+    "Ổi, quả chín"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Màu theo giống và độ chín, vỏ nguyên",
+      "touch": "Hình dạng giữ nguyên; độ mềm có thể thay đổi theo giống và độ chín.",
+      "smell": "Mùi tự nhiên của Ổi, quả chín nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Có sẹo hoặc đốm khô",
+      "touch": "Có thể hơi mềm hoặc nhăn theo độ chín, không thấy mô sụp ướt.",
+      "smell": "Mùi Ổi, quả chín tự nhiên nếu nhận thấy; không có mùi thối rõ."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Vết bầm khô nhỏ; cần xem xét thêm các vị trí khác.",
+      "touch": "Vùng tì hoặc biến dạng cần quan sát thêm, không suy đoán bên trong.",
+      "smell": "Không xác định được mùi hoặc có thay đổi cần xem xét thêm."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Mốc hoặc dịch thối ở đài hay cuống",
+      "touch": "Mô hư nếu thấy bị nhũn ướt hoặc rỉ dịch; không cần chạm.",
+      "smell": "Mùi thối rõ nếu tự nhận thấy; không đưa sát mũi để kiểm tra."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ ổi chín có màu và dấu vết gì?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Màu theo giống và độ chín, vỏ nguyên; hoặc có sẹo hoặc đốm khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi vỏ nguyên hoặc chỉ có sẹo, đốm khô; màu thay đổi theo giống và độ chín, không thấy mốc hay thối ướt.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vỏ mốc hoặc mục ướt",
+          "guidance_vi": "Chọn khi thấy vỏ mốc hoặc mục ướt, khác với đốm khô.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ bị che hoặc không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Vùng bầm trên thân ổi thế nào?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy vết sụp ướt; hoặc vết bầm khô nhỏ; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi không thấy vết sụp ướt hoặc chỉ có vết bầm nhỏ khô, không mốc hay rỉ dịch.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Vùng bầm sụp nhũn và rỉ dịch",
+          "guidance_vi": "Chọn khi vùng bầm nhìn thấy sụp nhũn và rỉ dịch; không cần chạm.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vùng thân quả cần xem bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Đài hoa và cuống ổi có gì bất thường?",
+      "stop_if": [
+        "hu_hong_ro"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Không thấy mốc hoặc dịch; hoặc đài và cuống khô; không thấy mốc, thối ướt hoặc dịch thối",
+          "guidance_vi": "Chọn khi đài hoa và cuống không thấy mốc hay dịch; đài và cuống có thể khô.",
+          "penalty": 0.0,
+          "reason_vi": "Đặc điểm bên ngoài này phù hợp trạng thái tự nhiên, không chứng minh an toàn vi sinh.",
+          "hard_stop": false
+        },
+        {
+          "value": "hu_hong_ro",
+          "label_vi": "Mốc hoặc dịch thối ở đài hay cuống",
+          "guidance_vi": "Chọn khi thấy mốc hoặc dịch thối ở đài hoa hay cuống.",
+          "penalty": 1.0,
+          "reason_vi": "Mốc, thối ướt hoặc dịch thối quan sát được là dấu hiệu hư hỏng rõ.",
+          "hard_stop": true,
+          "claim": "C-TCVN10738-SENSORY"
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ đài hoa hoặc cuống để đánh giá.",
+          "penalty": 0.0,
+          "reason_vi": "Chưa đủ thông tin để đánh giá trục này.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ ổi chín nguyên quả trong ngăn mát, sạch và tránh đè dập.",
+      "Nếu đã cắt hoặc đã mở để chế biến, giữ phần ăn được trong hộp sạch và làm lạnh."
+    ],
+    "bad": [
+      "Không cất cùng quả có mốc hoặc rỉ dịch.",
+      "Không bảo quản quả còn ướt trong bao kín không thông khí."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

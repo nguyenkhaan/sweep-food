@@ -1,139 +1,136 @@
 # SweepFood Frontend
 
-Ứng dụng Flutter đa nền tảng cho SweepFood — sản phẩm hỗ trợ quản lý thực phẩm và gợi ý công thức.
+Ứng dụng Flutter (mobile + web) cho **SweepFood** — trợ lý quản lý nguyên liệu và gợi ý bữa ăn thông minh (team Phantoms, AISC 2026).
 
-> **Trạng thái hiện tại:** repository mới chứa Flutter scaffold và danh sách dependency; chưa có thư mục `lib/` hay luồng nghiệp vụ. Các phần kiến trúc bên dưới là quy ước triển khai để cả team bắt đầu thống nhất, không phải các tính năng đã hoàn thành.
+> **Trạng thái:** Ứng dụng đã hoàn thiện các tính năng cốt lõi và kết nối với Backend API theo [`../../docs/api-contract.md`](../../docs/api-contract.md). Hỗ trợ cả chế độ `live` và `mock` qua cấu hình environment.
+
+## Tài liệu
+
+| File                                                      | Nội dung                                                                                       |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [`../../docs/api-contract.md`](../../docs/api-contract.md)| Hợp đồng API chuẩn giữa Frontend và Backend                                                     |
+| [Yêu cầu sản phẩm](../backend/docs/prd.md) | Phạm vi và mục tiêu của MVP |
+| Design canvas (Claude Design)                             | 80 artboard sáng + tối, mỗi artboard ứng 1 screen                                              |
 
 ## Công nghệ
 
-| Nhóm | Thư viện / công cụ |
-| --- | --- |
-| Framework | Flutter / Dart (Dart SDK `^3.5.0`) |
-| Quản lý trạng thái | `flutter_bloc`, `equatable` |
-| Dependency injection | `get_it` |
-| Điều hướng | `go_router` |
-| HTTP | `dio` |
-| Lưu trữ cục bộ | `shared_preferences`, `flutter_secure_storage` |
-| Ảnh, biểu đồ và giao diện | `image_picker`, `image_cropper`, `flutter_svg`, `cached_network_image`, `fl_chart`, `intl` |
+| Nhóm                 | Thư viện                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| Framework             | Flutter / Dart (`sdk: ^3.8.0`)                                                                      |
+| State management + DI | **Riverpod 3** (`flutter_riverpod`, `riverpod_annotation` + `riverpod_generator` codegen) |
+| Model                 | `freezed` + `json_serializable` (codegen)                                                         |
+| Functional            | `fpdart` — `Either<Failure, T>` cho repository                                                   |
+| Điều hướng        | `go_router` (`StatefulShellRoute` cho bottom nav)                                                 |
+| HTTP                  | `dio` — bọc sau `ApiClient` abstract → `DioApiClient` \| `MockApiClient`                   |
+| Lưu trữ             | `shared_preferences` (prefs), `flutter_secure_storage` (token)                                    |
+| Media                 | `camera`, `image_picker`, `image_cropper`, `permission_handler`, `record`                       |
+| UI / chart            | `flutter_svg`, `cached_network_image`, `fl_chart`, `intl`                                     |
+| Thông báo           | `flutter_local_notifications`, `firebase_core`, `firebase_messaging`; FCM bật qua `FCM_ENABLED` |
+| Lint / test           | `flutter_lints`, `custom_lint`, `riverpod_lint` · `mocktail`                                 |
 
-Ứng dụng đã được tạo cho Android, iOS, Web, Windows, macOS và Linux. Khi phát triển tính năng mới, ưu tiên kiểm tra trên Android và Web; các nền tảng còn lại chỉ bật khi được yêu cầu.
+Một số dependency dùng version `any`; `pubspec.lock` chốt bộ phiên bản đã resolve.
 
-## Yêu cầu môi trường
+Nền tảng bật: **Android, iOS, Web** (macOS/Linux/Windows có sẵn nhưng không ưu tiên). Ưu tiên test trên **Android emulator + Chrome**.
 
-- Flutter SDK tương thích với Dart `^3.5.0` (kiểm tra bằng `flutter --version`).
-- Android Studio + Android SDK để chạy Android; Xcode chỉ cần khi build iOS/macOS trên macOS.
-- Thiết bị thật hoặc emulator/simulator đã khởi động.
-
-Kiểm tra toàn bộ môi trường trước khi bắt đầu:
-
-```powershell
-flutter doctor
-```
-
-## Cài đặt và chạy local
-
-Từ thư mục gốc repository:
+## Chạy local
 
 ```powershell
 cd src/frontend
 flutter pub get
-flutter devices
-flutter run
+dart run build_runner build            # sinh *.g.dart / *.freezed.dart (đã commit sẵn, chạy lại khi cần)
+flutter run -d chrome --dart-define-from-file=config/dev.json
+# hoặc:  flutter run -d <emulator-id> --dart-define-from-file=config/dev.json
 ```
 
-Chạy cho một nền tảng cụ thể:
+**Luôn truyền `--dart-define-from-file=config/dev.json`** — nếu không, `AppConfig` dùng giá trị mặc định (`mock`, `10.0.2.2:8000`).
+Khi code, chạy song song codegen ở chế độ watch:
 
 ```powershell
-flutter run -d chrome
-flutter run -d windows
-flutter run -d <device-id>
+dart run build_runner watch -d
 ```
 
-Lần đầu chạy Android có thể cần chấp nhận Android SDK licenses:
+Lần đầu build Android có thể cần: `flutter doctor --android-licenses`.
 
-```powershell
-flutter doctor --android-licenses
-```
+## Cấu hình (`config/*.json`)
 
-## Kiểm tra trước khi tạo pull request
+Chạy qua `--dart-define-from-file`; `lib/core/config/app_config.dart` đọc các khóa:
 
-```powershell
-cd src/frontend
-flutter format .
-flutter analyze
-flutter test
-```
+| Khóa                | dev.json                        | Ý nghĩa                                                                 |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `BACKEND`          | `mock`                        | `mock` = đọc `assets/mock/*.json`; `live` = gọi Dio thật        |
+| `API_BASE_URL`     | `http://10.0.2.2:4000/api` | base URL khi `BACKEND=live` (10.0.2.2 = localhost cho Android emulator) |
+| `PREMIUM_ENABLED`  | `false`                       | MVP mở hết tính năng, không gating                                   |
+| `NEAR_EXPIRY_DAYS` | `3`                           | ngưỡng "cận hạn" cho xếp hạng gợi ý + đếm chống lãng phí     |
+| `FLAVOR`           | `dev`                         | dev / prod                                                                |
+| `FCM_ENABLED`      | `false`                       | bật FCM khi có cấu hình Firebase phù hợp nền tảng |
 
-`test/widget_test.dart` hiện vẫn là smoke test mặc định của Flutter và tham chiếu `lib/main.dart`, trong khi `lib/` chưa được thêm. Hãy thay test này cùng lúc khi tạo điểm vào ứng dụng đầu tiên; khi đó `flutter test` mới là kiểm tra có ý nghĩa.
+Không commit token, khóa API, keystore, `.env`. Token đăng nhập lưu bằng `flutter_secure_storage` (không dùng `shared_preferences`).
 
-## Quy ước cấu trúc đề xuất
+## Kiến trúc
 
-Khi bắt đầu triển khai, tạo cấu trúc dưới đây để tách giao diện khỏi dữ liệu và nghiệp vụ:
+Clean architecture, **feature-first**. Mỗi feature: `data/{datasources,models,repositories}` · `domain/{entities,repositories,usecases}` · `presentation/{controllers,screens,widgets}`.
 
 ```text
 lib/
+├── main.dart                     # → bootstrap()
+├── bootstrap.dart                # guarded zone, preload prefs, ProviderScope
 ├── app/
-│   ├── app.dart                 # MaterialApp.router, theme
-│   ├── router/                  # Khai báo GoRouter và guard
-│   └── di/                      # Đăng ký GetIt
+│   ├── app.dart                  # MaterialApp.router + theme + locale
+│   ├── router/                   # cấu hình GoRouter và điều kiện chuyển hướng
+│   ├── shell/app_shell.dart      # khung bottom nav 5 tab
+│   └── theme/                    # app_colors (+ SweepColors ext) · app_typography · app_spacing · app_theme · theme_mode_controller
 ├── core/
-│   ├── network/                 # Dio, interceptor, API errors
-│   ├── storage/                 # Secure/local storage wrappers
-│   ├── constants/
-│   └── widgets/                 # Widget dùng chung
-├── features/
-│   └── <feature>/
-│       ├── data/                # DTO, datasource, repository implementation
-│       ├── domain/              # Entity, repository contract, use case (nếu cần)
-│       └── presentation/        # Page, widget, Bloc/Cubit
-└── main.dart                    # Bootstrap và gọi configureDependencies()
-assets/
-├── images/
-└── icons/
+│   ├── config/                   # AppConfig (từ --dart-define), flavor, constants
+│   ├── network/                  # ApiClient (abstract) | DioApiClient | MockApiClient · api_paths · api_result (guard()) · interceptors
+│   ├── error/                    # Failure (sealed) · error_mapper
+│   ├── storage/                  # secure_storage · prefs
+│   ├── entitlements/             # kPremiumEnabled · entitlementsProvider (allUnlocked) · Gated
+│   ├── utils/                    # result (Either typedef) · logger · formatters · extensions
+│   └── widgets/                  # ~26 component tái dùng (ExpiryBadge, TierChip, MacroRing, PantryItemCard…)
+├── shared/domain/                # StorageTier · MeasurementUnit · NutritionInfo · Expiry · DietaryPreference · Paginated
+└── features/                     # auth · onboarding · home · pantry · catalog · ingest · suggestions · dishes ·
+                                  # cooking · nutrition · meal_plan · shopping_list · notifications · reports ·
+                                  # subscription · settings
+assets/mock/                      # fixture JSON cho MockApiClient
+config/                           # dev.json · live.json · prod.json
 ```
 
-Một feature chỉ được truy cập API qua repository. Page/widget giao tiếp với `Bloc`/`Cubit`, không gọi `Dio` hoặc `shared_preferences` trực tiếp. Đăng ký các service và repository vào GetIt tại `lib/app/di/` để dễ mock khi test.
+Quy tắc:
 
-## Cấu hình API và dữ liệu nhạy cảm
+- Screen/widget nói chuyện với **controller Riverpod** (`@riverpod`), không gọi Dio / prefs trực tiếp.
+- Feature chỉ chạm API qua **repository**; repository trả `Either<Failure, T>` (dùng helper `guard()`), controller đổi thành `AsyncValue` cho UI.
+- Khi controller chỉ cần giá trị thành công hoặc ném lại `Failure`, dùng `result.valueOrThrow`. Giữ `fold` cho các nhánh cần xử lý riêng.
+- DTO (`*_dto.dart`, freezed + json) không đi thẳng vào UI — map về entity.
+- Chuỗi text: qua **`context.l10n.<key>`** — key ở `lib/l10n/app_vi.arb` (nguồn) + `app_en.arb` (dịch), chạy `flutter gen-l10n`. Default `vi`; đổi English trong Cài đặt → Tùy chọn → Ngôn ngữ.
+- Màu ngữ nghĩa (hạn dùng, tầng bảo quản) đọc qua `Theme.of(context).extension<SweepColors>()` (hoặc `context.sweep`).
 
-Chưa có endpoint hoặc cơ chế cấu hình API được commit. Khi bổ sung, truyền base URL lúc chạy thay vì hard-code:
+### Trang chủ
+
+Trang chủ đếm **nguyên liệu**, không đếm lô: nếu hai lô cùng nguyên liệu có hạn khác nhau, nguyên liệu thuộc nhóm ưu tiên dùng trước. Banner chỉ nêu những lô chưa quá hạn. Các liên kết `Kho?health=…` và `Gợi ý?filter=…` mở đúng danh sách đang được thống kê.
+
+Với bữa chưa nấu, “Đủ X% nguyên liệu chính” là tỷ lệ dòng nguyên liệu chính có **đủ lượng cho số phần đã lên lịch**, dựa trên cùng phép đối chiếu kho như màn chi tiết. Không dùng điểm xếp hạng để tính tỷ lệ này. Nếu thiếu dữ liệu thì ẩn tỷ lệ; bữa đã nấu chỉ hiện trạng thái.
+
+Ở tab Gợi ý, thẻ món và bảng giải thích cũng dùng phép đối chiếu này, cho khẩu phần của công thức. Bộ lọc cận hạn chỉ tính nguyên liệu thực sự được phân bổ từ lô còn dùng được trong hôm nay hoặc hai ngày tới. Hai lô cùng nguyên liệu chỉ tính một lần; thiếu dữ liệu phân bổ không có nghĩa là không dùng đồ cận hạn.
+
+Thông tin ba bữa trong ngày được chuẩn bị trước khi đổi tab. Nhật ký lấy báo cáo tháng, dùng gam dưới 1 kg; `—` nghĩa là thiếu dữ liệu, không phải 0%. Tỷ lệ kịp hạn tính theo khối lượng, không theo số lần sử dụng.
+
+## Kiểm tra trước khi tạo PR
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=https://api.example.com
+cd src/frontend
+dart format .
+flutter analyze          # phải "No issues found!"
+flutter test
 ```
 
-Đọc giá trị tại một chỗ duy nhất, ví dụ `const String.fromEnvironment('API_BASE_URL')`, rồi cấp cho `Dio`. Không commit token, khóa API, keystore hoặc tệp `.env`; `.env` đã nằm trong `.gitignore`. Token đăng nhập phải lưu bằng `flutter_secure_storage`, không dùng `shared_preferences`.
-
-## Quy ước phát triển
-
-- Tên file dùng `snake_case`; class/widget dùng `PascalCase`; biến và method dùng `camelCase`.
-- Ưu tiên `const` widget và các component nhỏ, tái sử dụng được.
-- Mỗi trạng thái tải/rỗng/lỗi của màn hình phải được thiết kế rõ ràng.
-- DTO từ API không truyền thẳng vào UI; map về model/entity của feature.
-- Thêm test cho Bloc/Cubit, mapper và widget quan trọng cùng với feature.
-- Cập nhật `pubspec.yaml` và chạy `flutter pub get` khi thêm dependency để lockfile được đồng bộ.
+Chạy bộ kiểm thử tự động với `flutter test`. Giữ `flutter analyze` luôn **sạch** trước khi commit.
 
 ## Build phát hành
 
-Xác nhận kiểm tra chất lượng đã pass rồi chạy một trong các lệnh sau:
-
 ```powershell
-# Android APK (sideload / internal testing)
-flutter build apk --release
-
-# Android App Bundle (Google Play)
-flutter build appbundle --release
-
-# Web
-flutter build web --release
-
-# Windows
-flutter build windows --release
+flutter build apk --release --dart-define-from-file=config/prod.json
+flutter build appbundle --release --dart-define-from-file=config/prod.json
+flutter build web --release --dart-define-from-file=config/prod.json
 ```
 
-Artifact được tạo trong `build/` và không được commit. Trước khi phát hành Android, thay `applicationId` mặc định `com.example.frontend`, nhãn app và cấu hình ký release trong `android/app/build.gradle.kts`. Trước khi phát hành web, cập nhật tên, mô tả, màu chủ đạo và icon trong `web/manifest.json`.
-
-## Tài liệu liên quan
-
-- [Yêu cầu sản phẩm](../../docs/requirement.md)
-- [Backend](../backend/README.md)
+Artifact nằm trong `build/` (không commit). Trước khi phát hành, kiểm tra `applicationId`, nhãn app và cấu hình ký release trong `android/app/build.gradle.kts`, cùng metadata trong `web/manifest.json`.

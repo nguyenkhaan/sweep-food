@@ -1,0 +1,170 @@
+{
+  "archetype": "FOOD_20053",
+  "name_vi": "Bạch tuộc tươi",
+  "applies_to_groups": [
+    "bạch tuộc tươi"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Tua và giác hút còn nguyên, màu tự nhiên",
+      "touch": "Bề mặt không phủ nhớt đục, các phần còn gắn",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Tua nhão rõ hoặc giác hút bong nhiều",
+      "touch": "Bề mặt không phủ nhớt đục, các phần còn gắn",
+      "smell": "Không nhận thấy mùi bất thường"
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Tua nhão rõ hoặc giác hút bong nhiều",
+      "touch": "Có thay đổi bề mặt cần lưu ý",
+      "smell": "Có mùi khác thường cần lưu ý"
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Có mốc trên bạch tuộc",
+      "touch": "Mô nhão rữa hoặc phủ nhớt đục",
+      "smell": "Mùi chua, ôi, khai hoặc thối rõ bất thường"
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "appearance",
+      "question_vi": "Các tua và giác hút bạch tuộc nếu nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Tua và giác hút còn nguyên, màu tự nhiên",
+          "guidance_vi": "Nhìn tua và giác hút còn nguyên, màu tự nhiên; hình thức này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "changed",
+          "label_vi": "Tua nhão rõ hoặc giác hút bong nhiều",
+          "guidance_vi": "Chọn khi tua nhão rõ hoặc giác hút bong nhiều; không cần chạm để kiểm tra.",
+          "penalty": 0.25,
+          "reason_vi": "Có thay đổi cần lưu ý; riêng thay đổi này không xác định an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Tua hoặc giác hút phủ mốc",
+          "guidance_vi": "Chọn khi thấy mốc trên tua hoặc giác hút; không chạm vào vùng mốc.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ tua và giác hút để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "surface",
+      "question_vi": "Bề mặt đầu và gốc tua bạch tuộc nhìn thấy thế nào?",
+      "stop_if": [
+        "spoilage"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Bề mặt không phủ nhớt đục, các phần còn gắn",
+          "guidance_vi": "Nhìn đầu và gốc tua còn gắn, bề mặt không phủ nhớt đục; điều này không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Ghi nhận đặc điểm quan sát được.",
+          "hard_stop": false
+        },
+        {
+          "value": "spoilage",
+          "label_vi": "Mô nhão rữa hoặc phủ nhớt đục",
+          "guidance_vi": "Chọn khi thấy mô nhão rữa hoặc phủ nhớt đục; không chạm để kiểm tra.",
+          "penalty": 1,
+          "reason_vi": "Quan sát thấy dấu hiệu hư hỏng rõ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không nhìn rõ bề mặt đầu và gốc tua để đánh giá.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    },
+    {
+      "axis": "smell",
+      "question_vi": "Trong quá trình xử lý bình thường, hoặc nếu bao bì đã mở để chế biến, có nhận thấy mùi gì?",
+      "stop_if": [
+        "off"
+      ],
+      "options": [
+        {
+          "value": "normal",
+          "label_vi": "Không nhận thấy mùi bất thường",
+          "guidance_vi": "Chỉ ghi nhận mùi trong xử lý thông thường; không thấy mùi lạ không chứng minh an toàn.",
+          "penalty": 0,
+          "reason_vi": "Không nhận thấy mùi lạ không chứng minh thực phẩm an toàn.",
+          "hard_stop": false
+        },
+        {
+          "value": "off",
+          "label_vi": "Mùi chua, ôi, khai hoặc thối rõ bất thường",
+          "guidance_vi": "Chọn khi nhận thấy mùi chua, ôi, khai hoặc thối rõ; không đưa bạch tuộc sát mũi.",
+          "penalty": 1,
+          "reason_vi": "Mùi bất thường rõ là dấu hiệu cần loại bỏ.",
+          "hard_stop": true
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi chưa thể đánh giá mùi; không mở bao bì chỉ để ngửi.",
+          "penalty": 0,
+          "reason_vi": "Chưa có thông tin quan sát.",
+          "hard_stop": false
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ mát và tách khỏi thực phẩm ăn liền",
+      "Đựng trong dụng cụ sạch, tránh để dịch chảy sang thực phẩm khác"
+    ],
+    "bad": [
+      "Không để chung thực phẩm sống với thực phẩm ăn liền vì có thể gây nhiễm chéo",
+      "Không dùng thực phẩm có dấu hiệu hư hỏng rõ"
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

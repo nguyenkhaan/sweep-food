@@ -1,12 +1,26 @@
 enum AccountStatus {
   ACTIVE
   BANNED
-  UNVERIFIED
 }
 
 enum UserRole {
   USER
   ADMIN
+}
+
+enum OTPChannel {
+  SMS
+  EMAIL
+}
+
+enum OTPPurpose {
+  REGISTER
+  VERIFY_EMAIL
+  CHANGE_PHONE
+  CHANGE_EMAIL
+  RESET_PASSWORD
+  CHANGE_PASSWORD
+  STEP_UP_AUTH
 }
 
 enum MeasurementUnit {
@@ -134,6 +148,7 @@ table users {
   phone_verified_at datetime // nullable
   email string // nullable
   email_verified_at datetime // nullable
+  password_hash string
   role UserRole
   status AccountStatus
   preferences jsonb
@@ -146,7 +161,6 @@ table auth_sessions {
   user_id string  // users.id
   refresh_token_hash string
   token_family_id string // uuid
-  device_label string // nullable
   ip_address string // nullable
   user_agent string // nullable
   expires_at datetime
@@ -171,12 +185,12 @@ table master_ingredients {
   category_id string  // ingredient_categories.id
   default_media_url string // nullable
   canonical_unit MeasurementUnit
-  calories float // nullable, per 100 g where applicable
-  protein_g float // nullable
-  fat_g float // nullable
-  carbs_g float // nullable
-  sugar_g float // nullable
-  sodium_mg float // nullable
+  calories decimal(12,3) // nullable, per 100 g where applicable
+  protein_g decimal(12,3) // nullable
+  fat_g decimal(12,3) // nullable
+  carbs_g decimal(12,3) // nullable
+  sugar_g decimal(12,3) // nullable
+  sodium_mg decimal(12,3) // nullable
   other_nutrients jsonb
   default_storage_mode StorageMode // nullable
   created_at datetime
@@ -211,14 +225,14 @@ table recipes {
   description string
   instructions jsonb
   media_url string // nullable
-  default_servings float
+  default_servings decimal(6,2)
   estimated_cooking_minutes integer
   estimated_cost float // nullable
-  total_calories float // nullable
-  total_protein_g float // nullable
-  total_fat_g float // nullable
-  total_carbs_g float // nullable
-  total_sugar_g float // nullable
+  total_calories decimal(12,3) // nullable
+  total_protein_g decimal(12,3) // nullable
+  total_fat_g decimal(12,3) // nullable
+  total_carbs_g decimal(12,3) // nullable
+  total_sugar_g decimal(12,3) // nullable
   other_nutrients jsonb
   tags jsonb
   created_at datetime
@@ -229,7 +243,7 @@ table recipe_ingredients {
   id string PK // uuid
   recipe_id string  // recipes.id
   master_ingredient_id string  // master_ingredients.id
-  required_quantity float
+  required_quantity decimal(12,3)
   unit MeasurementUnit
   is_optional boolean
   preparation_note string // nullable

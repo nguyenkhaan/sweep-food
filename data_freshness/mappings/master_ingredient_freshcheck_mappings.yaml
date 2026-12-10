@@ -1,0 +1,806 @@
+{
+  "kb_version": "0.6.0",
+  "reviewed_only": true,
+  "mappings": [
+    {
+      "master_ingredient_id": "edf0cda6-9ddd-5419-a983-7b1b39466496",
+      "catalog_code": "7018",
+      "freshcheck_ingredient_id": "thit_ba_chi_heo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "9a6f4c95-e4fd-5a28-bba9-ba9b8514f263",
+      "catalog_code": "7083",
+      "freshcheck_ingredient_id": "thit_nac_vai_heo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "05a7a0bd-3049-5ccb-9624-60fc560ef5ec",
+      "catalog_code": "20354",
+      "freshcheck_ingredient_id": "thit_nac_heo_bam",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d72082a2-eb49-5d05-9328-7c565f05ce8d",
+      "catalog_code": "7028",
+      "freshcheck_ingredient_id": "thit_vit",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "98bb1d82-5507-57f8-974c-e169d805bfa3",
+      "catalog_code": "7053",
+      "freshcheck_ingredient_id": "suon_heo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "0d730951-3981-5615-8228-07e6132f98fb",
+      "catalog_code": "7005",
+      "freshcheck_ingredient_id": "thit_bo_than",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "cfc91e7d-2c79-57a3-9bce-65bff3944098",
+      "catalog_code": "7004",
+      "freshcheck_ingredient_id": "thit_bo_gan_mo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "bfd64ab1-006f-5f15-a416-ffaf11c7a2e9",
+      "catalog_code": "7094",
+      "freshcheck_ingredient_id": "thit_bap_bo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "420a4418-c7b7-5937-af7e-e311ba45cc4e",
+      "catalog_code": "20178",
+      "freshcheck_ingredient_id": "thit_bo_xay",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2244ef42-84dc-5811-8dc5-ba405cbf19f0",
+      "catalog_code": "7013",
+      "freshcheck_ingredient_id": "thit_ga_ta",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "aa00e268-c88a-5b42-a7d9-22e1d60e669a",
+      "catalog_code": "7088",
+      "freshcheck_ingredient_id": "dui_ga",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "f04f6e10-b843-5582-a328-ac2167c149af",
+      "catalog_code": "7089",
+      "freshcheck_ingredient_id": "uc_ga",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1ec58019-a201-5d97-9354-3af84309f429",
+      "catalog_code": "7087",
+      "freshcheck_ingredient_id": "canh_ga",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "4b865b2b-3903-502f-bdb9-a57645a95156",
+      "catalog_code": "8022",
+      "freshcheck_ingredient_id": "ca_loc",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d9e9b6bd-3045-5a9f-ba91-04dc6e0c1cc9",
+      "catalog_code": "8024",
+      "freshcheck_ingredient_id": "ca_dieu_hong",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "bd74dee7-5a2d-5ac1-a422-2f230fe4f115",
+      "catalog_code": "8003",
+      "freshcheck_ingredient_id": "ca_chep",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "857cd31b-8c51-59ab-b09a-3188a0a3a808",
+      "catalog_code": "8026",
+      "freshcheck_ingredient_id": "ca_thu",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "6d9d617e-5745-55f2-a59a-0284d80e66bb",
+      "catalog_code": "8011",
+      "freshcheck_ingredient_id": "ca_hoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1977bcc1-8ee7-5c41-be42-859f01615bae",
+      "catalog_code": "8019",
+      "freshcheck_ingredient_id": "ca_ngu",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d97c3ec5-df04-568d-b145-14b45486528f",
+      "catalog_code": "8020",
+      "freshcheck_ingredient_id": "ca_nuc",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "4675fecc-a5b1-5c63-8a50-c75126270872",
+      "catalog_code": "8031",
+      "freshcheck_ingredient_id": "ca_trich",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "26d06b82-88ee-525c-a94b-b28b69b29d20",
+      "catalog_code": "8063",
+      "freshcheck_ingredient_id": "ca_basa_phi_le",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "cea0b295-1684-5083-a93f-41bbd6f1a0d8",
+      "catalog_code": "20179",
+      "freshcheck_ingredient_id": "tom_cang_xanh",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "878c9265-95ae-5ed5-bd7d-d2a8ba11504e",
+      "catalog_code": "8051",
+      "freshcheck_ingredient_id": "tom_bien",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "8245a48c-c8fd-54ff-b60b-a6245937f782",
+      "catalog_code": "8040",
+      "freshcheck_ingredient_id": "muc_tuoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2789ddb7-86c8-57b3-9236-b987ff287787",
+      "catalog_code": "20053",
+      "freshcheck_ingredient_id": "bach_tuoc_tuoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "55b1a0f0-4115-5cb7-923e-74deeeb60548",
+      "catalog_code": "8048",
+      "freshcheck_ingredient_id": "so",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "201e8b5a-eb84-5af6-a2f2-dc01dc9dfc05",
+      "catalog_code": "20138",
+      "freshcheck_ingredient_id": "so_diep",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3d0d8410-761f-5e5e-96c2-7a408c1f9c50",
+      "catalog_code": "8033",
+      "freshcheck_ingredient_id": "cua_bien",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "986ab3ef-4fdd-5aee-ac9f-099a50f3a7d9",
+      "catalog_code": "8035",
+      "freshcheck_ingredient_id": "ghe",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "b8ba3548-6fa2-5da2-a915-bfadd8f0c351",
+      "catalog_code": "4083",
+      "freshcheck_ingredient_id": "rau_muong",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2c6bab03-196e-5803-a689-f21f373dd816",
+      "catalog_code": "20115",
+      "freshcheck_ingredient_id": "rau_ngot",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "622c4c4b-c831-59f2-b81e-db7fff7bdde9",
+      "catalog_code": "4080",
+      "freshcheck_ingredient_id": "mong_toi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "e18de984-4926-5459-bed5-34db8ce758fb",
+      "catalog_code": "4070",
+      "freshcheck_ingredient_id": "rau_day",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "acf9c803-e614-5ac5-a1e7-e16dec28e198",
+      "catalog_code": "4073",
+      "freshcheck_ingredient_id": "rau_den_do",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2337200f-2d8c-579b-8036-17ab432dba04",
+      "catalog_code": "4108",
+      "freshcheck_ingredient_id": "cai_ngot",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "8fb28b61-852d-5b69-9442-7000d16ac8b2",
+      "catalog_code": "4016",
+      "freshcheck_ingredient_id": "cai_xanh",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "778a8c99-a39b-58cb-ab6c-60a6c72a1b86",
+      "catalog_code": "4015",
+      "freshcheck_ingredient_id": "cai_thia",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "bc34e843-36dd-54b8-ae4c-e7b3e3a2921b",
+      "catalog_code": "4109",
+      "freshcheck_ingredient_id": "cai_thao",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2d0eae64-96a2-5eb6-b103-7288e5c582de",
+      "catalog_code": "4010",
+      "freshcheck_ingredient_id": "bap_cai_trang",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "f07fdb82-7a26-5e27-a416-999add9c019b",
+      "catalog_code": "4090",
+      "freshcheck_ingredient_id": "xa_lach",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "dcd84329-d50c-5943-8dd2-66b31211e248",
+      "catalog_code": "20193",
+      "freshcheck_ingredient_id": "cai_bo_xoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "0a9f5eff-64e9-5825-9b79-a5b9162515f1",
+      "catalog_code": "4005",
+      "freshcheck_ingredient_id": "ca_chua_tuoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "7c761bba-ed8d-5811-910e-559d0bd8a513",
+      "catalog_code": "4009",
+      "freshcheck_ingredient_id": "ca_tim",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "7d56e73d-9053-5c5d-8ccf-f3b2df907f22",
+      "catalog_code": "4027",
+      "freshcheck_ingredient_id": "dua_leo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2a465524-a2a0-5b23-9a61-0d89e965dead",
+      "catalog_code": "4001",
+      "freshcheck_ingredient_id": "bau_sao",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3a3e2682-9e8a-5d6e-8b77-26dd74efa2a0",
+      "catalog_code": "4002",
+      "freshcheck_ingredient_id": "bi_dao",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "71aa4fb2-5794-5520-8928-20e1966d4cb7",
+      "catalog_code": "4003",
+      "freshcheck_ingredient_id": "bi_do",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "7426ba60-3ee9-57f2-a6b6-48eef7720c9e",
+      "catalog_code": "4054",
+      "freshcheck_ingredient_id": "muop_huong",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d90f71a7-9bde-5b28-bf97-4cef99ca47a6",
+      "catalog_code": "4055",
+      "freshcheck_ingredient_id": "kho_qua",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "ec520a46-e261-5108-9c47-eb327b732ad2",
+      "catalog_code": "20052",
+      "freshcheck_ingredient_id": "bi_ngoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "441862bf-215a-5840-9680-3d49b5f73211",
+      "catalog_code": "4098",
+      "freshcheck_ingredient_id": "su_su",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "76fe5bdf-a656-598f-8fe5-300b311582b4",
+      "catalog_code": "20086",
+      "freshcheck_ingredient_id": "dau_bap",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "7c38cae3-826b-5618-8804-2238edded284",
+      "catalog_code": "4029",
+      "freshcheck_ingredient_id": "dau_co_ve",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "62446d63-1717-5ff4-94ec-5582d28e2b62",
+      "catalog_code": "20014",
+      "freshcheck_ingredient_id": "ot_chuong",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "05aaf0ac-78a4-5412-85d6-3921472bcb4a",
+      "catalog_code": "4100",
+      "freshcheck_ingredient_id": "sup_lo_xanh",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "02a03f04-d48b-5c64-b8ac-d92e6dcb3b8c",
+      "catalog_code": "4099",
+      "freshcheck_ingredient_id": "sup_lo_trang",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "0ce41586-5ead-5429-9542-36c6187043f6",
+      "catalog_code": "4007",
+      "freshcheck_ingredient_id": "ca_rot",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "886a0d55-690d-5a5b-a3b2-af4284b90614",
+      "catalog_code": "4021",
+      "freshcheck_ingredient_id": "cu_cai_trang",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "851dd11b-f76f-5151-b023-615fe9a7b76b",
+      "catalog_code": "4096",
+      "freshcheck_ingredient_id": "su_hao",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "b2fb003b-bcf7-5836-bffa-6a689dd7238f",
+      "catalog_code": "2014",
+      "freshcheck_ingredient_id": "khoai_tay",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "b8480543-7b87-5723-959e-0310dee3f825",
+      "catalog_code": "2008",
+      "freshcheck_ingredient_id": "khoai_lang",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3d3220ff-7c02-5359-891e-4422e4f45f43",
+      "catalog_code": "2010",
+      "freshcheck_ingredient_id": "khoai_mon",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3698ab82-f20b-59b2-ad33-a734a00ba082",
+      "catalog_code": "20103",
+      "freshcheck_ingredient_id": "cu_sen_tuoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "f83ca362-cca8-5b56-ac8c-1ceb90ea5856",
+      "catalog_code": "4129",
+      "freshcheck_ingredient_id": "nam_rom",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d865d723-b53d-5062-b088-ec08fbb8681e",
+      "catalog_code": "4128",
+      "freshcheck_ingredient_id": "nam_mo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "e45f5a76-18e2-56eb-aa47-e2933ee3d3f6",
+      "catalog_code": "20004",
+      "freshcheck_ingredient_id": "nam_bao_ngu",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "b12ab098-3aeb-5e95-9daf-3fd674e89d86",
+      "catalog_code": "20006",
+      "freshcheck_ingredient_id": "nam_kim_cham",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "be6a1522-456b-5b58-b645-6b2297e5c57c",
+      "catalog_code": "20007",
+      "freshcheck_ingredient_id": "nam_dui_ga",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "9327edf5-eda5-54d0-a629-992fbe743dae",
+      "catalog_code": "4036",
+      "freshcheck_ingredient_id": "gia_do_tuoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "093a000f-7c79-50ac-9d0f-3e735ae23104",
+      "catalog_code": "5001",
+      "freshcheck_ingredient_id": "buoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1f9fcfdf-93f4-5189-a319-0613f705517f",
+      "catalog_code": "5002",
+      "freshcheck_ingredient_id": "cam",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "38bdac16-306c-5b0d-85ce-d95361cb9274",
+      "catalog_code": "5047",
+      "freshcheck_ingredient_id": "quit",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "5206389c-21ca-5dd3-8842-e38bc6b1b9a8",
+      "catalog_code": "5007",
+      "freshcheck_ingredient_id": "chuoi_tieu",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "9d16b1a4-6a83-59b1-a3e1-5e5d89485509",
+      "catalog_code": "5004",
+      "freshcheck_ingredient_id": "chom_chom",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "ec9bc934-871e-5c5c-8616-8352c4eee514",
+      "catalog_code": "5009",
+      "freshcheck_ingredient_id": "dau_tay",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "d1dc48c4-9fe5-5af2-9c81-6430a95d8707",
+      "catalog_code": "5011",
+      "freshcheck_ingredient_id": "dua_hau",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3b0c7042-c26f-54a3-a969-d06cad11830c",
+      "catalog_code": "5013",
+      "freshcheck_ingredient_id": "dua_le",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "942a1dd1-b65e-55f1-9726-9de9320de4ea",
+      "catalog_code": "5060",
+      "freshcheck_ingredient_id": "dua_luoi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "fb3456b8-d79a-53d4-96c5-f9ec87121f3a",
+      "catalog_code": "5015",
+      "freshcheck_ingredient_id": "dua_tay",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "bbb64891-ec1b-5c9a-8224-86d51fcd0387",
+      "catalog_code": "5017",
+      "freshcheck_ingredient_id": "du_du_chin",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "0fcef1e3-4eb2-5540-8f9d-dcf11a261903",
+      "catalog_code": "5018",
+      "freshcheck_ingredient_id": "gioi",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "f1263c09-2bc6-5753-8693-0de1657d8a9d",
+      "catalog_code": "5021",
+      "freshcheck_ingredient_id": "hong_ngam",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "edf82641-40ab-5b4d-84ea-d734b936e089",
+      "catalog_code": "5022",
+      "freshcheck_ingredient_id": "hong_xiem",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1a217c0d-3484-5bbf-9ffe-81f39c68ea7a",
+      "catalog_code": "5023",
+      "freshcheck_ingredient_id": "le",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "be1ebfff-2de4-54d0-818a-92b88859b1bc",
+      "catalog_code": "5025",
+      "freshcheck_ingredient_id": "mang_cau_xiem",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "78925115-67ce-54cc-9fc2-7b3597c7f64f",
+      "catalog_code": "5027",
+      "freshcheck_ingredient_id": "man_tim",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "2a8b678f-5109-5c1a-ad3f-0a7369e322ff",
+      "catalog_code": "5028",
+      "freshcheck_ingredient_id": "mit_dai",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1b069ee4-3fb6-5106-80f1-4a47496030d6",
+      "catalog_code": "5034",
+      "freshcheck_ingredient_id": "na",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "79aa9c19-2f39-516b-a6f5-ec121c318163",
+      "catalog_code": "5035",
+      "freshcheck_ingredient_id": "nhan",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "bd5b5d40-9d8c-5e83-8eaf-bcd053bf1320",
+      "catalog_code": "5037",
+      "freshcheck_ingredient_id": "nho_ngot",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "cf025bfe-98f1-541d-925c-964900933b3c",
+      "catalog_code": "5040",
+      "freshcheck_ingredient_id": "oi_chin",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "5dcd7d38-c8a5-5be7-84ef-0686ccb370ee",
+      "catalog_code": "20135",
+      "freshcheck_ingredient_id": "qua_bo",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "4c50038b-bb19-50f9-a7b6-e4c95e99383f",
+      "catalog_code": "5044",
+      "freshcheck_ingredient_id": "thanh_long",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "8561f18d-1c76-5f61-93cb-b4396810901a",
+      "catalog_code": "5048",
+      "freshcheck_ingredient_id": "sau_rieng",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "ba78292d-44db-59b6-b5d7-724b0e2189d8",
+      "catalog_code": "5051",
+      "freshcheck_ingredient_id": "tao_tay",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "5069f221-8cfe-54ba-9d64-d88c1af433ad",
+      "catalog_code": "5052",
+      "freshcheck_ingredient_id": "vai",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "3e2965f6-13f9-584b-8094-f789b6644dec",
+      "catalog_code": "5055",
+      "freshcheck_ingredient_id": "xoai_chin",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "9b10db36-a25b-5f97-a8f4-531d38ed61af",
+      "catalog_code": "5061",
+      "freshcheck_ingredient_id": "mang_cut",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    },
+    {
+      "master_ingredient_id": "1d7a8052-637f-5390-862f-1e1299dcf29a",
+      "catalog_code": "5054",
+      "freshcheck_ingredient_id": "vu_sua",
+      "match_method": "EXACT_CODE",
+      "reviewed_by": "freshcheck-100-curated-review",
+      "note": "Curated one-ingredient/one-rubric release; resolve existing host identity by canonical catalog code."
+    }
+  ]
+}

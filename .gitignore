@@ -1,10 +1,13 @@
 # Created by https://www.toptal.com/developers/gitignore/api/python,flutter,kotlin
 # Edit at https://www.toptal.com/developers/gitignore?templates=python,flutter,kotlin
-
+data123/
+.env.production
+image-evals/
 ### Flutter ###
 # Flutter/Dart/Pub related
 **/doc/api/
 .dart_tool/
+render-deployment.md
 .flutter-plugins
 .flutter-plugins-dependencies
 .fvm/flutter_sdk
@@ -13,7 +16,12 @@
 .pub/
 build/
 coverage/
+image-evals.zip
 lib/generated_plugin_registrant.dart
+# Firebase credentials — never commit
+firebase-service-account.json
+google-services.json
+GoogleService-Info.plist
 # For library packages, don’t commit the pubspec.lock file.
 # Regenerating the pubspec.lock file lets you test your package against the latest compatible versions of its dependencies.
 # See https://dart.dev/guides/libraries/private-files#pubspeclock
@@ -51,8 +59,10 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# NOTE: `lib/` / `lib64/` come from the Python packaging template. They are
+# scoped to the backend so they do NOT hide the Flutter app at src/frontend/lib/.
+/src/backend/**/lib/
+/src/backend/**/lib64/
 parts/
 sdist/
 var/
@@ -206,3 +216,37 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,flutter,kotlin
+
+### Project additions ###
+# Never ignore the Flutter app source (belt-and-suspenders vs the Python `lib/` rule above)
+!src/frontend/lib/
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Catalog exports duplicate the tracked, unpacked catalog files.
+/src/backend/AI/data/catalog/catalog.zip
+/sweep-food-AI/data/main/catalog/catalog.zip
+
+# Flutter generated / platform build
+/src/frontend/.widget_preview/
+**/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/lib/generated_plugin_registrant.dart
+src/frontend/android/build/
+# (.metadata and pubspec.lock ARE committed for an app — do not ignore)
+
+# custom_lint analyzer output (can grow very large - never commit)
+*.log
+src/frontend/custom_lint.log
+
+# Remotion video workspace (local only)
+/video_remotion/
+
+# Local FreshCheck image archive and provenance
+/data_freshness/freshcheck_images/

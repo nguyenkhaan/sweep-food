@@ -1,0 +1,472 @@
+[
+  {
+    "id": "thit_ba_chi_heo",
+    "code": "7018",
+    "names_vi": [
+      "thịt ba chỉ (ba rọi) heo",
+      "ba rọi heo"
+    ],
+    "archetype": "FOOD_7018",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-PORK-CHOPS"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-PORK-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_nac_vai_heo",
+    "code": "7083",
+    "names_vi": [
+      "thịt nạc vai heo"
+    ],
+    "archetype": "FOOD_7083",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-PORK-CHOPS"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-PORK-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_nac_heo_bam",
+    "code": "20354",
+    "names_vi": [
+      "thịt nạc heo băm"
+    ],
+    "archetype": "FOOD_20354",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "thit_vit",
+    "code": "7028",
+    "names_vi": [
+      "thịt vịt"
+    ],
+    "archetype": "FOOD_7028",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 48.0,
+        "claim": "C-FK-POULTRY-PARTS"
+      }
+    }
+  },
+  {
+    "id": "suon_heo",
+    "code": "7053",
+    "names_vi": [
+      "sườn heo"
+    ],
+    "archetype": "FOOD_7053",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-PORK-CHOPS"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-PORK-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_bo_than",
+    "code": "7005",
+    "names_vi": [
+      "thịt thăn bò"
+    ],
+    "archetype": "FOOD_7005",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-BEEF-STEAK"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-BEEF-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_bo_gan_mo",
+    "code": "7004",
+    "names_vi": [
+      "thịt bò gân mỡ"
+    ],
+    "archetype": "FOOD_7004",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-BEEF-STEAK"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-BEEF-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_bap_bo",
+    "code": "7094",
+    "names_vi": [
+      "thịt bắp bò"
+    ],
+    "archetype": "FOOD_7094",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 72.0,
+        "claim": "C-FK-BEEF-STEAK"
+      },
+      "freezer_-18c": {
+        "value": 2880.0,
+        "claim": "C-FK-BEEF-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "thit_bo_xay",
+    "code": "20178",
+    "names_vi": [
+      "thịt bò xay"
+    ],
+    "archetype": "FOOD_20178",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "thit_ga_ta",
+    "code": "7013",
+    "names_vi": [
+      "thịt gà ta"
+    ],
+    "archetype": "FOOD_7013",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-POULTRY-PARTS"
+      },
+      "freezer_-18c": {
+        "value": 8640.0,
+        "claim": "C-FK-POULTRY-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "dui_ga",
+    "code": "7088",
+    "names_vi": [
+      "đùi gà"
+    ],
+    "archetype": "FOOD_7088",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 48.0,
+        "claim": "C-FK-POULTRY-PARTS"
+      }
+    }
+  },
+  {
+    "id": "uc_ga",
+    "code": "7089",
+    "names_vi": [
+      "ức gà"
+    ],
+    "archetype": "FOOD_7089",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 48.0,
+        "claim": "C-FK-POULTRY-PARTS"
+      }
+    }
+  },
+  {
+    "id": "canh_ga",
+    "code": "7087",
+    "names_vi": [
+      "cánh gà"
+    ],
+    "archetype": "FOOD_7087",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 48.0,
+        "claim": "C-FK-POULTRY-PARTS"
+      }
+    }
+  },
+  {
+    "id": "ca_loc",
+    "code": "8022",
+    "names_vi": [
+      "cá quả",
+      "cá lóc"
+    ],
+    "archetype": "FOOD_8022",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-FISH-LEAN"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_dieu_hong",
+    "code": "8024",
+    "names_vi": [
+      "cá rô phi"
+    ],
+    "archetype": "FOOD_8024",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-FISH-LEAN"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_chep",
+    "code": "8003",
+    "names_vi": [
+      "cá chép"
+    ],
+    "archetype": "FOOD_8003",
+    "base_shelf_life_hours": {
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_thu",
+    "code": "8026",
+    "names_vi": [
+      "cá thu"
+    ],
+    "archetype": "FOOD_8026",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-FISH-FATTY"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_hoi",
+    "code": "8011",
+    "names_vi": [
+      "cá hồi"
+    ],
+    "archetype": "FOOD_8011",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-FISH-FATTY"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_ngu",
+    "code": "8019",
+    "names_vi": [
+      "cá ngừ"
+    ],
+    "archetype": "FOOD_8019",
+    "base_shelf_life_hours": {
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_nuc",
+    "code": "8020",
+    "names_vi": [
+      "cá nục"
+    ],
+    "archetype": "FOOD_8020",
+    "base_shelf_life_hours": {
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_trich",
+    "code": "8031",
+    "names_vi": [
+      "cá trích"
+    ],
+    "archetype": "FOOD_8031",
+    "base_shelf_life_hours": {
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "ca_basa_phi_le",
+    "code": "8063",
+    "names_vi": [
+      "cá basa, phi lê",
+      "cá basa phi lê"
+    ],
+    "archetype": "FOOD_8063",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-FISH-FATTY"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-FISH-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "tom_cang_xanh",
+    "code": "20179",
+    "names_vi": [
+      "tôm càng xanh"
+    ],
+    "archetype": "FOOD_20179",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SHRIMP-FRESH"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-SHRIMP-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "tom_bien",
+    "code": "8051",
+    "names_vi": [
+      "tôm biển"
+    ],
+    "archetype": "FOOD_8051",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SHRIMP-FRESH"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-SHRIMP-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "muc_tuoi",
+    "code": "8040",
+    "names_vi": [
+      "mực",
+      "mực tươi"
+    ],
+    "archetype": "FOOD_8040",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SQUID-FRESH"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-SQUID-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "bach_tuoc_tuoi",
+    "code": "20053",
+    "names_vi": [
+      "bạch tuộc tươi"
+    ],
+    "archetype": "FOOD_20053",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SQUID-FRESH"
+      },
+      "freezer_-18c": {
+        "value": 4320.0,
+        "claim": "C-FK-SQUID-FREEZE"
+      }
+    }
+  },
+  {
+    "id": "so",
+    "code": "8048",
+    "names_vi": [
+      "sò"
+    ],
+    "archetype": "FOOD_8048",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SHELLFISH-LIVE"
+      }
+    }
+  },
+  {
+    "id": "so_diep",
+    "code": "20138",
+    "names_vi": [
+      "sò điệp"
+    ],
+    "archetype": "FOOD_20138",
+    "base_shelf_life_hours": {
+      "fridge_2_4c": {
+        "value": 24.0,
+        "claim": "C-FK-SHELLFISH-LIVE"
+      }
+    }
+  },
+  {
+    "id": "cua_bien",
+    "code": "8033",
+    "names_vi": [
+      "cua bể",
+      "cua biển"
+    ],
+    "archetype": "FOOD_8033",
+    "base_shelf_life_hours": {}
+  },
+  {
+    "id": "ghe",
+    "code": "8035",
+    "names_vi": [
+      "cua ghẹ",
+      "ghẹ"
+    ],
+    "archetype": "FOOD_8035",
+    "base_shelf_life_hours": {}
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "name": "Xà lách",
+      "required_quantity": 150,
+      "available_quantity": 0,
+      "missing_quantity": 150,
+      "unit": "GRAM",
+      "estimated_cost": 12000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Hành lá",
+      "required_quantity": 1,
+      "available_quantity": 0,
+      "missing_quantity": 1,
+      "unit": "PIECE",
+      "estimated_cost": 5000,
+      "is_checked": true,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Chanh",
+      "required_quantity": 3,
+      "available_quantity": 0,
+      "missing_quantity": 3,
+      "unit": "PIECE",
+      "estimated_cost": 9000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Cá lóc",
+      "required_quantity": 500,
+      "available_quantity": 0,
+      "missing_quantity": 500,
+      "unit": "GRAM",
+      "estimated_cost": 70000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Thịt băm",
+      "required_quantity": 200,
+      "available_quantity": 0,
+      "missing_quantity": 200,
+      "unit": "GRAM",
+      "estimated_cost": 35000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Dầu ô liu",
+      "required_quantity": 1,
+      "available_quantity": 0,
+      "missing_quantity": 1,
+      "unit": "PIECE",
+      "estimated_cost": 45000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Me chua",
+      "required_quantity": 1,
+      "available_quantity": 0,
+      "missing_quantity": 1,
+      "unit": "PACK",
+      "estimated_cost": 9000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    },
+    {
+      "name": "Trứng gà",
+      "required_quantity": 6,
+      "available_quantity": 6,
+      "missing_quantity": 0,
+      "unit": "PIECE",
+      "estimated_cost": 18000,
+      "is_checked": false,
+      "is_generated": true,
+      "source_recipe_ids": ["d1"]
+    }
+  ]
+}

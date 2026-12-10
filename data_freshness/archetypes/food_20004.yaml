@@ -1,0 +1,187 @@
+{
+  "archetype": "FOOD_20004",
+  "name_vi": "Nấm bào ngư",
+  "applies_to_groups": [
+    "Nấm bào ngư"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Mép mũ còn nguyên, màu tự nhiên. Gốc chùm còn nguyên.",
+      "touch": "Nếu có thể cầm nhẹ: các mũ không có mảng phân hủy.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm bào ngư trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Mép hơi khô hoặc rách; gốc hơi khô hoặc thâm.",
+      "touch": "Nếu có thể cầm nhẹ: một vài mũ héo hoặc dập khô.",
+      "smell": "Không nhận thấy mùi thối lạ từ nấm bào ngư trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Nấm bào ngư: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Mép mũ nhũn thối hoặc mốc; gốc thối ướt hoặc mốc.",
+      "touch": "Nếu vô tình nhận thấy: giữa các mũ có mảng nhũn nhớt thối hoặc mốc. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Mép mũ nấm bào ngư thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Mép mũ còn nguyên, màu tự nhiên",
+          "guidance_vi": "Quan sát mép mũ còn nguyên, màu tự nhiên; hình dáng không xác nhận danh tính hay độ an toàn của nấm.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Mép hơi khô hoặc rách",
+          "guidance_vi": "Chọn khi mép mũ hơi khô hoặc rách, khác với nhũn thối hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Mép mũ nhũn thối hoặc mốc",
+          "guidance_vi": "Chọn nếu thấy mép mũ nhũn thối hoặc mốc; không chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu mép mũ bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Các mũ xếp chồng của nấm bào ngư thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Các mũ không có mảng phân hủy",
+          "guidance_vi": "Quan sát phần mũ nhìn thấy không có mảng phân hủy; điều này không chứng minh an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Một vài mũ héo hoặc dập khô",
+          "guidance_vi": "Chọn khi một vài mũ héo hoặc dập khô, khác với mảng nhũn nhớt thối hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Giữa các mũ có mảng nhũn nhớt thối hoặc mốc",
+          "guidance_vi": "Chọn nếu thấy giữa các mũ có mảng nhũn nhớt thối hoặc mốc; không chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu các mũ che nhau hoặc không nhìn đủ rõ; không tách nấm hay mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Gốc chùm nấm bào ngư thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Gốc chùm còn nguyên",
+          "guidance_vi": "Quan sát gốc chùm còn nguyên; riêng hình thức này không chứng minh nấm an toàn.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Gốc hơi khô hoặc thâm",
+          "guidance_vi": "Chọn khi gốc hơi khô hoặc thâm, khác với thối ướt hoặc mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Gốc thối ướt hoặc mốc",
+          "guidance_vi": "Chọn nếu thấy gốc thối ướt hoặc mốc; không chạm vùng hỏng.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn nếu gốc chùm bị che hoặc không nhìn rõ.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến.",
+      "Chỉ dùng nấm ăn được nuôi trồng và có nguồn gốc rõ ràng; hình dáng không xác nhận danh tính hay độ an toàn."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

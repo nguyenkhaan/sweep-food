@@ -1,0 +1,11 @@
+{
+  "period": "month",
+  "total_saved_kg": "1.400",
+  "weekly_series": ["0.200", "0.400", "0.300", "0.500"],
+  "weekly_labels": ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"],
+  "top_saved_ingredients": [
+    { "name": "Cà rốt", "saved_kg": "0.700" },
+    { "name": "Cà chua", "saved_kg": "0.400" },
+    { "name": "Rau cải", "saved_kg": "0.300" }
+  ]
+}

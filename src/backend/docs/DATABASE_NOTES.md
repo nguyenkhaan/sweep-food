@@ -6,8 +6,9 @@
 
 - All IDs are UUIDs. All persisted timestamps are UTC. Expiration notifications use the fixed product timezone `Asia/Ho_Chi_Minh`; timezones are not stored per user in this MVP.
 - A user-owned record must be authorized through its direct `user_id` or an owned parent record. Admin users are created by the Python seed script; no public admin CRUD endpoint exists.
-- `users.phone_e164` is unique. `users.email` is unique when present, and email OTP is allowed only after `email_verified_at` is set.
-- OTP plaintext, provider credentials, and raw OCR/ASR/barcode input or output are never persisted.
+- `users.phone_e164` is unique. `users.email` is unique when present. Phone plus password is the only standard sign-in method; a verified email is an OTP destination for recovery and identity changes, never an alternate sign-in identifier in this MVP.
+- `users.password_hash` is required for every user and stores an Argon2id password hash only. Password plaintext is never persisted, logged, placed in a token, or returned by any API.
+- OTP plaintext, verification grants, provider credentials, and raw OCR/ASR/barcode input or output are never persisted. Redis challenges are scoped to an `OTPChannel` and `OTPPurpose`.
 - `auth_sessions.refresh_token_hash` is the only stored refresh-token representation. On refresh-token reuse, revoke sessions sharing the token family.
 
 ## Catalog and Seed Rules
@@ -16,7 +17,14 @@
 - `ingredient_aliases.normalized_alias` is unique. It maps a user/provider synonym to exactly one master ingredient.
 - A shelf-life rule targets exactly one master ingredient or one category. Ingredient-level rules take precedence over category-level rules. The seed data must not contain duplicate target/storage-mode rules.
 - `recipe_ingredients.required_quantity` and `recipes.default_servings` must be greater than zero.
+- Catalog quantity and nutrition values use `NUMERIC(12,3)`; recipe default servings use
+  `NUMERIC(6,2)`. ORM code uses Python `Decimal` for those fields.
+- Category names, recipe names, and master ingredient names within a category are unique
+  case-insensitively through functional `lower(...)` indexes.
+- Shelf-life day values are non-negative, `max_days >= min_days`, `default_days` lies in
+  that range, and the scope must match its sole ingredient or category target.
 - Unit compatibility is inferred from `MeasurementUnit`: `GRAM`/`KG` are mass; `ML`/`LITER` are volume; `PIECE`/`PACK`/`OTHER` do not have automatic cross-unit conversion.
+- AI catalog columns: `recipes.ai_features` and `recipe_ingredients.ai_attributes` (JSONB) hold the bundled catalog columns verbatim for the in-process ranker; `master_ingredients.source_code` is the bundle's master code (unique when set). `python -m AI.catalog.importer` fills them idempotently with deterministic IDs. Ingredient rows without a master code link to a placeholder master (`is_verified = false`, `source_code` null) and keep `master_ingredient_code = ''` in `ai_attributes`.
 
 ## Inventory, FEFO, and Ledger Rules
 
@@ -32,7 +40,7 @@
 
 ## Recommendations, Plans, Cooking, and Shopping
 
-- `recommendation_items.rank` is unique within a recommendation run. The run records the provider and optional model version; MVP uses `RULE_BASED_MVP` and later supports XGBoost or LightGBM.
+- `recommendation_items.rank` is unique within a stored recommendation run. These tables do not imply that the current AI-backed recommendation request path writes a run.
 - Recommendation interaction events are intentionally not persisted in MVP. Future model training may add them in a separate migration.
 - A meal-plan item date must fall within its parent plan range. `(meal_plan_id, planned_for, meal_slot)` is unique.
 - Cooking completion creates exact `cooking_consumptions`, matching `COOKING_CONSUMPTION` ledger records, and updates the cooking session atomically.
@@ -48,7 +56,7 @@
 
 ## Required Indexes
 
-- Unique `users(phone_e164)` and non-null `users(email)`.
+- Unique `users(phone_e164)` and non-null `users(email)`; do not index `users.password_hash`.
 - `auth_sessions(user_id, expires_at)` and `auth_sessions(token_family_id)`.
 - `master_ingredients(category_id)`, unique `ingredient_aliases(normalized_alias)`, and shelf-life lookup by ingredient/category plus storage mode.
 - `recipe_ingredients(recipe_id)` and `recipe_ingredients(master_ingredient_id)`.
@@ -58,41 +66,15 @@
 - Meal-plan/user/date, cooking-session/user/status/time, consumption/session/batch, shopping-list/user/status, and shopping-item/list indexes.
 - Unique favorite recipe pair, favorite-menu item pair, device token hash, notification preference user, notification deduplication key, and notification user/status/created-time indexes.
 
-## Migration Mapping and Order
-
-The legacy conceptual names below are mapping aids only. `DATABASE.txt` remains the source of truth for the migration and model names.
-
-| Original conceptual item | Approved destination | Migration decision |
-|---|---|---|
-| `user` | `users` | Renamed and expanded for phone/email verification, role, status, preferences, and timestamps. |
-| `master_ingredient` | `ingredient_categories` + `master_ingredients` | Category is normalized into its own table; nutrition and default storage remain on the ingredient. |
-| `user_ingredient` | `inventory_batches` + `inventory_ledger_entries` | Split into operational batch balance and immutable quantity history to support FEFO. |
-| `media` | Direct `media_url` fields | Removed; the MVP does not need a shared media entity. |
-| `recipe` | `recipes` | Renamed; recipe instructions, nutrition, tags, and servings are retained. |
-| `recipe_ingredient` | `recipe_ingredients` | Renamed and extended with optional/preparation information. |
-| `ai_meal_plan` | `recommendation_runs`, `recommendation_items`, `meal_plans`, `meal_plan_items` | Split between ranked recommendations and explicit user meal selections. |
-| `shoopping_plan` | `shopping_lists`, `shopping_list_items` | Split into list header and editable line items. |
-| `cooking_history` | `cooking_sessions`, `cooking_consumptions` | Split into cooking header and exact batch consumption records. |
-| `user_favorite_recipe` | `favorite_recipes` | Renamed. |
-| `user_favorite_menu`, `user_favorite_menu_item` | `favorite_menus`, `favorite_menu_items` | Renamed; MVP uses creation order rather than a stored position. |
-| No original equivalent | `auth_sessions`, `ingredient_aliases`, `shelf_life_rules`, `device_registrations`, `user_notification_preferences`, `notifications` | Added because they are required by the approved PRD flows. |
-
-Create migrations in this dependency order:
-
-1. Create the 20 PostgreSQL enums, then `users` and `auth_sessions`.
-2. Create `ingredient_categories`, `master_ingredients`, `ingredient_aliases`, and `shelf_life_rules`.
-3. Create `recipes` and `recipe_ingredients`.
-4. Create `recommendation_runs`, `recommendation_items`, `meal_plans`, and `meal_plan_items`.
-5. Create `cooking_sessions`, then `inventory_batches`, `cooking_consumptions`, and `inventory_ledger_entries`. Add the nullable `inventory_batches.source_cooking_session_id` constraint after `cooking_sessions` exists to resolve the circular leftover relationship.
-6. Create `shopping_lists`, `shopping_list_items`, favorites, devices, notification preferences, and notifications.
-7. Add indexes, unique/check constraints, immutable-ledger protection, and seed the admin/catalog data only after the tables exist.
+## Relationship Constraints
 
 Fields documented as `// table.id` in `DATABASE.txt` are relationship constraints in the implementation migration. Nullable references use `SET NULL` only where preserving historical data is required; user-owned data is not cascade-deleted in MVP.
 
 ## Required Invariants and Constraints
 
 - Use database foreign keys for every documented relationship, except the explicitly deferred self/circular relationship while its target table is being created; add it before the migration is complete.
-- `users.phone_e164` is unique; `users.email` is unique when non-null; one `user_notification_preferences` row exists per user.
+- `users.phone_e164` is unique; `users.email` is unique when non-null; `users.password_hash` is non-null; an `ACTIVE` user has `phone_verified_at`; one `user_notification_preferences` row exists per user.
+- A registration, password-reset, password-change, phone-change, email-change, or step-up operation must consume a single-use OTP verification grant with the matching purpose and destination. Password reset/change revokes the affected user's active refresh-token sessions.
 - Category names, master ingredient names within a category, and recipe names are unique case-insensitively. `ingredient_aliases.normalized_alias` is unique.
 - A `shelf_life_rules` row has exactly one non-null target (`master_ingredient_id` or `category_id`), and that target/storage-mode pair is unique.
 - A recipe ingredient, meal-plan item serving, cooking session serving, cooking consumption, and shopping quantities must be positive. `meal_plans.starts_on <= ends_on`; a planned item date lies in that inclusive range.
@@ -106,7 +88,7 @@ Fields documented as `// table.id` in `DATABASE.txt` are relationship constraint
 
 | PRD flow | Approved storage | Review result |
 |---|---|---|
-| Phone OTP, optional verified-email OTP, refresh sessions | `users`, `auth_sessions`; OTP and rate limits in Redis | Covered; no plaintext OTP persists. |
+| Phone/password sign-in, OTP-gated registration and sensitive changes, refresh sessions | `users`, `auth_sessions`; OTP, verification grants, and rate limits in Redis | Covered; password/OTP plaintext never persists. |
 | Seeded catalog search and aliases | `ingredient_categories`, `master_ingredients`, `ingredient_aliases` | Covered. |
 | Estimated expiration | `shelf_life_rules`, `inventory_batches` | Covered; manufacturer date has precedence. |
 | Manual batch entry, separate expiry batches, FEFO, and audit | `inventory_batches`, `inventory_ledger_entries` | Covered; batch rows remain separate and ledger is immutable. |

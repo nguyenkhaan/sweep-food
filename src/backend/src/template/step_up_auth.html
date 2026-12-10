@@ -1,0 +1,7 @@
+{% extends "base_email.html" %}
+{% block content %}
+<h1>Confirm a sensitive action</h1>
+<p>Use this code to continue with the security-sensitive action on your account.</p>
+<div class="code">{{ otp }}</div>
+<p class="note">This code expires in {{ expires_in_minutes }} minutes.</p>
+{% endblock %}

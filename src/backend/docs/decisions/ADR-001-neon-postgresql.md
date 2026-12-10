@@ -58,4 +58,4 @@ Use Neon PostgreSQL as the authoritative persistent database for Sweep Food.
 - [`../prd.md`](../prd.md)
 - [`../DATABASE.txt`](../DATABASE.txt)
 - [`../../COOKBOOK.md`](../../COOKBOOK.md)
-- [`../../../../tasks/plan.md`](../../../../tasks/plan.md)
+- [Current API contract](../../../../docs/api-contract.md)

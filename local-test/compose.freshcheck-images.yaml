@@ -1,0 +1,14 @@
+# Local-only image preview; existing database and inventory remain unchanged.
+services:
+  api:
+    environment:
+      FRESHCHECK_MEDIA_DIR: /freshcheck-images
+    volumes:
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/freshness/freshness_router.py
+        target: /app/src/module/freshness/freshness_router.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/data_freshness/freshcheck_images
+        target: /freshcheck-images
+        read_only: true

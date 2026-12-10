@@ -7,6 +7,11 @@
 **Last updated:** 2026-08-29  
 **Primary audience:** Backend engineers, mobile/frontend engineers, QA, data/ML engineers, and product stakeholders
 
+> Historical MVP planning baseline. Delivery phases, provider proposals, and
+> schema sketches below are not a current implementation checklist or API
+> contract. Use the routers/DTOs under `src/module/`, models, Alembic revisions,
+> and generated `/docs` for the implemented behavior.
+
 ## 1. Executive Summary
 
 Sweep Food is a personal kitchen inventory and meal-planning application. Its backend helps one user maintain an accurate inventory, prioritize ingredients that will expire soon, choose suitable recipes, estimate nutrition and missing ingredients, and update inventory after cooking.
@@ -59,7 +64,7 @@ The backend must enable the user to:
 
 The MVP is successful when all of the following are demonstrable in an end-to-end test environment:
 
-- A user can authenticate with a phone OTP and optionally verify an email address.
+- A user can register through phone OTP verification and password creation, sign in with phone and password, and optionally verify an email address.
 - A user can create, read, edit, consume, and archive ingredient batches through manual-entry APIs.
 - Two batches of the same ingredient remain distinct and are consumed in expiration order.
 - Expiration status and recommendation inputs are computed consistently.
@@ -74,8 +79,9 @@ The MVP is successful when all of the following are demonstrable in an end-to-en
 ### 3.1 In scope for MVP
 
 - Single-user personal inventory.
-- User authentication by phone number and SMS OTP.
-- Optional email verification and email OTP as an alternate verification/sign-in channel after verification.
+- User registration through phone OTP verification followed by password creation.
+- User sign-in by phone number and password.
+- Optional email verification; verified email is an OTP destination for password recovery and sensitive identity changes, not an alternate sign-in channel.
 - Admin account seeded separately; authorization support for the `admin` role.
 - Manual inventory batch CRUD.
 - Master ingredient, recipe, and recipe-ingredient catalogs seeded by a Python script.
@@ -182,14 +188,13 @@ Seeded recipe totals may be denormalized for fast reads, but the seed process mu
 
 | Role | Creation | MVP permissions |
 |---|---|---|
-| `user` | Created through phone verification | Manage only their profile, inventory, recommendations, meal selections, shopping list, favorites, device registrations, and cooking history |
+| `user` | Created after phone OTP verification and password creation | Manage only their profile, inventory, recommendations, meal selections, shopping list, favorites, device registrations, and cooking history |
 | `admin` | Created by seed/configuration only | Reserved for future catalog administration; no public admin CRUD API in MVP |
 
 ### 5.2 Account status
 
 | Status | Meaning |
 |---|---|
-| `UNVERIFIED` | Account exists but primary phone verification is incomplete |
 | `ACTIVE` | Account is verified and may use protected APIs |
 | `BANNED` | Authentication and protected access are denied |
 
@@ -205,12 +210,20 @@ Seeded recipe totals may be denormalized for fast reads, but the seed process mu
 
 ### 6.1 Supported identity channels
 
-- Phone number is required for initial account registration and is stored in E.164 format, e.g. `+84901234567`.
-- Email is nullable.
-- An email must be verified before it can be used as an alternate OTP sign-in or recovery channel.
+- Phone number is required for initial account registration and standard sign-in; it is stored in E.164 format, e.g. `+84901234567`.
+- Password is required to complete registration. The backend stores only an Argon2id password hash; plaintext passwords must never be logged, persisted, or returned.
+- Email is nullable. A verified email may receive OTPs for password recovery and sensitive identity changes, but cannot be used as a sign-in identifier in this MVP.
 - Adding or changing a phone number or email requires verification of the new destination.
 
-### 6.2 OTP ownership
+### 6.2 Registration, sign-in, and sensitive-change flows
+
+1. **Registration:** submit phone, password, and optional profile information. The backend stores the password hash on an `UNVERIFIED` user and issues a `REGISTER` SMS OTP. Submitting the phone and a valid OTP activates the user without creating tokens or a session.
+2. **Sign-in:** submit phone number and password. A successful password verification creates access and refresh JWTs plus a revocable refresh-token session; it does not send an OTP.
+3. **Password reset or change:** request an OTP sent to the current phone number or a verified email, then submit the destination, OTP, purpose, and new password. The backend consumes an internal purpose-bound grant and revokes active refresh-token sessions.
+4. **Phone or email change:** the authenticated user requests and verifies an OTP sent to the new destination, then consumes the matching verification grant to update that identity field.
+5. **Step-up authentication:** sensitive operations may require a fresh OTP verification with purpose `STEP_UP_AUTH`; the endpoint defines when this is required and consumes the resulting grant.
+
+### 6.3 OTP ownership
 
 The Sweep Food backend owns OTP generation and validation. SMS/email providers only deliver messages.
 
@@ -219,14 +232,19 @@ The Sweep Food backend owns OTP generation and validation. SMS/email providers o
 - Default TTL: five minutes.
 - Maximum verification attempts per challenge: five.
 - A successful verification consumes the challenge immediately.
-- Issuing a replacement OTP invalidates the previous active challenge for the same purpose and destination.
+- Issuing a replacement OTP overwrites and invalidates the previous active OTP for the same channel, purpose, and destination; no public challenge identifier is used.
+- A successful verification returns a short-lived, single-use verification grant bound to the challenge's purpose and destination. A grant authorizes only its matching follow-up operation and never creates a session by itself.
 - OTP values, hashes, access tokens, and provider secrets must never appear in production logs.
 
-### 6.3 OTP purposes
+### 6.4 OTP purposes
 
-`REGISTER`, `LOGIN`, `VERIFY_EMAIL`, `CHANGE_PHONE`, `CHANGE_EMAIL`, and `RECOVER_ACCESS` must be modeled as separate purposes. A challenge created for one purpose cannot be used for another.
+`REGISTER`, `VERIFY_EMAIL`, `CHANGE_PHONE`, `CHANGE_EMAIL`, `RESET_PASSWORD`, `CHANGE_PASSWORD`, and `STEP_UP_AUTH` must be modeled as separate purposes. A challenge or verification grant created for one purpose cannot be used for another. `LOGIN` is not an OTP purpose in this MVP.
 
-### 6.4 Rate limiting
+### 6.5 Password security and rate limiting
+
+- Passwords must be checked against a configurable strength policy and hashed with Argon2id using environment-configured cost parameters.
+- Login attempts must be rate-limited by phone number and IP address. Responses must not reveal whether the phone number exists or whether a password was correct.
+- Password reset/change, registration completion, and identity changes must be rate-limited and audited.
 
 Initial policy, configurable by environment:
 
@@ -238,7 +256,7 @@ Initial policy, configurable by environment:
 
 Responses must avoid revealing whether a phone number or email is already registered where that information would enable account enumeration.
 
-### 6.5 Tokens and sessions
+### 6.6 Tokens and sessions
 
 - Short-lived signed access token: recommended 15 minutes.
 - Rotating refresh token: recommended 30 days.
@@ -246,15 +264,15 @@ Responses must avoid revealing whether a phone number or email is already regist
 - Refresh token reuse revokes the affected token family.
 - Users can list and revoke active sessions.
 
-### 6.6 Environment behavior
+### 6.7 Environment behavior
 
 | Environment | Delivery adapter | Expected behavior |
 |---|---|---|
-| Local/CI | WireMock Docker service | Accept all valid requests; use fixed OTP `123456`; support deterministic success/failure fixtures |
+| Local/CI | WireMock Docker service | Generate a challenge and deliver to the local fixture |
 | Staging | eSMS Sandbox | Exercise provider contract without fees or delivery to a real phone |
-| Production | eSMS SMS Brandname OTP | Deliver registered transactional OTP templates to the user's phone |
+| Production | eSMS SMS Brandname OTP | Deliver transactional OTPs; never accept a universal fallback |
 
-Email OTP uses a provider adapter with the same internal interface. The concrete production email provider may be selected during implementation; local/CI must use a non-delivering mock adapter.
+Email OTP uses a provider adapter with the same internal interface. Local/CI must use a non-delivering mock adapter.
 
 ## 7. Functional Requirements
 
@@ -415,11 +433,11 @@ The MVP does not automatically schedule a full week with AI. It stores explicit 
 
 ### 7.9 Cooking workflow
 
-Cooking is a confirmable two-step process.
+Cooking is a confirmable two-step process for a recipe already selected in a meal plan. An owned `meal_plan_item_id` is the only client input for preview and session creation; the backend derives the recipe and planned servings from that item. The derived servings are saved in the cooking session as a historical snapshot.
 
 #### Preview
 
-The user selects a recipe and serving count. The backend returns:
+The user submits `meal_plan_item_id`. The backend returns the plan item's recipe and servings with:
 
 - Scaled recipe requirements.
 - Eligible inventory batches in FEFO order.
@@ -597,33 +615,51 @@ Validation errors use the same envelope. Internal stack traces are never returne
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/auth/otp/request` | Request phone or email OTP for a stated purpose |
-| `POST` | `/auth/otp/verify` | Verify OTP and create/authorize a session |
-| `POST` | `/auth/token/refresh` | Rotate a refresh token |
-| `POST` | `/auth/logout` | Revoke current session |
+| `POST` | `/auth/register` | Create an `UNVERIFIED` phone/password account and send its registration OTP |
+| `POST` | `/auth/register/resend-otp` | Send a replacement registration OTP for an `UNVERIFIED` account |
+| `POST` | `/auth/verify/register` | Verify registration OTP, activate the account, and return a plain-text acknowledgement |
+| `POST` | `/auth/login` | Sign in with phone number and password |
+| `POST` | `/auth/password/reset` | Send a password-reset OTP to the submitted phone |
+| `POST` | `/auth/password/change` | Send a password-change OTP to the authenticated user's phone |
+| `POST` | `/auth/verify/change-password` | Verify reset/change OTP, replace password, and revoke sessions |
+| `POST` | `/auth/token/refresh` | Use a refresh JWT to create a new access JWT |
+| `POST` | `/auth/logout` | Revoke current session and return `Logout successfully` as plain text |
 | `GET` | `/auth/sessions` | List active user sessions |
 | `DELETE` | `/auth/sessions/{session_id}` | Revoke a session |
 
-Example OTP request:
+Example registration OTP issuance response:
 
 ```json
 {
-  "channel": "SMS",
-  "destination": "+84901234567",
-  "purpose": "LOGIN"
+  "otp": "654321",
+  "expires_in_seconds": 300
 }
 ```
 
-The response returns a challenge ID, masked destination, resend time, and expiry time. It never returns the OTP outside the explicitly configured local/CI environment.
+Example registration OTP verification request:
+
+```json
+{
+  "phone": "+84901234567",
+  "otp": "654321"
+}
+```
+
+OTP is issued by the registration and password routes, stored as a hash in Redis, and verified against that hash only. The current MVP contract returns `otp` with `expires_in_seconds`; remove plaintext OTPs from public responses before production. Verification submits the phone and OTP without a challenge identifier. Registration activates the `UNVERIFIED` account; tokens are created by login. Password verification replaces the password and revokes active sessions.
+
+Access and refresh tokens are JWTs with the same identity claims (`sub`, `roles`) and a distinguishing `purpose` claim (`access` or `refresh`). Access JWTs use `JWT_ACCESS_SECRET`; refresh JWTs use `JWT_REFRESH_SECRET`. Refresh JWT hashes remain attached to revocable database sessions. Login does not accept `device_label`.
 
 #### User profile and devices
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/users/me` | Read current profile |
-| `PATCH` | `/users/me` | Update profile/preferences |
+| `GET` | `/users/me` | Read the current JWT identity (`user_id` and `roles`) |
+| `GET` | `/users/profile` | Read the authenticated user's profile |
+| `PATCH` | `/users/profile` | Update profile/preferences |
 | `POST` | `/users/me/email/request-verification` | Start email verification |
-| `POST` | `/users/me/email/verify` | Verify and attach email |
+| `POST` | `/users/me/email/verify` | Verify the pending email OTP and return a plain-text acknowledgement |
+| `POST` | `/users/me/phone/request-change` | Start phone-number change verification for a new phone; also email the OTP when the account has an email |
+| `POST` | `/users/me/phone/confirm-change` | Verify the pending phone OTP and return a plain-text acknowledgement |
 | `POST` | `/users/me/devices` | Register/update an FCM device token |
 | `DELETE` | `/users/me/devices/{device_id}` | Disable a device registration |
 
@@ -687,8 +723,8 @@ Example recommendation item:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/cooking/preview` | Preview FEFO allocation and missing quantities |
-| `POST` | `/cooking/sessions` | Create a planned cooking session |
+| `POST` | `/cooking/preview` | Preview FEFO allocation and missing quantities for an owned `meal_plan_item_id` |
+| `POST` | `/cooking/sessions` | Create a planned cooking session from an owned `meal_plan_item_id` |
 | `POST` | `/cooking/sessions/{session_id}/complete` | Atomically record actual use and deduct stock |
 | `POST` | `/cooking/sessions/{session_id}/leftovers` | Add cooked leftovers as a batch |
 | `GET` | `/cooking/history` | List completed cooking history |
@@ -734,8 +770,9 @@ Neon PostgreSQL is the system of record. Redis stores ephemeral OTP challenges, 
 - `phone_verified_at timestamptz nullable`
 - `email citext unique nullable`
 - `email_verified_at timestamptz nullable`
+- `password_hash varchar not null` (Argon2id hash only)
 - `role enum(user, admin) not null`
-- `status enum(unverified, active, banned) not null`
+- `status enum(active, banned) not null`
 - `preferences jsonb not null default '{}'`
 - `created_at`, `updated_at timestamptz`
 
@@ -969,7 +1006,7 @@ Production adapter: eSMS SMS Brandname OTP. Staging passes the supported sandbox
 
 ### 12.2 Email
 
-Internal interface mirrors the SMS delivery contract. Verified email can be used for alternate OTP login/recovery. Provider selection is deferred but must not affect public authentication APIs.
+Internal interface mirrors the SMS delivery contract. A verified email can be used for password recovery and sensitive-change verification. Provider selection is deferred but must not affect public authentication APIs.
 
 ### 12.3 FCM
 
@@ -1083,7 +1120,7 @@ WireMock fixtures must cover:
 
 ### 16.4 End-to-end acceptance scenario
 
-1. User requests and verifies fixed local OTP `123456`.
+1. User registers with phone plus password, verifies the issued registration challenge, and signs in with phone plus password.
 2. User creates two batches of the same ingredient with different expiration dates.
 3. User requests recommendations and receives seeded recipes with score explanations.
 4. User previews a recipe and sees the earlier-expiring batch allocated first.
@@ -1097,11 +1134,11 @@ WireMock fixtures must cover:
 
 ### Authentication
 
-- Phone-based registration/login works through OTP.
-- Verified email can be used as an alternate OTP channel.
-- Unverified email cannot be used to authenticate.
+- Phone-based registration creates an `UNVERIFIED` password account; OTP verification activates it, and sign-in uses phone plus password.
+- Verified email can receive OTPs for password recovery and sensitive changes.
+- Unverified email cannot be used for recovery or sensitive identity changes.
 - Rate limits and challenge expiry are enforced.
-- Local/CI uses fixed OTP; production never exposes OTP in response/logs.
+- No phone-number pattern selects a fixed registration code.
 
 ### Inventory
 
@@ -1149,7 +1186,7 @@ WireMock fixtures must cover:
 ### Phase 1 — Platform foundation
 
 - Configuration, Neon PostgreSQL, Redis, migrations, request/error conventions.
-- Phone OTP authentication, optional verified email, sessions, roles.
+- Phone OTP-gated registration, phone/password sign-in, verified-email recovery, sessions, roles.
 - WireMock SMS fixtures and eSMS adapter boundaries.
 - Seed pipeline and initial catalog.
 
@@ -1190,7 +1227,7 @@ WireMock fixtures must cover:
 | Mock recommendations appear arbitrary | Low trust | Deterministic scoring and component explanations |
 | Future ML model changes API shape | Rework across clients | Stable provider interface and public result contract |
 | OTP abuse increases cost | Cost/security incident | Multi-dimensional rate limits, cooldowns, hashed OTPs, provider monitoring |
-| SMS delivery is blocked/delayed | Login failure | Registered Brandname/template, alternate verified email, resend controls, provider abstraction |
+| SMS delivery is blocked/delayed | Registration or sensitive-change delay | Registered Brandname/template, verified-email recovery, resend controls, provider abstraction |
 | Concurrent cooking causes negative stock | Corrupt inventory | Transactional row locks, revalidation, idempotency keys |
 | Seed scrape quality is poor | Broken catalog/nutrition | Schema validation, dry run, deterministic natural keys, reject report |
 

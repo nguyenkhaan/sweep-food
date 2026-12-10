@@ -4,33 +4,18 @@ All notable backend changes are recorded in this file. The format follows [Keep 
 
 ## [Unreleased]
 
-### Added
-
-- Backend Product Requirements Document defining the approved Sweep Food MVP scope.
-- Phase-based implementation plan and task checklist for the backend MVP.
-- Neon PostgreSQL as the managed system of record for the backend.
-- ADR-001 documenting the Neon PostgreSQL decision and safe migration/test workflow.
-- Agent-facing context and operating guidance in `COOKBOOK.md`.
-
 ### Changed
 
-- Backend database planning now targets Neon PostgreSQL instead of a local PostgreSQL container.
-- Replaced the early conceptual database notes with the canonical MVP schema contract covering identity, catalog, batch inventory, FEFO audit data, recommendations, planning, cooking, shopping, and notifications.
-- Split database documentation into table syntax (`DATABASE.txt`) and operational/design notes (`DATABASE_NOTES.md`) for faster schema review.
-- Restored complete PRD data coverage after clarifying that the smaller user-provided schema was a reference, not a request to remove persistent MVP flows.
-- Simplified the database contract from the user-approved `DATABASE.txt`: removed per-user timezone and redundant dimension/seed/version metadata, removed recommendation-event persistence, and aligned all documents to the remaining schema.
+- Profile updates and recommendations now share normalization rules for health conditions, allergies, and disliked ingredients. Updates still reject invalid input; recommendations still tolerate malformed stored preferences.
+- Authentication and profile requests now share contact validators. Catalog import commands share text normalization, JSON I/O and nutrition-row naming. The Compose ARQ entry point (`src.module.notification.notification_worker.WorkerSettings`) is now the only notification worker implementation.
+- The catalog, pantry parser, cooking matcher and recommendation pipeline now source their ingredient name rules from `AI/ingredient_names.py`. Candidate retrieval reuses each pantry item's matches for diversity selection; recommendation response mapping lives in the API mapper.
 
-### Security
+### Removed
 
-- Database credentials are supplied only through the ignored `.env` file; connection strings must never be committed or copied into logs, tests, fixtures, or documentation.
-
-## [0.1.0] - 2026-08-29
-
-### Added
-
-- Initial FastAPI backend scaffold with a basic health endpoint.
-- Initial backend Python project configuration.
-- Early product requirements and conceptual database notes.
+- Superseded root/backend/frontend implementation plans, execution trackers, and
+  task-specific authentication/user/planning API specs. Current API, product,
+  database and operational documentation remains; navigation and code comments
+  no longer point to the removed documents.
 
 ## Changelog Rules
 

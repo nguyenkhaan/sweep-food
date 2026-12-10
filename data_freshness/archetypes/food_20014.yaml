@@ -1,0 +1,186 @@
+{
+  "archetype": "FOOD_20014",
+  "name_vi": "Ớt chuông",
+  "applies_to_groups": [
+    "Ớt chuông"
+  ],
+  "sensory_tiers": {
+    "tier_1_fresh": {
+      "score_range": [
+        8.5,
+        10.0
+      ],
+      "appearance": "Vỏ nguyên; xanh, đỏ hoặc vàng tự nhiên theo giống và độ chín. Cuống và đài còn nguyên.",
+      "touch": "Nếu có thể cầm nhẹ: múi còn căng và chắc.",
+      "smell": "Không nhận thấy mùi thối lạ từ ớt chuông trong lúc xử lý thông thường."
+    },
+    "tier_2_acceptable": {
+      "score_range": [
+        6.0,
+        8.5
+      ],
+      "appearance": "Vỏ hơi nhăn hoặc xước khô; cuống hơi khô hoặc nâu.",
+      "touch": "Nếu có thể cầm nhẹ: múi hơi mềm do héo.",
+      "smell": "Không nhận thấy mùi thối lạ từ ớt chuông trong lúc xử lý thông thường."
+    },
+    "tier_3_warning": {
+      "score_range": [
+        3.0,
+        6.0
+      ],
+      "appearance": "Ớt chuông: nhiều dấu hiệu xuống chất lượng cùng xuất hiện; cần xem xét kỹ, quan sát không xác nhận an toàn.",
+      "touch": "Nếu có thể cầm nhẹ, trạng thái xuống chất lượng rõ hơn bình thường, chưa thấy nhũn thối.",
+      "smell": "Nếu có mùi lạ nhận thấy khi xử lý thông thường, không sử dụng."
+    },
+    "tier_4_spoiled": {
+      "score_range": [
+        0.0,
+        3.0
+      ],
+      "appearance": "Vỏ mốc hoặc có vùng thối ướt; quanh cuống thối ướt hoặc mốc.",
+      "touch": "Nếu vô tình nhận thấy: múi nhũn thối, rỉ dịch. Không cần sờ vào vùng hỏng.",
+      "smell": "Mùi thối khó chịu nhận thấy khi xử lý thông thường; không cần đưa sát để ngửi."
+    }
+  },
+  "inspection_rubric": [
+    {
+      "axis": "observation_1",
+      "question_vi": "Vỏ ớt chuông thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Vỏ nguyên; xanh, đỏ hoặc vàng tự nhiên theo giống và độ chín",
+          "guidance_vi": "Chọn khi vỏ còn nguyên; màu xanh, đỏ hoặc vàng có thể tự nhiên theo giống và độ chín.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Vỏ hơi nhăn hoặc xước khô",
+          "guidance_vi": "Chọn khi vỏ hơi nhăn hoặc xước khô, chưa thấy mốc hay thối ướt.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Vỏ mốc hoặc có vùng thối ướt",
+          "guidance_vi": "Chọn khi vỏ mốc hoặc có vùng thối ướt; không chạm vùng hỏng, loại bỏ quả.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi vỏ bị che hoặc không nhìn rõ; không mở bao chỉ để kiểm tra.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_2",
+      "question_vi": "Các múi ớt chuông khi cầm nhẹ thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Múi còn căng và chắc",
+          "guidance_vi": "Nếu có thể cầm nhẹ, chọn khi các múi còn căng và chắc, không mềm héo.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Múi hơi mềm do héo",
+          "guidance_vi": "Chọn khi múi hơi mềm do héo, chưa nhũn thối hoặc rỉ dịch.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Múi nhũn thối, rỉ dịch",
+          "guidance_vi": "Chọn khi thấy múi nhũn thối, rỉ dịch; không chạm vùng hỏng, loại bỏ quả.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi không thể đánh giá múi mà không mở bao hoặc chạm vùng nghi hỏng.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    },
+    {
+      "axis": "observation_3",
+      "question_vi": "Cuống và đài ớt chuông thế nào?",
+      "stop_if": [
+        "bat_thuong_nghiem_trong"
+      ],
+      "options": [
+        {
+          "value": "binh_thuong",
+          "label_vi": "Cuống và đài còn nguyên",
+          "guidance_vi": "Chọn khi cuống và đài còn nguyên, không thấy thối ướt hay mốc quanh cuống.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Đặc điểm quan sát được phù hợp hình dạng hoặc trạng thái tự nhiên của thực phẩm."
+        },
+        {
+          "value": "thay_doi",
+          "label_vi": "Cuống hơi khô hoặc nâu",
+          "guidance_vi": "Chọn khi cuống hơi khô hoặc nâu, chưa thấy thối ướt hay mốc.",
+          "penalty": 0.2,
+          "hard_stop": false,
+          "reason_vi": "Dấu hiệu thay đổi chất lượng quan sát được; không đủ để kết luận an toàn."
+        },
+        {
+          "value": "bat_thuong_nghiem_trong",
+          "label_vi": "Quanh cuống thối ướt hoặc mốc",
+          "guidance_vi": "Chọn khi quanh cuống thối ướt hoặc mốc; không cần chạm, loại bỏ quả.",
+          "penalty": 1.0,
+          "hard_stop": true,
+          "reason_vi": "Dấu hiệu phân hủy rõ hoặc nấm mốc; loại bỏ thực phẩm."
+        },
+        {
+          "value": "not_observed",
+          "label_vi": "Chưa quan sát / không quan sát được",
+          "guidance_vi": "Chọn khi cuống hoặc đài bị che, không nhìn đủ rõ để đánh giá.",
+          "penalty": 0.0,
+          "hard_stop": false,
+          "reason_vi": "Không đủ thông tin để đánh giá dấu hiệu này."
+        }
+      ]
+    }
+  ],
+  "preservation_protocols": {
+    "recommended": [
+      "fridge_2_4c"
+    ],
+    "prep": [
+      "Giữ sản phẩm sạch, tránh dập và làm theo hướng dẫn bảo quản trên bao bì nếu có.",
+      "Nếu bảo quản lạnh, để trong bao bì phù hợp và tránh đọng nước; chỉ rửa khi chuẩn bị chế biến."
+    ],
+    "bad": [
+      "Không cất cùng thực phẩm sống có thể rò dịch hoặc tiếp xúc bề mặt bẩn.",
+      "Không sử dụng khi có dấu hiệu thối rữa hoặc nấm mốc."
+    ]
+  },
+  "business_rules": [
+    "tier4_discard"
+  ]
+}

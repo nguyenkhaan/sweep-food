@@ -1,0 +1,2667 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppL10nVi extends AppL10n {
+  AppL10nVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get fridgeCaptureTitle => 'Chụp tủ lạnh';
+
+  @override
+  String get fridgeCaptureSubtitle =>
+      'Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.';
+
+  @override
+  String get fridgeCaptureMode => 'Tủ lạnh';
+
+  @override
+  String get fridgeCaptureGuide =>
+      'Chụp ngang tầm một ngăn tủ, để từng món nhìn rõ trong khung.';
+
+  @override
+  String get fridgeCaptureBusy => 'Đang nhận diện nguyên liệu…';
+
+  @override
+  String get fridgeCaptureFailed => 'Chưa thể phân tích ảnh';
+
+  @override
+  String get fridgeServiceUnavailable => 'Nhận diện đang gián đoạn';
+
+  @override
+  String get fridgeServiceHint =>
+      'Chưa thể kết nối dịch vụ nhận diện. Thử lại sau hoặc nhập nguyên liệu bằng tay.';
+
+  @override
+  String get fridgeNothingAdded => 'Ảnh này chưa làm thay đổi kho.';
+
+  @override
+  String get fridgeAiUnsure => 'AI chưa chắc · Kiểm tra tên';
+
+  @override
+  String get fridgeOpaque =>
+      'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.';
+
+  @override
+  String get fridgeReviewIntro =>
+      'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.';
+
+  @override
+  String get fridgeCaptureRetryHint =>
+      'Kiểm tra kết nối rồi thử lại, hoặc nhập tay. Chưa có món nào được thêm vào kho.';
+
+  @override
+  String get availabilityRequired => 'Cần';
+
+  @override
+  String get availabilityPantry => 'Trong tủ';
+
+  @override
+  String get availabilityMissing => 'Thiếu';
+
+  @override
+  String get availabilityUnknown => 'Chưa xác định';
+
+  @override
+  String get availabilitySufficient => 'Đủ';
+
+  @override
+  String get availabilityShortage => 'Thiếu nguyên liệu';
+
+  @override
+  String get availabilityDemo => 'Dữ liệu minh họa — không phải tủ thực tế';
+
+  @override
+  String dishReadyCount(int ready, int total) {
+    return 'Đủ $ready/$total nguyên liệu chính';
+  }
+
+  @override
+  String dishStockOnHand(String amount) {
+    return 'Có $amount';
+  }
+
+  @override
+  String get dishStockAbsent => 'Chưa có';
+
+  @override
+  String dishSeasoningCount(int count) {
+    return 'Gia vị & rau thơm ($count)';
+  }
+
+  @override
+  String get appName => 'SweepFood';
+
+  @override
+  String get navHome => 'Trang chủ';
+
+  @override
+  String get navPantry => 'Kho';
+
+  @override
+  String get navSuggestions => 'Gợi ý';
+
+  @override
+  String get navShopping => 'Mua sắm';
+
+  @override
+  String get navProfile => 'Cá nhân';
+
+  @override
+  String get commonRetry => 'Thử lại';
+
+  @override
+  String get commonUndo => 'Hoàn tác';
+
+  @override
+  String get commonRecommended => 'Gợi ý';
+
+  @override
+  String get commonAllow => 'Cho phép';
+
+  @override
+  String get commonNotNow => 'Không phải bây giờ';
+
+  @override
+  String get commonCancel => 'Hủy';
+
+  @override
+  String get commonSave => 'Lưu';
+
+  @override
+  String get commonDone => 'Xong';
+
+  @override
+  String get commonClose => 'Đóng';
+
+  @override
+  String get commonDelete => 'Xoá';
+
+  @override
+  String get commonEdit => 'Sửa';
+
+  @override
+  String get commonContinue => 'Tiếp tục';
+
+  @override
+  String get commonSkip => 'Bỏ qua';
+
+  @override
+  String get tierEatSoon => 'Ăn liền / Nấu trong ngày';
+
+  @override
+  String get tierEatSoonShort => 'Ăn liền';
+
+  @override
+  String get tierFridge => 'Ngăn mát';
+
+  @override
+  String get tierFreezer => 'Ngăn đông';
+
+  @override
+  String get tierPantryShelf => 'Kệ đồ khô';
+
+  @override
+  String get pantrySortPriority => 'Cận hạn';
+
+  @override
+  String get pantrySortName => 'Tên A–Z';
+
+  @override
+  String get pantrySortRecent => 'Mới thêm';
+
+  @override
+  String get pantrySourceLabelScan => 'Quét tem nhãn';
+
+  @override
+  String get pantrySourceReceiptScan => 'Quét hóa đơn';
+
+  @override
+  String get pantrySourceVoice => 'Nhập bằng giọng nói';
+
+  @override
+  String get pantrySourceManual => 'Nhập tay';
+
+  @override
+  String get pantrySourceCooked => 'Thức ăn đã nấu';
+
+  @override
+  String get cookModeExact => 'Dùng đúng định lượng';
+
+  @override
+  String get cookModeExactDesc => 'Trừ kho theo công thức';
+
+  @override
+  String get cookModeHalf => 'Dùng một nửa';
+
+  @override
+  String get cookModeHalfDesc => 'Trừ 50% lượng dự kiến';
+
+  @override
+  String get cookModeAll => 'Dùng hết những gì đang có';
+
+  @override
+  String get cookModeAllDesc => 'Đưa các nguyên liệu này về 0';
+
+  @override
+  String get cookModeCustom => 'Tự điều chỉnh';
+
+  @override
+  String get cookModeCustomDesc => 'Chỉnh từng nguyên liệu';
+
+  @override
+  String get mealSlotBreakfast => 'Sáng';
+
+  @override
+  String get mealSlotLunch => 'Trưa';
+
+  @override
+  String get mealSlotDinner => 'Tối';
+
+  @override
+  String get mealSlotSnack => 'Ăn vặt';
+
+  @override
+  String get mealTypeBreakfast => 'Bữa sáng';
+
+  @override
+  String get mealTypeLunch => 'Bữa trưa';
+
+  @override
+  String get mealTypeDinner => 'Bữa tối';
+
+  @override
+  String get reportPeriodWeek => 'Tuần này';
+
+  @override
+  String get reportPeriodMonth => 'Tháng này';
+
+  @override
+  String get dietBalanced => 'Cân bằng';
+
+  @override
+  String get dietBalancedDesc => 'Đủ nhóm chất, không thiên lệch';
+
+  @override
+  String get dietHighProtein => 'Nhiều protein';
+
+  @override
+  String get dietHighProteinDesc => 'Ưu tiên thịt, cá, trứng, đậu';
+
+  @override
+  String get dietLowCalorie => 'Ít năng lượng';
+
+  @override
+  String get dietLowCalorieDesc => 'Ưu tiên món dưới 400 kcal / khẩu phần';
+
+  @override
+  String get dietMoreVeg => 'Nhiều rau';
+
+  @override
+  String get dietMoreVegDesc => 'Ưu tiên món giàu rau củ, chất xơ';
+
+  @override
+  String get macroEnergy => 'Năng lượng';
+
+  @override
+  String get macroProtein => 'Đạm';
+
+  @override
+  String get macroCarb => 'Tinh bột';
+
+  @override
+  String get macroFat => 'Chất béo';
+
+  @override
+  String macroKcal(int kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String macroGrams(int grams) {
+    return '${grams}g';
+  }
+
+  @override
+  String get scoreBadgeLabel => 'ĐIỂM';
+
+  @override
+  String get confidenceNeedsReview => 'Cần kiểm tra';
+
+  @override
+  String get wastePillPeriodThisMonth => 'tháng này';
+
+  @override
+  String wastePillCount(int count) {
+    return '$count nguyên liệu';
+  }
+
+  @override
+  String wastePillUsedBeforeExpiry(String period) {
+    return '\nđã dùng trước hạn $period';
+  }
+
+  @override
+  String wastePillUsedBeforeExpiryWithKg(String period, String kg) {
+    return '\nđã dùng trước hạn $period · ≈ $kg kg tránh bỏ phí';
+  }
+
+  @override
+  String get expiryNone => 'Không có hạn';
+
+  @override
+  String expiryOverdueDays(int days) {
+    return 'Quá hạn $days ngày';
+  }
+
+  @override
+  String get expiryToday => 'Hôm nay';
+
+  @override
+  String expiryInDays(int days) {
+    return 'Còn $days ngày';
+  }
+
+  @override
+  String expiryInMonths(int months) {
+    return 'Còn $months tháng';
+  }
+
+  @override
+  String expiryInYears(int years) {
+    return 'Còn $years năm';
+  }
+
+  @override
+  String get failNetwork => 'Không có kết nối mạng. Kiểm tra lại và thử lại.';
+
+  @override
+  String get failTimeout => 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.';
+
+  @override
+  String get failUnauthorized =>
+      'Thông tin đăng nhập không hợp lệ. Đăng nhập lại nhé.';
+
+  @override
+  String get failForbidden => 'Bạn không có quyền thực hiện thao tác này.';
+
+  @override
+  String get failQuota => 'Bạn đã dùng hết lượt cho tính năng này trong tháng.';
+
+  @override
+  String get failParse => 'Dữ liệu trả về không đúng định dạng.';
+
+  @override
+  String get failUnknown => 'Đã xảy ra lỗi không mong muốn.';
+
+  @override
+  String get failUnsupportedIngredient => 'Thực phẩm này app chưa hỗ trợ';
+
+  @override
+  String get ingredientUnsupportedRetry =>
+      'Thực phẩm này app chưa hỗ trợ, thử lại sau';
+
+  @override
+  String get scanRemoveUnsupportedHint =>
+      'Bỏ các thực phẩm chưa hỗ trợ để tiếp tục';
+
+  @override
+  String get permCameraTitle => 'Cho phép dùng máy ảnh';
+
+  @override
+  String get permMicTitle => 'Cho phép dùng micro';
+
+  @override
+  String get permCameraDesc =>
+      'SweepFood cần máy ảnh để quét tem nhãn và hóa đơn. Ảnh chỉ dùng để trích xuất thông tin nguyên liệu, không lưu lại nếu bạn không xác nhận.';
+
+  @override
+  String get permMicDesc =>
+      'SweepFood cần micro để nhận diện giọng nói khi bạn đọc danh sách nguyên liệu. Âm thanh chỉ được xử lý để bóc tách thông tin.';
+
+  @override
+  String get permCameraSettingsHint =>
+      'Hãy bật quyền Máy ảnh trong Cài đặt để quét.';
+
+  @override
+  String get permMicSettingsHint => 'Hãy bật quyền Micro trong Cài đặt để nói.';
+
+  @override
+  String get permCameraRetryHint =>
+      'Chưa cấp quyền Máy ảnh — hãy thử lại và chọn \"Cho phép\".';
+
+  @override
+  String get permMicRetryHint =>
+      'Chưa cấp quyền Micro — hãy thử lại và chọn \"Cho phép\".';
+
+  @override
+  String get permOpenSettings => 'Mở Cài đặt';
+
+  @override
+  String get permFinePrint => 'Bạn có thể đổi trong Cài đặt bất cứ lúc nào.';
+
+  @override
+  String get commonConfirm => 'Xác nhận';
+
+  @override
+  String get commonBuyShort => '+ Mua';
+
+  @override
+  String get cookUpdateFailed => 'Không cập nhật được kho. Thử lại.';
+
+  @override
+  String cookConfirmTitle(String name) {
+    return 'Bạn đã nấu “$name”?';
+  }
+
+  @override
+  String get cookConfirmSubtitle =>
+      'Chọn lượng nguyên liệu đã dùng để cập nhật kho';
+
+  @override
+  String cookExactWithServings(int servings) {
+    return 'Trừ kho theo công thức ($servings phần)';
+  }
+
+  @override
+  String get customUsageTitle => 'Điều chỉnh lượng đã dùng';
+
+  @override
+  String get leftoverTitle => 'Còn dư món ăn?';
+
+  @override
+  String get leftoverSubtitle =>
+      'Lưu phần còn lại vào kho (tầng Ăn liền) và đặt nhắc dùng sớm.';
+
+  @override
+  String get leftoverServingsLabel => 'Số khẩu phần còn';
+
+  @override
+  String servingsCount(int count) {
+    return '$count phần';
+  }
+
+  @override
+  String get leftoverReminderLabel => 'Nhắc dùng';
+
+  @override
+  String leftoverReminderInDays(int days) {
+    return 'Sau $days ngày';
+  }
+
+  @override
+  String get leftoverSafetyNote =>
+      'Thức ăn đã nấu nên dùng trong 1–2 ngày. Kiểm tra mùi và trạng thái trước khi ăn.';
+
+  @override
+  String get leftoverSaveCta => 'Lưu phần thừa';
+
+  @override
+  String get leftoverSaved => 'Đã lưu phần thừa vào kho';
+
+  @override
+  String get leftoverSaveFailed => 'Không lưu được. Thử lại.';
+
+  @override
+  String get cookResultTitle => 'Đã cập nhật kho';
+
+  @override
+  String get cookResultSaveLeftovers => 'Lưu phần ăn thừa';
+
+  @override
+  String get cookResultViewPantry => 'Xem kho';
+
+  @override
+  String cookResultWasteKgSuffix(String kg) {
+    return ' · tránh bỏ phí ~$kg kg thực phẩm';
+  }
+
+  @override
+  String get cookResultUsedNearExpiryPrefix => 'Bạn vừa tận dụng ';
+
+  @override
+  String cookResultUsedNearExpiryCount(int count) {
+    return '$count nguyên liệu cận hạn';
+  }
+
+  @override
+  String get cookResultChangesHeader => 'THAY ĐỔI TRONG KHO';
+
+  @override
+  String cookResultLowStock(String names) {
+    return '$names sắp hết';
+  }
+
+  @override
+  String get commonNotChosen => 'Chưa chọn';
+
+  @override
+  String daysCount(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String daysApprox(int days) {
+    return '~$days ngày';
+  }
+
+  @override
+  String get tierAll => 'Tất cả';
+
+  @override
+  String get pantryTitle => 'Kho thực phẩm';
+
+  @override
+  String pantrySortPrefix(String label) {
+    return 'Sắp xếp: $label';
+  }
+
+  @override
+  String get pantryAddIngredient => 'Thêm nguyên liệu';
+
+  @override
+  String get pantrySearchHint => 'Tìm trong tủ bếp…';
+
+  @override
+  String get pantryNoResults => 'Không có kết quả';
+
+  @override
+  String get pantryNoResultsBody => 'Thử đổi bộ lọc hoặc từ khóa khác.';
+
+  @override
+  String get pantryEmptyTitle => 'Tủ bếp đang trống';
+
+  @override
+  String get pantryEmptyBody => 'Thêm nguyên liệu đầu tiên để nhận gợi ý món.';
+
+  @override
+  String get pantrySectionNear => 'Cần dùng sớm';
+
+  @override
+  String get pantrySectionAll => 'Tất cả';
+
+  @override
+  String get pantrySectionRest => 'Còn hạn';
+
+  @override
+  String pantryConsumedAll(String name) {
+    return 'Đã dùng hết $name';
+  }
+
+  @override
+  String get pantryUpdateFailed => 'Không cập nhật được. Thử lại.';
+
+  @override
+  String get pantryDeleteTitle => 'Xóa nguyên liệu?';
+
+  @override
+  String pantryDeleteBody(String name) {
+    return '“$name” sẽ bị xóa khỏi kho.';
+  }
+
+  @override
+  String pantryDeleted(String name) {
+    return 'Đã xóa $name';
+  }
+
+  @override
+  String get pantryDeleteFailed => 'Không xóa được. Thử lại.';
+
+  @override
+  String get pantryNotFoundTitle => 'Không tìm thấy nguyên liệu';
+
+  @override
+  String get pantryNotFoundBody =>
+      'Có thể nó đã được dùng hết hoặc đã xóa khỏi kho.';
+
+  @override
+  String get pantryDeleteMenu => 'Xóa khỏi kho';
+
+  @override
+  String get pantryStatQuantity => 'Số lượng';
+
+  @override
+  String get pantryStatExpiry => 'Hạn dùng';
+
+  @override
+  String get pantryStatPrice => 'Giá';
+
+  @override
+  String get pantryStatStorage => 'Bảo quản';
+
+  @override
+  String get pantryFindDishes => 'Tìm món nấu từ nguyên liệu này';
+
+  @override
+  String get pantryDetailLocation => 'Vị trí bảo quản';
+
+  @override
+  String get pantryDetailAdded => 'Ngày thêm';
+
+  @override
+  String get pantryDetailPacked => 'Ngày đóng gói / mua';
+
+  @override
+  String get pantryDetailSource => 'Nguồn nhập';
+
+  @override
+  String get pantryDetailShelfRef => 'Bảo quản tham khảo';
+
+  @override
+  String get pantryDetailCardTitle => 'Chi tiết';
+
+  @override
+  String get pantryAdjust => 'Điều chỉnh';
+
+  @override
+  String get pantryConsumeAll => 'Đã dùng hết';
+
+  @override
+  String pantryItemUpdated(String name) {
+    return 'Đã cập nhật $name';
+  }
+
+  @override
+  String pantryItemAdded(String name) {
+    return 'Đã thêm $name vào kho';
+  }
+
+  @override
+  String get pantrySaveFailed => 'Không lưu được. Kiểm tra lại thông tin.';
+
+  @override
+  String get pantryEditTitle => 'Sửa nguyên liệu';
+
+  @override
+  String get pantryAddTitle => 'Thêm nguyên liệu';
+
+  @override
+  String get pantryFieldName => 'Tên nguyên liệu';
+
+  @override
+  String get pantryFieldNameHint => 'VD: Cà chua bi';
+
+  @override
+  String get pantryFieldCategory => 'Nhóm thực phẩm';
+
+  @override
+  String get pantryFieldCategoryHint => 'VD: Rau củ';
+
+  @override
+  String get pantryFieldCategoryAuto =>
+      'Tự động nhận diện khi thực phẩm được hỗ trợ';
+
+  @override
+  String get pantryFieldStorage => 'Nơi bảo quản';
+
+  @override
+  String get pantryFieldExpiry => 'Hạn sử dụng';
+
+  @override
+  String get pantryFieldPrice => 'Giá (tùy chọn)';
+
+  @override
+  String get pantrySaveChanges => 'Lưu thay đổi';
+
+  @override
+  String get pantryAddToPantry => 'Thêm vào kho';
+
+  @override
+  String adjustQtyTitle(String name) {
+    return 'Cập nhật số lượng — $name';
+  }
+
+  @override
+  String adjustQtySubtitle(String qty, String tier) {
+    return 'Hiện có: $qty · $tier';
+  }
+
+  @override
+  String get adjustQtyPartial => 'Dùng một phần';
+
+  @override
+  String get adjustQtyAll => 'Dùng hết';
+
+  @override
+  String get adjustQtyRemaining => 'Còn lại sau khi dùng';
+
+  @override
+  String get onbDietTitle => 'Bạn muốn ăn theo hướng nào?';
+
+  @override
+  String get onbDietSubtitle =>
+      'Dùng để xếp hạng gợi ý món. Có thể đổi bất cứ lúc nào trong Cài đặt.';
+
+  @override
+  String get onbLater => 'Để sau';
+
+  @override
+  String get onbMethodScan => 'Quét';
+
+  @override
+  String get onbMethodVoice => 'Nói';
+
+  @override
+  String get onbMethodManual => 'Nhập tay';
+
+  @override
+  String get onbPantryTitle => 'Thêm nguyên liệu chỉ trong vài giây';
+
+  @override
+  String get onbPantryBody =>
+      'Quét tem nhãn hoặc hóa đơn để lấy sẵn tên, khối lượng, hạn dùng. Bận tay thì đọc bằng giọng nói. Không có bao bì thì nhập tay thật nhanh.';
+
+  @override
+  String get onbPantryCta => 'Thêm nguyên liệu đầu tiên';
+
+  @override
+  String get suggestionsTitle => 'Gợi ý cho bạn';
+
+  @override
+  String get suggestionsEmptyTitle => 'Chưa đủ nguyên liệu để gợi ý';
+
+  @override
+  String get suggestionsEmptyBody =>
+      'Thêm vài nguyên liệu vào kho để nhận 3–5 gợi ý món.';
+
+  @override
+  String suggestionsCaption(int count) {
+    return '$count món hợp nhất với tủ bếp hiện tại · ưu tiên đồ cận hạn';
+  }
+
+  @override
+  String get suggestionsWhyScore => 'Vì sao điểm này?';
+
+  @override
+  String chipUseNearExpiry(int count) {
+    return 'Dùng $count đồ cận hạn';
+  }
+
+  @override
+  String chipAvailable(int percent) {
+    return 'Có sẵn $percent%';
+  }
+
+  @override
+  String chipToBuy(int count) {
+    return 'Cần mua $count';
+  }
+
+  @override
+  String get chipNoBuy => 'Không cần mua';
+
+  @override
+  String scoreSheetTitle(String name, int score) {
+    return 'Vì sao “$name” đạt $score điểm?';
+  }
+
+  @override
+  String get scoreFormula => 'Điểm = 0.4·E + 0.3·A + 0.2·P + 0.1·U';
+
+  @override
+  String get scoreCompE => 'Dùng đồ cận hạn';
+
+  @override
+  String get scoreCompA => 'Tỉ lệ nguyên liệu có sẵn';
+
+  @override
+  String get scoreCompP => 'Hợp khẩu phần và sở thích';
+
+  @override
+  String get scoreCompU => 'Ít phải mua thêm';
+
+  @override
+  String get scoreReasonENone => 'Không dùng nguyên liệu cận hạn nào';
+
+  @override
+  String scoreReasonE(int count, String list) {
+    return 'Dùng $count nguyên liệu cận hạn: $list';
+  }
+
+  @override
+  String scoreReasonA(int percent) {
+    return '$percent% nguyên liệu đã có trong tủ bếp';
+  }
+
+  @override
+  String scoreReasonP(int servings, int kcal, int minutes) {
+    return '$servings khẩu phần · $kcal kcal · $minutes phút';
+  }
+
+  @override
+  String get scoreReasonUNone => 'Không phải mua thêm nguyên liệu nào';
+
+  @override
+  String scoreReasonU(int count) {
+    return 'Chỉ cần mua thêm $count nguyên liệu';
+  }
+
+  @override
+  String get dishDetailTitle => 'Chi tiết món';
+
+  @override
+  String dishIngredientsWithServings(int servings) {
+    return 'Nguyên liệu · $servings phần';
+  }
+
+  @override
+  String get dishSeasonings => 'Gia vị';
+
+  @override
+  String get dishHowTo => 'Cách làm';
+
+  @override
+  String get dishServingsLabel => 'Khẩu phần';
+
+  @override
+  String get dishCookedThis => 'Đã nấu món này';
+
+  @override
+  String get cartCovered => 'Giỏ đã đủ lượng cần mua cho khẩu phần này.';
+
+  @override
+  String get cartPartial => 'Giỏ đã có một phần. Chỉ bổ sung lượng còn thiếu.';
+
+  @override
+  String get cartSaving => 'Đang thêm vào giỏ…';
+
+  @override
+  String get cartOpen => 'Xem giỏ';
+
+  @override
+  String get cartChecking => 'Đang kiểm tra giỏ…';
+
+  @override
+  String get cartCheckFailed =>
+      'Chưa xác nhận được giỏ. Bạn có thể thử lại mà không thêm trùng.';
+
+  @override
+  String cartTopUp(int count) {
+    return 'Bổ sung $count món vào giỏ';
+  }
+
+  @override
+  String dishAddMissing(int count) {
+    return 'Thêm $count món thiếu vào giỏ';
+  }
+
+  @override
+  String get checklistNearExpiry => 'cận hạn';
+
+  @override
+  String get checklistToBuy => 'cần mua';
+
+  @override
+  String get macroEstimateNote =>
+      'Ước tính theo 1 khẩu phần · nguồn Viện Dinh dưỡng Quốc gia';
+
+  @override
+  String ingredientCount(int count) {
+    return '$count nguyên liệu';
+  }
+
+  @override
+  String get seeAll => 'Xem tất cả';
+
+  @override
+  String get greetingMorning => 'Chào buổi sáng';
+
+  @override
+  String get greetingNoon => 'Chào buổi trưa';
+
+  @override
+  String get greetingAfternoon => 'Chào buổi chiều';
+
+  @override
+  String get greetingEvening => 'Chào buổi tối';
+
+  @override
+  String get homeWhatToEat => 'Hôm nay ăn gì?';
+
+  @override
+  String get homePantryTitle => 'Trong kho';
+
+  @override
+  String get homeMealCooked => 'Đã nấu';
+
+  @override
+  String homeMealStockPercent(int percent) {
+    return 'Đủ $percent% nguyên liệu chính';
+  }
+
+  @override
+  String get suggestionNoRescue => 'Món này không dùng lô nào sắp hạn.';
+
+  @override
+  String get homeEmptyTitle => 'Kho của bạn đang trống';
+
+  @override
+  String get homeEmptyBody =>
+      'Thêm vài nguyên liệu để nhận gợi ý món và nhắc hạn sử dụng.';
+
+  @override
+  String get homeAddFirst => 'Thêm nguyên liệu đầu tiên';
+
+  @override
+  String get homeTileSuggestDish => 'Gợi ý món';
+
+  @override
+  String homeSuggestionCount(int count) {
+    return '$count món phù hợp';
+  }
+
+  @override
+  String get homeSuggestFallback => 'Món hợp tủ bếp';
+
+  @override
+  String get homeQuickAdd => 'Thêm nhanh';
+
+  @override
+  String get homeQuickAddSub => 'Tem · Hóa đơn · Giọng nói';
+
+  @override
+  String get homeUseSoon => 'Cần dùng sớm';
+
+  @override
+  String get homeNoNearExpiry =>
+      'Không có nguyên liệu nào cận hạn. Tủ bếp của bạn rất tươi tốt!';
+
+  @override
+  String get homeSuggestionsLoadFail =>
+      'Chưa tải được gợi ý. Kéo xuống để làm mới.';
+
+  @override
+  String get wdMon => 'T2';
+
+  @override
+  String get wdTue => 'T3';
+
+  @override
+  String get wdWed => 'T4';
+
+  @override
+  String get wdThu => 'T5';
+
+  @override
+  String get wdFri => 'T6';
+
+  @override
+  String get wdSat => 'T7';
+
+  @override
+  String get wdSun => 'CN';
+
+  @override
+  String get mealPlanTitle => 'Thực đơn tuần';
+
+  @override
+  String get mealPlanGenerateShopping => 'Tạo danh sách mua sắm';
+
+  @override
+  String get mealPlanProposalButton => 'Đề xuất thực đơn tuần';
+
+  @override
+  String get mealPlanProposalTitle => 'Thực đơn đề xuất';
+
+  @override
+  String get mealPlanProposalReview =>
+      'Kiểm tra trước khi xác nhận. Các bữa đã có món sẽ không bị thay thế.';
+
+  @override
+  String get mealPlanProposalInfeasible =>
+      'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.';
+
+  @override
+  String get mealPlanProposalUnknown =>
+      'Chưa thể tạo đề xuất lúc này. Hãy thử lại.';
+
+  @override
+  String get mealPlanProposalWarnings =>
+      'Một số dữ liệu chưa đủ để đánh giá. Hãy kiểm tra kỹ trước khi xác nhận.';
+
+  @override
+  String get mealPlanProposalConfirm => 'Xác nhận thực đơn';
+
+  @override
+  String get mealPlanPickDish => 'Chọn món';
+
+  @override
+  String get mealPlanPickDishSub => 'Từ gợi ý hợp tủ bếp của bạn';
+
+  @override
+  String get mealSlotChosen => 'Món đã chọn';
+
+  @override
+  String get mealSlotAdd => '+ Thêm';
+
+  @override
+  String get reportsTitle => 'Chống lãng phí';
+
+  @override
+  String get reportsEmptyTitle => 'Chưa có dữ liệu';
+
+  @override
+  String get reportsEmptyBody =>
+      'Nấu vài món dùng nguyên liệu cận hạn để xem bạn tiết kiệm được bao nhiêu.';
+
+  @override
+  String get reportsWeeklyCard => 'Nguyên liệu cứu được theo tuần';
+
+  @override
+  String get reportsByCategoryCard => 'Theo nhóm thực phẩm';
+
+  @override
+  String reportsHeroPeriod(String period) {
+    return '$period · nguyên liệu dùng trước hạn';
+  }
+
+  @override
+  String reportsHeroDetail(String kg, int dishes) {
+    return '≈ $kg thực phẩm tránh bị bỏ phí · $dishes món đã nấu';
+  }
+
+  @override
+  String get prefsTitle => 'Tùy chọn';
+
+  @override
+  String get prefsGroupMeal => 'Bữa ăn';
+
+  @override
+  String get prefsDietary => 'Ưu tiên dinh dưỡng';
+
+  @override
+  String get prefsUnit => 'Đơn vị đo mặc định';
+
+  @override
+  String get prefsCurrency => 'Tiền tệ hiển thị';
+
+  @override
+  String get prefsCurrencyValue => 'VND (đ)';
+
+  @override
+  String get prefsGroupAppearance => 'Giao diện';
+
+  @override
+  String get prefsLanguage => 'Ngôn ngữ';
+
+  @override
+  String get langVi => 'Tiếng Việt';
+
+  @override
+  String get langEn => 'English';
+
+  @override
+  String get prefsTheme => 'Chủ đề';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
+  String get themeSystem => 'Theo hệ thống';
+
+  @override
+  String get catVegetables => 'Rau củ';
+
+  @override
+  String get catMeatSeafood => 'Thịt và Hải sản';
+
+  @override
+  String get catSpices => 'Gia vị';
+
+  @override
+  String get catDairyEgg => 'Trứng và Sữa';
+
+  @override
+  String get catDryGoods => 'Đồ khô';
+
+  @override
+  String get catOther => 'Khác';
+
+  @override
+  String scanSaveError(String error) {
+    return 'Lỗi lưu nguyên liệu: $error';
+  }
+
+  @override
+  String scanAddedToPantry(String name) {
+    return 'Đã thêm $name vào kho!';
+  }
+
+  @override
+  String scanAddedCountToPantry(int count) {
+    return 'Đã thêm $count nguyên liệu vào kho!';
+  }
+
+  @override
+  String get scanNoName => 'Chưa rõ tên';
+
+  @override
+  String get scanNeedsCheckShort => 'Kiểm tra';
+
+  @override
+  String get scanAddRow => 'Thêm dòng';
+
+  @override
+  String get chooserScanOcr => 'Quét tem / Hóa đơn';
+
+  @override
+  String get chooserScanOcrSub => 'Chụp nhãn cân hoặc hóa đơn mua sắm';
+
+  @override
+  String get chooserScanBarcode => 'Quét mã vạch';
+
+  @override
+  String get chooserScanBarcodeSub => 'Quét barcode trên bao bì đóng gói';
+
+  @override
+  String get chooserScanLabel => 'Quét tem nhãn';
+
+  @override
+  String get chooserScanLabelSub => 'Chụp nhãn cân trên sản phẩm đóng gói';
+
+  @override
+  String get chooserScanReceipt => 'Quét hóa đơn';
+
+  @override
+  String get chooserScanReceiptSub => 'Chụp hóa đơn, thêm nhiều mục một lúc';
+
+  @override
+  String get chooserVoice => 'Nói';
+
+  @override
+  String get chooserVoiceSub => 'Đọc tên nguyên liệu và số lượng';
+
+  @override
+  String get chooserManual => 'Nhập tay';
+
+  @override
+  String get chooserManualSub => 'Tự chọn từ danh mục nguyên liệu';
+
+  @override
+  String get camModeLabel => 'Tem nhãn';
+
+  @override
+  String get camModeReceipt => 'Hóa đơn';
+
+  @override
+  String get camModeBarcode => 'Mã vạch';
+
+  @override
+  String camScanTitle(String kind) {
+    return 'Quét $kind';
+  }
+
+  @override
+  String get camNoCamera => 'Thiết bị không có máy ảnh.';
+
+  @override
+  String camOpenError(String error) {
+    return 'Không mở được máy ảnh: $error';
+  }
+
+  @override
+  String get camNoFlash => 'Đèn flash không khả dụng trên thiết bị này.';
+
+  @override
+  String camShootError(String error) {
+    return 'Không chụp được: $error';
+  }
+
+  @override
+  String camGalleryError(String error) {
+    return 'Không mở được thư viện ảnh: $error';
+  }
+
+  @override
+  String get camReading => 'Đang đọc thông tin…';
+
+  @override
+  String get camCaptured => 'Đã chụp ảnh';
+
+  @override
+  String get camOpening => 'Đang mở máy ảnh…';
+
+  @override
+  String get camGuideLabel => 'Đưa nhãn cân vào khung, giữ máy thẳng';
+
+  @override
+  String get camGuideReceipt => 'Đưa toàn bộ hóa đơn vào khung';
+
+  @override
+  String get camGuideBarcode => 'Đưa mã vạch vào giữa khung, giữ máy thẳng';
+
+  @override
+  String get camPermissionNeeded => 'Cần quyền máy ảnh để quét trực tiếp.';
+
+  @override
+  String get camGrantPermission => 'Cấp quyền máy ảnh';
+
+  @override
+  String get camUseGallery => 'Dùng ảnh có sẵn';
+
+  @override
+  String get reviewLabelTitle => 'Kiểm tra thông tin';
+
+  @override
+  String reviewFieldsRead(int count) {
+    return 'Đã đọc được $count trường. Kiểm tra lại trường được đánh dấu trước khi lưu.';
+  }
+
+  @override
+  String get reviewNetWeight => 'Khối lượng tịnh';
+
+  @override
+  String get reviewPackedDate => 'Ngày đóng gói';
+
+  @override
+  String get reviewStorageTier => 'Tầng bảo quản';
+
+  @override
+  String get reviewCategory => 'Danh mục';
+
+  @override
+  String get reviewNameHint => 'Nhập tên nguyên liệu';
+
+  @override
+  String get reviewUnit => 'Đơn vị';
+
+  @override
+  String get reviewPurchasePrice => 'Giá mua (VNĐ)';
+
+  @override
+  String get reviewPriceHint => 'Ví dụ: 18000';
+
+  @override
+  String get reviewPickCategory => 'Chọn danh mục';
+
+  @override
+  String get reviewLabelPhoto => 'Ảnh tem nhãn';
+
+  @override
+  String get reviewBarcodePhoto => 'Ảnh mã vạch';
+
+  @override
+  String get reviewRetake => 'Chụp lại';
+
+  @override
+  String reviewReceiptTitle(int count) {
+    return 'Hóa đơn — $count mục';
+  }
+
+  @override
+  String get reviewReceiptPartialTitle => 'Chưa tách được nguyên liệu';
+
+  @override
+  String get reviewReceiptPartialBody =>
+      'AI đã xử lý ảnh nhưng chưa tạo được danh sách nguyên liệu. Bạn có thể chụp lại rõ hơn hoặc nhập tay.';
+
+  @override
+  String get reviewReceiptRawText => 'Nội dung AI đọc được';
+
+  @override
+  String reviewSelectedOf(int count) {
+    return ' / $count mục được chọn';
+  }
+
+  @override
+  String get reviewDeselectAll => 'Bỏ chọn tất cả';
+
+  @override
+  String get reviewSelectAll => 'Chọn tất cả';
+
+  @override
+  String reviewAddCount(int count) {
+    return 'Thêm $count mục vào kho';
+  }
+
+  @override
+  String get reviewPickAtLeastOne => 'Chọn ít nhất 1 mục';
+
+  @override
+  String get reviewEditItem => 'Chỉnh sửa nguyên liệu';
+
+  @override
+  String get reviewRemoveItem => 'Xóa mục này';
+
+  @override
+  String get voiceCaptureTitle => 'Nói để thêm';
+
+  @override
+  String get voiceCapturePrompt => 'Đọc tên nguyên liệu và số lượng';
+
+  @override
+  String get voiceCaptureExample =>
+      'VD: “2 lạng thịt bò, 1 bó cải bó xôi, 3 quả trứng”';
+
+  @override
+  String get voiceListening => 'Đang nghe…';
+
+  @override
+  String get voiceMicOff => 'Chưa bật được micro — cứ đọc rồi kiểm tra';
+
+  @override
+  String get voiceStopReview => 'Dừng và Kiểm tra';
+
+  @override
+  String get voiceReviewTitle => 'Kiểm tra kết quả';
+
+  @override
+  String get voiceRerecord => 'Ghi lại';
+
+  @override
+  String voiceParsedCount(int count) {
+    return 'Đã bóc tách $count nguyên liệu';
+  }
+
+  @override
+  String voiceAddCount(int count) {
+    return 'Thêm $count nguyên liệu';
+  }
+
+  @override
+  String get scanFailLabelTitle => 'Không đọc được nhãn';
+
+  @override
+  String get scanFailReceiptTitle => 'Không đọc được hóa đơn';
+
+  @override
+  String get scanFailVoiceTitle => 'Không nghe rõ';
+
+  @override
+  String get scanFailVoiceReason1 => 'Môi trường quá ồn';
+
+  @override
+  String get scanFailVoiceReason2 => 'Nói quá nhanh hoặc quá nhỏ';
+
+  @override
+  String get scanFailVoiceReason3 => 'Micro bị che';
+
+  @override
+  String get scanFailImgReason1 => 'Ảnh bị mờ hoặc chụp nghiêng';
+
+  @override
+  String get scanFailImgReason2 => 'Nhãn bị rách hoặc phai mực';
+
+  @override
+  String get scanFailImgReason3 => 'Thiếu sáng khi chụp';
+
+  @override
+  String get scanFailRerecord => 'Thu lại';
+
+  @override
+  String featureComingInMilestone(String milestone) {
+    return 'Sẽ hiện thực ở $milestone';
+  }
+
+  @override
+  String get authSignIn => 'Đăng nhập';
+
+  @override
+  String get authSignUp => 'Đăng ký';
+
+  @override
+  String get authCreateAccount => 'Tạo tài khoản';
+
+  @override
+  String get authEmail => 'Email';
+
+  @override
+  String get authEmailOptional => 'Email (không bắt buộc)';
+
+  @override
+  String get authPassword => 'Mật khẩu';
+
+  @override
+  String get authFullName => 'Họ và tên';
+
+  @override
+  String get authFullNameHint => 'Nguyễn Văn A';
+
+  @override
+  String get authPasswordHint => 'Ít nhất 8 ký tự';
+
+  @override
+  String get authForgotQ => 'Quên mật khẩu?';
+
+  @override
+  String get authForgotTitle => 'Quên mật khẩu';
+
+  @override
+  String get authInvalidEmail => 'Email không hợp lệ';
+
+  @override
+  String get authEnterPassword => 'Nhập mật khẩu';
+
+  @override
+  String get authEnterName => 'Nhập họ và tên';
+
+  @override
+  String get authPasswordTooShort => 'Ít nhất 8 ký tự';
+
+  @override
+  String get authPhone => 'Số điện thoại';
+
+  @override
+  String get authInvalidPhone => 'Số điện thoại không hợp lệ';
+
+  @override
+  String get authOtpTitle => 'Nhập mã xác thực';
+
+  @override
+  String authOtpSubtitle(String phone) {
+    return 'Mã gồm 6 chữ số đã được gửi tới $phone.';
+  }
+
+  @override
+  String get authOtpLabel => 'Mã xác thực';
+
+  @override
+  String get authOtpInvalid => 'Mã gồm 6 chữ số';
+
+  @override
+  String get authOtpConfirm => 'Xác nhận';
+
+  @override
+  String get authOtpResendCta => 'Gửi lại mã';
+
+  @override
+  String get authOtpResent => 'Đã gửi lại mã.';
+
+  @override
+  String get authOtpMissingArgs => 'Thiếu thông tin. Quay lại và thử lại.';
+
+  @override
+  String get welcomeSlide1Title => 'Biến nguyên liệu đang có thành bữa ăn';
+
+  @override
+  String get welcomeSlide1Body =>
+      'SweepFood theo dõi hạn dùng và luôn đẩy những món cần dùng sớm lên đầu.';
+
+  @override
+  String get welcomeSlide2Title => 'Gợi ý món hợp tủ bếp của bạn';
+
+  @override
+  String get welcomeSlide2Body =>
+      '3–5 món mỗi lần, chấm điểm theo nguyên liệu sẵn có và đồ sắp hết hạn.';
+
+  @override
+  String get welcomeSlide3Title => 'Nấu hết đồ, bớt lãng phí';
+
+  @override
+  String get welcomeSlide3Body =>
+      'Xem bạn đã dùng kịp bao nhiêu nguyên liệu trước hạn — tính bằng kg tránh bỏ phí.';
+
+  @override
+  String get welcomeStart => 'Bắt đầu';
+
+  @override
+  String get welcomeHaveAccount => 'Đã có tài khoản? Đăng nhập';
+
+  @override
+  String get loginSubtitle => 'Tiếp tục quản lý tủ bếp của bạn';
+
+  @override
+  String get loginNoAccount => 'Chưa có tài khoản? ';
+
+  @override
+  String get loginFailed => 'Đăng nhập không thành công. Thử lại nhé.';
+
+  @override
+  String get registerSubtitle => 'Bắt đầu tiết kiệm thực phẩm cùng SweepFood';
+
+  @override
+  String get registerHaveAccount => 'Đã có tài khoản? ';
+
+  @override
+  String get registerNeedTerms => 'Cần đồng ý với Điều khoản để tiếp tục.';
+
+  @override
+  String get termsPrefix => 'Tôi đồng ý với ';
+
+  @override
+  String get termsOfUse => 'Điều khoản sử dụng';
+
+  @override
+  String get termsAnd => ' và ';
+
+  @override
+  String get termsPrivacy => 'Chính sách bảo mật';
+
+  @override
+  String get forgotSubtitle =>
+      'Nhập số điện thoại tài khoản, chúng tôi sẽ gửi mã đặt lại mật khẩu.';
+
+  @override
+  String get forgotSendLink => 'Gửi liên kết';
+
+  @override
+  String get forgotSendCode => 'Gửi mã';
+
+  @override
+  String get forgotBackToLogin => 'Quay lại đăng nhập';
+
+  @override
+  String get resetPasswordTitle => 'Đặt lại mật khẩu';
+
+  @override
+  String resetPasswordSubtitle(String phone) {
+    return 'Nhập mã đã gửi tới $phone và mật khẩu mới.';
+  }
+
+  @override
+  String get resetPasswordNewLabel => 'Mật khẩu mới';
+
+  @override
+  String get resetPasswordCta => 'Đặt lại mật khẩu';
+
+  @override
+  String get resetPasswordDone => 'Đã đặt lại mật khẩu. Đăng nhập lại nhé.';
+
+  @override
+  String forgotSentTo(String email) {
+    return 'Đã gửi tới $email';
+  }
+
+  @override
+  String get forgotCheckInbox =>
+      'Kiểm tra hộp thư (kể cả mục spam). Liên kết hiệu lực trong 30 phút.';
+
+  @override
+  String get commonYou => 'Bạn';
+
+  @override
+  String get dayToday => 'Hôm nay';
+
+  @override
+  String get dayYesterday => 'Hôm qua';
+
+  @override
+  String get willOpenInBrowser => 'Sẽ mở trong trình duyệt.';
+
+  @override
+  String get notifTitle => 'Thông báo';
+
+  @override
+  String get notifMarkAllRead => 'Đánh dấu đã đọc';
+
+  @override
+  String get notifEmptyTitle => 'Chưa có thông báo';
+
+  @override
+  String get notifEmptyBody =>
+      'Nhắc hạn sử dụng và tổng kết chống lãng phí sẽ xuất hiện ở đây.';
+
+  @override
+  String get nearExpiryNotFound => 'Không tìm thấy nguyên liệu này trong kho.';
+
+  @override
+  String get nearExpiryMarkUsed => 'Đánh dấu đã dùng';
+
+  @override
+  String get nearExpirySeeSuggestions => 'Xem gợi ý';
+
+  @override
+  String get expiryTipVeg =>
+      'Rau ăn lá nên dùng trong ngày để giữ độ tươi và dinh dưỡng. Kiểm tra lá có bị úa hoặc nhũn không trước khi nấu.';
+
+  @override
+  String get expiryTipFruit =>
+      'Trái cây chín nhanh ở nhiệt độ phòng. Cho vào ngăn mát để giữ thêm 2–3 ngày; dùng ngay khi vỏ bắt đầu nhăn.';
+
+  @override
+  String get expiryTipMeat =>
+      'Thịt tươi để ngăn mát nên nấu trong 1–2 ngày. Nếu chưa dùng kịp, cấp đông ngay để giữ chất lượng.';
+
+  @override
+  String get expiryTipFish =>
+      'Cá và hải sản rất nhanh hỏng — nấu trong ngày hoặc cấp đông. Ngửi thấy mùi tanh gắt thì nên bỏ.';
+
+  @override
+  String get expiryTipDairy =>
+      'Sữa và chế phẩm từ sữa giữ trong ngăn mát dưới 4°C. Dùng trước hạn và kiểm tra mùi trước khi uống.';
+
+  @override
+  String get expiryTipEgg =>
+      'Trứng để ngăn mát dùng tốt trong vài tuần. Thử thả vào nước: trứng nổi là đã cũ.';
+
+  @override
+  String get expiryTipDefault =>
+      'Ưu tiên dùng nguyên liệu này sớm. Luôn kiểm tra màu sắc, mùi và trạng thái thực phẩm trước khi chế biến.';
+
+  @override
+  String get settingsGroupAccount => 'Tài khoản';
+
+  @override
+  String get settingsProfilePassword => 'Hồ sơ và mật khẩu';
+
+  @override
+  String get settingsPlan => 'Gói dịch vụ';
+
+  @override
+  String get settingsPremiumSoon => 'Premium sắp có';
+
+  @override
+  String get settingsGroupMealPlanning => 'Kế hoạch bữa ăn';
+
+  @override
+  String get settingsWasteReport => 'Báo cáo chống lãng phí';
+
+  @override
+  String get settingsGroupApp => 'Ứng dụng';
+
+  @override
+  String get settingsGroupOther => 'Khác';
+
+  @override
+  String get settingsAboutData => 'Giới thiệu và nguồn dữ liệu';
+
+  @override
+  String get settingsSignOut => 'Đăng xuất';
+
+  @override
+  String get signOutConfirmTitle => 'Đăng xuất?';
+
+  @override
+  String get signOutConfirmBody =>
+      'Bạn sẽ cần đăng nhập lại để dùng SweepFood.';
+
+  @override
+  String get planFullFree => 'Bản đầy đủ · miễn phí';
+
+  @override
+  String get planPremiumDeveloping =>
+      'Premium (đồng bộ, báo cáo nâng cao…) đang phát triển';
+
+  @override
+  String get planInterested => 'Quan tâm';
+
+  @override
+  String get aboutTitle => 'Giới thiệu và dữ liệu';
+
+  @override
+  String get aboutVersion => 'Phiên bản 1.0.0 (MVP)';
+
+  @override
+  String get aboutDataSources => 'Nguồn dữ liệu';
+
+  @override
+  String get aboutNutritionData => 'Giá trị dinh dưỡng thực phẩm';
+
+  @override
+  String get aboutNutritionSource => 'Viện Dinh dưỡng QG';
+
+  @override
+  String get aboutShelfLifeData => 'Thời gian bảo quản tham khảo';
+
+  @override
+  String get aboutDisclaimer =>
+      'Thông tin dinh dưỡng và thời gian bảo quản chỉ mang tính ước tính, không thay thế tư vấn của chuyên gia dinh dưỡng hoặc y tế. Luôn kiểm tra màu sắc, mùi và trạng thái thực phẩm trước khi sử dụng.';
+
+  @override
+  String get aboutRateApp => 'Đánh giá ứng dụng';
+
+  @override
+  String get aboutThanks => 'Cảm ơn bạn!';
+
+  @override
+  String get notifSettingsTypesHeader => 'LOẠI THÔNG BÁO';
+
+  @override
+  String get notifTypeNearExpiry => 'Cảnh báo cận hạn';
+
+  @override
+  String get notifTypeNearExpirySub => 'Khi nguyên liệu sắp hết hạn';
+
+  @override
+  String get notifTypeDailySuggestions => 'Gợi ý món hằng ngày';
+
+  @override
+  String get notifTypeWeeklyReport => 'Báo cáo tuần';
+
+  @override
+  String get notifTypePostCook => 'Nhắc sau khi nấu';
+
+  @override
+  String get notifTypePromos => 'Khuyến mãi và mẹo';
+
+  @override
+  String get notifSettingsTiming => 'Thời điểm';
+
+  @override
+  String get notifRemindAt => 'Nhắc cận hạn lúc';
+
+  @override
+  String get notifDnd => 'Không làm phiền';
+
+  @override
+  String get notifDndStart => 'Bắt đầu không làm phiền';
+
+  @override
+  String get notifDndEnd => 'Kết thúc không làm phiền';
+
+  @override
+  String get profileGroupInfo => 'Thông tin';
+
+  @override
+  String get profileEditSoon => 'Sửa hồ sơ sẽ có ở bản sau.';
+
+  @override
+  String get profileGroupSecurity => 'Bảo mật';
+
+  @override
+  String get profileChangePassword => 'Đổi mật khẩu';
+
+  @override
+  String get profileChangePasswordSoon => 'Đổi mật khẩu sẽ có ở bản sau.';
+
+  @override
+  String get profileDeleteAccount => 'Xóa tài khoản';
+
+  @override
+  String get profileDeleteConfirmTitle => 'Xóa tài khoản?';
+
+  @override
+  String get profileDeleteConfirmBody =>
+      'Toàn bộ dữ liệu tủ bếp sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.';
+
+  @override
+  String get profileDeleteRequested =>
+      'Yêu cầu xóa tài khoản đã được ghi nhận.';
+
+  @override
+  String get accountInfoSection => 'Thông tin';
+
+  @override
+  String get accountSecuritySection => 'Bảo mật';
+
+  @override
+  String get accountSendCode => 'Gửi mã';
+
+  @override
+  String get accountVerifyCta => 'Xác nhận';
+
+  @override
+  String get editProfileTitle => 'Sửa hồ sơ';
+
+  @override
+  String get editProfileNameLabel => 'Họ và tên';
+
+  @override
+  String get editProfileSaved => 'Đã cập nhật hồ sơ.';
+
+  @override
+  String get avatarChoose => 'Chọn ảnh đại diện';
+
+  @override
+  String get avatarInvalid => 'Chọn ảnh hợp lệ có dung lượng không quá 5 MiB.';
+
+  @override
+  String get changePasswordTitle => 'Đổi mật khẩu';
+
+  @override
+  String changePasswordIntro(String phone) {
+    return 'Chúng tôi sẽ gửi mã xác thực 6 chữ số tới số $phone.';
+  }
+
+  @override
+  String get changePasswordOtpHint => 'Nhập mã xác thực và mật khẩu mới.';
+
+  @override
+  String get changePasswordNewLabel => 'Mật khẩu mới';
+
+  @override
+  String get changePasswordDone => 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.';
+
+  @override
+  String get changeEmailTitle => 'Đổi email';
+
+  @override
+  String get changeEmailIntro =>
+      'Nhập email mới. Mã xác thực sẽ được gửi tới địa chỉ đó.';
+
+  @override
+  String get changeEmailNewLabel => 'Email mới';
+
+  @override
+  String changeEmailOtpHint(String email) {
+    return 'Nhập mã đã gửi tới $email.';
+  }
+
+  @override
+  String get changeEmailDone => 'Đã cập nhật email.';
+
+  @override
+  String get changePhoneTitle => 'Đổi số điện thoại';
+
+  @override
+  String get changePhoneIntro =>
+      'Nhập số điện thoại mới. Mã xác thực sẽ được gửi tới số đó.';
+
+  @override
+  String get changePhoneNewLabel => 'Số điện thoại mới';
+
+  @override
+  String changePhoneOtpHint(String phone) {
+    return 'Nhập mã đã gửi tới $phone.';
+  }
+
+  @override
+  String get changePhoneDone => 'Đã cập nhật số điện thoại.';
+
+  @override
+  String minutesLabel(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String dishMetaPrep(int minutes) {
+    return '$minutes phút chuẩn bị';
+  }
+
+  @override
+  String dishMetaKcalPerServing(int kcal) {
+    return '$kcal kcal / khẩu phần';
+  }
+
+  @override
+  String get shoppingTitle => 'Danh sách mua sắm';
+
+  @override
+  String get shoppingAddItem => 'Thêm món';
+
+  @override
+  String get shoppingEmptyTitle => 'Chưa có danh sách mua sắm';
+
+  @override
+  String get shoppingEmptyBody =>
+      'Chọn một món ăn rồi thêm nguyên liệu còn thiếu vào giỏ.';
+
+  @override
+  String get shoppingPlanWeek => 'Lập thực đơn tuần';
+
+  @override
+  String get shoppingShowInStock => 'Hiện nguyên liệu đã có trong kho';
+
+  @override
+  String get shoppingEstimate => 'Ước tính';
+
+  @override
+  String shoppingToBuyCount(int count) {
+    return '$count nguyên liệu cần mua';
+  }
+
+  @override
+  String get shoppingItemName => 'Tên món';
+
+  @override
+  String get shoppingAddToList => 'Thêm vào danh sách';
+
+  @override
+  String get shoppingHavePill => 'đã có';
+
+  @override
+  String get shoppingFromRecipe => 'Từ công thức';
+
+  @override
+  String get cartMeat => 'Thịt & hải sản';
+
+  @override
+  String get cartProduce => 'Rau củ & rau thơm';
+
+  @override
+  String get cartDairy => 'Trứng & sữa';
+
+  @override
+  String get cartDry => 'Gia vị & đồ khô';
+
+  @override
+  String get cartOther => 'Quầy khác';
+
+  @override
+  String get cartStocked => 'Đã có trong kho';
+
+  @override
+  String get cartPicked => 'Đã mua';
+
+  @override
+  String get cartTransferred => 'Đã chuyển vào kho';
+
+  @override
+  String get cartOpenPantry => 'Xem kho';
+
+  @override
+  String get cartUpdateFailed =>
+      'Không cập nhật được giỏ. Hãy kiểm tra lại danh sách.';
+
+  @override
+  String cartTransfer(int count) {
+    return 'Chuyển $count món đã mua vào Kho';
+  }
+
+  @override
+  String cartRecipeAmount(String amount) {
+    return 'Cần $amount';
+  }
+
+  @override
+  String get cartActualAmount => 'Lượng thực mua';
+
+  @override
+  String cartStoreTitle(int count) {
+    return 'Chuyển vào kho ($count món)';
+  }
+
+  @override
+  String cartStoreSave(int count) {
+    return 'Lưu $count món vào kho';
+  }
+
+  @override
+  String get shoppingPurchaseSubtitle =>
+      'Nơi cất & ngày dùng là gợi ý. Chạm từng món để sửa.';
+
+  @override
+  String get cartToday => 'Hôm nay';
+
+  @override
+  String get cartCustomDate => 'Chọn ngày khác';
+
+  @override
+  String get cartExpiryLabel => 'Ngày dùng dự kiến';
+
+  @override
+  String get cartStorageLabel => 'Nơi bảo quản';
+
+  @override
+  String get storageGuideTitle => 'Ngăn khác & nguồn tham khảo';
+
+  @override
+  String get storageGuideReference => 'Thời gian tham khảo';
+
+  @override
+  String get storageGuideUnknown => 'Chưa có mốc phù hợp';
+
+  @override
+  String get storageGuideNote =>
+      'Cần đúng điều kiện bảo quản. Mốc đông chỉ nói về chất lượng; đổi ngăn không làm thực phẩm tươi lại.';
+
+  @override
+  String get storageGuideShelf => 'Kệ khô mát (không phải bếp nóng)';
+
+  @override
+  String get storageGuideFridge => 'Ngăn mát · ≤4 °C';
+
+  @override
+  String get storageGuideFreezer => 'Ngăn đông · ≤−18 °C';
+
+  @override
+  String storageGuideReminder(String date) {
+    return 'Mới mua hôm nay, đúng điều kiện · Nhắc $date';
+  }
+
+  @override
+  String get storageGuideUseDate => 'Dùng ngày này';
+
+  @override
+  String get cartExpand => 'Mở chỉnh sửa';
+
+  @override
+  String get cartCollapse => 'Thu gọn';
+
+  @override
+  String get cartReference => 'Tham khảo';
+
+  @override
+  String get cartReferenceReminders => 'Mốc nhắc tham khảo';
+
+  @override
+  String cartSuggestedDays(int count) {
+    return '+$count ngày · Gợi ý';
+  }
+
+  @override
+  String get cartFreshCheck => 'FreshCheck';
+
+  @override
+  String get cartFreshCheckDescription => 'Trả lời câu hỏi để kiểm tra độ tươi';
+
+  @override
+  String get cartQuantityError => 'Nhập số lớn hơn 0';
+
+  @override
+  String get shoppingPurchaseExpiryPick => 'Chọn hạn sử dụng';
+
+  @override
+  String get shoppingPurchasePriceLabel => 'Giá (VNĐ, tùy chọn)';
+
+  @override
+  String get shoppingPurchaseConfirm => 'Xác nhận';
+
+  @override
+  String get subCurrentPlan => 'Bạn đang dùng';
+
+  @override
+  String get subInterestRegistered => 'Đã đăng ký quan tâm Premium';
+
+  @override
+  String get subInterestCta => 'Quan tâm Premium — báo tôi khi ra mắt';
+
+  @override
+  String get subDisclaimer =>
+      'Trong giai đoạn thử nghiệm, tất cả tính năng đang miễn phí. Sau này một số tính năng nâng cao (đồng bộ nhiều thiết bị, chia sẻ tủ bếp, báo cáo chi tiết) sẽ chuyển sang gói Premium — bạn sẽ được báo trước.';
+
+  @override
+  String get subTierFree => 'Bản đầy đủ · miễn phí';
+
+  @override
+  String get subTierMonthly => 'Premium tháng';
+
+  @override
+  String get subTierYearly => 'Premium năm';
+
+  @override
+  String get subTierFamily => 'Premium gia đình';
+
+  @override
+  String get paywallTitle => 'SweepFood Premium sắp ra mắt';
+
+  @override
+  String get paywallSubtitle =>
+      'Hiện tại bạn đang dùng miễn phí tất cả tính năng. Đăng ký để được báo khi Premium chính thức và nhận ưu đãi sớm.';
+
+  @override
+  String get paywallBenefit1 => 'Kho nguyên liệu không giới hạn';
+
+  @override
+  String get paywallBenefit2 => 'Quét tem và hóa đơn không giới hạn';
+
+  @override
+  String get paywallBenefit3 => 'Lập thực đơn tuần và danh sách mua sắm';
+
+  @override
+  String get paywallBenefit4 => 'Mục tiêu dinh dưỡng theo ngày';
+
+  @override
+  String get paywallBenefit5 => 'Báo cáo thực phẩm đã tiết kiệm';
+
+  @override
+  String get paywallBenefit6 => 'Chia sẻ tủ bếp cho tối đa 4 người';
+
+  @override
+  String get paywallSubmitted => 'Đã ghi nhận — cảm ơn bạn!';
+
+  @override
+  String get paywallNotifyMe => 'Nhận thông báo khi ra mắt';
+
+  @override
+  String get paywallFinePrint =>
+      'Chưa tính phí · giá và gói đang trong giai đoạn kiểm chứng';
+
+  @override
+  String get favoritesTitle => 'Món và thực đơn yêu thích';
+
+  @override
+  String get favAddToMenuTitle => 'Thêm vào thực đơn mẫu';
+
+  @override
+  String get cookingHistoryTitle => 'Lịch sử nấu ăn';
+
+  @override
+  String get cookingHistoryDetailTitle => 'Chi tiết phiên nấu';
+
+  @override
+  String get cookingHistoryEmptyTitle => 'Chưa có lịch sử nấu ăn';
+
+  @override
+  String get cookingHistoryEmptyMessage =>
+      'Mỗi khi bạn hoàn tất nấu một món, phiên nấu sẽ được ghi lại ở đây.';
+
+  @override
+  String get cookingHistoryExploreSuggestions => 'Xem gợi ý món';
+
+  @override
+  String cookingHistoryServings(String count) {
+    return '$count phần';
+  }
+
+  @override
+  String get cookingHistoryServingsCount => 'Số phần';
+
+  @override
+  String get cookingHistoryCompletedAt => 'Hoàn tất lúc';
+
+  @override
+  String get cookingHistoryDeductionMode => 'Cách trừ kho';
+
+  @override
+  String get cookingHistoryLeftoverSaved => 'Món ăn thừa đã lưu';
+
+  @override
+  String get cookingHistoryDeductedIngredients => 'NGUYÊN LIỆU ĐÃ TRỪ';
+
+  @override
+  String get cookingHistoryNoDeductions =>
+      'Không có nguyên liệu nào bị trừ trong phiên này.';
+
+  @override
+  String cookingHistoryBatchPrefix(String id) {
+    return 'Lô kho $id';
+  }
+
+  @override
+  String get commonYes => 'Có';
+
+  @override
+  String get commonNo => 'Không';
+
+  @override
+  String get dietVegetarian => 'Ăn chay';
+
+  @override
+  String get dietVegetarianDesc =>
+      'Loại bỏ hoàn toàn thịt, cá, hải sản, trứng và gia vị động vật';
+
+  @override
+  String get nutritionDisclaimer =>
+      'Gợi ý tham khảo, không thay lời khuyên của bác sĩ';
+
+  @override
+  String get nutritionProfileTitle => 'Hồ sơ ăn uống';
+
+  @override
+  String get nutritionProfileSubtitle =>
+      'Cá nhân hoá gợi ý món theo khẩu phần, chế độ ăn, bệnh nền và dị ứng.';
+
+  @override
+  String nutritionProfileRowSubtitle(int servings, String diet) {
+    return '$servings người · $diet';
+  }
+
+  @override
+  String nutritionProfileFilterBadge(int count) {
+    return '$count ràng buộc';
+  }
+
+  @override
+  String get nutritionProfileSaveCta => 'Lưu hồ sơ ăn uống';
+
+  @override
+  String get nutritionProfileSaved =>
+      'Đã lưu hồ sơ ăn uống. Gợi ý món sẽ được cập nhật.';
+
+  @override
+  String get nutritionCustomize => 'Tùy chỉnh hồ sơ';
+
+  @override
+  String get nutritionNoAllergiesDeclared => 'Chưa khai báo dị ứng';
+
+  @override
+  String get nutritionNotDeclared => 'Chưa khai báo';
+
+  @override
+  String get nutritionKitchenPrefs => 'Khẩu phần (mặc định)';
+
+  @override
+  String get foodOverviewHeading => 'Thể trạng & chế độ';
+
+  @override
+  String get foodSafetyHeading => 'An toàn & khẩu vị';
+
+  @override
+  String get foodMealHeading => 'Thiết lập bữa ăn';
+
+  @override
+  String get foodNone => 'Không có';
+
+  @override
+  String get foodIncreaseServings => 'Tăng khẩu phần mặc định';
+
+  @override
+  String get foodDecreaseServings => 'Giảm khẩu phần mặc định';
+
+  @override
+  String foodWeeklySummary(String energy, int protein, int days) {
+    return '$energy kcal · $protein g đạm · $days ngày';
+  }
+
+  @override
+  String get foodSetupStart => 'Thiết lập hồ sơ ăn uống';
+
+  @override
+  String get foodSetupContinue => 'Tiếp tục thiết lập';
+
+  @override
+  String get foodSetupPartial => 'Đang thiết lập';
+
+  @override
+  String get foodSetupComplete => 'Đã hoàn tất';
+
+  @override
+  String get noAvoidedFoods => 'Không kiêng nguyên liệu nào';
+
+  @override
+  String get formNotSetUp => 'Chưa thiết lập';
+
+  @override
+  String get setupReminderTitle => 'Hoàn thiện gợi ý cho căn bếp';
+
+  @override
+  String get setupWeeklyForm => 'Cá nhân hóa thực đơn tuần';
+
+  @override
+  String get setupLater => 'Để sau';
+
+  @override
+  String get nutritionMeasurements => 'Chiều cao · Cân nặng';
+
+  @override
+  String get nutritionMeasurementMissing => 'Chưa cập nhật';
+
+  @override
+  String get nutritionNoKnownAllergies => 'Không có dị ứng đã biết';
+
+  @override
+  String get nutritionNoHealthNotes => 'Không có lưu ý đặc biệt';
+
+  @override
+  String get nutritionProfileHouseholdTitle => 'Số người ăn';
+
+  @override
+  String get nutritionProfileHouseholdHint =>
+      'Số phần được chọn sẵn khi bạn mở món để nấu. Bạn vẫn có thể đổi cho từng lần nấu.';
+
+  @override
+  String nutritionProfileHouseholdValue(int count) {
+    return '$count phần';
+  }
+
+  @override
+  String get nutritionProfileDietTitle => 'Chế độ ăn';
+
+  @override
+  String get nutritionProfileDietHint =>
+      'Ăn chay là bộ lọc cứng; các lựa chọn còn lại ưu tiên khi xếp hạng món.';
+
+  @override
+  String get nutritionProfileHardFilterTag => 'Lọc cứng';
+
+  @override
+  String get nutritionProfileHealthTitle => 'Tình trạng sức khoẻ';
+
+  @override
+  String get nutritionProfileHealthHint =>
+      'Chọn nhiều nếu cần. Các món vi phạm sẽ được loại tự động.';
+
+  @override
+  String get nutritionProfileAllergiesTitle => 'Dị ứng thực phẩm';
+
+  @override
+  String get nutritionProfileAllergiesHint =>
+      'Ưu tiên loại nhầm hơn bỏ sót: món không chắc chắn sẽ bị ẩn.';
+
+  @override
+  String get nutritionProfileDislikedTitle => 'Món hoặc nguyên liệu không ăn';
+
+  @override
+  String get nutritionProfileDislikedHint =>
+      'Gõ để tìm trong danh mục nguyên liệu hoặc tự thêm tên bất kỳ.';
+
+  @override
+  String get nutritionProfileDislikedFieldHint =>
+      'Ví dụ: rau mùi, hành tây, mắm tôm…';
+
+  @override
+  String get nutritionProfileDislikedAdd => 'Thêm';
+
+  @override
+  String get nutritionProfileDislikedEmpty =>
+      'Chưa có nguyên liệu nào trong danh sách loại trừ.';
+
+  @override
+  String get nutritionProfileDislikedLimit => 'Tối đa 50 nguyên liệu loại trừ.';
+
+  @override
+  String get healthCondDiabetes => 'Tiểu đường';
+
+  @override
+  String get healthCondDiabetesDesc => 'Đường < 10g và tinh bột < 45g / suất';
+
+  @override
+  String get healthCondHypertension => 'Cao huyết áp';
+
+  @override
+  String get healthCondHypertensionDesc => 'Natri < 1.000 mg / suất';
+
+  @override
+  String get healthCondGout => 'Gout';
+
+  @override
+  String get healthCondGoutDesc =>
+      'Loại thịt đỏ, nội tạng và hải sản giàu purin';
+
+  @override
+  String get healthCondGastritis => 'Đau dạ dày';
+
+  @override
+  String get healthCondGastritisDesc => 'Bỏ các món chiên, rán nhiều dầu mỡ';
+
+  @override
+  String get healthCondKetoLowCarb => 'Keto / low-carb';
+
+  @override
+  String get healthCondKetoLowCarbDesc => 'Tinh bột ≤ 20g / suất';
+
+  @override
+  String get allergyShellfish => 'Hải sản có vỏ';
+
+  @override
+  String get allergyShellfishExamples =>
+      'Tôm, cua, ghẹ, sò, nghêu, hến, ốc, mực';
+
+  @override
+  String get allergyFish => 'Cá';
+
+  @override
+  String get allergyFishExamples => 'Các loại cá, nước mắm, chả cá';
+
+  @override
+  String get allergyPeanut => 'Đậu phộng';
+
+  @override
+  String get allergyPeanutExamples => 'Đậu phộng, bơ đậu phộng';
+
+  @override
+  String get allergyEgg => 'Trứng';
+
+  @override
+  String get allergyEggExamples => 'Trứng gà, trứng vịt, trứng cút';
+
+  @override
+  String get allergyDairy => 'Sữa';
+
+  @override
+  String get allergyDairyExamples => 'Sữa, phô mai, bơ, kem';
+
+  @override
+  String get allergySoy => 'Đậu nành';
+
+  @override
+  String get allergySoyExamples => 'Đậu phụ, sữa đậu nành, nước tương';
+
+  @override
+  String get allergyGluten => 'Gluten';
+
+  @override
+  String get allergyGlutenExamples => 'Bột mì, bánh mì, mì sợi lúa mì';
+
+  @override
+  String get allergySesame => 'Mè';
+
+  @override
+  String get allergySesameExamples => 'Mè, dầu mè';
+
+  @override
+  String get suggestionsFitReasonsTitle => 'Vì sao hợp với hồ sơ của bạn';
+
+  @override
+  String get suggestionsEmptyFilteredTitle =>
+      'Chưa có món hợp với hồ sơ hiện tại';
+
+  @override
+  String get suggestionsEmptyFilteredBody =>
+      'Không tìm được món phù hợp với kho và tùy chọn đã lưu. Hãy thử thêm nguyên liệu và giữ thông tin dị ứng chính xác.';
+
+  @override
+  String get suggestionsReviewProfileCta => 'Xem hồ sơ ăn uống';
+
+  @override
+  String get homeKitchenHealth => 'Nhịp bếp hôm nay';
+
+  @override
+  String homeFreshCount(int count) {
+    return '$count tươi tốt';
+  }
+
+  @override
+  String homeNearExpiryCta(int count) {
+    return 'Nấu cứu $count đồ cận hạn';
+  }
+
+  @override
+  String get homeAllFreshTitle => 'Tủ bếp đang rất tươi!';
+
+  @override
+  String get homeQuickActionsLabel => 'Thao tác nhanh';
+
+  @override
+  String get pantrySwipeConsume => 'Dùng hết';
+
+  @override
+  String get pantrySwipeAdjust => 'Điều chỉnh';
+
+  @override
+  String get pantryFreshnessCheckCta => 'Kiểm tra độ tươi ngay';
+
+  @override
+  String get pantryFreshnessCheckSub =>
+      'Trả lời 2–3 câu cảm quan để ước tính hạn dùng an toàn';
+
+  @override
+  String pantryRestored(String name) {
+    return 'Đã hoàn tác $name vào kho';
+  }
+
+  @override
+  String get suggestionsFilterAll => 'Tất cả';
+
+  @override
+  String get suggestionsFilterNearExpiry => 'Cứu đồ cận hạn';
+
+  @override
+  String get suggestionsFilterReadyToCook => 'Đủ nấu ngay';
+
+  @override
+  String get suggestionsFilterQuick => '≤ 20 phút';
+
+  @override
+  String get dishGuidedCookCta => 'Chế độ nấu từng bước';
+
+  @override
+  String dishStepOf(int current, int total) {
+    return 'Bước $current/$total';
+  }
+
+  @override
+  String dishTimerStart(int minutes) {
+    return 'Hẹn giờ $minutes phút';
+  }
+
+  @override
+  String get dishTimerPause => 'Tạm dừng';
+
+  @override
+  String get dishTimerResume => 'Tiếp tục';
+
+  @override
+  String get dishTimerDone => 'Hết giờ!';
+
+  @override
+  String get dishNextStep => 'Bước tiếp';
+
+  @override
+  String get dishPrevStep => 'Bước trước';
+
+  @override
+  String get dishFinishCooking => 'Hoàn tất và Trừ kho';
+
+  @override
+  String get dishTabIngredients => 'Nguyên liệu';
+
+  @override
+  String get dishTabSteps => 'Cách làm';
+
+  @override
+  String get dishTabNutrition => 'Dinh dưỡng';
+
+  @override
+  String shoppingProgressLabel(int bought, int total) {
+    return 'Đã mua $bought/$total món';
+  }
+
+  @override
+  String shoppingRemainingLabel(int count) {
+    return 'Còn $count món cần mua';
+  }
+
+  @override
+  String get mealPlanDayEmpty => 'Chưa chọn món';
+
+  @override
+  String mealPlanDayNutrition(int kcal) {
+    return 'Tổng dự kiến · $kcal kcal';
+  }
+
+  @override
+  String purchasePresetDays(int days) {
+    return '+$days ngày';
+  }
+
+  @override
+  String get paywallCompareFree => 'Hiện tại · Miễn phí';
+
+  @override
+  String get paywallComparePro => 'Premium · Sắp ra mắt';
+
+  @override
+  String settingsCookedStats(int count) {
+    return '$count món đã nấu';
+  }
+
+  @override
+  String settingsSavedStats(int count) {
+    return '$count nguyên liệu đã cứu';
+  }
+
+  @override
+  String get passportSavedMass => 'Đã cứu';
+
+  @override
+  String get passportOnTime => 'Kịp hạn';
+
+  @override
+  String get passportMeals => 'Món đã nấu';
+
+  @override
+  String passportFavoritesCount(int count) {
+    return '$count đã lưu';
+  }
+
+  @override
+  String get safetySyncPending =>
+      'Thay đổi chưa được máy chủ xác nhận. Hãy kết nối và thử lại trước khi dùng gợi ý hoặc thực đơn.';
+
+  @override
+  String get safetySyncLoading =>
+      'Đang kiểm tra tùy chọn an toàn. Gợi ý và thực đơn chưa khả dụng cho đến khi kiểm tra xong.';
+
+  @override
+  String get safetySyncConflict =>
+      'Tùy chọn trên máy và máy chủ khác nhau. Hãy xem các giá trị trước khi lựa chọn.';
+
+  @override
+  String get safetySyncRetry => 'Thử lại';
+
+  @override
+  String get safetySyncReview => 'Xem khác biệt';
+
+  @override
+  String get safetySyncServer => 'Máy chủ';
+
+  @override
+  String get safetySyncDevice => 'Thiết bị này';
+
+  @override
+  String get safetySyncMissing => '(chưa đặt)';
+
+  @override
+  String get safetySyncUseServer => 'Dùng giá trị máy chủ';
+
+  @override
+  String get safetySyncKeepDevice => 'Giữ giá trị trên máy';
+
+  @override
+  String get safetySyncClose => 'Đóng';
+
+  @override
+  String get mealPlanNoDates =>
+      'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.';
+
+  @override
+  String get safetySyncDiet => 'Chế độ ăn';
+
+  @override
+  String get safetySyncAllergies => 'Dị ứng';
+
+  @override
+  String get safetySyncConditions => 'Tình trạng sức khỏe';
+
+  @override
+  String get safetySyncHousehold => 'Số người trong gia đình';
+
+  @override
+  String get safetySyncDisliked => 'Nguyên liệu không thích';
+
+  @override
+  String get safetySyncNull => '(giá trị rỗng)';
+
+  @override
+  String get safetySyncError =>
+      'Không thể hoàn tất thao tác. Hãy kiểm tra kết nối và thử lại.';
+
+  @override
+  String get safetySyncDiscardPending => 'Bỏ thay đổi trên máy và tải lại';
+
+  @override
+  String get safetySyncUnpatchedNotice =>
+      'Các tùy chọn an toàn khác không được sửa trên thiết bị có thể đã thay đổi trên máy chủ và sẽ giữ giá trị máy chủ.';
+
+  @override
+  String get safetyAllergyQuestion => 'Bạn có dị ứng thực phẩm nào không?';
+
+  @override
+  String get safetyAllergyExplanation =>
+      'Chúng tôi lọc chất gây dị ứng đã biết dựa trên dữ liệu nguyên liệu hiện có. Dữ liệu thiếu hoặc chưa đầy đủ không thể xác nhận an toàn; hãy luôn kiểm tra nguyên liệu.';
+
+  @override
+  String get safetyNoAllergies => 'Không có dị ứng đã biết';
+
+  @override
+  String get safetyNoAllergiesDescription => 'Chưa chọn nhóm dị ứng';
+
+  @override
+  String get mealPlanNoAccountableRecipes =>
+      'Không có món nào có thể được kiểm tra theo tùy chọn an toàn với dữ liệu nguyên liệu hiện có.';
+
+  @override
+  String get mealPlanPartialNutrition =>
+      'Một số dữ liệu dinh dưỡng còn thiếu. Tổng dinh dưỡng có thể chưa đầy đủ.';
+
+  @override
+  String get safetyCookUnavailable =>
+      'Không thể kiểm tra món này theo tùy chọn an toàn của bạn. Hãy kiểm tra kết nối và thử lại.';
+
+  @override
+  String get findPantryAlternative => 'Tìm món khác từ cùng tủ';
+
+  @override
+  String get noPantryAlternative => 'Chưa tìm thấy món khác đủ điều kiện';
+
+  @override
+  String get noPantryAlternativeBody =>
+      'Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.';
+
+  @override
+  String get safetyDiagnosticIntro =>
+      'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.';
+
+  @override
+  String get safetyDiagnosticConstraint => 'Hạn chế';
+
+  @override
+  String get safetyDiagnosticConflict =>
+      'Một nguyên liệu trong công thức xung đột với hạn chế này.';
+
+  @override
+  String get safetyDiagnosticUnknown =>
+      'Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.';
+
+  @override
+  String get safetyDiagnosticIngredient => 'Nguyên liệu trong công thức';
+
+  @override
+  String get allergyUnverifiedWarning =>
+      'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.';
+
+  @override
+  String get fridgeReviewTitle => 'Duyệt nguyên liệu';
+
+  @override
+  String get fridgeReviewMissingDetails =>
+      'Nhập tên và số lượng cho từng món đã chọn.';
+
+  @override
+  String get fridgeReviewMissingQuantity => 'Chưa có số lượng';
+
+  @override
+  String get fridgeReviewIdentityHint =>
+      'Chọn nguyên liệu trong danh mục hoặc nhập tên thủ công.';
+
+  @override
+  String get fridgeReviewUseManual => 'Dùng tên nhập tay';
+}

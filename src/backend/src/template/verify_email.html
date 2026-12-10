@@ -1,0 +1,7 @@
+{% extends "base_email.html" %}
+{% block content %}
+<h1>Verify your email</h1>
+<p>Hello {{ recipient_name | default("there") }}, use the code below to verify your new email address.</p>
+<div class="code">{{ otp }}</div>
+<p class="note">This code expires in {{ expires_in_minutes }} minutes.</p>
+{% endblock %}
