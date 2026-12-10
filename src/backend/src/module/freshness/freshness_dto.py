@@ -14,6 +14,7 @@ class FreshnessQuestionOptionDTO(BaseModel):
     value: str = Field(min_length=1)
     label_vi: str = Field(min_length=1)
     guidance_vi: str | None = None
+    image_url: str | None = None
 
 
 class FreshnessQuestionDTO(BaseModel):

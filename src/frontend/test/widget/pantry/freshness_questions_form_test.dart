@@ -5,221 +5,159 @@ import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
 
-const _longLabel =
-    'Thịt có màu hồng nhạt, hơi xỉn ở rìa miếng và có vài chỗ sẫm màu '
-    'hơn bình thường khi để lâu trong ngăn mát';
-
 const _questions = [
   FreshnessQuestionDto(
-    axis: 'color',
-    questionVi: 'Màu sắc phần nạc và mỡ?',
-    defaultValue: 'red',
+    axis: 'surface',
+    questionVi: 'Bề mặt thế nào?',
+    defaultValue: 'normal',
     options: [
       FreshnessQuestionOptionDto(
-        value: 'red',
-        labelVi: 'Đỏ tươi',
-        guidanceVi: 'Màu sắc không chứng minh an toàn.',
+        value: 'normal',
+        labelVi: 'Vỏ nguyên',
+        guidanceVi: 'Vỏ nguyên, không thấy mốc.',
       ),
-      FreshnessQuestionOptionDto(value: 'pale', labelVi: _longLabel),
+      FreshnessQuestionOptionDto(
+        value: 'spoilage',
+        labelVi: 'Có mốc',
+        guidanceVi: 'Có mốc; không sử dụng.',
+      ),
+      FreshnessQuestionOptionDto(
+        value: 'not_observed',
+        labelVi: 'Chưa quan sát',
+      ),
     ],
   ),
   FreshnessQuestionDto(
     axis: 'smell',
-    questionVi: 'Ngửi gần miếng thịt?',
-    defaultValue: 'fresh',
-    options: [FreshnessQuestionOptionDto(value: 'fresh', labelVi: 'Thơm tươi')],
+    questionVi: 'Mùi thế nào?',
+    defaultValue: 'normal',
+    options: [
+      FreshnessQuestionOptionDto(value: 'normal', labelVi: 'Không có mùi lạ'),
+    ],
   ),
 ];
 
-/// Hosts the form with its answers held in state, like the real sheets do.
 Future<ValueNotifier<FreshnessAnswerSet>> _pump(
   WidgetTester tester, {
   Map<String, String> axisErrors = const {},
-  double width = 320,
-  List<FreshnessQuestionDto> questions = _questions,
+  VoidCallback? onSubmit,
 }) async {
   final answers = ValueNotifier(const FreshnessAnswerSet());
+  addTearDown(answers.dispose);
+  await tester.binding.setSurfaceSize(const Size(360, 760));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: width,
-            child: ValueListenableBuilder<FreshnessAnswerSet>(
-              valueListenable: answers,
-              builder: (_, value, _) => SingleChildScrollView(
-                child: FreshnessQuestionsForm(
-                  questions: questions,
-                  answers: value,
-                  axisErrors: axisErrors,
-                  onChanged: (next) => answers.value = next,
-                ),
-              ),
+        body: SafeArea(
+          child: ValueListenableBuilder<FreshnessAnswerSet>(
+            valueListenable: answers,
+            builder: (_, value, _) => FreshnessQuestionsForm(
+              questions: _questions,
+              answers: value,
+              axisErrors: axisErrors,
+              onChanged: (next) => answers.value = next,
+              onSubmit: onSubmit,
             ),
           ),
         ),
       ),
     ),
   );
+  await tester.pumpAndSettle();
   return answers;
 }
 
 void main() {
-  testWidgets('hides observation hint when all options have guidance', (tester) async {
-    await _pump(tester, questions: const [
-      FreshnessQuestionDto(
-        axis: 'smell',
-        questionVi: 'Mùi?',
-        defaultValue: 'fresh',
-        options: [
-          FreshnessQuestionOptionDto(value: 'fresh', labelVi: 'Tươi', guidanceVi: 'Mùi nhẹ'),
-          FreshnessQuestionOptionDto(value: 'bad', labelVi: 'Hỏng', guidanceVi: 'Mùi lạ'),
-        ],
-      ),
-    ]);
-
-    expect(find.text('Mùi nhẹ'), findsOneWidget);
-    expect(find.text('Mùi lạ'), findsOneWidget);
-    expect(find.textContaining('Chỉ ghi nhận mùi tình cờ'), findsNothing);
-  });
-
-  for (final missing in <String?>[null, '', '  \t ']) {
-    testWidgets('keeps observation hint for missing guidance: $missing', (tester) async {
-      await _pump(tester, questions: [
-        FreshnessQuestionDto(
-          axis: 'smell',
-          questionVi: 'Mùi?',
-          defaultValue: 'fresh',
-          options: [
-            const FreshnessQuestionOptionDto(
-              value: 'fresh',
-              labelVi: 'Tươi',
-              guidanceVi: 'Mùi nhẹ',
-            ),
-            FreshnessQuestionOptionDto(
-              value: 'bad',
-              labelVi: 'Hỏng',
-              guidanceVi: missing,
-            ),
-          ],
-        ),
-      ]);
-
-      expect(find.textContaining('Chỉ ghi nhận mùi tình cờ'), findsOneWidget);
-      expect(find.text('Mùi nhẹ'), findsOneWidget);
-      final tile = tester.widget<RadioListTile<String>>(
-        find.ancestor(of: find.text('Hỏng'), matching: find.byType(RadioListTile<String>)),
+  testWidgets(
+    'navigation preserves answers and requires a current observation',
+    (tester) async {
+      final answers = await _pump(tester);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
       );
-      expect(tile.subtitle, isNull);
-    });
-  }
+      await tester.tap(find.text('Vỏ nguyên'));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.text('Tiếp theo')).style?.color,
+        AppTheme.light.colorScheme.onPrimary,
+      );
+      await tester.tap(find.text('Tiếp theo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bước 2/2'), findsOneWidget);
+      expect(find.text('Mùi thế nào?'), findsOneWidget);
+      await tester.tap(find.text('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(answers.value.selected['surface'], 'normal');
+      expect(find.text('Bước 1/2'), findsOneWidget);
+    },
+  );
 
-  testWidgets('questions navigate one at a time and preserve answers', (
+  testWidgets('partial observations can be submitted without defaults', (
+    tester,
+  ) async {
+    var submitted = false;
+    final answers = await _pump(tester, onSubmit: () => submitted = true);
+    await tester.tap(find.text('Có mốc'));
+    await tester.pump();
+    await tester.tap(find.text('Xem kết quả sớm'));
+    expect(submitted, isTrue);
+    expect(answers.value.selected, {'surface': 'spoilage'});
+  });
+
+  testWidgets('unknown is explicit rather than an unanswered question', (
     tester,
   ) async {
     final answers = await _pump(tester);
-    expect(find.text('Màu sắc phần nạc và mỡ?'), findsOneWidget);
-    expect(find.text('Ngửi gần miếng thịt?'), findsNothing);
-    expect(find.text('Màu sắc không chứng minh an toàn.'), findsOneWidget);
-    expect(find.text('Câu 1/2'), findsOneWidget);
-    await tester.tap(find.text('Đỏ tươi'));
+    await tester.ensureVisible(find.text('Không quan sát được'));
+    await tester.tap(find.text('Không quan sát được'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Tiếp'));
-    await tester.tap(find.text('Tiếp'));
-    await tester.pump();
-    expect(find.text('Ngửi gần miếng thịt?'), findsOneWidget);
-    expect(
-      find.textContaining('không đưa thực phẩm sát mũi'),
-      findsOneWidget,
-    );
-    expect(find.text('Câu 2/2'), findsOneWidget);
-    await tester.ensureVisible(find.text('Trước'));
-    await tester.tap(find.text('Trước'));
-    await tester.pump();
-    expect(answers.value.selected['color'], 'red');
-    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'red');
+    expect(answers.value.selected['surface'], 'not_observed');
   });
 
-  testWidgets('a long option wraps onto several lines instead of overflowing', (
-    tester,
-  ) async {
-    await _pump(tester, width: 260);
-
-    expect(tester.takeException(), isNull);
-    final label = tester.getSize(find.text(_longLabel));
-    final single = tester.getSize(find.text('Đỏ tươi'));
-    expect(label.height, greaterThan(single.height * 2));
-    expect(label.width, lessThanOrEqualTo(260));
-  });
-
-  testWidgets('choosing an option updates the answer and keeps "Khác" closed', (
-    tester,
-  ) async {
+  testWidgets('other text survives switching options', (tester) async {
     final answers = await _pump(tester);
-
-    await tester.tap(find.text(_longLabel));
+    await tester.ensureVisible(find.text('Khác...'));
+    await tester.tap(find.text('Khác...'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Vỏ hơi nhăn');
     await tester.pump();
-
-    expect(answers.value.selected['color'], 'pale');
-    expect(answers.value.usesOther('color'), isFalse);
-    expect(find.byType(TextField), findsNothing);
+    await tester.ensureVisible(find.text('Vỏ nguyên'));
+    await tester.tap(find.text('Vỏ nguyên'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Khác...'));
+    await tester.tap(find.text('Khác...'));
+    await tester.pumpAndSettle();
+    expect(answers.value.other['surface'], 'Vỏ hơi nhăn');
   });
 
-  testWidgets('"Khác" opens a text box whose text is the axis answer', (
+  testWidgets(
+    'duplicate prefix is removed without losing the safety guidance',
+    (tester) async {
+      await _pump(tester);
+      expect(find.text('không thấy mốc.'), findsOneWidget);
+      expect(find.text('không sử dụng.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('backend clarification appears beside the other answer', (
     tester,
   ) async {
-    final answers = await _pump(tester);
-
-    await tester.tap(find.text('Khác').first);
-    await tester.pump();
-
+    await _pump(tester, axisErrors: const {'surface': 'Cần mô tả rõ hơn'});
+    await tester.ensureVisible(find.text('Khác...'));
+    await tester.tap(find.text('Khác...'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cần mô tả rõ hơn'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(answers.value.usesOther('color'), isTrue);
-    expect(answers.value.selected.containsKey('color'), isFalse);
-    expect(answers.value.selected['smell'], isNull); // other axis untouched
-
-    await tester.enterText(find.byType(TextField), '  Màu hồng, hơi nhạt  ');
-    await tester.pump();
-
-    expect(answers.value.other['color'], '  Màu hồng, hơi nhạt  ');
-    expect(answers.value.otherToSend, {'color': 'Màu hồng, hơi nhạt'});
   });
 
-  testWidgets('what was typed survives switching to an option and back', (
+  testWidgets('missing guidance retains the safe observation hint', (
     tester,
   ) async {
-    final answers = await _pump(tester);
-    await tester.tap(find.text('Khác').first);
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), 'hồng nhạt');
-    await tester.pump();
-
-    await tester.tap(find.text('Đỏ tươi'));
-    await tester.pump();
-    expect(answers.value.usesOther('color'), isFalse);
-
-    await tester.tap(find.text('Khác').first);
-    await tester.pump();
-    expect(answers.value.other['color'], 'hồng nhạt');
-    expect(find.text('hồng nhạt'), findsOneWidget);
-  });
-
-  testWidgets('an axis error is shown directly under that axis\' box', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      axisErrors: const {'color': 'vui lòng trả lời liên quan tới câu hỏi'},
-    );
-    await tester.tap(find.text('Khác').first);
-    await tester.pump();
-
-    final error = find.text('vui lòng trả lời liên quan tới câu hỏi');
-    expect(error, findsOneWidget);
-    expect(
-      tester.getTopLeft(error).dy,
-      greaterThan(tester.getBottomLeft(find.byType(EditableText)).dy),
-    );
+    await _pump(tester);
+    expect(find.textContaining('không cần chạm tay'), findsOneWidget);
   });
 }

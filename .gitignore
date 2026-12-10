@@ -246,5 +246,5 @@ src/frontend/custom_lint.log
 # Remotion video workspace (local only)
 /video_remotion/
 
-# Local FreshCheck preview uploads and hidden ingredients
-/data_freshness/freshcheck_preview/state/
+# Local FreshCheck image archive and provenance
+/data_freshness/freshcheck_images/

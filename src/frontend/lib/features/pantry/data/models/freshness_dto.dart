@@ -5,17 +5,20 @@ class FreshnessQuestionOptionDto {
     required this.value,
     required this.labelVi,
     this.guidanceVi,
+    this.imageUrl,
   });
 
   final String value;
   final String labelVi;
   final String? guidanceVi;
+  final String? imageUrl;
 
   factory FreshnessQuestionOptionDto.fromJson(Map<String, dynamic> json) =>
       FreshnessQuestionOptionDto(
         value: json['value'] as String,
         labelVi: json['label_vi'] as String,
         guidanceVi: json['guidance_vi'] as String?,
+        imageUrl: json['image_url'] as String?,
       );
 }
 

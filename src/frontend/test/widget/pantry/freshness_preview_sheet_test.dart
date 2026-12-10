@@ -31,7 +31,10 @@ Map<String, dynamic> _questions() => {
       'options': [
         {'value': 'fresh', 'label_vi': 'Tươi'},
         {'value': 'wilted', 'label_vi': 'Héo'},
-        {'value': 'not_observed', 'label_vi': 'Chưa quan sát / không quan sát được'},
+        {
+          'value': 'not_observed',
+          'label_vi': 'Chưa quan sát / không quan sát được',
+        },
       ],
       'default': 'fresh',
     },
@@ -74,7 +77,11 @@ PantryItem _printedBatch() => PantryItem(
   ingredientId: 'ing-1',
 );
 
-Future<void> _openBatch(WidgetTester tester, ProviderContainer container, PantryItem item) async {
+Future<void> _openBatch(
+  WidgetTester tester,
+  ProviderContainer container,
+  PantryItem item,
+) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -157,7 +164,7 @@ void main() {
     final accepted = await _open(tester, api);
     await tester.tap(find.text('Héo'));
     await tester.pump();
-    await tester.tap(find.text('Xem hạn ước tính'));
+    await tester.tap(find.text('Xem kết quả'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Hạn ước tính: 04/09/2026'), findsOneWidget);
@@ -193,77 +200,117 @@ void main() {
     final accepted = await _open(tester, api);
     await tester.tap(find.text('Tươi'));
     await tester.pump();
-    await tester.tap(find.text('Xem hạn ước tính'));
+    await tester.tap(find.text('Xem kết quả'));
     await tester.pumpAndSettle();
 
     expect(find.text('Không nên sử dụng: có dấu hiệu hư hỏng'), findsOneWidget);
     expect(find.textContaining('Dùng hạn này'), findsNothing);
-    expect(find.text('Tính lại'), findsOneWidget);
+    expect(find.text('Sửa câu trả lời'), findsOneWidget);
     expect(accepted.value, isNull);
   });
 
-  testWidgets('a single spoilage observation reaches preview without defaults', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    when(() => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')))
-        .thenAnswer((_) async => _twoQuestions());
-    when(() => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')))
-        .thenAnswer((_) async => _preview(blocked: true));
-    await _open(tester, api);
-    await tester.tap(find.text('Có mốc'));
-    await tester.pump();
-    await tester.tap(find.text('Xem hạn ước tính'));
-    await tester.pumpAndSettle();
-    final sent = verify(() => api.post(ApiPaths.freshnessPreview, body: captureAny(named: 'body')))
-        .captured.single as Map<String, dynamic>;
-    expect(sent['answers'], {'appearance': 'mold'});
-    expect(find.text('Không nên sử dụng: có dấu hiệu hư hỏng'), findsOneWidget);
-  });
+  testWidgets(
+    'a single spoilage observation reaches preview without defaults',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      when(
+        () => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')),
+      ).thenAnswer((_) async => _twoQuestions());
+      when(
+        () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+      ).thenAnswer((_) async => _preview(blocked: true));
+      await _open(tester, api);
+      await tester.tap(find.text('Có mốc'));
+      await tester.pump();
+      await tester.tap(find.text('Xem kết quả sớm'));
+      await tester.pumpAndSettle();
+      final sent =
+          verify(
+                () => api.post(
+                  ApiPaths.freshnessPreview,
+                  body: captureAny(named: 'body'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(sent['answers'], {'appearance': 'mold'});
+      expect(
+        find.text('Không nên sử dụng: có dấu hiệu hư hỏng'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('printed expiry does not hide a partial spoilage assessment', (tester) async {
+  testWidgets('printed expiry does not hide a partial spoilage assessment', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    when(() => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')))
-        .thenAnswer((_) async => _twoQuestions());
-    when(() => api.post(ApiPaths.freshnessAssessment('batch-1'),
-        body: any(named: 'body'), headers: any(named: 'headers')))
-        .thenAnswer((_) async => {
-          ..._preview(blocked: true),
-          'assessment_id': 'assessment-1',
-          'batch_id': 'batch-1',
-        });
-    final container = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
+    when(
+      () => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')),
+    ).thenAnswer((_) async => _twoQuestions());
+    when(
+      () => api.post(
+        ApiPaths.freshnessAssessment('batch-1'),
+        body: any(named: 'body'),
+        headers: any(named: 'headers'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        ..._preview(blocked: true),
+        'assessment_id': 'assessment-1',
+        'batch_id': 'batch-1',
+      },
+    );
+    final container = ProviderContainer(
+      overrides: [apiClientProvider.overrideWithValue(api)],
+    );
     addTearDown(container.dispose);
     final item = _printedBatch();
     await _openBatch(tester, container, item);
     await tester.tap(find.text('Có mốc'));
     await tester.pump();
-    await tester.tap(find.text('Gửi đánh giá'));
+    await tester.tap(find.text('Xem kết quả sớm'));
     await tester.pumpAndSettle();
-    final sent = verify(() => api.post(ApiPaths.freshnessAssessment('batch-1'),
-        body: captureAny(named: 'body'), headers: any(named: 'headers')))
-        .captured.single as Map<String, dynamic>;
+    final sent =
+        verify(
+              () => api.post(
+                ApiPaths.freshnessAssessment('batch-1'),
+                body: captureAny(named: 'body'),
+                headers: any(named: 'headers'),
+              ),
+            ).captured.single
+            as Map<String, dynamic>;
     expect(sent['answers'], {'appearance': 'mold'});
     expect(find.text('KHÔNG NÊN SỬ DỤNG'), findsOneWidget);
     expect(item.expiryDate, DateTime(2030, 1, 1));
   });
 
-  testWidgets('a refreshed questionnaire discards a pending old assessment', (tester) async {
+  testWidgets('a refreshed questionnaire discards a pending old assessment', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     var version = 'old';
-    when(() => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')))
-        .thenAnswer((_) async => _twoQuestions(version: version));
+    when(
+      () => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')),
+    ).thenAnswer((_) async => _twoQuestions(version: version));
     final pending = Completer<dynamic>();
-    when(() => api.post(ApiPaths.freshnessAssessment('batch-1'),
-        body: any(named: 'body'), headers: any(named: 'headers')))
-        .thenAnswer((_) => pending.future);
-    final container = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
+    when(
+      () => api.post(
+        ApiPaths.freshnessAssessment('batch-1'),
+        body: any(named: 'body'),
+        headers: any(named: 'headers'),
+      ),
+    ).thenAnswer((_) => pending.future);
+    final container = ProviderContainer(
+      overrides: [apiClientProvider.overrideWithValue(api)],
+    );
     addTearDown(container.dispose);
     await _openBatch(tester, container, _printedBatch());
     await tester.tap(find.text('Có mốc'));
     await tester.pump();
-    await tester.tap(find.text('Gửi đánh giá'));
+    await tester.tap(find.text('Xem kết quả sớm'));
     await tester.pump();
     version = 'new';
     container.invalidate(freshnessQuestionsProvider('ing-1'));
@@ -276,13 +323,16 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('KHÔNG NÊN SỬ DỤNG'), findsNothing);
-    expect(find.text('Gửi đánh giá'), findsOneWidget);
-    await tester.tap(find.text('Gửi đánh giá'));
-    await tester.pump();
-    expect(find.text('Vui lòng chọn một quan sát.'), findsOneWidget);
+    expect(find.text('Tiếp theo'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
   });
 
-  testWidgets('changing ingredient clears answers even when axes are shared', (tester) async {
+  testWidgets('changing ingredient clears answers even when axes are shared', (
+    tester,
+  ) async {
     final ingredient = ValueNotifier('ing-1');
     addTearDown(ingredient.dispose);
     await tester.pumpWidget(
@@ -311,60 +361,89 @@ void main() {
     await tester.pump();
     ingredient.value = 'ing-2';
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Xem hạn ước tính'));
-    await tester.pump();
-    expect(find.text('Vui lòng chọn một quan sát.'), findsOneWidget);
-    verifyNever(() => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')));
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    verifyNever(
+      () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+    );
   });
 
-  testWidgets('requires an explicit observation before requesting a preview', (tester) async {
+  testWidgets('requires an explicit observation before requesting a preview', (
+    tester,
+  ) async {
     await _open(tester, api);
-    await tester.tap(find.text('Xem hạn ước tính'));
-    await tester.pump();
-    expect(find.text('Vui lòng chọn một quan sát.'), findsOneWidget);
-    verifyNever(() => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')));
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    verifyNever(
+      () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+    );
   });
 
-  testWidgets('unknown is sent explicitly and blocked data is not called unsafe', (tester) async {
-    when(() => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')))
-        .thenAnswer((_) async => {
+  testWidgets(
+    'unknown is sent explicitly and blocked data is not called unsafe',
+    (tester) async {
+      when(
+        () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+      ).thenAnswer(
+        (_) async => {
           'blocked': true,
           'reasons_vi': ['Chưa đủ quan sát'],
           'storage_tips_vi': <String>[],
-        });
-    await _open(tester, api);
-    await tester.tap(find.text('Chưa quan sát / không quan sát được'));
-    await tester.pump();
-    await tester.tap(find.text('Xem hạn ước tính'));
-    await tester.pumpAndSettle();
-    final sent = verify(() => api.post(ApiPaths.freshnessPreview, body: captureAny(named: 'body')))
-        .captured.single as Map<String, dynamic>;
-    expect(sent['answers'], {'appearance': 'not_observed'});
-    expect(find.text('Chưa thể đánh giá đầy đủ'), findsOneWidget);
-    expect(find.text('Không nên sử dụng'), findsNothing);
-    expect(find.textContaining('Dùng hạn này'), findsNothing);
-  });
+        },
+      );
+      await _open(tester, api);
+      await tester.tap(find.text('Không quan sát được'));
+      await tester.pump();
+      await tester.tap(find.text('Xem kết quả'));
+      await tester.pumpAndSettle();
+      final sent =
+          verify(
+                () => api.post(
+                  ApiPaths.freshnessPreview,
+                  body: captureAny(named: 'body'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(sent['answers'], {'appearance': 'not_observed'});
+      expect(find.text('Chưa thể đánh giá đầy đủ'), findsOneWidget);
+      expect(find.text('Không nên sử dụng'), findsNothing);
+      expect(find.textContaining('Dùng hạn này'), findsNothing);
+    },
+  );
 
-  testWidgets('quality-only result displays score and tier without expiry action', (tester) async {
-    when(() => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')))
-        .thenAnswer((_) async => {
+  testWidgets(
+    'quality-only result displays score and tier without expiry action',
+    (tester) async {
+      when(
+        () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+      ).thenAnswer(
+        (_) async => {
           'blocked': false,
           'tier': 'tier_2',
           'score': 7.0,
           'reasons_vi': <String>[],
           'storage_tips_vi': <String>[],
           'expires_at': null,
-        });
-    await _open(tester, api);
-    await tester.tap(find.text('Tươi'));
-    await tester.pump();
-    await tester.tap(find.text('Xem hạn ước tính'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('chưa đủ cơ sở để ước tính hạn sử dụng'), findsOneWidget);
-    expect(find.text('Mức cảm quan: tier_2'), findsOneWidget);
-    expect(find.text('Điểm cảm quan: 7.0'), findsOneWidget);
-    expect(find.textContaining('Dùng hạn này'), findsNothing);
-  });
+        },
+      );
+      await _open(tester, api);
+      await tester.tap(find.text('Tươi'));
+      await tester.pump();
+      await tester.tap(find.text('Xem kết quả'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('chưa đủ cơ sở để ước tính hạn sử dụng'),
+        findsOneWidget,
+      );
+      expect(find.text('Mức cảm quan: tier_2'), findsOneWidget);
+      expect(find.text('Điểm cảm quan: 7.0'), findsOneWidget);
+      expect(find.textContaining('Dùng hạn này'), findsNothing);
+    },
+  );
 
   group('"Khác" free-text answer', () {
     setUp(() {});
@@ -379,11 +458,11 @@ void main() {
         ).thenAnswer((_) async => _preview(blocked: false));
 
         final accepted = await _open(tester, api);
-        await tester.tap(find.text('Khác'));
+        await tester.tap(find.text('Khác...'));
         await tester.pump();
         await tester.enterText(find.byType(TextField), 'Lá hơi vàng ở mép');
         await tester.pump();
-        await tester.tap(find.text('Xem hạn ước tính'));
+        await tester.tap(find.text('Xem kết quả'));
         await tester.pumpAndSettle();
 
         final sent =
@@ -439,17 +518,17 @@ void main() {
       );
 
       await _open(tester, api);
-      await tester.tap(find.text('Khác'));
+      await tester.tap(find.text('Khác...'));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'Hôm nay trời đẹp');
       await tester.pump();
-      await tester.tap(find.text('Xem hạn ước tính'));
+      await tester.tap(find.text('Xem kết quả'));
       await tester.pumpAndSettle();
 
       const message = 'vui lòng trả lời liên quan tới câu hỏi';
       expect(find.text(message), findsOneWidget);
       expect(find.textContaining('Hạn ước tính:'), findsNothing);
-      expect(find.text('Xem hạn ước tính'), findsOneWidget); // can retry
+      expect(find.text('Xem kết quả'), findsOneWidget); // can retry
       expect(
         tester.getTopLeft(find.text(message)).dy,
         greaterThan(tester.getBottomLeft(find.byType(EditableText)).dy),
@@ -468,12 +547,12 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await _open(tester, api);
-      await tester.tap(find.text('Khác'));
+      await tester.tap(find.text('Khác...'));
       await tester.pump();
-      await tester.tap(find.text('Xem hạn ước tính'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Vui lòng nhập mô tả cho mục Khác.'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
       verifyNever(
         () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
       );
