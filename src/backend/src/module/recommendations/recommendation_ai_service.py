@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from AI.catalog.master_index import merge_pantry_items
 from AI.ingredient_names import normalize_text
 from AI.recommendation.contextual_features import URGENT_HOURS
+from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.engine import (
     EngineRescuedItem,
     RecommendationEngine,
@@ -33,8 +34,10 @@ from src.module.recommendations.recommendation_dto import (
 from src.module.recommendations.recommendation_mapper import to_recommendation_item
 from src.module.user.nutrition_profile import (
     INVALID_STORED_SAFETY_VALUE,
+    PersonalizationContext,
     UserNutritionProfile,
     parse_nutrition_profile,
+    parse_personalization_context,
 )
 from src.service.fefo_service import (
     FEFOCandidate,
@@ -82,10 +85,12 @@ class RecommendationAIService:
     ) -> RecommendationListResponseDTO:
         """Return calibrated AI rankings backed by the backend recipe catalog."""
         now = self._clock()
-        stock, effective_request = await self._prepare_request(_user_id, body, now)
+        stock, effective_request, profile_ctx = await self._prepare_request(_user_id, body, now)
         ai_response = await run_in_threadpool(
-            self._engine.recommend,
-            effective_request,
+            lambda: self._engine.recommend(
+                effective_request,
+                profile_context=profile_ctx.as_dict(),
+            )
         )
 
         warnings: list[str] = []
@@ -99,8 +104,21 @@ class RecommendationAIService:
             effective_request.diet,
         ):
             warnings.append("INVALID_STORED_SAFETY_PROFILE")
+        has_supported_health = any(
+            scenario in SUPPORTED_HEALTH_CONDITIONS
+            for scenario in effective_request.scenario_types
+        )
+        if has_supported_health:
+            warnings.append("HEALTH_CONDITION_GUIDANCE_ONLY")
         if effective_request.allergies or any(
-            scenario not in {"an_chay", "chay", "an_chay_ram_mung_mot", "custom"}
+            scenario
+            not in {
+                "an_chay",
+                "chay",
+                "an_chay_ram_mung_mot",
+                "custom",
+                *SUPPORTED_HEALTH_CONDITIONS,
+            }
             for scenario in effective_request.scenario_types
         ):
             warnings.append("SAFETY_VERIFICATION_UNAVAILABLE")
@@ -169,18 +187,19 @@ class RecommendationAIService:
         user_id: UUID,
         body: RecommendationRequestDTO,
         now: datetime,
-    ) -> tuple[_StockByName, RecommendationRequestDTO]:
+    ) -> tuple[_StockByName, RecommendationRequestDTO, PersonalizationContext]:
         """Enrich pantry stock and attach authoritative nutrition preferences."""
         if not body.items:
-            return {}, body
+            return {}, body, PersonalizationContext()
         preferences = await self._load_user_preferences(user_id)
         profile = parse_nutrition_profile(preferences)
+        profile_ctx = parse_personalization_context(preferences)
         stock = await self._load_stock(user_id)
         effective_request = _with_user_profile(
             _with_saved_stock(body, stock, now),
             profile,
         )
-        return stock, effective_request
+        return stock, effective_request, profile_ctx
 
     async def _load_user_preferences(self, user_id: UUID) -> dict[str, object]:
         """Read the authenticated user's persisted preferences JSONB."""

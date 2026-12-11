@@ -11,6 +11,7 @@ from src.module.recommendations.recommendation_dto import (
     RecommendationRecipeSummaryDTO,
     RecommendationRescuedItemDTO,
 )
+from src.module.safety_dto import CulinaryAdaptationDTO
 
 
 def to_recipe_summary(recipe: RecipeModel) -> RecommendationRecipeSummaryDTO:
@@ -73,8 +74,16 @@ def to_recommendation_item(
         rescued_items=_unique_names(recommendation.rescued_items),
         rescued_details=rescued_details,
         fit_reasons=_extract_fit_reasons(recommendation),
+        adaptations=[
+            CulinaryAdaptationDTO(**a.model_dump())
+            for a in getattr(recommendation, "adaptations", ())
+        ],
+        personalization_tier=getattr(recommendation, "personalization_tier", "FIT"),
         status_badge=recommendation.status_badge,
-        explanation="AI-ranked from pantry availability, expiry, and shopping gaps.",
+        explanation=(
+            getattr(recommendation, "explanation", "")
+            or "Xếp hạng theo nguyên liệu sẵn có, hạn dùng và hồ sơ cá nhân."
+        ),
         provider="SWEEP_FOOD_AI",
         recipe_summary=to_recipe_summary(recipe),
     )

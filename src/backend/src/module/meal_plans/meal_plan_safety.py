@@ -9,7 +9,11 @@ from AI.catalog.snapshot import load_snapshot
 from AI.recommendation.restriction_decisions import safety_detail
 from AI.recommendation.scenario_rules import candidate_is_safe
 from src.model.user_model import UserModel
-from src.module.user.nutrition_profile import parse_nutrition_profile, validate_preferences_patch
+from src.module.user.nutrition_profile import (
+    parse_nutrition_profile,
+    parse_personalization_context,
+    validate_preferences_patch,
+)
 
 
 async def load_plan_profile(session: AsyncSession, user_id: UUID, *, lock: bool = False) -> dict:
@@ -23,6 +27,7 @@ async def load_plan_profile(session: AsyncSession, user_id: UUID, *, lock: bool 
         profile = parse_nutrition_profile(validate_preferences_patch(raw))
     except (ValueError, TypeError) as exc:
         raise HTTPException(409, "Invalid nutrition profile") from exc
+    ctx = parse_personalization_context(raw)
     return {
         "scenario_type": profile.primary_scenario_type(),
         "scenario_types": profile.scenario_types(),
@@ -31,6 +36,7 @@ async def load_plan_profile(session: AsyncSession, user_id: UUID, *, lock: bool 
         "allergies": list(profile.allergies),
         "disliked_ingredients": list(profile.disliked_ingredients),
         "household_size": profile.household_size,
+        "personalization_context": ctx.as_dict(),
     }
 
 

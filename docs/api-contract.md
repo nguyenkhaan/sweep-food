@@ -5,6 +5,7 @@
 > **Auth:** Bearer token (JWT access token) trong header `Authorization: Bearer <token>` cho mọi route trừ `POST /auth/register`, `/auth/register/resend-otp`, `/auth/verify/register`, `/auth/login`, `/auth/token/refresh`, `/auth/password/reset`.
 > **Định dạng:** JSON (`Content-Type: application/json`). Ghi (POST/PATCH/DELETE) trên `Inventory` và `Shopping Lists` **bắt buộc** header `Idempotency-Key: <uuid bất kỳ, duy nhất theo request>`.
 > **Envelope lỗi (mọi endpoint):** `{ "status_code": 409, "detail": "...", "path": "/api/..." }`. Lỗi validate body → `422`.
+> Đăng ký, gửi lại OTP, xác minh và đăng nhập dùng số điện thoại E.164. Mọi số hợp lệ đều dùng OTP được cấp cho lần yêu cầu đó.
 
 ---
 
@@ -132,7 +133,9 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 **Mapping hồ sơ BE → AI Engine (`RecommendationEngine.recommend`):**
 - `household_size`: đọc từ `users.preferences.household_size` (`1..10`, mặc định `4`).
 - `diet`: đọc từ `users.preferences.diet` (fallback `dietary_preference` cũ, mặc định `"balanced"`).
-- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) + `users.preferences.health_conditions` (giữ thứ tự, không trùng).
+- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) + `users.preferences.health_conditions` (giữ thứ tự, không trùng). Hỗ trợ 6 bệnh nền: `nguoi_tieu_duong`, `nguoi_cao_huyet_ap`, `nguoi_benh_gut`, `nguoi_dau_da_day`, `nguoi_an_keto`, `nguoi_soi_than`.
+- `personalization_tier` (`FIT` | `ADAPTABLE` | `CONFLICT`), `adaptations` (danh sách `CulinaryAdaptationDTO`: `condition`, `action`, `ingredient_name`, `guidance_vi`, `guidance_en`), và `fit_reasons` được trả về trên từng item của `POST /recommendations` và `POST /meal-plans/propose`.
+- `warnings`: có thể chứa `HEALTH_CONDITION_GUIDANCE_ONLY` khi có bệnh nền và `CANDIDATES_LIMITED_TO_STRATIFIED_64` khi pool OR-Tools bị giới hạn 64 món phân tầng.
 - `scenario_type`: tương thích ngược — lấy `scenario_types[0]` nếu không rỗng, ngược lại `"custom"`.
 - `dietary_restrictions`: `[diet]` (tương thích ngược).
 - `allergies`: đọc từ `users.preferences.allergies`.
@@ -172,6 +175,9 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
       "matched_ingredients": [{ "name": "Thịt bò", "code": "7003", "required_g": 250 }],
       "missing_ingredients": [{ "name": "Hành tây", "code": "4039", "required_g": 50 }],
       "optional_ingredients": [],
+      "staple_ingredients": [{ "name": "Nước mắm", "code": "13017", "required_g": 5, "display": "Nước mắm (1 muỗng cà phê)", "is_staple": true, "is_present": false, "is_optional": false }],
+      "servings": 2, "calories_total": 840, "calories_per_serving": 420,
+      "protein_g": 64, "fat_g": 30, "carbs_g": 40,
       "rescued_items": ["Thịt bò"],
       "rescued_details": [
         { "name": "Thịt bò", "code": "7003", "required_g": 250, "rescued_g": 200, "expiring_g": 200, "expires_at": "2026-10-22T08:00:00Z" }
@@ -198,6 +204,8 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 `rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi `items` rỗng dù kho gửi lên không trống (do lọc sức khoẻ/dị ứng chặt), `warnings` chứa `"NO_MATCH_AFTER_FILTERS"` và `analysis.summary` giữ nguyên thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
 
 Khi xét hạn chế, snapshot đọc thêm `instructions.steps` từ dữ liệu công thức. Bước nấu nhắc đến nguyên liệu người dùng tránh hoặc dấu hiệu dị nguyên chưa xác minh là `UNKNOWN` và món bị giữ lại; từ khóa trong bước viết lại không đủ để khẳng định có dị nguyên hay món an toàn. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc. Thay đổi bước nấu làm đổi revision snapshot DB khi được tải lại.
+
+Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
 
 Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` trùng tên thành một nguyên liệu, rồi lấy tổng gam và hạn sớm nhất từ các lô còn dùng được của user. `rescued_items` không lặp tên. `rescued_details` chia lượng món cần (`required_g`, đã nhân theo `household_size`) cho các lô theo FEFO: `rescued_g` là phần lấy từ lô hết hạn trong 24h, `expiring_g` là tổng gam sắp hết hạn trong 24h, `expires_at` là hạn sớm nhất trong phần được giải cứu. Lô tính theo cái/gói không quy ra gam nên không có trong `rescued_g`.
 ---
@@ -249,6 +257,8 @@ GET    /meal-plans/{id}                  (auth) -> plan + items
 POST   /meal-plans/{id}/items            (auth) { recipe_id, planned_for, meal_slot, servings, recommendation_run_id? } -> item (201)
 PATCH  /meal-plans/{id}/items/{item_id}  (auth) { recipe_id?, planned_for?, meal_slot?, servings? } -> item
 DELETE /meal-plans/{id}/items/{item_id}  (auth) -> 204
+POST   /meal-plans/proposals             (auth) { starts_on, days, slots, servings } -> proposal, không lưu
+POST   /meal-plans/{id}/proposal-items   (auth) { items: [{recipe_id, planned_for, meal_slot, servings}] } -> xác nhận nguyên tử
 ```
 
 `meal_slot` ∈ `BREAKFAST|LUNCH|DINNER|SNACK` (**4 giá trị**, có thêm `SNACK` so với bản FE cũ 3 giá trị). Item:
@@ -261,6 +271,12 @@ DELETE /meal-plans/{id}/items/{item_id}  (auth) -> 204
 ```
 
 **FE muốn hiển thị "thực đơn tuần" phải tự quản lý:** tạo 1 plan bao trọn tuần (`starts_on`=thứ 2, `ends_on`=chủ nhật), lưu `plan_id` cục bộ (hoặc gọi `GET /meal-plans/` để tìm plan có khoảng ngày trùng tuần đang xem), rồi thêm/sửa/xoá từng item.
+
+`proposals` dùng OR-Tools CP-SAT cho tối đa 7 ngày; `slots` là danh sách enum không trùng. Kết quả gồm `status` (`OPTIMAL`, `FEASIBLE`, `INFEASIBLE`, `UNKNOWN`), `items` và `warnings`. `UNKNOWN` không chứng minh vô nghiệm. Hệ thống không giữ chỗ tồn kho và có thể cần mua thêm; thời hạn không xác định không được tính vào lượng có sẵn. `proposal-items` kiểm tra lại quyền sở hữu, profile, catalog và ô đã có món; từ chối toàn bộ nếu xung đột. Đề xuất không tự tạo hoặc thay đổi plan. Công thức thiếu bằng chứng an toàn cho allergy/bệnh nền bị loại, nên nhiều profile hiện có thể không nhận được thực đơn.
+
+Các trường tùy chọn của `proposals`: `planned_dates` (không trùng, trong khoảng `starts_on` đến `starts_on + days - 1`), `repeat_preference`, `cooking_styles`, `loved_ingredients`, `target_daily_kcal`, `target_daily_protein_g`, `lunch_style` và `breakfast_self_managed`. Mục tiêu là cho **một người**, không phải tổng hộ gia đình. Nếu tự lo bữa sáng ngoài kế hoạch, solver dùng 80% mục tiêu gốc; phong cách bữa trưa chỉ tác động slot `LUNCH`. Phong cách và nguyên liệu thích là tín hiệu mềm sau bộ lọc; không phải đảm bảo chi phí, thực đơn điều trị hay giá trị dinh dưỡng đo được.
+
+Thêm món trực tiếp và sửa món/khẩu phần trong kế hoạch đọc lại hồ sơ đã lưu. Khi có hạn chế cần kiểm tra, backend đối chiếu catalog hiện tại và trả `409` nếu món xung đột hoặc chưa đủ căn cứ, không lưu thay đổi; món ngoài catalog AI cũng bị chặn trong trường hợp này. Hồ sơ không có hạn chế vẫn có thể thêm/sửa món thủ công ngoài catalog AI. Người dùng có dị ứng hoặc bệnh nền hiện có thể không thêm/sửa được món vì catalog chưa có bằng chứng xác minh đầy đủ. Việc kiểm tra không chứng nhận an toàn y tế hay an toàn tại bếp.
 
 ---
 

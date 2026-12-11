@@ -1,14 +1,14 @@
 """Request and response DTOs for meal-plan persistence."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import isfinite
-from uuid import UUID
 from typing import Literal
-from datetime import datetime 
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.model.enum_model import MealPlanItemStatus, MealSlot
-from src.module.safety_dto import SafetyDiagnosticDTO
+from src.module.safety_dto import CulinaryAdaptationDTO, SafetyDiagnosticDTO
 
 
 class CreateMealPlanRequestDTO(BaseModel):
@@ -165,6 +165,9 @@ class MealPlanProposalItemDTO(BaseModel):
     planned_for: date
     meal_slot: MealSlot
     servings: float
+    personalization_tier: Literal["FIT", "ADAPTABLE"] = "FIT"
+    fit_reasons: list[str] = Field(default_factory=list)
+    adaptations: list[CulinaryAdaptationDTO] = Field(default_factory=list)
 
 
 class MealPlanProposalDTO(BaseModel):

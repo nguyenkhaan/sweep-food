@@ -2,12 +2,13 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.module.recipes.recipe_dto import RecipeNutritionDTO
-from src.module.safety_dto import SafetyDiagnosticDTO
+from src.module.safety_dto import CulinaryAdaptationDTO, SafetyDiagnosticDTO
 
 
 class RecommendationPantryItemDTO(BaseModel):
@@ -124,6 +125,8 @@ class RecommendationItemDTO(BaseModel):
     rescued_items: list[str]
     rescued_details: list[RecommendationRescuedItemDTO] = Field(default_factory=list)
     fit_reasons: list[str] = Field(default_factory=list)
+    adaptations: list[CulinaryAdaptationDTO] = Field(default_factory=list)
+    personalization_tier: Literal["FIT", "ADAPTABLE"] = "FIT"
     status_badge: str
     explanation: str
     provider: str

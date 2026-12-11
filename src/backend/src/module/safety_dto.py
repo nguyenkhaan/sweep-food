@@ -17,3 +17,14 @@ class RestrictionDecisionDTO(BaseModel):
 class SafetyDiagnosticDTO(BaseModel):
     recipe_id: str
     decisions: list[RestrictionDecisionDTO]
+
+
+class CulinaryAdaptationDTO(BaseModel):
+    restriction_type: Literal["health_condition", "diet"]
+    restriction: str
+    action: Literal["REDUCE", "OMIT", "SUBSTITUTE"]
+    ingredient_name: str
+    ingredient_code: str | None = None
+    original_display: str
+    suggested_display: str
+    reason: str

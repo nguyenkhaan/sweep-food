@@ -136,9 +136,15 @@ class _FakeEngine:
     def __init__(self, response: EngineResult) -> None:
         self.response = response
         self.requests: list[RecommendationRequestDTO] = []
+        self.profile_contexts: list[dict[str, object] | None] = []
 
-    def recommend(self, request: RecommendationRequestDTO) -> EngineResult:
+    def recommend(
+        self,
+        request: RecommendationRequestDTO,
+        profile_context: dict[str, object] | None = None,
+    ) -> EngineResult:
         self.requests.append(request)
+        self.profile_contexts.append(profile_context)
         return self.response
 
 
