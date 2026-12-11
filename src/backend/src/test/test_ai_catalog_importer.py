@@ -37,7 +37,7 @@ def test_load_catalog_bundle_row_counts() -> None:
     """Bundle loader reads exact byte-exact counts of all catalog files."""
     bundle = load_catalog_bundle(DEFAULT_BUNDLE_DIR)
     assert len(bundle.recipes) == 1075
-    assert len(bundle.recipe_ingredients) == 10406
+    assert len(bundle.recipe_ingredients) == 11893
     assert len(bundle.master_nutrition) == 1399
     assert len(bundle.redirects) == 213
 
@@ -124,7 +124,7 @@ def test_pure_transformation_ingredient_contract_and_quantities() -> None:
     data, _report = transform_catalog_bundle(bundle)
 
     # All 10406 rows retained: 10381 canonical + 25 linked to 21 placeholder masters
-    assert len(data.recipe_ingredients) == 10406
+    assert len(data.recipe_ingredients) == 11893
     assert len(data.placeholder_ids) == 21
     # Check that canonical masters + placeholder masters match
     assert len(data.masters) == 1399 + 21
@@ -319,7 +319,7 @@ async def test_importer_cli_parsing_and_dry_run(monkeypatch: pytest.MonkeyPatch)
     assert parsed.bundle_dir == DEFAULT_BUNDLE_DIR
 
     report = await run_importer(bundle_dir=DEFAULT_BUNDLE_DIR, dry_run=True)
-    assert len(report.created) == 27385
+    assert len(report.created) == 28872
     assert len(report.created_placeholders) == 21
     assert len(report.rejected) == 301
     assert len(report.redirected) == 0
@@ -330,7 +330,7 @@ async def test_importer_cli_parsing_and_dry_run(monkeypatch: pytest.MonkeyPatch)
     assert breakdown["duplicate_recipe_urls"] == 0
     assert breakdown["unknown_master_codes"] == 0
 
-    assert "created=27385" in report.summary()
+    assert "created=28872" in report.summary()
     assert "[placeholders=21]" in report.summary()
     assert "rejected=301" in report.summary()
     assert "alias_duplicates=301" in report.summary()

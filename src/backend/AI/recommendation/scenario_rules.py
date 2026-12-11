@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
+from AI.ingredient_names import normalize_text
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
     ALLERGEN_PATTERNS,
@@ -19,6 +20,7 @@ from AI.recommendation.allergy import (
 from AI.recommendation.culinary_adaptations import (
     CulinaryAdaptation,
     evaluate_health_condition,
+    recipe_step_texts,
     vegetarian_seasoning_adaptations,
 )
 from AI.recommendation.restriction_decisions import (
@@ -56,6 +58,23 @@ SPICY_KEYWORDS: list[str] = [
     r"\bớt\b", r"\bsa tế\b", r"\btương ớt\b", r"\bớt bột\b", r"\bcà ri\b", r"\bmù tạt\b",
 ]
 
+# English labels offered by the personalization UI. These are positive
+# matching clues, not a general-purpose translation or proof of absence.
+_AVOIDED_INGREDIENT_LABELS = {
+    "scallion": ("hành lá", "hành hoa"),
+    "cilantro": ("rau mùi", "ngò rí"),
+    "mushroom": ("nấm",),
+    "tofu": ("đậu phụ", "đậu hũ", "tàu hũ"),
+    "chili": ("ớt",),
+    "bitter melon": ("khổ qua", "mướp đắng"),
+    "chicken": ("thịt gà",),
+    "beef": ("thịt bò",),
+    "pork": ("thịt heo", "thịt lợn"),
+    "shrimp": ("tôm",),
+    "egg": ("trứng",),
+    "sweet potato": ("khoai lang",),
+}
+
 
 @lru_cache(maxsize=1)
 def default_master_category_map() -> dict[str, str]:
@@ -70,14 +89,16 @@ def default_master_category_map() -> dict[str, str]:
 # mixed ingredient line that may also name meat.
 _PLANT_PHRASES = re.compile(
     r"\b(?:nấm\s+(?:bào ngư|sò|đùi gà|hủ đùi gà|mỡ|mối|rơm|kim châm)|"
-    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|móng lợn|bòa?[\s‑]?rô|bò[\s‑]?rau)\b"
-    r"|\b(?:nước mắm|dầu hào|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
+    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|bòa?[\s‑]?rô|bò[\s‑]?rau|"
+    r"cắt\s+(?:miếng\s+)?móng\s+lợn)\b"
+    r"|\b(?:nước mắm(?:\s+ớt)?|dầu hào|dầu hàu|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
     r"thịt(?:\s+(?:bò|gà|heo|lợn|vịt|3 chỉ|ba chỉ|ba rọi|cua|nguội))?|"
     r"giò sống(?:\s+gà)?|bò(?:\s+lát)?|cá(?:\s+(?:hồi|thu|lóc|kèo|cơm))?|"
     r"tôm|cua|mực|trứng|vịt|gà|sườn(?:\s+non)?|ba rọi|ba chỉ|chả lụa|chả|pate|lạp xưởng|"
-    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát)?\b"
+    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát|\s*\([^)]*\))?\b"
 )
-_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào)\b", re.IGNORECASE)
+_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào|dầu hàu)\b", re.IGNORECASE)
+_DEEP_COOKWARE = re.compile(r"\b(?:chảo|nồi|đĩa|dĩa|bát|tô)\s+sâu\s+lòng\b", re.IGNORECASE)
 
 
 def _animal_texts(ing: dict[str, Any]) -> tuple[str, ...]:
@@ -209,6 +230,11 @@ def candidate_is_safe(
     decisions = restriction_decisions(recipe_ings, allergies, [])
     adaptations: list[CulinaryAdaptation] = []
     for scenario in dict.fromkeys(s for s in scenarios if s != "custom" and s not in VEGETARIAN_SCENARIOS):
+        if invalid_ingredients:
+            decisions.append(RestrictionDecision(
+                "health_condition", scenario, "UNKNOWN", "Thiếu dòng nguyên liệu hợp lệ để đối chiếu.",
+            ))
+            continue
         ev = evaluate_health_condition(scenario, cand, recipe_ings)
         if ev.tier == "CONFLICT":
             decisions.append(
@@ -241,17 +267,7 @@ def candidate_is_safe(
                 )
             )
             adaptations.extend(ev.adaptations)
-    instructions = cand.get("instructions")
-    steps = instructions.get("steps", []) if isinstance(instructions, dict) else []
-    step_texts = []
-    if isinstance(steps, list):
-        for step in steps:
-            if isinstance(step, str):
-                step_texts.append(step)
-            elif isinstance(step, dict):
-                text = step.get("text") or step.get("content")
-                if isinstance(text, str) and text.strip():
-                    step_texts.append(text)
+    step_texts = tuple(recipe_step_texts(cand))
     # Explicit allergen mentions in a cooking step are a conflict, including
     # optional ingredients. The original text remains available for diagnostics.
     for index, decision in enumerate(decisions):
@@ -274,6 +290,8 @@ def candidate_is_safe(
                 ingredient_field="instructions", ingredient_text=step,
             )
     for dislike in dict.fromkeys(dislikes):
+        terms = (normalize_text(dislike), *_AVOIDED_INGREDIENT_LABELS.get(dislike, ()))
+        patterns = tuple(re.compile(rf"(?<!\w){re.escape(term)}(?!\w)") for term in terms)
         for ing in recipe_ings or []:
             if not isinstance(ing, dict):
                 continue
@@ -281,7 +299,7 @@ def candidate_is_safe(
                 (
                     (field, str(ing[field]).strip())
                     for field in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
-                    if ing.get(field) and dislike in str(ing[field]).strip().casefold()
+                    if ing.get(field) and any(pattern.search(normalize_text(str(ing[field]))) for pattern in patterns)
                 ),
                 None,
             )
@@ -295,7 +313,7 @@ def candidate_is_safe(
                 ))
                 break
         else:
-            step = next((text for text in step_texts if dislike in text.casefold()), None)
+            step = next((text for text in step_texts if any(pattern.search(normalize_text(text)) for pattern in patterns)), None)
             if step:
                 decisions.append(RestrictionDecision(
                     "avoid_ingredient", dislike, "UNKNOWN",
@@ -306,62 +324,58 @@ def candidate_is_safe(
                     "avoid_ingredient", dislike, "UNKNOWN",
                     "Thiếu bước nấu để kiểm tra nguyên liệu được chọn để tránh.",
                 ))
-    if VEGETARIAN_SCENARIOS.intersection(scenarios) and step_texts:
-        allow_swap = bool(request.get("allow_vegetarian_seasoning_swap", True))
-        step = next(
-            (
-                text
-                for text in step_texts
-                if _animal_clue(
-                    {
-                        "raw_text": _SWAPPABLE_VEG_SEASONING.sub(" ", text)
-                        if allow_swap
-                        else text
-                    },
-                    {},
-                )
-            ),
-            None,
-        )
-        if step:
-            decisions.append(RestrictionDecision(
-                "diet", "vegetarian", "UNKNOWN",
-                f"Bước nấu có thành phần cần kiểm tra chế độ chay: {step}",
-            ))
     if VEGETARIAN_SCENARIOS.intersection(scenarios):
         cat_map = default_master_category_map() if categories is None else categories
         allow_swap = bool(request.get("allow_vegetarian_seasoning_swap", True))
         swappable_ings: list[dict[str, Any]] = []
+        covered_sauces: set[str] = set()
         hard_clue: dict[str, Any] | None = None
         for ing in recipe_ings:
             if not isinstance(ing, dict) or not _animal_clue(ing, cat_map):
                 continue
             role = str(ing.get("ingredient_role") or "").strip().lower()
-            has_swap_kw = any(_SWAPPABLE_VEG_SEASONING.search(t) for t in _animal_texts(ing))
-            if allow_swap and role in {"seasoning", "garnish"} and has_swap_kw:
+            texts = _animal_texts(ing)
+            sauces = {name for text in texts for name in _SWAPPABLE_VEG_SEASONING.findall(text)}
+            if allow_swap and role in {"seasoning", "garnish"} and sauces and not any(
+                _animal_clue({"raw_text": _SWAPPABLE_VEG_SEASONING.sub(" ", text)}, {}) for text in texts
+            ):
+                covered_sauces.update(sauces)
                 swappable_ings.append(ing)
             else:
                 hard_clue = ing
                 break
+        # A sauce mentioned only in a cooking step has no reviewed role or
+        # corresponding adjustment. Never silently remove it from the check.
+        for step in step_texts:
+            residual = _SWAPPABLE_VEG_SEASONING.sub(
+                lambda m: " " if m[0].casefold() in covered_sauces else m[0], step,
+            ) if covered_sauces else step
+            if _animal_clue({"raw_text": _DEEP_COOKWARE.sub(" ", residual)}, {}):
+                decisions.append(RestrictionDecision(
+                    "diet", "vegetarian", "CONFLICT",
+                    f"Bước nấu có thành phần nguồn gốc động vật không phù hợp chế độ chay: {step}",
+                    ingredient_field="instructions", ingredient_text=step,
+                ))
+                break
         if hard_clue is not None:
-            # A category or a loose name is grounds to withhold, not proof
-            # of the composition of an actual package.
             text = str(hard_clue.get("raw_text") or hard_clue.get("cleaned_name") or "").strip()
             field = "raw_text" if hard_clue.get("raw_text") else "cleaned_name"
             decisions.append(RestrictionDecision(
-                "diet", "vegetarian", "UNKNOWN",
-                "Dòng nguyên liệu có dấu hiệu nguồn gốc động vật; chưa xác minh chế độ chay.",
+                "diet", "vegetarian", "CONFLICT",
+                "Dòng nguyên liệu có thành phần nguồn gốc động vật, không phù hợp chế độ ăn chay.",
                 str(hard_clue["id"]) if hard_clue.get("id") else None,
                 field if text else None, text or None,
             ))
         elif swappable_ings:
-            adaptations.extend(vegetarian_seasoning_adaptations(swappable_ings))
+            adaptations.extend(vegetarian_seasoning_adaptations(
+                swappable_ings, omit_only=bool(allergies or dislikes),
+            ))
             decisions.append(
                 RestrictionDecision(
                     "diet",
                     "vegetarian",
                     "SUPPORTED_IN_SCOPE",
-                    "Món thuần thực vật, có thể thay gia vị mặn bằng gia vị chay.",
+                    "Cần bỏ hoặc thay gia vị được chỉ ra để nấu theo chế độ chay.",
                 )
             )
         elif invalid_ingredients or (
