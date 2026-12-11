@@ -6,21 +6,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
-from src.module.meal_plans.meal_plan_dependency import get_meal_plan_service
-from src.module.meal_plans.meal_plan_dependency import get_meal_plan_proposal_service
+from src.module.meal_plans.meal_plan_dependency import (
+    get_meal_plan_proposal_service,
+    get_meal_plan_service,
+)
 from src.module.meal_plans.meal_plan_dto import (
-    CreateMealPlanItemRequestDTO,
     ConfirmProposalRequestDTO,
-    MealPlanProposalDTO,
-    MealPlanProposalRequestDTO,
+    CreateMealPlanItemRequestDTO,
     CreateMealPlanRequestDTO,
     MealPlanDTO,
     MealPlanItemDTO,
+    MealPlanProposalDTO,
+    MealPlanProposalRequestDTO,
     MealPlanViewDTO,
     UpdateMealPlanItemRequestDTO,
 )
-from src.module.meal_plans.meal_plan_service import MealPlanService
 from src.module.meal_plans.meal_plan_proposal_service import MealPlanProposalService
+from src.module.meal_plans.meal_plan_service import MealPlanService
 
 meal_plan_router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
 
