@@ -5598,6 +5598,42 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Độ phủ nguyên liệu phụ'**
   String get scoreSecondaryCoverage;
+
+  /// No description provided for @adaptationCardTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng dẫn điều chỉnh món cho bạn'**
+  String get adaptationCardTitle;
+
+  /// No description provided for @adaptationCardReadOnlyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.'**
+  String get adaptationCardReadOnlyHint;
+
+  /// No description provided for @adaptationActionReduce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm'**
+  String get adaptationActionReduce;
+
+  /// No description provided for @adaptationActionSubstitute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay thế'**
+  String get adaptationActionSubstitute;
+
+  /// No description provided for @adaptationActionOmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get adaptationActionOmit;
+
+  /// No description provided for @adaptationActionNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý'**
+  String get adaptationActionNote;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

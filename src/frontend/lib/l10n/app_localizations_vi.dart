@@ -3086,4 +3086,23 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get scoreSecondaryCoverage => 'Độ phủ nguyên liệu phụ';
+
+  @override
+  String get adaptationCardTitle => 'Hướng dẫn điều chỉnh món cho bạn';
+
+  @override
+  String get adaptationCardReadOnlyHint =>
+      'Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.';
+
+  @override
+  String get adaptationActionReduce => 'Giảm';
+
+  @override
+  String get adaptationActionSubstitute => 'Thay thế';
+
+  @override
+  String get adaptationActionOmit => 'Bỏ';
+
+  @override
+  String get adaptationActionNote => 'Lưu ý';
 }

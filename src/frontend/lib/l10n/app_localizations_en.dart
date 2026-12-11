@@ -3114,4 +3114,23 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get scoreSecondaryCoverage => 'Secondary ingredient coverage';
+
+  @override
+  String get adaptationCardTitle => 'Culinary adaptation guide';
+
+  @override
+  String get adaptationCardReadOnlyHint =>
+      'Cooking guidance only — pantry deduction and shopping quantities remain unchanged.';
+
+  @override
+  String get adaptationActionReduce => 'Reduce';
+
+  @override
+  String get adaptationActionSubstitute => 'Substitute';
+
+  @override
+  String get adaptationActionOmit => 'Omit';
+
+  @override
+  String get adaptationActionNote => 'Note';
 }
