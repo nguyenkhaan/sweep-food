@@ -240,6 +240,11 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
     @Default(<RecommendationRescuedItemDto>[])
     List<RecommendationRescuedItemDto> rescuedDetails,
     @JsonKey(name: 'fit_reasons') @Default(<String>[]) List<String> fitReasons,
+    @JsonKey(name: 'personalization_tier')
+    @Default('FIT')
+    String personalizationTier,
+    @Default(<CulinaryAdaptationDto>[])
+    List<CulinaryAdaptationDto> adaptations,
     @Default('') String explanation,
     @Default('') String provider,
     @JsonKey(name: 'status_badge') @Default('') String statusBadge,
@@ -327,6 +332,14 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
             .where((e) => e.isNotEmpty)
             .toList() ??
         const <String>[];
+    final personalizationTier =
+        (json['personalization_tier'] ?? 'FIT').toString().trim();
+    final adaptations =
+        (json['adaptations'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(CulinaryAdaptationDto.fromJson)
+            .toList() ??
+        const <CulinaryAdaptationDto>[];
 
     final explanation = (json['explanation'] ?? '').toString();
     final provider = (json['provider'] ?? '').toString();
@@ -346,6 +359,10 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
       nearExpiryIngredients: nearExpiry,
       rescuedDetails: rescuedDetails,
       fitReasons: fitReasons,
+      personalizationTier: personalizationTier.isEmpty
+          ? 'FIT'
+          : personalizationTier,
+      adaptations: adaptations,
       explanation: explanation,
       provider: provider,
       statusBadge: (json['status_badge'] ?? '').toString(),
@@ -353,6 +370,32 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
       dish: dishObj,
     );
   }
+}
+
+class CulinaryAdaptationDto {
+  const CulinaryAdaptationDto({
+    required this.condition,
+    required this.action,
+    required this.ingredientName,
+    required this.guidanceVi,
+    required this.guidanceEn,
+  });
+
+  factory CulinaryAdaptationDto.fromJson(Map<String, dynamic> json) {
+    return CulinaryAdaptationDto(
+      condition: (json['condition'] ?? '').toString(),
+      action: (json['action'] ?? 'note').toString(),
+      ingredientName: (json['ingredient_name'] ?? '').toString(),
+      guidanceVi: (json['guidance_vi'] ?? '').toString(),
+      guidanceEn: (json['guidance_en'] ?? '').toString(),
+    );
+  }
+
+  final String condition;
+  final String action;
+  final String ingredientName;
+  final String guidanceVi;
+  final String guidanceEn;
 }
 
 @freezed

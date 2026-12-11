@@ -254,6 +254,7 @@ class _StepDietAndHealth extends StatelessWidget {
     HealthCondition.gout => 'health_gout',
     HealthCondition.gastritis => 'health_gastritis',
     HealthCondition.ketoLowCarb => 'health_lowcarb',
+    HealthCondition.kidneyStone => 'health_kidney_stone',
   };
 
   @override
@@ -299,6 +300,32 @@ class _StepDietAndHealth extends StatelessWidget {
                 onTap: () => onSelectDiet(d),
               ),
           ],
+        ),
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: state.diet == DietaryPreference.balanced
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: Gap.sm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(Gap.sm),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(Radii.md),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: Text(
+                      state.diet.description(l10n),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
         ),
         const SizedBox(height: Gap.md),
         Text(

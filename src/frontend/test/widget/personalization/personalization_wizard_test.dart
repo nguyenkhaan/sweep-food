@@ -113,4 +113,34 @@ void main() {
     expect(find.text('Thiết lập ngay'), findsOneWidget);
   });
 
+  testWidgets('R12: Diet & Health step shows flexible vegetarian description and kidney stone tile', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('vi'),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
+          home: const Stage1OnboardingFlowScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Advance to Diet & Health step.
+    for (var i = 0; i < 5 && find.text('Ăn chay').evaluate().isEmpty; i++) {
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+    }
+    await tester.drag(find.byType(ListView).first, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ăn chay'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ăn chay linh hoạt'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Người sỏi thận'), findsOneWidget);
+    await tester.tap(find.text('Người sỏi thận'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+  });
 }

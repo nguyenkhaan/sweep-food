@@ -14,5 +14,10 @@ extension SuggestionCardChips on DishSuggestion {
         label: l10n.chipUseNearExpiry(nearExpiryCount),
         tone: SuggestionChipTone.nearExpiry,
       ),
+    if (personalizationTier == 'ADAPTABLE')
+      (
+        label: l10n.chipAdaptableDish,
+        tone: SuggestionChipTone.toBuy,
+      ),
   ];
 }
