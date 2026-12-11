@@ -160,13 +160,13 @@ def solve(
                 objective.append(-3_000 * under_prot)
     keys = {k for req in needs for k in req}
     for key in keys:
+        max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])
+        if not max_demand:
+            continue
         relevant = [(i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR)) for i, batch in enumerate(stock) if batch.code == key[0]]
         allocations: dict[int, list[Any]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             demand = sum(req.get(key, 0) * x[p, r] for r, req in enumerate(needs))
-            max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])
-            if not max_demand:
-                continue
             parts = []
             for i, batch, amount in relevant:
                 if amount is None or amount[0] != key[1] or batch.expires_on <= day:

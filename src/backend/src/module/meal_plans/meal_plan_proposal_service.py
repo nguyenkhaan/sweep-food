@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.snapshot import load_snapshot
+from AI.catalog.snapshot import get_catalog_snapshot, load_snapshot
 from AI.meal_planning.optimizer import Stock, requirements, solve
 from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.dispatch_router import (
@@ -93,7 +93,7 @@ class MealPlanProposalService:
 
     async def propose(self, user_id: UUID, body: MealPlanProposalRequestDTO) -> MealPlanProposalDTO:
         profile = await load_plan_profile(self.session, user_id)
-        snapshot = await load_snapshot(self.session)
+        snapshot = await get_catalog_snapshot(self.session)
         result = await self.session.execute(select(InventoryBatchModel, MasterIngredientModel).join(MasterIngredientModel, InventoryBatchModel.master_ingredient_id == MasterIngredientModel.id).where(InventoryBatchModel.user_id == user_id, InventoryBatchModel.status == InventoryBatchStatus.ACTIVE, InventoryBatchModel.batch_type == InventoryBatchType.RAW_INGREDIENT, InventoryBatchModel.current_quantity > 0))
         now = datetime.now(UTC)
         stock = []

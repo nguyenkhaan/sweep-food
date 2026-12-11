@@ -14,7 +14,7 @@ from typing import Any, Literal
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
     ALLERGEN_PATTERNS,
-    known_allergens,
+    positive_allergen_in_text,
 )
 from AI.recommendation.culinary_adaptations import (
     CulinaryAdaptation,
@@ -259,14 +259,14 @@ def candidate_is_safe(
             continue
         allergen = ALLERGEN_ALIASES.get(decision.restriction, decision.restriction)
         name = str(cand.get("name") or "")
-        if allergen in known_allergens({"raw_text": name}):
+        if positive_allergen_in_text(allergen, name):
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
                 "Tên công thức ghi thành phần xung đột.",
                 ingredient_field="recipe_name", ingredient_text=name,
             )
             continue
-        step = next((text for text in step_texts if allergen in known_allergens({"raw_text": text})), None)
+        step = next((text for text in step_texts if positive_allergen_in_text(allergen, text)), None)
         if step:
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
