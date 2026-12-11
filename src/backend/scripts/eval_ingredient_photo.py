@@ -4,21 +4,28 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import csv
 import json
 import math
 import re
 import statistics
 import sys
+import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
+import httpx
 import yaml
 
 from AI.catalog.snapshot import load_snapshot_from_bundle
-from AI.errors import ExtractionError
+from AI.errors import ExtractionError, ImageNotSupportedError
+from AI.extraction.ocr.image_guard import INGREDIENTS_PHOTO_ACCEPTED, OpenAIImageGuard
 from AI.extraction.pantry_parser import CatalogPantryParser, PantryItemMatcher
 from AI.extraction.photo.ingredient_photo_recognizer import (
     CONFIDENCE_RANK,
@@ -26,8 +33,15 @@ from AI.extraction.photo.ingredient_photo_recognizer import (
     PhotoConfidence,
     RecognitionMetadata,
 )
+from AI.llm.openai_client import OpenAIClient
 from AI.smart_parser.matching import count_master_usage
-from src.core.setting import OPENAI_API_KEY
+from src.core.setting import (
+    INGREDIENT_PHOTO_DEADLINE_SECONDS,
+    OPENAI_API_KEY,
+    OPENAI_GUARD_TIMEOUT_SECONDS,
+    OPENAI_INGREDIENT_PHOTO_MODEL,
+    OPENAI_OCR_GUARD_MODEL,
+)
 from src.module.extractions.extraction_service import normalize_catalog_code
 from src.module.extractions.photo_line_items import MAX_PHOTO_LINE_ITEMS
 
@@ -102,16 +116,27 @@ class PricingConfig:
 
     input_price_per_1m: float
     output_price_per_1m: float
-    usd_vnd: float
+    usd_vnd: float | None = None
     cached_input_price_per_1m: float | None = None
 
-    def cost_vnd(
+    def __post_init__(self) -> None:
+        rates = [self.input_price_per_1m, self.output_price_per_1m]
+        if self.cached_input_price_per_1m is not None:
+            rates.append(self.cached_input_price_per_1m)
+        if any(not math.isfinite(rate) or rate < 0 for rate in rates):
+            raise ValueError("Token prices must be finite and non-negative")
+        if self.usd_vnd is not None and (
+            not math.isfinite(self.usd_vnd) or self.usd_vnd <= 0
+        ):
+            raise ValueError("usd_vnd must be finite and positive")
+
+    def cost_usd(
         self,
         prompt_tokens: int,
         completion_tokens: int,
         cached_tokens: int = 0,
     ) -> float:
-        """Compute request cost in VND separating cached and non-cached input tokens."""
+        """Compute request cost in USD separating cached and non-cached input tokens."""
         cached = max(0, min(cached_tokens, prompt_tokens))
         non_cached = max(0, prompt_tokens - cached)
         cached_rate = (
@@ -124,7 +149,156 @@ class PricingConfig:
             + cached * cached_rate
             + completion_tokens * self.output_price_per_1m
         ) / 1_000_000.0
-        return usd * self.usd_vnd
+        return usd
+
+    def cost_vnd(
+        self, prompt_tokens: int, completion_tokens: int, cached_tokens: int = 0
+    ) -> float | None:
+        """Convert only when an exchange rate was explicitly supplied."""
+        if self.usd_vnd is None:
+            return None
+        return (
+            self.cost_usd(prompt_tokens, completion_tokens, cached_tokens)
+            * self.usd_vnd
+        )
+
+
+# OpenAI Standard USD/1M tokens, checked 2026-12-11:
+# https://developers.openai.com/api/docs/pricing.md
+OPENAI_STANDARD_PRICES = {
+    "gpt-5.6-terra": (2.0, 12.0, 0.20),
+    "gpt-4o-mini": (0.15, 0.60, 0.075),
+    "gpt-4o-mini-2024-07-18": (0.15, 0.60, 0.075),
+}
+
+
+def pricing_for_model(model: str, usd_vnd: float | None = None) -> PricingConfig:
+    """Select verified OpenAI rates; never guess a price for another model."""
+    if model not in OPENAI_STANDARD_PRICES:
+        raise ValueError(
+            f"No verified OpenAI Standard pricing for model {model!r}; "
+            "update OPENAI_STANDARD_PRICES from https://developers.openai.com/api/docs/pricing.md"
+        )
+    input_rate, output_rate, cached_rate = OPENAI_STANDARD_PRICES[model]
+    return PricingConfig(input_rate, output_rate, usd_vnd, cached_rate)
+
+
+COST_FIELDS = (
+    "run_id",
+    "timestamp_utc",
+    "file",
+    "max_dim",
+    "repeat",
+    "stage",
+    "requested_model",
+    "response_model",
+    "response_id",
+    "prompt_tokens",
+    "cached_tokens",
+    "completion_tokens",
+    "input_price_per_1m",
+    "cached_input_price_per_1m",
+    "output_price_per_1m",
+    "usd_vnd",
+    "cost_usd",
+    "cost_vnd",
+    "usage_status",
+    "http_attempts",
+    "error",
+)
+
+
+class EvalCostClient(OpenAIClient):
+    """Keep provider usage before response parsing, including rejected/invalid answers."""
+
+    def __init__(
+        self,
+        *,
+        stage: str,
+        pricing: PricingConfig | None,
+        csv_path: Path,
+        run_id: str,
+        model: str,
+    ) -> None:
+        super().__init__(model=model, max_retries=1)
+        self.stage = stage
+        self.pricing = pricing
+        self.csv_path = csv_path
+        self.run_id = run_id
+        self.job: dict[str, object] = {}
+        self.records: list[dict[str, Any]] = []
+        self.http_attempts = 0
+
+    async def _count_attempt(self, request: httpx.Request) -> None:
+        self.http_attempts += 1
+
+    def _get_client(self) -> httpx.AsyncClient:
+        client = super()._get_client()
+        if self._count_attempt not in client.event_hooks["request"]:
+            client.event_hooks["request"].append(self._count_attempt)
+        return client
+
+    async def create_raw_chat_completion(
+        self, payload: dict[str, Any], **kwargs: Any
+    ) -> dict[str, Any]:
+        self.http_attempts = 0
+        response: dict[str, Any] = {}
+        error = ""
+        try:
+            response = await super().create_raw_chat_completion(payload, **kwargs)
+            return response
+        except ExtractionError as exc:
+            error = type(exc).__name__
+            raise
+        finally:
+            raw_usage = response.get("usage")
+            usage = raw_usage if isinstance(raw_usage, dict) else {}
+            raw_details = usage.get("prompt_tokens_details")
+            details = raw_details if isinstance(raw_details, dict) else {}
+            prompt = usage.get("prompt_tokens")
+            completion = usage.get("completion_tokens")
+            cached = details.get("cached_tokens", 0)
+            known = all(
+                isinstance(v, int) and not isinstance(v, bool) and v >= 0
+                for v in (prompt, completion, cached)
+            )
+            cost = (
+                self.pricing.cost_usd(prompt, completion, cached)
+                if known
+                and isinstance(prompt, int)
+                and isinstance(completion, int)
+                and self.pricing is not None
+                else None
+            )
+            row = dict.fromkeys(COST_FIELDS, None)
+            row.update(self.job)
+            row.update(
+                run_id=self.run_id,
+                timestamp_utc=datetime.now(UTC).isoformat(),
+                stage=self.stage,
+                requested_model=payload.get("model"),
+                response_model=response.get("model"),
+                response_id=response.get("id"),
+                prompt_tokens=prompt,
+                cached_tokens=cached,
+                completion_tokens=completion,
+                cost_usd=cost,
+                cost_vnd=cost * self.pricing.usd_vnd
+                if cost is not None
+                and self.pricing
+                and self.pricing.usd_vnd is not None
+                else None,
+                usage_status=("partial_retry" if self.http_attempts > 1 else "reported")
+                if known
+                else "unknown",
+                http_attempts=self.http_attempts,
+                error=error,
+            )
+            if self.pricing:
+                row.update(asdict(self.pricing))
+            self.records.append(row)
+            with self.csv_path.open("a", encoding="utf-8", newline="") as handle:
+                csv.DictWriter(handle, fieldnames=COST_FIELDS).writerow(row)
 
 
 @dataclass(frozen=True)
@@ -150,6 +324,8 @@ class DimMetrics:
     latency_p50_s: float | None
     latency_p90_s: float | None
     avg_cost_vnd: float | None
+    avg_cost_usd: float | None
+    incomplete_cost_runs: int
     avg_prompt_tokens: float | None
     avg_cached_tokens: float | None
     avg_completion_tokens: float | None
@@ -565,7 +741,12 @@ def _is_completed_run(path: Path) -> bool:
         data: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return False
-    return isinstance(data, dict) and data.get("error") is None
+    return (
+        isinstance(data, dict)
+        and data.get("error") is None
+        and isinstance(data.get("api_calls"), list)
+        and bool(data["api_calls"])
+    )
 
 
 async def run_eval(
@@ -583,8 +764,12 @@ async def run_eval(
     pricing: PricingConfig | None = None,
     recognizer_factory: Callable[[int], OpenAIIngredientPhotoRecognizer] | None = None,
     parser: PantryItemMatcher | None = None,
+    guard_pricing: PricingConfig | None = None,
+    guard_factory: Callable[[], OpenAIImageGuard] | None = None,
 ) -> None:
     """Execute evaluation runs sequentially and persist JSON artifacts to out_dir."""
+    if repeats < 1 or not max_dims or any(dim <= 0 for dim in max_dims):
+        raise ValueError("repeats and max_dims must be positive")
     dataset = load_answers(answers_path)
     selected = _select_images(dataset, split)
 
@@ -603,14 +788,47 @@ async def run_eval(
     catalog_parser = parser or build_catalog_parser()
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    csv_path = out_dir / "costs.csv"
+    if csv_path.exists():
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            if next(csv.reader(handle), []) != list(COST_FIELDS):
+                raise ValueError(
+                    f"CSV schema mismatch: {csv_path}; use a new output directory"
+                )
+    else:
+        with csv_path.open("w", encoding="utf-8", newline="") as handle:
+            csv.DictWriter(handle, fieldnames=COST_FIELDS).writeheader()
+    run_id = uuid4().hex
+    print(
+        f"run_id={run_id} guard={OPENAI_OCR_GUARD_MODEL} recognizer={OPENAI_INGREDIENT_PHOTO_MODEL} csv={csv_path}"
+    )
     total_prompt_tokens = 0
     total_cached_tokens = 0
     total_completion_tokens = 0
-    total_cost_vnd = 0.0
+    total_cost_usd = 0.0
     total_jobs = len(max_dims) * repeats * len(selected)
     done_jobs = 0
 
     for dim in max_dims:
+        guard_client = EvalCostClient(
+            stage="guard",
+            pricing=guard_pricing,
+            csv_path=csv_path,
+            run_id=run_id,
+            model=OPENAI_OCR_GUARD_MODEL,
+        )
+        recognition_client = EvalCostClient(
+            stage="recognition",
+            pricing=pricing,
+            csv_path=csv_path,
+            run_id=run_id,
+            model=OPENAI_INGREDIENT_PHOTO_MODEL,
+        )
+        guard = (
+            guard_factory()
+            if guard_factory
+            else OpenAIImageGuard(openai_client=guard_client)
+        )
         recognizer = (
             recognizer_factory(dim)
             if recognizer_factory is not None
@@ -619,6 +837,7 @@ async def run_eval(
                 prompt=prompt_text,
                 reasoning_effort=reasoning_effort,
                 enhance_contrast=enhance_contrast,
+                openai_client=recognition_client,
             )
         )
         try:
@@ -639,9 +858,29 @@ async def run_eval(
                     has_opaque = False
                     metadata: RecognitionMetadata | None = None
 
+                    job = {"file": image.file, "max_dim": dim, "repeat": repeat}
+                    for client in (guard_client, recognition_client):
+                        client.job = job
+                        client.records.clear()
+                    verdict = None
                     try:
+                        deadline = time.monotonic() + INGREDIENT_PHOTO_DEADLINE_SECONDS
+                        verdict = await guard.classify(
+                            image_bytes,
+                            strict=True,
+                            deadline=min(
+                                deadline,
+                                time.monotonic() + OPENAI_GUARD_TIMEOUT_SECONDS,
+                            ),
+                        )
+                        if not verdict.is_accepted_by(INGREDIENTS_PHOTO_ACCEPTED):
+                            raise ImageNotSupportedError(
+                                verdict.reason or "Image is not an ingredients photo."
+                            )
                         photo, metadata = await recognizer.recognize_with_metadata(
                             image_bytes,
+                            deadline=deadline,
+                            min_retry_headroom=15.0,
                             request_id=f"eval-dim{dim}-r{repeat}-{image.file}",
                         )
                         raw_item_count = len(photo.items)
@@ -674,7 +913,23 @@ async def run_eval(
                     except (ExtractionError, OSError, ValueError) as exc:
                         error_msg = f"{type(exc).__name__}: {exc}"
 
+                    calls = guard_client.records + recognition_client.records
+                    known_cost = sum(call["cost_usd"] or 0 for call in calls)
+                    cost_complete = bool(calls) and all(
+                        call["cost_usd"] is not None
+                        and call["usage_status"] == "reported"
+                        for call in calls
+                    )
+                    total_cost_usd += known_cost
                     record = {
+                        "run_id": run_id,
+                        "guard": asdict(verdict) if verdict is not None else None,
+                        "api_calls": calls,
+                        "known_cost_usd": known_cost,
+                        "known_cost_vnd": sum(call["cost_vnd"] or 0 for call in calls)
+                        if calls and all(call["cost_vnd"] is not None for call in calls)
+                        else None,
+                        "cost_complete": cost_complete,
                         "file": image.file,
                         "scene": image.scene,
                         "split": image.split,
@@ -698,21 +953,23 @@ async def run_eval(
                         total_prompt_tokens += p_tok
                         total_cached_tokens += cached_tok
                         total_completion_tokens += c_tok
-                        if pricing is not None:
-                            total_cost_vnd += pricing.cost_vnd(p_tok, c_tok, cached_tok)
 
                     cost_suffix = (
-                        f" | cum_cost={total_cost_vnd:,.0f}đ"
+                        f" | known_cum_cost=${total_cost_usd:.8f}"
                         if pricing is not None
                         else ""
                     )
                     status_label = "ERR" if error_msg else f"OK({len(deduped_items)})"
                     print(
                         f"[{done_jobs}/{total_jobs}] {status_label} dim={dim} r={repeat} {image.file} "
-                        f"| cum_tokens={total_prompt_tokens}/{total_completion_tokens}{cost_suffix}"
+                        f"| recognition_tokens={total_prompt_tokens}/{total_completion_tokens}{cost_suffix}"
+                        f" | cost_complete={cost_complete}"
                     )
         finally:
             await recognizer.aclose()
+            await guard.aclose()
+            await recognition_client.aclose()
+            await guard_client.aclose()
 
 
 def _percentile(values: Sequence[float], pct: float) -> float | None:
@@ -767,7 +1024,11 @@ def _load_predicted_items(raw_items: object) -> list[PredictedItem]:
 
 
 def grade_eval(
-    answers_path: Path, out_dir: Path, pricing: PricingConfig
+    answers_path: Path,
+    out_dir: Path,
+    pricing: PricingConfig | None = None,
+    *,
+    usd_vnd: float | None = None,
 ) -> GradeReport:
     """Grade all run JSON files in out_dir against answers.yaml."""
     dataset = load_answers(answers_path)
@@ -797,6 +1058,7 @@ def grade_eval(
 
         latencies_s: list[float] = []
         costs_vnd: list[float] = []
+        costs_usd: list[float] = []
         prompt_tokens_list: list[int] = []
         cached_tokens_list: list[int] = []
         completion_tokens_list: list[int] = []
@@ -816,6 +1078,28 @@ def grade_eval(
             answer = answers_by_file.get(file_name)
             if answer is None:
                 continue
+            calls = run.get("api_calls")
+            if isinstance(calls, list) and run.get("cost_complete") is True:
+                usd_costs = [
+                    call.get("cost_usd") for call in calls if isinstance(call, dict)
+                ]
+                if len(usd_costs) == len(calls) and all(
+                    isinstance(cost, (int, float)) for cost in usd_costs
+                ):
+                    costs_usd.append(
+                        sum(
+                            float(cost)
+                            for cost in usd_costs
+                            if isinstance(cost, (int, float))
+                        )
+                    )
+            stored_cost = run.get("known_cost_vnd")
+            if (
+                isinstance(calls, list)
+                and run.get("cost_complete") is True
+                and isinstance(stored_cost, (int, float))
+            ):
+                costs_vnd.append(float(stored_cost))
             if run.get("error") is not None:
                 error_runs += 1
                 continue
@@ -876,7 +1160,16 @@ def grade_eval(
                     prompt_tokens_list.append(p_raw)
                     cached_tokens_list.append(cached_val)
                     completion_tokens_list.append(c_raw)
-                    costs_vnd.append(pricing.cost_vnd(p_raw, c_raw, cached_val))
+                    if not isinstance(calls, list):
+                        model_pricing = pricing or pricing_for_model(
+                            str(meta.get("model")), usd_vnd
+                        )
+                        costs_usd.append(
+                            model_pricing.cost_usd(p_raw, c_raw, cached_val)
+                        )
+                        vnd_cost = model_pricing.cost_vnd(p_raw, c_raw, cached_val)
+                        if vnd_cost is not None:
+                            costs_vnd.append(vnd_cost)
                 if isinstance(reas_raw, int) and not isinstance(reas_raw, bool):
                     reasoning_tokens_list.append(reas_raw)
 
@@ -907,6 +1200,10 @@ def grade_eval(
             latency_p50_s=statistics.median(latencies_s) if latencies_s else None,
             latency_p90_s=_percentile(latencies_s, 90.0),
             avg_cost_vnd=statistics.fmean(costs_vnd) if costs_vnd else None,
+            avg_cost_usd=statistics.fmean(costs_usd) if costs_usd else None,
+            incomplete_cost_runs=sum(
+                run.get("cost_complete") is not True for run in runs
+            ),
             avg_prompt_tokens=(
                 statistics.fmean(prompt_tokens_list) if prompt_tokens_list else None
             ),
@@ -993,12 +1290,22 @@ def render_markdown_report(report: GradeReport) -> str:
     )
     lines.append(
         row(
-            "Chi phí trung bình mỗi ảnh",
+            "Chi phí TB/lượt USD (JSON mới: guard + nhận diện; JSON cũ: chỉ nhận diện)",
+            "ghi số thật",
+            lambda m: f"${m.avg_cost_usd:.8f}" if m.avg_cost_usd is not None else "—",
+        )
+    )
+    lines.append(
+        row(
+            "Chi phí TB/lượt VND (nếu có tỷ giá)",
             "ghi số thật",
             lambda m: _fmt_cost(m.avg_cost_vnd),
         )
     )
-    lines.append(row("Token trung bình (input / output)", "—", _fmt_tokens))
+    lines.append(
+        row("Lượt thiếu chi phí toàn luồng", "0", lambda m: str(m.incomplete_cost_runs))
+    )
+    lines.append(row("Token TB nhận diện (input / output)", "—", _fmt_tokens))
     lines.append(row("Lượt lỗi", "—", lambda m: f"{m.error_runs} / {m.total_runs}"))
 
     lines.append("")
@@ -1073,9 +1380,6 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=False,
     )
     run_p.add_argument("--resume", action="store_true")
-    run_p.add_argument("--input-price-per-1m", type=float, default=None)
-    run_p.add_argument("--output-price-per-1m", type=float, default=None)
-    run_p.add_argument("--cached-input-price-per-1m", type=float, default=None)
     run_p.add_argument("--usd-vnd", type=float, default=None)
 
     grade_p = sub.add_parser(
@@ -1083,10 +1387,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     )
     grade_p.add_argument("--answers", type=Path, required=True)
     grade_p.add_argument("--out", type=Path, required=True)
-    grade_p.add_argument("--input-price-per-1m", type=float, required=True)
-    grade_p.add_argument("--output-price-per-1m", type=float, required=True)
-    grade_p.add_argument("--cached-input-price-per-1m", type=float, default=None)
-    grade_p.add_argument("--usd-vnd", type=float, required=True)
+    grade_p.add_argument("--usd-vnd", type=float, default=None)
 
     return parser
 
@@ -1104,18 +1405,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not OPENAI_API_KEY.strip():
             print("OPENAI_API_KEY is required.", file=sys.stderr)
             return 2
-        pricing: PricingConfig | None = None
-        if (
-            args.input_price_per_1m is not None
-            and args.output_price_per_1m is not None
-            and args.usd_vnd is not None
-        ):
-            pricing = PricingConfig(
-                input_price_per_1m=args.input_price_per_1m,
-                output_price_per_1m=args.output_price_per_1m,
-                cached_input_price_per_1m=args.cached_input_price_per_1m,
-                usd_vnd=args.usd_vnd,
-            )
+        try:
+            pricing = pricing_for_model(OPENAI_INGREDIENT_PHOTO_MODEL, args.usd_vnd)
+            guard_pricing = pricing_for_model(OPENAI_OCR_GUARD_MODEL, args.usd_vnd)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
         asyncio.run(
             run_eval(
                 images_dir=args.images,
@@ -1129,18 +1424,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 enhance_contrast=args.enhance_contrast,
                 resume=args.resume,
                 pricing=pricing,
+                guard_pricing=guard_pricing,
             )
         )
         return 0
 
     if args.command == "grade":
-        pricing = PricingConfig(
-            input_price_per_1m=args.input_price_per_1m,
-            output_price_per_1m=args.output_price_per_1m,
-            cached_input_price_per_1m=args.cached_input_price_per_1m,
-            usd_vnd=args.usd_vnd,
-        )
-        report = grade_eval(args.answers, args.out, pricing)
+        report = grade_eval(args.answers, args.out, usd_vnd=args.usd_vnd)
         print(render_markdown_report(report))
         return 0
 
