@@ -45,9 +45,12 @@ def test_load_catalog_bundle_row_counts() -> None:
 def test_bundled_ingredient_sources_agree_on_unmeasured_quantities():
     catalog = DEFAULT_BUNDLE_DIR / "catalog"
     manifest = json.loads((catalog / "catalog_manifest.json").read_bytes())
-    for file in ("recipe_ingredients.csv", "recipe_ingredients.json"):
-        assert hashlib.sha256((catalog / file).read_bytes()).hexdigest() == manifest["source_sha256"][file]
+    assert manifest["sha256_scope"] == "exported_bundle_files"
+    for file, expected_hash in manifest["source_sha256"].items():
+        assert hashlib.sha256((catalog / file).read_bytes()).hexdigest() == expected_hash
     rows = json.loads((catalog / "recipe_ingredients.json").read_bytes())
+    assert manifest["ingredient_rows"] == len(rows)
+    assert manifest["evidence_merge_review"]["total_recipe_ingredients"] == len(rows)
     with (catalog / "recipe_ingredients.csv").open(encoding="utf-8-sig", newline="") as fh:
         assert list(csv.DictReader(fh)) == rows
     assert not [

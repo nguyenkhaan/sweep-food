@@ -68,10 +68,10 @@
   "source_sha256": {
     "recipes.csv": "9cd442f085112f8df80ce6e3db2d57cd6952c8b80339476b1c5b1a0efd06bb89",
     "recipes.json": "6f0863e9502ea99cc5166ca6c43f83cf2920703aa8bd96a39b347e4f90464f94",
-    "recipe_ingredients.csv": "74204ed15c413173cf2cfbb9e9ada2108ee55b5182bf7dd3c320a53d213694b5",
-    "recipe_ingredients.json": "a348960432a181fa2badc2386720794333977e997f56dc022a4aa0dec4daa836",
-    "recipe_canonical_mapping.csv": "1e62aca6067cce5399f90254887cb5db4714db5ebf443aabe8012856ede51362",
-    "recipe_canonical_mapping.json": "b36c918e8b82de5358217a1dff04b5d1e2efcef5298661fe5985d2e3510b6f2d"
+    "recipe_ingredients.csv": "845be21dd16c2f98036625f376e8fccda8422035346d5fa5cf855278407e2f81",
+    "recipe_ingredients.json": "c428408136a2cf06db75ac303385a4c07360200c7715d206252dab4551ab0c6f",
+    "recipe_canonical_mapping.csv": "ba9673a1125553205655220616bc5dd93e570b014110f38279fe6caa43c04c5a",
+    "recipe_canonical_mapping.json": "a2d92d9fceb2cd839e538537b9384ba9088a68d94a3423b2df227135312baf3e"
   },
   "selected_recipe_ids": [
     "b46cae65-370d-4f5c-85c3-acee3c7fca33",
@@ -1150,10 +1150,11 @@
     "e4792ee5-a1be-52be-99ff-0264e7e19dc5",
     "4b767868-aae2-5b64-b459-fce529d7e0c9"
   ],
-  "ingredient_rows": 10406,
+  "ingredient_rows": 11893,
   "mapping_rows": 1080,
   "note_rows": 26,
   "note": "Nutrition is estimated.",
+  "sha256_scope": "exported_bundle_files",
   "evidence_merge_review": {
     "revision": 1261,
     "previous_revision": 1260,
