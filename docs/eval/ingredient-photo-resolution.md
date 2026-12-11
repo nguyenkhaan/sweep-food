@@ -3,6 +3,8 @@
 > Cách làm và quy tắc chấm: `docs/designs/ingredient-photo-prompt-eval.md`.
 > Trạng thái: **đã chốt ngày 2026-12-08 — prompt v4, `720px`, `reasoning_effort=low`, `enhance_contrast=False`; đã đưa vào code production**.
 
+> Đo lại chi phí đủ guard + nhận diện: xem [hướng dẫn chạy và CSV](ingredient-photo-cost.md). Các số liệu bên dưới là kết quả lịch sử, chưa được thay bằng một lần chạy API mới.
+
 ## 1. Tóm tắt
 
 | Mục | Giá trị |
