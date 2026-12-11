@@ -33,6 +33,7 @@ VALID_HEALTH_CONDITIONS: frozenset[str] = frozenset(
         "nguoi_benh_gout",
         "nguoi_dau_da_day",
         "an_kieng_keto_lowcarb",
+        "nguoi_soi_than",
     }
 )
 
@@ -113,6 +114,94 @@ class UserNutritionProfile:
         """Return single-scenario fallback for backwards compatibility."""
         scenarios = self.scenario_types()
         return scenarios[0] if scenarios else "custom"
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalizationContext:
+    """Optional Stage 2 ranking & adaptation preferences from `users.preferences`."""
+
+    primary_goal: str | None = None
+    cooking_styles: tuple[str, ...] = ()
+    loved_ingredients: tuple[str, ...] = ()
+    target_daily_kcal: int | None = None
+    target_daily_protein_g: int | None = None
+    meal_plan_completed: bool = False
+    allow_vegetarian_seasoning_swap: bool = True
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "primary_goal": self.primary_goal,
+            "cooking_styles": list(self.cooking_styles),
+            "loved_ingredients": list(self.loved_ingredients),
+            "target_daily_kcal": self.target_daily_kcal,
+            "target_daily_protein_g": self.target_daily_protein_g,
+            "meal_plan_completed": self.meal_plan_completed,
+            "allow_vegetarian_seasoning_swap": self.allow_vegetarian_seasoning_swap,
+        }
+
+
+def parse_personalization_context(
+    preferences: dict[str, object] | None,
+) -> PersonalizationContext:
+    """Tolerantly extract Stage 2 personalization signals from JSONB preferences."""
+    if not isinstance(preferences, dict):
+        return PersonalizationContext()
+
+    p1 = preferences.get("personalization_v1")
+    mp = preferences.get("meal_plan_profile")
+    p1_dict = p1 if isinstance(p1, dict) else {}
+    mp_dict = mp if isinstance(mp, dict) else {}
+
+    raw_goal = p1_dict.get("primary_goal")
+    primary_goal = (
+        raw_goal.strip().lower()
+        if isinstance(raw_goal, str) and raw_goal.strip().lower() in VALID_PRIMARY_GOALS
+        else None
+    )
+
+    raw_styles = p1_dict.get("cooking_styles")
+    if raw_styles is None:
+        raw_styles = mp_dict.get("cooking_styles")
+    styles = tuple(
+        _normalize_enum_list(
+            raw_styles, VALID_COOKING_STYLES, field_name="cooking_styles", strict=False
+        )[:3]
+    )
+
+    raw_loved = p1_dict.get("loved_ingredients")
+    if raw_loved is None:
+        raw_loved = mp_dict.get("loved_ingredients")
+    loved = tuple(_normalize_disliked_ingredients(raw_loved, strict=False))
+
+    targets = mp_dict.get("targets")
+    targets_dict = targets if isinstance(targets, dict) else {}
+    raw_kcal = targets_dict.get("daily_kcal")
+    target_kcal = (
+        raw_kcal
+        if not isinstance(raw_kcal, bool)
+        and isinstance(raw_kcal, int)
+        and 1000 <= raw_kcal <= 4500
+        else None
+    )
+    raw_protein = targets_dict.get("daily_protein_g")
+    target_protein = (
+        raw_protein
+        if not isinstance(raw_protein, bool)
+        and isinstance(raw_protein, int)
+        and 40 <= raw_protein <= 250
+        else None
+    )
+    completed = mp_dict.get("completed") is True
+
+    return PersonalizationContext(
+        primary_goal=primary_goal,
+        cooking_styles=styles,
+        loved_ingredients=loved,
+        target_daily_kcal=target_kcal,
+        target_daily_protein_g=target_protein,
+        meal_plan_completed=completed,
+        allow_vegetarian_seasoning_swap=True,
+    )
 
 
 def validate_preferences_patch(
