@@ -366,7 +366,7 @@ def candidate_is_safe(
             )
         elif invalid_ingredients or (
             "ăn chay" not in str(cand.get("diet_tags") or "").casefold()
-            and any(not cat_map.get(str(ing.get("master_ingredient_code") or "").strip()) for ing in recipe_ings)
+            or any(not cat_map.get(str(ing.get("master_ingredient_code") or "").strip()) for ing in recipe_ings)
         ):
             decisions.append(RestrictionDecision(
                 "diet", "vegetarian", "UNKNOWN",
