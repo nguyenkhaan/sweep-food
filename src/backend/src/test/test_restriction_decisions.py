@@ -136,6 +136,23 @@ def test_explicit_allergen_in_recipe_is_blocked_with_evidence(recipe, rows, fiel
     assert decisions[0].ingredient_field == field
     assert "mè" in decisions[0].ingredient_text
 
+@pytest.mark.parametrize("recipe_id", [
+    "8fdad774-5a69-4e9d-b023-a37fc6a92320",
+    "9bfd8e04-4db7-40be-951d-a7dfdd7bda6b",
+])
+def test_real_fish_recipes_are_blocked_for_fish_allergy(recipe_id):
+    snapshot = load_snapshot_from_bundle()
+    decisions = []
+    assert not candidate_is_safe(snapshot.recipes_by_id[recipe_id], snapshot.ingredients_by_recipe[recipe_id],
+                                 {}, {"allergies": ["fish"]}, decisions)
+    assert any(decision.status == "CONFLICT" for decision in decisions)
+
+
+def test_unknown_flour_is_not_claimed_to_be_sesame_free():
+    decisions = []
+    assert candidate_is_safe({}, [{"cleaned_name": "bột pha sẵn"}], {}, {"allergies": ["sesame"]}, decisions)
+    assert decisions[0].status == "UNKNOWN"
+
 
 def test_unidentified_sauce_is_allowed_but_remains_unknown():
     decisions = []

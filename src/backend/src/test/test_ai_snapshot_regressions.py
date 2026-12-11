@@ -221,6 +221,28 @@ async def test_snapshot_keeps_canonical_and_culinary_display_quantities(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(("allergen", "master_name"), [
+    ("fish", "Cá hố"),
+    ("sesame", "Mè trắng"),
+])
+async def test_db_master_name_is_used_to_block_known_allergen(catalog_rows, allergen, master_name) -> None:
+    from AI.recommendation.scenario_rules import candidate_is_safe
+
+    catalog_rows["MasterIngredientModel"][0].name = master_name
+    catalog_rows["RecipeIngredientModel"][0].ai_attributes.update({
+        "cleaned_name": "nguyên liệu",
+        "master_ingredient_name": "không rõ",
+    })
+    snapshot = await load_snapshot(_CatalogSession(catalog_rows).as_async_session())
+    row = snapshot.ingredients[0]
+    assert row["master_ingredient_name"] == master_name
+    decisions = []
+    assert not candidate_is_safe(snapshot.recipes[0], [row], {}, {"allergies": [allergen]}, decisions)
+    assert decisions[0].status == "CONFLICT"
+    assert decisions[0].ingredient_text == master_name
+
+
+@pytest.mark.anyio
 async def test_db_primary_edits_override_stale_metadata_and_change_revision(
     catalog_rows,
 ) -> None:

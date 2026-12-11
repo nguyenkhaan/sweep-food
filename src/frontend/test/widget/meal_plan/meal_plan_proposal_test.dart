@@ -64,7 +64,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Canh rau'), findsOneWidget);
-    expect(find.textContaining('Kiểm tra kỹ nhãn'), findsOneWidget);
+    expect(find.textContaining('Kiểm tra nhãn'), findsOneWidget);
     expect(find.text('Xác nhận thực đơn'), findsOneWidget);
     verifyNever(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body')));
   });
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hạn chế: Tiểu đường'), findsOneWidget);
     expect(find.textContaining('Chưa đủ bằng chứng'), findsOneWidget);
-    expect(find.textContaining('Kiểm tra kỹ nhãn'), findsNothing);
+    expect(find.textContaining('Kiểm tra nhãn'), findsNothing);
     expect(find.text('Xác nhận thực đơn'), findsNothing);
   });
 }

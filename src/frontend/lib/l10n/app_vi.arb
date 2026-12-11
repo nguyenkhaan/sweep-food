@@ -953,7 +953,7 @@
   "safetyDiagnosticConflict": "Một nguyên liệu trong công thức xung đột với hạn chế này.",
   "safetyDiagnosticUnknown": "Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.",
   "safetyDiagnosticIngredient": "Nguyên liệu trong công thức",
-  "allergyUnverifiedWarning": "Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.",
+  "allergyUnverifiedWarning": "Lưu ý dị ứng: Chưa thể đảm bảo an toàn. Kiểm tra nhãn, thành phần và nguy cơ tiếp xúc chéo.",
   "fridgeReviewTitle": "Duyệt nguyên liệu",
   "fridgeReviewMissingDetails": "Nhập tên và số lượng cho từng món đã chọn.",
   "fridgeReviewMissingQuantity": "Chưa có số lượng",

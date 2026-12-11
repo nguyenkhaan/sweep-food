@@ -30,7 +30,7 @@ typedef CookableSuggestionQuery = ({
 /// the user's entire active pantry.
 final cookableSuggestionProvider = FutureProvider.autoDispose
     .family<List<DishSuggestion>, CookableSuggestionQuery>((ref, query) async {
-      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
       if (!ref.watch(safetyActionsAllowedProvider)) {
         throw StateError('Safety preferences are not confirmed');
       }
@@ -132,7 +132,7 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 class SuggestionListController extends _$SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async {
-    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
     if (!ref.watch(safetyActionsAllowedProvider)) {
       throw StateError('Safety preferences are not confirmed');
     }
