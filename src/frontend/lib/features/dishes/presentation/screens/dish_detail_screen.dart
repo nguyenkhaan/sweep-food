@@ -18,6 +18,7 @@ import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missin
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
@@ -301,6 +302,14 @@ class _DishDetailBody extends ConsumerWidget {
                     // Nutrition breakdown card
                     if (dish.nutritionPerServing.isAvailable) ...[
                       MacroBreakdown(nutrition: dish.nutritionPerServing),
+                      Gap.gapMd,
+                    ],
+
+                    if (suggestion != null &&
+                        suggestion!.adaptations.isNotEmpty) ...[
+                      CulinaryAdaptationCard(
+                        adaptations: suggestion!.adaptations,
+                      ),
                       Gap.gapMd,
                     ],
 

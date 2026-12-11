@@ -48,6 +48,9 @@ abstract class DishSuggestion with _$DishSuggestion {
     /// nutrition profile (e.g. low sodium, allergen-free, kcal/protein).
     @Default(<String>[]) List<String> fitReasons,
 
+    /// Cooking guidance from the recommendation; never changes the recipe.
+    @Default(<CulinaryAdaptation>[]) List<CulinaryAdaptation> adaptations,
+
     /// Share of the dish's ingredients already in the pantry (`0..1`).
     @Default(0) double availabilityRatio,
 
@@ -75,6 +78,27 @@ abstract class DishSuggestion with _$DishSuggestion {
   bool get isTopChoice => rank == 1;
 
   String get statusLabel => 'Kiểm tra nguyên liệu';
+}
+
+class CulinaryAdaptation {
+  const CulinaryAdaptation({
+    required this.condition,
+    required this.action,
+    required this.ingredientName,
+    required this.guidanceVi,
+    required this.guidanceEn,
+  });
+
+  final String condition;
+  final String action;
+  final String ingredientName;
+  final String guidanceVi;
+  final String guidanceEn;
+
+  String localizedGuidance(String languageCode) =>
+      languageCode.toLowerCase().startsWith('en') && guidanceEn.isNotEmpty
+          ? guidanceEn
+          : guidanceVi;
 }
 
 /// Exact contextual feature vector exposed by SweepFood AI contract v2.

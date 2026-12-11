@@ -1093,5 +1093,11 @@
   "persRepeatTitle": "Bạn thoải mái ăn lặp món tới mức nào?",
   "persRepeatSubtitle": "Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.",
   "scoreCoreCoverage": "Độ phủ nguyên liệu chính",
-  "scoreSecondaryCoverage": "Độ phủ nguyên liệu phụ"
+  "scoreSecondaryCoverage": "Độ phủ nguyên liệu phụ",
+  "adaptationCardTitle": "Hướng dẫn điều chỉnh món cho bạn",
+  "adaptationCardReadOnlyHint": "Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.",
+  "adaptationActionReduce": "Giảm",
+  "adaptationActionSubstitute": "Thay thế",
+  "adaptationActionOmit": "Bỏ",
+  "adaptationActionNote": "Lưu ý"
 }

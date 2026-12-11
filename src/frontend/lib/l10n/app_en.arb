@@ -1093,5 +1093,11 @@
   "persRepeatTitle": "How comfortable are you with repeating dishes?",
   "persRepeatSubtitle": "Cooking once for 2–3 meals saves time, while some prefer constant variety.",
   "scoreCoreCoverage": "Main ingredient coverage",
-  "scoreSecondaryCoverage": "Secondary ingredient coverage"
+  "scoreSecondaryCoverage": "Secondary ingredient coverage",
+  "adaptationCardTitle": "Culinary adaptation guide",
+  "adaptationCardReadOnlyHint": "Cooking guidance only — pantry deduction and shopping quantities remain unchanged.",
+  "adaptationActionReduce": "Reduce",
+  "adaptationActionSubstitute": "Substitute",
+  "adaptationActionOmit": "Omit",
+  "adaptationActionNote": "Note"
 }
