@@ -39,6 +39,7 @@ class SuggestionListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
+    final results = async.asData?.value;
     final aiHealth = ref.watch(aiServiceHealthProvider);
     final pantry = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
     final cs = context.colors;
@@ -51,7 +52,8 @@ class SuggestionListScreen extends ConsumerWidget {
         body: Column(
           children: [
             _SuggestionsEmeraldHeader(count: count, health: aiHealth),
-            const AllergyWarningBanner(),
+            if (!allowed || async.isLoading || results.blockedDiagnostic == null)
+              AllergyWarningBanner(warnings: results.responseWarnings),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             Expanded(
               child: !allowed
@@ -249,10 +251,11 @@ class _ListState extends ConsumerState<_List> {
     final items = widget.items;
 
     if (items.isEmpty) {
-      final diagnostic = items is SuggestionResults ? items.safetyDiagnostic : null;
+      final diagnostic = items.blockedDiagnostic;
       if (diagnostic != null) {
         return PantryAlternativeSearch(
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: widget.pantry,
+          warnings: items.responseWarnings,
         );
       }
       if (widget.pantry.any((item) => item.status == PantryItemStatus.active)) {
