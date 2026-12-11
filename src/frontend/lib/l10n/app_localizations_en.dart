@@ -2675,7 +2675,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get allergyUnverifiedWarning =>
-      'Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating.';
+      'Allergy warning: Safety cannot be guaranteed. Check labels, ingredients and cross-contact risks.';
 
   @override
   String get fridgeReviewTitle => 'Review ingredients';

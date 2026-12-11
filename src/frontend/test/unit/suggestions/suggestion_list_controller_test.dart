@@ -1,8 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/dishes/data/datasources/dish_remote_data_source.dart';
+import 'package:sweepfood/features/auth/domain/entities/session.dart';
+import 'package:sweepfood/features/auth/domain/entities/user.dart';
+import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/score_breakdown.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/dishes/data/models/recipe_dto.dart';
@@ -18,6 +23,22 @@ import '../../helpers/mocks.dart';
 import '../../helpers/test_providers.dart';
 
 class MockDishRemoteDataSource extends Mock implements DishRemoteDataSource {}
+
+class _ChangingSession extends SessionController {
+  @override
+  Future<Session?> build() async => const Session(
+    user: User(id: 'test-user', phone: '1'),
+    accessToken: 'access',
+    refreshToken: 'refresh',
+  );
+
+  void setFishAllergy() {
+    final session = state.asData!.value!;
+    state = AsyncData(session.copyWith(user: session.user.copyWith(
+      rawPreferences: const {'allergies': ['fish']},
+    )));
+  }
+}
 
 void main() {
   setUpAll(() => registerFallbackValue(const SuggestionRequest()));
@@ -382,6 +403,30 @@ void main() {
 
       expect(captured!.mealType, MealType.dinner);
       verify(() => repo.fetch(any())).called(2);
+    });
+
+    test('refreshes recommendations after allergy changes for the same user', () async {
+      final repo = MockSuggestionRepository();
+      var calls = 0;
+      final fish = DishSuggestion(
+        dish: getLocalDish('d1').copyWith(name: 'Cá kho'),
+        breakdown: const ScoreBreakdown(),
+      );
+      when(() => repo.fetch(any())).thenAnswer((_) async =>
+          Right(++calls == 1 ? [fish] : <DishSuggestion>[]));
+      final container = createContainer(overrides: [
+        ...confirmedSafetyOverrides().skip(1),
+        sessionControllerProvider.overrideWith(_ChangingSession.new),
+        suggestionRepositoryProvider.overrideWithValue(repo),
+      ]);
+      await container.read(sessionControllerProvider.future);
+      await container.read(safetySyncControllerProvider.future);
+      final subscription = container.listen(suggestionListControllerProvider, (_, __) {});
+      addTearDown(subscription.close);
+      expect((await container.read(suggestionListControllerProvider.future)).single.dish.name, 'Cá kho');
+      (container.read(sessionControllerProvider.notifier) as _ChangingSession).setFishAllergy();
+      expect(await container.read(suggestionListControllerProvider.future), isEmpty);
+      expect(calls, 2);
     });
 
     test('a text filter preserves a server allergy warning even with no matches', () async {

@@ -77,7 +77,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Ít muối, hợp người cao huyết áp'), findsOneWidget);
-      expect(find.textContaining('Kiểm tra kỹ nhãn'), findsNothing);
+      expect(find.textContaining('Kiểm tra nhãn'), findsNothing);
 
       await tester.tap(find.text('Vì sao điểm này?').first);
       await tester.pump();
@@ -170,7 +170,7 @@ void main() {
     expect(find.text('Hạn chế: Đậu phộng'), findsOneWidget);
     expect(find.text('Nguyên liệu trong công thức: Đậu phộng rang'), findsOneWidget);
     expect(find.textContaining('xung đột với hạn chế'), findsOneWidget);
-    expect(find.textContaining('Kiểm tra kỹ nhãn'), findsNothing);
+    expect(find.textContaining('Kiểm tra nhãn'), findsNothing);
     final firstRequest = verify(() => api.post(ApiPaths.recommendations, body: captureAny(named: 'body'))).captured.last as Map;
     final action = find.text('Tìm món khác từ cùng tủ');
     await tester.ensureVisible(action);
@@ -180,7 +180,7 @@ void main() {
     expect(nextRequest['items'], firstRequest['items']);
     expect(nextRequest['alternative_to_recipe_id'], 'r1');
     expect(find.text('Chưa tìm thấy món khác đủ điều kiện'), findsOneWidget);
-    expect(find.textContaining('Kiểm tra kỹ nhãn'), findsOneWidget);
+    expect(find.textContaining('Kiểm tra nhãn'), findsOneWidget);
     expect(action, findsNothing);
   });
 }

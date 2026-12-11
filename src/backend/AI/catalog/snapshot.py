@@ -255,9 +255,11 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
 
     ingredients: list[dict[str, Any]] = []
     ingredients_by_recipe: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    masters_by_id = {str(master.id): master for master in master_models}
     for ing in ing_models:
         r_id = str(ing.recipe_id)
         ai_attrs = getattr(ing, "ai_attributes", None) or {}
+        master = masters_by_id.get(str(ing.master_ingredient_id))
         unit_val = getattr(ing, "unit", "")
         if hasattr(unit_val, "value"):
             unit_str = str(unit_val.value)
@@ -266,6 +268,7 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         ing_dict: dict[str, Any] = {
             **ai_attrs,
             "id": str(ing.id),
+            "master_ingredient_name": master.name if master is not None else None,
             "recipe_id": r_id,
             "required_quantity": float(ing.required_quantity)
             if getattr(ing, "required_quantity", None) is not None

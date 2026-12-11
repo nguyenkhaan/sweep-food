@@ -2646,7 +2646,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get allergyUnverifiedWarning =>
-      'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.';
+      'Lưu ý dị ứng: Chưa thể đảm bảo an toàn. Kiểm tra nhãn, thành phần và nguy cơ tiếp xúc chéo.';
 
   @override
   String get fridgeReviewTitle => 'Duyệt nguyên liệu';

@@ -41,8 +41,8 @@ void main() {
           home: const Scaffold(body: SingleChildScrollView(child: AllergyWarningBanner())),
         ),
       ));
-      expect(find.textContaining('Kiểm tra kỹ nhãn'), allergic ? findsOneWidget : findsNothing);
-      expect(find.textContaining('không bảo đảm an toàn'), allergic ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Kiểm tra nhãn'), allergic ? findsOneWidget : findsNothing);
+      expect(find.textContaining('tiếp xúc chéo'), allergic ? findsOneWidget : findsNothing);
     });
   }
 }
