@@ -133,7 +133,9 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 **Mapping hồ sơ BE → AI Engine (`RecommendationEngine.recommend`):**
 - `household_size`: đọc từ `users.preferences.household_size` (`1..10`, mặc định `4`).
 - `diet`: đọc từ `users.preferences.diet` (fallback `dietary_preference` cũ, mặc định `"balanced"`).
-- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) + `users.preferences.health_conditions` (giữ thứ tự, không trùng).
+- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) với `users.preferences.health_conditions`, giữ thứ tự và bỏ trùng. Các mã được hỗ trợ: `nguoi_tieu_duong`, `nguoi_cao_huyet_ap`, `nguoi_benh_gout`, `nguoi_dau_da_day`, `an_kieng_keto_lowcarb`, `nguoi_soi_than`.
+- `POST /recommendations` và `POST /meal-plans/proposals` trả `personalization_tier` (`FIT` | `ADAPTABLE`), `adaptations` và `fit_reasons` trên món được chọn. Mỗi điều chỉnh có `restriction_type`, `restriction`, `action` (`REDUCE` | `OMIT` | `SUBSTITUTE`), `ingredient_name`, `ingredient_code`, `original_display`, `suggested_display` (tiếng Việt), `suggested_display_en` (tiếng Anh) và `reason`. Client đọc `suggested_display` khi server cũ không có bản tiếng Anh.
+- `warnings`: có thể chứa `HEALTH_CONDITION_GUIDANCE_ONLY` khi có bệnh nền và `CANDIDATES_LIMITED_TO_STRATIFIED_64` khi pool OR-Tools bị giới hạn 64 món phân tầng.
 - `scenario_type`: tương thích ngược — lấy `scenario_types[0]` nếu không rỗng, ngược lại `"custom"`.
 - `dietary_restrictions`: `[diet]` (tương thích ngược).
 - `allergies`: đọc từ `users.preferences.allergies`.

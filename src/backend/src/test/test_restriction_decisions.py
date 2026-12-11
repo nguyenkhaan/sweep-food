@@ -2,7 +2,7 @@
 import pytest
 
 from AI.catalog.snapshot import load_snapshot_from_bundle
-from AI.recommendation.restriction_decisions import restriction_decisions
+from AI.recommendation.restriction_decisions import restriction_decisions, safety_detail
 from AI.recommendation.scenario_rules import candidate_is_safe
 
 
@@ -11,6 +11,20 @@ def test_ambiguous_names_do_not_become_positive_allergen_claims(name):
     decisions = restriction_decisions([{"id": "line", "cleaned_name": name}], ["sesame", "soy"], [])
     assert [decision.status for decision in decisions] == ["UNKNOWN", "UNKNOWN"]
     assert all(decision.ingredient_id is None for decision in decisions)
+
+
+def test_unknown_allergy_has_an_explanation():
+    decisions = restriction_decisions(
+        [{"cleaned_name": "xốt pha sẵn"}],
+        ["sesame"],
+        [],
+    )
+
+    detail = safety_detail("recipe-1", decisions)
+
+    assert "UNKNOWN" in detail
+    assert "sesame" in detail
+    assert "CONFLICT" not in detail
 
 
 def test_restrictions_are_independent_and_unknown_still_blocks():
@@ -22,6 +36,11 @@ def test_restrictions_are_independent_and_unknown_still_blocks():
     assert (decisions[0].ingredient_id, decisions[0].ingredient_field, decisions[0].ingredient_text) == (
         "sesame-line", "cleaned_name", "dầu mè"
     )
+    detail = safety_detail("recipe-1", decisions)
+    assert "sesame (CONFLICT)" in detail
+    assert "fish (UNKNOWN)" in detail
+    assert "diabetes (UNKNOWN)" in detail
+    assert "dầu mè" in detail
     assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame", "fish"]})
     assert candidate_is_safe({}, rows, {}, {})
 
@@ -33,6 +52,9 @@ def test_user_absence_claim_and_missing_lines_never_support():
     assert candidate_is_safe({}, rows, {}, {"allergies": ["sesame"]})
     assert not candidate_is_safe({}, [], {}, {"allergies": ["sesame"]})
     assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]})
+    assert not candidate_is_safe(
+        {"name": "Chè đậu xanh"}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]}
+    )
 
 
 def test_avoided_ingredient_is_explained_separately_from_allergy():
@@ -52,7 +74,11 @@ def test_vegetarian_block_preserves_separate_health_and_ingredient_reasons():
     decisions = []
     assert not candidate_is_safe({"diet_tags": "ăn chay"}, [
         {"id": "sauce", "raw_text": "nước mắm", "master_ingredient_code": "s"},
-    ], {"s": "Gia vị"}, {"diet": "vegetarian", "scenario_types": ["diabetes"]}, decisions)
+    ], {"s": "Gia vị"}, {
+        "diet": "vegetarian",
+        "scenario_types": ["diabetes"],
+        "allow_vegetarian_seasoning_swap": False,
+    }, decisions)
     assert [(d.restriction_type, d.ingredient_id) for d in decisions] == [
         ("health_condition", None), ("diet", "sauce"),
     ]
@@ -64,6 +90,7 @@ def test_vegetarian_block_preserves_separate_health_and_ingredient_reasons():
     ("35da8a0e-429e-43f1-916c-4533a2d639b0", "sesame", "5bde738e-6e8b-46ec-aea9-b93e05abe151"),
     ("35da8a0e-429e-43f1-916c-4533a2d639b0", "shellfish", "f38a513b-0de2-4258-b0f7-129cc673faaa"),
     ("961e6af5-e19b-45f9-89aa-ce10673f021f", "shellfish", "91c6aa78-9ca5-4020-9102-97a8f7ba1c6f"),
+    ("23aa3049-bb17-4842-a454-fb365d2e6564", "peanut", "3ba6e46f-f6e1-4ff1-94d7-0f0facfd013c"),
 ])
 def test_real_bundle_positive_points_to_recipe_line(recipe_id, allergen, line_id):
     snapshot = load_snapshot_from_bundle()
@@ -125,3 +152,61 @@ def test_missing_steps_do_not_clear_avoided_ingredient():
     }, decisions)
     assert decisions[0].status == "UNKNOWN"
     assert "Thiếu bước nấu" in decisions[0].reason
+
+
+@pytest.mark.parametrize(("label", "ingredient"), [
+    ("Scallion", "hành lá"),
+    ("cilantro", "ngò rí"),
+    ("tofu", "đậu hũ"),
+    ("bitter melon", "mướp đắng"),
+    ("shrimp", "tôm"),
+])
+def test_english_avoided_ingredient_matches_catalog_line(label, ingredient):
+    decisions = []
+    recipe = {"instructions": {"steps": [{"text": "Nấu chín."}]}}
+    rows = [{"id": "line", "cleaned_name": ingredient}]
+    assert not candidate_is_safe(recipe, rows, {}, {"disliked_ingredients": [label]}, decisions)
+    assert decisions[0].status == "CONFLICT"
+    assert decisions[0].ingredient_id == "line"
+    assert decisions[0].ingredient_text == ingredient
+
+
+def test_english_avoided_ingredient_in_step_remains_unknown():
+    decisions = []
+    recipe = {"instructions": {"steps": [{"text": "Thêm ngò rí."}]}}
+    assert not candidate_is_safe(
+        recipe, [{"cleaned_name": "cà chua"}], {},
+        {"disliked_ingredients": ["cilantro"]}, decisions,
+    )
+    assert decisions[0].status == "UNKNOWN"
+    assert "ngò rí" in decisions[0].reason
+
+
+def test_avoiding_egg_does_not_match_eggplant():
+    recipe = {"instructions": {"steps": [{"text": "Cook the eggplant."}]}}
+    assert candidate_is_safe(
+        recipe, [{"cleaned_name": "eggplant"}], {},
+        {"disliked_ingredients": ["egg"]},
+    )
+
+
+@pytest.mark.parametrize(("avoid", "ingredient"), [
+    ("ha\u0300nh la\u0301", "hành lá"),
+    ("hành lá", "ha\u0300nh la\u0301"),
+])
+def test_avoided_ingredient_matches_equivalent_unicode_forms(avoid, ingredient):
+    recipe = {"instructions": {"steps": [{"text": "Nấu chín."}]}}
+    assert not candidate_is_safe(
+        recipe, [{"id": "line", "cleaned_name": ingredient}], {},
+        {"disliked_ingredients": [avoid]},
+    )
+
+
+def test_decomposed_vietnamese_allergen_is_a_conflict_with_original_evidence():
+    text = "Rắc mè rang."
+    decisions = []
+    assert not candidate_is_safe(
+        {"instructions": {"steps": [text]}}, [{"cleaned_name": "gà"}], {},
+        {"allergies": ["mè"]}, decisions,
+    )
+    assert (decisions[0].status, decisions[0].ingredient_text) == ("CONFLICT", text)
