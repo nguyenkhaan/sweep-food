@@ -6,7 +6,12 @@ an allergen. No reviewed product/cross-contact evidence is available here.
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-from AI.recommendation.allergy import ALLERGEN_ALIASES, ALLERGEN_PATTERNS, positive_allergen_in_text
+from AI.recommendation.allergy import (
+    ALLERGEN_ALIASES,
+    ALLERGEN_PATTERNS,
+    positive_allergen_in_text,
+)
+from AI.recommendation.culinary_adaptations import evaluate_health_condition
 
 DecisionStatus = Literal["CONFLICT", "UNKNOWN", "SUPPORTED_IN_SCOPE"]
 
@@ -79,8 +84,23 @@ def restriction_decisions(
             ))
     for scenario in dict.fromkeys(value.strip().casefold() for value in scenarios):
         if scenario != "custom" and scenario not in VEGETARIAN_SCENARIOS:
-            decisions.append(RestrictionDecision(
-                "health_condition", scenario, "UNKNOWN",
-                "Chưa có tiêu chí cá nhân và bằng chứng được duyệt để đánh giá tình trạng này.",
-            ))
+            ev = evaluate_health_condition(scenario, {}, ingredients)
+            status: DecisionStatus = (
+                "CONFLICT"
+                if ev.tier == "CONFLICT"
+                else "SUPPORTED_IN_SCOPE"
+                if ev.tier in {"FIT", "ADAPTABLE"}
+                else "UNKNOWN"
+            )
+            decisions.append(
+                RestrictionDecision(
+                    "health_condition",
+                    scenario,
+                    status,
+                    ev.reason,
+                    ev.conflict_ingredient_id,
+                    ev.conflict_field,
+                    ev.conflict_text,
+                )
+            )
     return decisions

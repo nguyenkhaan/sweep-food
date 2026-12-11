@@ -32,7 +32,10 @@ def test_user_absence_claim_and_missing_lines_never_support():
     assert restriction_decisions([], ["sesame"], [])[0].status == "UNKNOWN"
     assert candidate_is_safe({}, rows, {}, {"allergies": ["sesame"]})
     assert not candidate_is_safe({}, [], {}, {"allergies": ["sesame"]})
-    assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]})
+    assert candidate_is_safe({}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]})
+    assert not candidate_is_safe(
+        {"name": "Chè đậu xanh"}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]}
+    )
 
 
 def test_avoided_ingredient_is_explained_separately_from_allergy():
@@ -52,7 +55,11 @@ def test_vegetarian_block_preserves_separate_health_and_ingredient_reasons():
     decisions = []
     assert not candidate_is_safe({"diet_tags": "ăn chay"}, [
         {"id": "sauce", "raw_text": "nước mắm", "master_ingredient_code": "s"},
-    ], {"s": "Gia vị"}, {"diet": "vegetarian", "scenario_types": ["diabetes"]}, decisions)
+    ], {"s": "Gia vị"}, {
+        "diet": "vegetarian",
+        "scenario_types": ["diabetes"],
+        "allow_vegetarian_seasoning_swap": False,
+    }, decisions)
     assert [(d.restriction_type, d.ingredient_id) for d in decisions] == [
         ("health_condition", None), ("diet", "sauce"),
     ]
