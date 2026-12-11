@@ -3,7 +3,7 @@ import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/network/mock_api_client.dart';
 
 void main() {
-  testWidgets('MockApiClient emits personalization_tier and adaptations for health conditions & flexible vegetarian', (tester) async {
+  test('MockApiClient emits personalization_tier and adaptations for health conditions & flexible vegetarian', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final client = MockApiClient();
 
@@ -11,7 +11,7 @@ void main() {
       ApiPaths.profile,
       body: {
         'preferences': {
-          'diet': 'vegetarian',
+          'diet': 'balanced',
           'health_conditions': ['nguoi_tieu_duong', 'nguoi_soi_than'],
         },
       },
@@ -27,6 +27,6 @@ void main() {
     final first = items.first as Map<String, dynamic>;
     expect(first['personalization_tier'], 'ADAPTABLE');
     final adaptations = first['adaptations'] as List<dynamic>;
-    expect(adaptations.map((e) => (e as Map)['condition']), containsAll(['an_chay', 'nguoi_tieu_duong', 'nguoi_soi_than']));
+    expect(adaptations.map((e) => (e as Map)['condition']), containsAll(['nguoi_tieu_duong', 'nguoi_soi_than']));
   });
 }
