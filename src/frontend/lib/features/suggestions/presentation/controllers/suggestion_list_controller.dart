@@ -166,7 +166,11 @@ class SuggestionListController extends _$SuggestionListController {
         return text.contains(q) || keywords.every((k) => text.contains(k));
       }).toList();
       return list is SuggestionResults
-          ? SuggestionResults(filtered, safetyDiagnostic: list.safetyDiagnostic)
+          ? SuggestionResults(
+              filtered,
+              warnings: list.warnings,
+              safetyDiagnostic: list.safetyDiagnostic,
+            )
           : filtered;
     });
   }

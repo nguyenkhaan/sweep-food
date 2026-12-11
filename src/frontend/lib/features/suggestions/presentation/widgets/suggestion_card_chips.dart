@@ -14,5 +14,7 @@ extension SuggestionCardChips on DishSuggestion {
         label: l10n.chipUseNearExpiry(nearExpiryCount),
         tone: SuggestionChipTone.nearExpiry,
       ),
+    if (toBuyCount > 0)
+      (label: l10n.chipToBuy(toBuyCount), tone: SuggestionChipTone.toBuy),
   ];
 }

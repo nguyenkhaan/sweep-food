@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
-import 'package:sweepfood/features/home/presentation/widgets/weekly_plan_progress_card.dart';
+import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,7 +49,7 @@ class _SafetySync extends SafetySyncController {
 
 
 void main() {
-  testWidgets('Home and food profile update from the same saved daily targets', (tester) async {
+  testWidgets('food profile and meal-plan review follow the same saved daily targets', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     User user(int kcal) => User(id: 'kitchen', phone: '1', rawPreferences: {
@@ -68,15 +68,20 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp(
       locale: const Locale('vi'), theme: AppTheme.light,
       localizationsDelegates: AppL10n.localizationsDelegates, supportedLocales: AppL10n.supportedLocales,
-      home: const Scaffold(body: Column(children: [
-        WeeklyPlanProgressCard(weeklyPlan: null), Expanded(child: NutritionProfileScreen()),
+      home: Scaffold(body: Column(children: [
+        MealPlanQuickGenerateSheet(onGenerateNow: () {}),
+        const Expanded(child: NutritionProfileScreen()),
       ])),
     )));
     await tester.pumpAndSettle();
-    expect(find.textContaining('2.150 kcal'), findsNWidgets(2));
+    final l10n = AppL10n.of(tester.element(find.byType(MealPlanQuickGenerateSheet)));
+    expect(find.text(l10n.persQuickSheetKcalPerDay(2150)), findsOneWidget);
+    expect(find.textContaining('2.150 kcal'), findsOneWidget);
     container.read(sessionControllerProvider.notifier).applyUpdatedUser(user(2250));
     await tester.pumpAndSettle();
-    expect(find.textContaining('2.250 kcal'), findsNWidgets(2));
+    expect(find.text(l10n.persQuickSheetKcalPerDay(2250)), findsOneWidget);
+    expect(find.textContaining('2.250 kcal'), findsOneWidget);
+    expect(find.text(l10n.persQuickSheetKcalPerDay(2150)), findsNothing);
     expect(find.textContaining('2.150 kcal'), findsNothing);
   });
   for (final (scenario, raw, measurement, emptyText) in [

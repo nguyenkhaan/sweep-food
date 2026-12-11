@@ -7,12 +7,18 @@ import 'package:sweepfood/features/auth/presentation/controllers/session_control
 
 /// A text match cannot establish the contents of the products used or cross-contact.
 class AllergyWarningBanner extends ConsumerWidget {
-  const AllergyWarningBanner({super.key});
+  const AllergyWarningBanner({this.warnings = const [], super.key});
+
+  final List<String> warnings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allergies = ref.watch(sessionControllerProvider).asData?.value?.user.nutritionProfile.allergies;
-    if (allergies == null || allergies.isEmpty) return const SizedBox.shrink();
+    final hasAllergies = ref.watch(sessionControllerProvider.select(
+      (session) => session.asData?.value?.user.nutritionProfile.allergies.isNotEmpty == true,
+    ));
+    if (!hasAllergies && !warnings.contains('ALLERGEN_CHECK_REQUIRED')) {
+      return const SizedBox.shrink();
+    }
     final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.all(Gap.sm),

@@ -18,6 +18,7 @@ class PostCookMissingSheet extends ConsumerStatefulWidget {
     required this.missingIngredients,
     this.scaledIngredients = const [],
     this.onCookSuccess,
+    this.onRecheck,
     this.onReduceServings,
     super.key,
   });
@@ -27,6 +28,7 @@ class PostCookMissingSheet extends ConsumerStatefulWidget {
   final List<MissingIngredientPreview> missingIngredients;
   final List<ScaledPreviewIngredient> scaledIngredients;
   final VoidCallback? onCookSuccess;
+  final VoidCallback? onRecheck;
   final VoidCallback? onReduceServings;
 
   static Future<void> show(
@@ -36,6 +38,7 @@ class PostCookMissingSheet extends ConsumerStatefulWidget {
     required List<MissingIngredientPreview> missingIngredients,
     List<ScaledPreviewIngredient> scaledIngredients = const [],
     VoidCallback? onCookSuccess,
+    VoidCallback? onRecheck,
     VoidCallback? onReduceServings,
   }) {
     return showAppBottomSheet<void>(
@@ -46,6 +49,7 @@ class PostCookMissingSheet extends ConsumerStatefulWidget {
         missingIngredients: missingIngredients,
         scaledIngredients: scaledIngredients,
         onCookSuccess: onCookSuccess,
+        onRecheck: onRecheck,
         onReduceServings: onReduceServings,
       ),
     );
@@ -197,6 +201,17 @@ class _PostCookMissingSheetState extends ConsumerState<PostCookMissingSheet> {
                 : 'Thêm $count nguyên liệu vào danh sách mua',
             onPressed: _adding ? null : _addAllToShopping,
           ),
+          if (widget.onRecheck != null) ...[
+            const SizedBox(height: Gap.xs + 2),
+            SheetCancelButton(
+              icon: AppIcons.cook,
+              label: context.l10n.commonRetry,
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onRecheck!();
+              },
+            ),
+          ],
           if (widget.servings > 1 && widget.onReduceServings != null) ...[
             const SizedBox(height: Gap.xs),
             TextButton.icon(

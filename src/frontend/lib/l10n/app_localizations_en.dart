@@ -2154,7 +2154,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get dietVegetarianDesc =>
-      'Strictly excludes meat, fish, seafood, eggs and animal products';
+      'Flexible vegetarian: excludes meat, fish, seafood, and eggs; keeps plant-based dishes and suggests seasoning swaps (vegan fish sauce, mushroom oyster sauce).';
 
   @override
   String get nutritionDisclaimer =>
@@ -2693,4 +2693,425 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fridgeReviewUseManual => 'Use this name manually';
+
+  @override
+  String get healthCondKidneyStone => 'Kidney stone';
+
+  @override
+  String get healthCondKidneyStoneDesc =>
+      'Limit high-oxalate foods, excess sodium, and organ meats';
+
+  @override
+  String get persBackSemantics => 'Back';
+
+  @override
+  String persStepProgressSemantics(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get persQuickSheetTitle => 'Smart weekly meal plan';
+
+  @override
+  String get persQuickSheetSubtitle =>
+      'Prioritizes expiring fridge ingredients aligned with your goals.';
+
+  @override
+  String get persQuickSheetOnePerson => '1 person';
+
+  @override
+  String persQuickSheetKcalPerDay(int kcal) {
+    return '$kcal kcal/day';
+  }
+
+  @override
+  String persQuickSheetProtein(int protein) {
+    return '${protein}g protein';
+  }
+
+  @override
+  String persQuickSheetDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get persQuickSheetGenerateCta => 'Generate meal plan now';
+
+  @override
+  String get persRepeatVarietyHigh => 'Maximum variety';
+
+  @override
+  String get persRepeatVarietyHighDesc =>
+      'No dish repeats more than twice all week. Most varied.';
+
+  @override
+  String get persRepeatBalanced => 'Balanced convenience';
+
+  @override
+  String get persRepeatBalancedDesc => 'A few easy 2x lunches, varied dinners.';
+
+  @override
+  String get persRepeatBatchHeavy => 'Cook once, eat multiple';
+
+  @override
+  String get persRepeatBatchHeavyTitle => 'Batch cook for multiple meals';
+
+  @override
+  String get persRepeatBatchHeavyDesc =>
+      'Cook one big pot for multiple lunches. Least time in kitchen.';
+
+  @override
+  String get persBasicsTitle => 'Your basic info';
+
+  @override
+  String get persBasicsSubtitle =>
+      'Helps SweepFood tailor portions and nutrition to your body.';
+
+  @override
+  String get persSexMale => 'Male';
+
+  @override
+  String get persSexFemale => 'Female';
+
+  @override
+  String get persAgeLabel => 'Age';
+
+  @override
+  String get persAgeUnit => 'yrs';
+
+  @override
+  String get persHeightWeightTitle => 'Height & Weight';
+
+  @override
+  String get persHeightWeightSubtitle =>
+      'Scroll to pick height and slide the weight ruler.';
+
+  @override
+  String get persHeightLabel => 'Height';
+
+  @override
+  String get persWeightLabel => 'Weight';
+
+  @override
+  String get persDietHealthTitle => 'Any diet or restrictions?';
+
+  @override
+  String get persDietHealthSubtitle =>
+      'We suggest all dishes by default. Select if you need specific filters.';
+
+  @override
+  String get persDietBalancedTitle => 'Balanced diet';
+
+  @override
+  String get persDietBalancedSubtitle =>
+      'No special restrictions — all pantry ingredients';
+
+  @override
+  String get persDietPrioritySection => 'Preferred diet';
+
+  @override
+  String get persHealthNotesSection => 'Health notes (multi-select)';
+
+  @override
+  String get persTargetProteinUnit => 'g protein / day';
+
+  @override
+  String get persTargetKcalUnit => 'kcal / day';
+
+  @override
+  String get persTargetEditProteinTitle => 'Edit protein target (g)';
+
+  @override
+  String get persTargetEditKcalTitle => 'Edit calorie target (kcal)';
+
+  @override
+  String get persTargetCustomHint =>
+      'Using your custom numbers (tap a number to edit)';
+
+  @override
+  String get persTargetAutoHint =>
+      'Calculated by formula · tap a number to edit manually';
+
+  @override
+  String get persTargetResetCta => 'Reset';
+
+  @override
+  String persTargetValidRange(int min, int max) {
+    return 'Valid range from $min to $max';
+  }
+
+  @override
+  String get persTargetApplyCta => 'Apply';
+
+  @override
+  String get persFormulaTitle => 'Transparent formula';
+
+  @override
+  String get persFormulaCustomNote =>
+      'You are using custom targets. Tap \"Reset\" above to recalculate using Mifflin-St Jeor.';
+
+  @override
+  String get persFormulaBmrLabel => 'Basal metabolic rate (Mifflin-St Jeor)';
+
+  @override
+  String persFormulaGoalDeltaLabel(String sign) {
+    return '$sign goal adjustment';
+  }
+
+  @override
+  String persFormulaMinProteinLabel(String factor, int weight) {
+    return 'Minimum protein (${factor}g × $weight kg)';
+  }
+
+  @override
+  String persMilestoneBefore(int count) {
+    return '$count times a week deciding what to eat.';
+  }
+
+  @override
+  String get persMilestoneAfter =>
+      'Now just 1 tidy plan — prioritizing expiring items in your fridge.';
+
+  @override
+  String get persActivityTitle => 'How active are you?';
+
+  @override
+  String get persActivitySubtitle =>
+      'Include both exercise and daily movement at work.';
+
+  @override
+  String get persActivitySedentary => 'Sedentary';
+
+  @override
+  String get persActivitySedentaryDesc => 'Mostly desk work, little exercise';
+
+  @override
+  String get persActivityLight => 'Lightly active';
+
+  @override
+  String get persActivityLightDesc =>
+      'Light workouts 1–2 days/week or regular walking';
+
+  @override
+  String get persActivityModerate => 'Moderately active';
+
+  @override
+  String get persActivityModerateDesc => 'Sports or workouts 3–4 days/week';
+
+  @override
+  String get persActivityVery => 'Very active';
+
+  @override
+  String get persActivityVeryDesc => 'Intense training 5–6 days/week';
+
+  @override
+  String get persActivityAthlete => 'High intensity';
+
+  @override
+  String get persActivityAthleteDesc =>
+      'Daily training or physically demanding job';
+
+  @override
+  String get persTargetsTitle => 'Your daily targets';
+
+  @override
+  String get persTargetsSubtitle =>
+      'Your weekly meal plan will aim close to these two numbers each day.';
+
+  @override
+  String persTargetsActivityMultiplier(String factor) {
+    return '× $factor activity level';
+  }
+
+  @override
+  String get persStyleTitle => 'Your weekly cooking style?';
+
+  @override
+  String get persStyleSubtitle =>
+      'Pick up to 3 styles and add ingredients you love or want to avoid.';
+
+  @override
+  String get persStyleHomeRice => 'Classic home meals';
+
+  @override
+  String get persStyleHomeRiceDesc => 'Savory dish, soup, veggies';
+
+  @override
+  String get persStyleQuickEasy => 'Quick & easy';
+
+  @override
+  String get persStyleQuickEasyDesc => 'Fewer steps';
+
+  @override
+  String get persStyleBatch => 'Cook once, eat multiple';
+
+  @override
+  String get persStyleBatchDesc => 'Save time in the kitchen';
+
+  @override
+  String get persStyleSpicy => 'Bold & spicy';
+
+  @override
+  String get persStyleSpicyDesc => 'Pepper braised, lemongrass chili';
+
+  @override
+  String get persStyleLightVeggie => 'Light & veggie-rich';
+
+  @override
+  String get persStyleLightVeggieDesc => 'Boiled, steamed, broths';
+
+  @override
+  String get persStyleEatClean => 'Eat Clean';
+
+  @override
+  String get persStyleEatCleanDesc => 'Low oil';
+
+  @override
+  String get persStyleNoodleSoup => 'Noodle soups';
+
+  @override
+  String get persStyleNoodleSoupDesc => 'Bun, pho, glass noodles';
+
+  @override
+  String get persStyleBudget => 'Budget friendly';
+
+  @override
+  String get persStyleBudgetDesc => 'Affordable ingredients';
+
+  @override
+  String get persAvoidIngredientsTitle => 'Ingredients to avoid';
+
+  @override
+  String get persAvoidIngredientsSubtitle =>
+      'Will be excluded from your weekly meal plan.';
+
+  @override
+  String get persAvoidIngredientsHint =>
+      'Search ingredients (e.g., scallion, bitter melon...)';
+
+  @override
+  String get persLovedIngredientsTitle => 'Favorite ingredients';
+
+  @override
+  String get persLovedIngredientsSubtitle =>
+      'Prioritized more often when suitable.';
+
+  @override
+  String get persLovedIngredientsHint =>
+      'Search ingredients (e.g., chicken, eggs...)';
+
+  @override
+  String get persTasteNotAllergyNote =>
+      'This only tunes taste preferences — it does not replace safety Allergy settings.';
+
+  @override
+  String get persIngredientScallion => 'Scallion';
+
+  @override
+  String get persIngredientCilantro => 'Cilantro';
+
+  @override
+  String get persIngredientMushroom => 'Mushroom';
+
+  @override
+  String get persIngredientTofu => 'Tofu';
+
+  @override
+  String get persIngredientChili => 'Chili';
+
+  @override
+  String get persIngredientBitterMelon => 'Bitter melon';
+
+  @override
+  String get persIngredientChicken => 'Chicken';
+
+  @override
+  String get persIngredientBeef => 'Beef';
+
+  @override
+  String get persIngredientPork => 'Pork';
+
+  @override
+  String get persIngredientShrimp => 'Shrimp';
+
+  @override
+  String get persIngredientEgg => 'Egg';
+
+  @override
+  String get persIngredientSweetPotato => 'Sweet potato';
+
+  @override
+  String get persScheduleTitle => 'Which meals and days to plan?';
+
+  @override
+  String get persScheduleSubtitle =>
+      'Turn off meals you eat out so your plan stays realistic.';
+
+  @override
+  String get persSlotBreakfast => 'Breakfast';
+
+  @override
+  String get persSlotLunch => 'Lunch';
+
+  @override
+  String get persSlotDinner => 'Dinner';
+
+  @override
+  String get persBreakfastSkip => 'I skip breakfast';
+
+  @override
+  String get persBreakfastSelfManaged => 'I handle breakfast myself';
+
+  @override
+  String get persSnackMorning => 'Morning snack';
+
+  @override
+  String get persSnackAfternoon => 'Afternoon snack';
+
+  @override
+  String get persPlannedDaysSection => 'Planned days';
+
+  @override
+  String get persStartDateSection => 'Start date';
+
+  @override
+  String get persWeekdayMon => 'Mon';
+
+  @override
+  String get persWeekdayTue => 'Tue';
+
+  @override
+  String get persWeekdayWed => 'Wed';
+
+  @override
+  String get persWeekdayThu => 'Thu';
+
+  @override
+  String get persWeekdayFri => 'Fri';
+
+  @override
+  String get persWeekdaySat => 'Sat';
+
+  @override
+  String get persWeekdaySun => 'Sun';
+
+  @override
+  String get persToday => 'Today';
+
+  @override
+  String get persTomorrow => 'Tomorrow';
+
+  @override
+  String get persRepeatTitle =>
+      'How comfortable are you with repeating dishes?';
+
+  @override
+  String get persRepeatSubtitle =>
+      'Cooking once for 2–3 meals saves time, while some prefer constant variety.';
+
+  @override
+  String get scoreCoreCoverage => 'Main ingredient coverage';
+
+  @override
+  String get scoreSecondaryCoverage => 'Secondary ingredient coverage';
 }

@@ -10,6 +10,7 @@ import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remot
 import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 
@@ -381,6 +382,22 @@ void main() {
 
       expect(captured!.mealType, MealType.dinner);
       verify(() => repo.fetch(any())).called(2);
+    });
+
+    test('a text filter preserves a server allergy warning even with no matches', () async {
+      final repo = MockSuggestionRepository();
+      when(() => repo.fetch(any())).thenAnswer((_) async => Right(
+        SuggestionResults([], warnings: ['ALLERGEN_CHECK_REQUIRED']),
+      ));
+      final container = createContainer(overrides: [
+        ...confirmedSafetyOverrides(),
+        suggestionRepositoryProvider.overrideWithValue(repo),
+      ]);
+      await container.read(sessionControllerProvider.future);
+      await container.read(safetySyncControllerProvider.future);
+      container.read(suggestionFilterControllerProvider.notifier).setPrompt('đậu hũ');
+      final results = await container.read(suggestionListControllerProvider.future);
+      expect(results.responseWarnings, contains('ALLERGEN_CHECK_REQUIRED'));
     });
   });
 

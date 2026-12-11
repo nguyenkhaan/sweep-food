@@ -83,7 +83,9 @@ void main() {
       sessionControllerProvider.overrideWith(FakeSession.new),
       pantryListControllerProvider.overrideWith(FakePantry.new),
       recipeAvailabilityRepositoryProvider.overrideWithValue(repository),
-      dishByIdProvider(recipeId).overrideWith((ref) async => getLocalDish('d1')),
+      dishByIdProvider(recipeId).overrideWith(
+        (ref) async => getLocalDish('d1').copyWith(id: recipeId),
+      ),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -100,7 +102,8 @@ void main() {
     expect(find.text('Dữ liệu minh họa — không phải tủ thực tế'), findsOneWidget);
     final initial = repository.requests.keys.single;
     expect(find.textContaining('Chưa xác định'), findsWidgets);
-    repository.requests[initial]!.complete(Right(availability(initial)));
+    final firstUserRequest = repository.requests[initial]!;
+    firstUserRequest.complete(Right(availability(initial)));
     await tester.pumpAndSettle();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
     expect(find.text('Nước mắm'), findsNothing);
@@ -121,7 +124,10 @@ void main() {
     await tester.pump();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
-    repository.requests[next]!.complete(Right(availability(next)));
+    // Changing accounts resets the servings to the new user's default.
+    final secondUserRequest = repository.requests[initial]!;
+    expect(secondUserRequest, isNot(same(firstUserRequest)));
+    secondUserRequest.complete(Right(availability(initial)));
     await tester.pumpAndSettle();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
   });

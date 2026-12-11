@@ -39,6 +39,7 @@ class SuggestionListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
+    final results = async.asData?.value;
     final aiHealth = ref.watch(aiServiceHealthProvider);
     final pantry = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
     final cs = context.colors;
@@ -51,7 +52,8 @@ class SuggestionListScreen extends ConsumerWidget {
         body: Column(
           children: [
             _SuggestionsEmeraldHeader(count: count, health: aiHealth),
-            const AllergyWarningBanner(),
+            if (!allowed || async.isLoading || results.blockedDiagnostic == null)
+              AllergyWarningBanner(warnings: results.responseWarnings),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             Expanded(
               child: !allowed
@@ -249,10 +251,11 @@ class _ListState extends ConsumerState<_List> {
     final items = widget.items;
 
     if (items.isEmpty) {
-      final diagnostic = items is SuggestionResults ? items.safetyDiagnostic : null;
+      final diagnostic = items.blockedDiagnostic;
       if (diagnostic != null) {
         return PantryAlternativeSearch(
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: widget.pantry,
+          warnings: items.responseWarnings,
         );
       }
       if (widget.pantry.any((item) => item.status == PantryItemStatus.active)) {
@@ -404,6 +407,8 @@ List<SuggestionChip> _stockChips(DishSuggestion suggestion, AppL10n l10n, Sugges
     (label: suggestion.statusLabel, tone: SuggestionChipTone.toBuy),
   if (stock?.rescueNames case final names? when names.isNotEmpty)
     (label: l10n.chipUseNearExpiry(names.length), tone: SuggestionChipTone.nearExpiry),
+  if (suggestion.toBuyCount > 0)
+    (label: l10n.chipToBuy(suggestion.toBuyCount), tone: SuggestionChipTone.toBuy),
 ];
 
 class _FeaturedSuggestionTile extends StatelessWidget {
@@ -555,8 +560,12 @@ class _CompactSuggestionCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: Wrap(spacing: Gap.xxs, runSpacing: Gap.xxs,
-                      children: [for (final chip in chips) _MiniToneChip(chip: chip)])),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _MiniToneChip(chip: chips.first),
+                      ),
+                    ),
                     const SizedBox(width: Gap.xs),
                     InkWell(
                       borderRadius: BorderRadius.circular(Radii.pill),

@@ -2125,7 +2125,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get dietVegetarianDesc =>
-      'Loại bỏ hoàn toàn thịt, cá, hải sản, trứng và gia vị động vật';
+      'Ăn chay linh hoạt: loại bỏ thịt, cá, hải sản, trứng; giữ món chay nền tảng và gợi ý thay thế gia vị (nước mắm chay, dầu hào nấm) khi cần.';
 
   @override
   String get nutritionDisclaimer =>
@@ -2664,4 +2664,426 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get fridgeReviewUseManual => 'Dùng tên nhập tay';
+
+  @override
+  String get healthCondKidneyStone => 'Người sỏi thận';
+
+  @override
+  String get healthCondKidneyStoneDesc =>
+      'Hạn chế oxalat cao, giảm mặn và nội tạng';
+
+  @override
+  String get persBackSemantics => 'Quay lại';
+
+  @override
+  String persStepProgressSemantics(int current, int total) {
+    return 'Bước $current trên $total';
+  }
+
+  @override
+  String get persQuickSheetTitle => 'Thực đơn tuần thông minh';
+
+  @override
+  String get persQuickSheetSubtitle =>
+      'Ưu tiên nguyên liệu sắp hết hạn trong tủ lạnh kết hợp mục tiêu của bạn.';
+
+  @override
+  String get persQuickSheetOnePerson => '1 người';
+
+  @override
+  String persQuickSheetKcalPerDay(int kcal) {
+    return '$kcal kcal/ngày';
+  }
+
+  @override
+  String persQuickSheetProtein(int protein) {
+    return '${protein}g đạm';
+  }
+
+  @override
+  String persQuickSheetDays(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String get persQuickSheetGenerateCta => 'Tạo thực đơn ngay';
+
+  @override
+  String get persRepeatVarietyHigh => 'Đổi món liên tục';
+
+  @override
+  String get persRepeatVarietyHighDesc =>
+      'Không lặp quá 2 lần cả tuần. Đa dạng nhất.';
+
+  @override
+  String get persRepeatBalanced => 'Cân bằng tiện lợi';
+
+  @override
+  String get persRepeatBalancedDesc =>
+      'Vài bữa trưa nấu gọn 2 lần, bữa tối đổi món đa dạng.';
+
+  @override
+  String get persRepeatBatchHeavy => 'Nấu 1 mẻ nhiều bữa';
+
+  @override
+  String get persRepeatBatchHeavyTitle => 'Nấu 1 mẻ ăn nhiều bữa';
+
+  @override
+  String get persRepeatBatchHeavyDesc =>
+      'Nấu 1 nồi lớn cho nhiều bữa trưa. Ít đứng bếp nhất.';
+
+  @override
+  String get persBasicsTitle => 'Thông tin cơ bản của bạn';
+
+  @override
+  String get persBasicsSubtitle =>
+      'Giúp SweepFood gợi ý khẩu phần và dinh dưỡng sát với thể trạng của bạn.';
+
+  @override
+  String get persSexMale => 'Nam';
+
+  @override
+  String get persSexFemale => 'Nữ';
+
+  @override
+  String get persAgeLabel => 'Tuổi';
+
+  @override
+  String get persAgeUnit => 'tuổi';
+
+  @override
+  String get persHeightWeightTitle => 'Chiều cao & Cân nặng';
+
+  @override
+  String get persHeightWeightSubtitle =>
+      'Cuộn chọn chiều cao và kéo thước cân nặng.';
+
+  @override
+  String get persHeightLabel => 'Chiều cao';
+
+  @override
+  String get persWeightLabel => 'Cân nặng';
+
+  @override
+  String get persDietHealthTitle =>
+      'Bạn có theo chế độ ăn hay kiêng khem gì không?';
+
+  @override
+  String get persDietHealthSubtitle =>
+      'Mặc định gợi ý mọi món ngon. Chọn nếu bạn cần lọc riêng.';
+
+  @override
+  String get persDietBalancedTitle => 'Ăn uống cân bằng';
+
+  @override
+  String get persDietBalancedSubtitle =>
+      'Không kiêng đặc biệt — mọi nguyên liệu trong kho';
+
+  @override
+  String get persDietPrioritySection => 'Chế độ ưu tiên';
+
+  @override
+  String get persHealthNotesSection => 'Lưu ý sức khỏe (chọn nhiều)';
+
+  @override
+  String get persTargetProteinUnit => 'g đạm / ngày';
+
+  @override
+  String get persTargetKcalUnit => 'kcal / ngày';
+
+  @override
+  String get persTargetEditProteinTitle => 'Chỉnh mục tiêu đạm (g)';
+
+  @override
+  String get persTargetEditKcalTitle => 'Chỉnh mục tiêu calo (kcal)';
+
+  @override
+  String get persTargetCustomHint =>
+      'Đang dùng chỉ số bạn tự nhập (chạm số để sửa)';
+
+  @override
+  String get persTargetAutoHint =>
+      'Tính tự động theo công thức · chạm vào số để chỉnh tay';
+
+  @override
+  String get persTargetResetCta => 'Đặt lại';
+
+  @override
+  String persTargetValidRange(int min, int max) {
+    return 'Giá trị hợp lệ từ $min đến $max';
+  }
+
+  @override
+  String get persTargetApplyCta => 'Áp dụng';
+
+  @override
+  String get persFormulaTitle => 'Công thức tính minh bạch';
+
+  @override
+  String get persFormulaCustomNote =>
+      'Bạn đang dùng chỉ số tự nhập. Chọn \"Đặt lại\" ở thẻ trên nếu muốn tính lại theo Mifflin-St Jeor.';
+
+  @override
+  String get persFormulaBmrLabel => 'Chuyển hóa cơ bản (Mifflin-St Jeor)';
+
+  @override
+  String persFormulaGoalDeltaLabel(String sign) {
+    return '$sign điều chỉnh theo mục tiêu';
+  }
+
+  @override
+  String persFormulaMinProteinLabel(String factor, int weight) {
+    return 'Đạm tối thiểu (${factor}g × $weight kg)';
+  }
+
+  @override
+  String persMilestoneBefore(int count) {
+    return '$count lần mỗi tuần phải nghĩ hôm nay ăn gì.';
+  }
+
+  @override
+  String get persMilestoneAfter =>
+      'Giờ chỉ còn 1 kế hoạch gọn gàng — ưu tiên dùng hết đồ sắp hết hạn trong tủ của bạn.';
+
+  @override
+  String get persActivityTitle => 'Mức độ vận động của bạn?';
+
+  @override
+  String get persActivitySubtitle =>
+      'Tính cả tập thể dục và cường độ đi lại trong công việc hàng ngày.';
+
+  @override
+  String get persActivitySedentary => 'Ít vận động';
+
+  @override
+  String get persActivitySedentaryDesc =>
+      'Ngồi văn phòng là chính, ít tập thể dục';
+
+  @override
+  String get persActivityLight => 'Vận động nhẹ';
+
+  @override
+  String get persActivityLightDesc => 'Tập nhẹ 1–2 buổi/tuần hoặc hay đi bộ';
+
+  @override
+  String get persActivityModerate => 'Vận động vừa';
+
+  @override
+  String get persActivityModerateDesc => 'Tập thể thao 3–4 buổi/tuần';
+
+  @override
+  String get persActivityVery => 'Rất năng động';
+
+  @override
+  String get persActivityVeryDesc => 'Tập nặng 5–6 buổi/tuần';
+
+  @override
+  String get persActivityAthlete => 'Cường độ cao';
+
+  @override
+  String get persActivityAthleteDesc =>
+      'Tập mỗi ngày hoặc công việc lao động thể lực';
+
+  @override
+  String get persTargetsTitle => 'Mục tiêu mỗi ngày của bạn';
+
+  @override
+  String get persTargetsSubtitle =>
+      'Thực đơn tuần sẽ cố gắng bám sát hai con số này mỗi ngày.';
+
+  @override
+  String persTargetsActivityMultiplier(String factor) {
+    return '× $factor mức độ vận động';
+  }
+
+  @override
+  String get persStyleTitle => 'Gu ăn uống trong tuần của bạn?';
+
+  @override
+  String get persStyleSubtitle =>
+      'Chọn tối đa 3 phong cách và thêm nguyên liệu bạn thích hoặc muốn tránh.';
+
+  @override
+  String get persStyleHomeRice => 'Cơm nhà quen thuộc';
+
+  @override
+  String get persStyleHomeRiceDesc => 'Món mặn, canh, rau';
+
+  @override
+  String get persStyleQuickEasy => 'Nhanh gọn';
+
+  @override
+  String get persStyleQuickEasyDesc => 'Ít công đoạn';
+
+  @override
+  String get persStyleBatch => 'Nấu 1 lần nhiều bữa';
+
+  @override
+  String get persStyleBatchDesc => 'Tiết kiệm thời gian đứng bếp';
+
+  @override
+  String get persStyleSpicy => 'Đậm đà / Cay nồng';
+
+  @override
+  String get persStyleSpicyDesc => 'Kho tiêu, sả ớt';
+
+  @override
+  String get persStyleLightVeggie => 'Thanh đạm nhiều rau';
+
+  @override
+  String get persStyleLightVeggieDesc => 'Luộc, hấp, canh';
+
+  @override
+  String get persStyleEatClean => 'Eat Clean';
+
+  @override
+  String get persStyleEatCleanDesc => 'Ít dầu mỡ';
+
+  @override
+  String get persStyleNoodleSoup => 'Món nước đổi gió';
+
+  @override
+  String get persStyleNoodleSoupDesc => 'Bún, phở, miến';
+
+  @override
+  String get persStyleBudget => 'Tiết kiệm bình dân';
+
+  @override
+  String get persStyleBudgetDesc => 'Nguyên liệu dễ mua';
+
+  @override
+  String get persAvoidIngredientsTitle => 'Nguyên liệu muốn tránh';
+
+  @override
+  String get persAvoidIngredientsSubtitle =>
+      'Sẽ không đưa vào thực đơn tuần của bạn.';
+
+  @override
+  String get persAvoidIngredientsHint =>
+      'Tìm nguyên liệu (vd: hành lá, khổ qua...)';
+
+  @override
+  String get persLovedIngredientsTitle => 'Nguyên liệu yêu thích';
+
+  @override
+  String get persLovedIngredientsSubtitle =>
+      'Ưu tiên xuất hiện thường xuyên hơn khi phù hợp.';
+
+  @override
+  String get persLovedIngredientsHint =>
+      'Tìm nguyên liệu (vd: thịt gà, trứng...)';
+
+  @override
+  String get persTasteNotAllergyNote =>
+      'Mục này chỉ điều chỉnh sở thích — không thay thế cài đặt Dị ứng an toàn.';
+
+  @override
+  String get persIngredientScallion => 'Hành lá';
+
+  @override
+  String get persIngredientCilantro => 'Rau mùi';
+
+  @override
+  String get persIngredientMushroom => 'Nấm';
+
+  @override
+  String get persIngredientTofu => 'Đậu phụ';
+
+  @override
+  String get persIngredientChili => 'Ớt cay';
+
+  @override
+  String get persIngredientBitterMelon => 'Khổ qua';
+
+  @override
+  String get persIngredientChicken => 'Thịt gà';
+
+  @override
+  String get persIngredientBeef => 'Thịt bò';
+
+  @override
+  String get persIngredientPork => 'Thịt heo';
+
+  @override
+  String get persIngredientShrimp => 'Tôm';
+
+  @override
+  String get persIngredientEgg => 'Trứng';
+
+  @override
+  String get persIngredientSweetPotato => 'Khoai lang';
+
+  @override
+  String get persScheduleTitle => 'Lên kế hoạch cho bữa nào và ngày nào?';
+
+  @override
+  String get persScheduleSubtitle =>
+      'Tắt những bữa bạn tự ăn ngoài để thực đơn gọn và sát thực tế.';
+
+  @override
+  String get persSlotBreakfast => 'Bữa sáng';
+
+  @override
+  String get persSlotLunch => 'Bữa trưa';
+
+  @override
+  String get persSlotDinner => 'Bữa tối';
+
+  @override
+  String get persBreakfastSkip => 'Mình không ăn sáng';
+
+  @override
+  String get persBreakfastSelfManaged => 'Mình tự lo bữa sáng';
+
+  @override
+  String get persSnackMorning => 'Bữa phụ sáng';
+
+  @override
+  String get persSnackAfternoon => 'Bữa phụ chiều';
+
+  @override
+  String get persPlannedDaysSection => 'Các ngày lên thực đơn';
+
+  @override
+  String get persStartDateSection => 'Ngày bắt đầu';
+
+  @override
+  String get persWeekdayMon => 'Thứ 2';
+
+  @override
+  String get persWeekdayTue => 'Thứ 3';
+
+  @override
+  String get persWeekdayWed => 'Thứ 4';
+
+  @override
+  String get persWeekdayThu => 'Thứ 5';
+
+  @override
+  String get persWeekdayFri => 'Thứ 6';
+
+  @override
+  String get persWeekdaySat => 'Thứ 7';
+
+  @override
+  String get persWeekdaySun => 'Chủ nhật';
+
+  @override
+  String get persToday => 'Hôm nay';
+
+  @override
+  String get persTomorrow => 'Ngày mai';
+
+  @override
+  String get persRepeatTitle => 'Bạn thoải mái ăn lặp món tới mức nào?';
+
+  @override
+  String get persRepeatSubtitle =>
+      'Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.';
+
+  @override
+  String get scoreCoreCoverage => 'Độ phủ nguyên liệu chính';
+
+  @override
+  String get scoreSecondaryCoverage => 'Độ phủ nguyên liệu phụ';
 }
