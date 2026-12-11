@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import importlib.util
+import json
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -37,6 +40,21 @@ def test_load_catalog_bundle_row_counts() -> None:
     assert len(bundle.recipe_ingredients) == 10406
     assert len(bundle.master_nutrition) == 1399
     assert len(bundle.redirects) == 213
+
+
+def test_bundled_ingredient_sources_agree_on_unmeasured_quantities():
+    catalog = DEFAULT_BUNDLE_DIR / "catalog"
+    manifest = json.loads((catalog / "catalog_manifest.json").read_bytes())
+    for file in ("recipe_ingredients.csv", "recipe_ingredients.json"):
+        assert hashlib.sha256((catalog / file).read_bytes()).hexdigest() == manifest["source_sha256"][file]
+    rows = json.loads((catalog / "recipe_ingredients.json").read_bytes())
+    with (catalog / "recipe_ingredients.csv").open(encoding="utf-8-sig", newline="") as fh:
+        assert list(csv.DictReader(fh)) == rows
+    assert not [
+        row["id"] for row in rows
+        if row["unit_vi"] == "ít" and row["weight_confidence"] == "high"
+        and not row["preparation_note"]
+    ]
 
 
 def test_pure_transformation_recipe_contract_and_constraints() -> None:
