@@ -87,7 +87,7 @@ def compute_domain_heuristic_score(
             scored_urgent_stock.add(stock_key)
             raw_hours = p_item.get("hours_to_expire")
             hours = float(raw_hours) if raw_hours is not None else 999.0
-            if hours <= 48.0:
+            if 0 <= hours <= 48.0:
                 urgency_score += max(0.0, (72.0 - hours) / 72.0)
 
     avg_elastic = sum(elastic_scores) / len(elastic_scores) if elastic_scores else 1.0

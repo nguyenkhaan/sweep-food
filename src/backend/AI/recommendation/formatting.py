@@ -351,7 +351,8 @@ def format_candidate_recommendation(
     pantry_used = len(used_items)
     rescued_requirements: dict[str, dict[str, Any]] = {}
     for it in used_items:
-        if it.get("is_staple") or float(it.get("hours_to_expire") or 999.0) > 24.0:
+        hours = it.get("hours_to_expire")
+        if it.get("is_staple") or hours is None or not 0 <= float(hours) <= 24.0:
             continue
         name = str(it["name"])
         key = name.strip().lower()

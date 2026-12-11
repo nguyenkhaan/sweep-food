@@ -201,13 +201,15 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 }
 ```
 
-`rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi `items` rỗng dù kho gửi lên không trống (do lọc sức khoẻ/dị ứng chặt), `warnings` chứa `"NO_MATCH_AFTER_FILTERS"` và `analysis.summary` giữ nguyên thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
+`rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi kho gửi lên không trống nhưng không có ứng viên, `warnings` chứa `"NO_CANDIDATE_MATCH"`; khi ứng viên bị lọc hết, chứa `"NO_MATCH_AFTER_FILTERS"`. `analysis.summary` giữ thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
 
 Khi xét hạn chế, snapshot đọc thêm `instructions.steps` từ dữ liệu công thức. Bước nấu nhắc đến nguyên liệu người dùng tránh hoặc dấu hiệu dị nguyên chưa xác minh là `UNKNOWN` và món bị giữ lại; từ khóa trong bước viết lại không đủ để khẳng định có dị nguyên hay món an toàn. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc. Thay đổi bước nấu làm đổi revision snapshot DB khi được tải lại.
 
 Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
 
 Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` trùng tên thành một nguyên liệu, rồi lấy tổng gam và hạn sớm nhất từ các lô còn dùng được của user. `rescued_items` không lặp tên. `rescued_details` chia lượng món cần (`required_g`, đã nhân theo `household_size`) cho các lô theo FEFO: `rescued_g` là phần lấy từ lô hết hạn trong 24h, `expiring_g` là tổng gam sắp hết hạn trong 24h, `expires_at` là hạn sớm nhất trong phần được giải cứu. Lô tính theo cái/gói không quy ra gam nên không có trong `rescued_g`.
+
+Nguyên liệu đã hết hạn không được dùng để gợi ý; tên đồng nghĩa được đối chiếu với mã catalog khi xác định lô đã lưu. Nếu lượng theo cái/gói không quy đổi được sang gam, API không suy đoán `rescued_g`. `0` giờ là cận hạn, không phải hạn dùng chưa biết. Dầu hào/dầu hàu là dấu hiệu xung đột với hồ sơ dị ứng hải sản có vỏ; cảnh báo kiểm tra nhãn vẫn bắt buộc.
 ---
 
 ## 4. Cooking — `/cooking`

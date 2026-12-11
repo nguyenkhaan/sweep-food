@@ -70,7 +70,7 @@ def pantry_index(
         raw_grams = item.get("quantity_g")
         grams = math.inf if raw_grams is None else (_num(raw_grams, 0.0) or 0.0)
         hours = _num(item.get("hours_to_expire"), 999.0)
-        is_urgent = not item.get("is_staple") and hours is not None and hours <= URGENT_HOURS
+        is_urgent = not item.get("is_staple") and hours is not None and 0 <= hours <= URGENT_HOURS
         for code in get_effective_codes(item):
             by_code[code] = by_code.get(code, 0.0) + grams
             if is_urgent:

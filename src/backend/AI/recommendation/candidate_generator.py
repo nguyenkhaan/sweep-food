@@ -104,7 +104,8 @@ class CandidateGenerator:
                 matches.update(self.name_to_recipes.get(alias, ()))
             candidates_per_item.append(matches)
             candidate_ids.update(matches)
-            if float(item.get("hours_to_expire") or 999.0) <= 48.0:
+            hours = item.get("hours_to_expire")
+            if hours is not None and 0 <= float(hours) <= 48.0:
                 expiring_codes.update(item_codes)
                 expiring_names.update(item_aliases)
                 urgent_candidate_ids.update(matches)
