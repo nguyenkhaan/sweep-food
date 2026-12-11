@@ -71,8 +71,25 @@ class ScoreBreakdownSheet extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(percent == null ? context.l10n.availabilityUnknown :
-                      context.l10n.homeMealStockPercent(percent), style: context.text.titleSmall),
+                    Wrap(
+                      spacing: Gap.xs,
+                      runSpacing: Gap.xs,
+                      children: [
+                        _ReadinessPill(
+                          label: percent == null
+                              ? context.l10n.availabilityUnknown
+                              : context.l10n.homeMealStockPercent(percent),
+                          background: percent == null ? sweep.subtleFill : cs.primaryContainer,
+                          foreground: percent == null ? sweep.textSecondary : cs.primary,
+                        ),
+                        if (suggestion.toBuyCount > 0)
+                          _ReadinessPill(
+                            label: context.l10n.chipToBuy(suggestion.toBuyCount),
+                            background: sweep.expired.bg,
+                            foreground: sweep.expired.fg,
+                          ),
+                      ],
+                    ),
                     if (stock?.rescueNames?.isEmpty == true)
                       Text(context.l10n.suggestionNoRescue),
                     if (rescued.isNotEmpty) ...[
@@ -197,6 +214,24 @@ class _SectionKicker extends StatelessWidget {
   }
 }
 
+class _ReadinessPill extends StatelessWidget {
+  const _ReadinessPill({required this.label, required this.background, required this.foreground});
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(Radii.pill)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xxs),
+      child: Text(label, style: AppTypography.tabular(
+        context.text.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+      )),
+    ),
+  );
+}
+
 
 class _FitReasonsSection extends StatelessWidget {
   const _FitReasonsSection({required this.reasons});
@@ -293,6 +328,18 @@ class _AiFeatureList extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
+                    if (suggestion.rankerModel.isNotEmpty) ...[
+                      _FeatureBar(
+                        label: context.l10n.scoreCoreCoverage,
+                        value: f.coreCoverage,
+                        detail: '${(f.coreCoverage * 100).round()}%',
+                      ),
+                      _FeatureBar(
+                        label: context.l10n.scoreSecondaryCoverage,
+                        value: f.secondaryCoverage,
+                        detail: '${(f.secondaryCoverage * 100).round()}%',
+                      ),
+                    ],
                     _FeatureBar(
                       label: 'Độ tin cậy dinh dưỡng',
                       value: f.nutritionConfidence,

@@ -27,6 +27,7 @@ class EditableTargetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final cs = context.colors;
     final sweep = context.sweep;
 
@@ -45,10 +46,10 @@ class EditableTargetCard extends StatelessWidget {
                 Expanded(
                   child: _TargetMetricButton(
                     valueText: '$dailyProteinG',
-                    unitText: 'g đạm / ngày',
+                    unitText: l10n.persTargetProteinUnit,
                     onTap: () => _showEditSheet(
                       context,
-                      title: 'Chỉnh mục tiêu đạm (g)',
+                      title: l10n.persTargetEditProteinTitle,
                       initial: dailyProteinG,
                       min: NutritionTargets.minDailyProteinG,
                       max: NutritionTargets.maxDailyProteinG,
@@ -60,10 +61,10 @@ class EditableTargetCard extends StatelessWidget {
                 Expanded(
                   child: _TargetMetricButton(
                     valueText: '$dailyKcal',
-                    unitText: 'kcal / ngày',
+                    unitText: l10n.persTargetKcalUnit,
                     onTap: () => _showEditSheet(
                       context,
-                      title: 'Chỉnh mục tiêu calo (kcal)',
+                      title: l10n.persTargetEditKcalTitle,
                       initial: dailyKcal,
                       min: NutritionTargets.minDailyKcal,
                       max: NutritionTargets.maxDailyKcal,
@@ -88,8 +89,8 @@ class EditableTargetCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   isCustomOverride
-                      ? 'Đang dùng chỉ số bạn tự nhập (chạm số để sửa)'
-                      : 'Tính tự động theo công thức · chạm vào số để chỉnh tay',
+                      ? l10n.persTargetCustomHint
+                      : l10n.persTargetAutoHint,
                   style: context.text.bodySmall?.copyWith(
                     color: sweep.textSecondary,
                   ),
@@ -101,7 +102,7 @@ class EditableTargetCard extends StatelessWidget {
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('Đặt lại'),
+                  child: Text(l10n.persTargetResetCta),
                 ),
             ],
           ),
@@ -137,7 +138,7 @@ class EditableTargetCard extends StatelessWidget {
               Text(title, style: ctx.text.titleLarge),
               const SizedBox(height: Gap.xs),
               Text(
-                'Giá trị hợp lệ từ $min đến $max',
+                ctx.l10n.persTargetValidRange(min, max),
                 style: ctx.text.bodySmall?.copyWith(
                   color: ctx.sweep.textSecondary,
                 ),
@@ -165,7 +166,7 @@ class EditableTargetCard extends StatelessWidget {
               const SizedBox(height: Gap.md),
               FilledButton(
                 onPressed: value == null ? null : () => Navigator.of(ctx).pop(value),
-                child: const Text('Áp dụng'),
+                child: Text(ctx.l10n.persTargetApplyCta),
               ),
             ],
           ),
@@ -241,6 +242,7 @@ class FormulaDisclosureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final cs = context.colors;
     final sweep = context.sweep;
 
@@ -261,20 +263,20 @@ class FormulaDisclosureCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Công thức tính minh bạch',
+            l10n.persFormulaTitle,
             style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: Gap.sm),
           if (isCustomOverride)
             Text(
-              'Bạn đang dùng chỉ số tự nhập. Chọn "Đặt lại" ở thẻ trên nếu muốn tính lại theo Mifflin-St Jeor.',
+              l10n.persFormulaCustomNote,
               style: context.text.bodySmall?.copyWith(
                 color: sweep.textSecondary,
               ),
             )
           else ...[
             _FormulaRow(
-              label: 'Chuyển hóa cơ bản (Mifflin-St Jeor)',
+              label: l10n.persFormulaBmrLabel,
               value: '${breakdown.bmr} kcal',
             ),
             const SizedBox(height: 6),
@@ -284,13 +286,15 @@ class FormulaDisclosureCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             _FormulaRow(
-              label: '$goalSign điều chỉnh theo mục tiêu',
+              label: l10n.persFormulaGoalDeltaLabel(goalSign),
               value: '${breakdown.dailyKcal} kcal',
             ),
             const SizedBox(height: 6),
             _FormulaRow(
-              label:
-                  'Đạm tối thiểu (${breakdown.proteinFactorPerKg}g × $weightKg kg)',
+              label: l10n.persFormulaMinProteinLabel(
+                '${breakdown.proteinFactorPerKg}',
+                weightKg,
+              ),
               value: '${breakdown.dailyProteinG} g',
             ),
           ],

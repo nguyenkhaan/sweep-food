@@ -22,7 +22,8 @@ enum HealthCondition {
   hypertension('nguoi_cao_huyet_ap'),
   gout('nguoi_benh_gout'),
   gastritis('nguoi_dau_da_day'),
-  ketoLowCarb('an_kieng_keto_lowcarb');
+  ketoLowCarb('an_kieng_keto_lowcarb'),
+  kidneyStone('nguoi_soi_than');
 
   const HealthCondition(this.wire);
   final String wire;
@@ -33,6 +34,7 @@ enum HealthCondition {
     HealthCondition.gout => l10n.healthCondGout,
     HealthCondition.gastritis => l10n.healthCondGastritis,
     HealthCondition.ketoLowCarb => l10n.healthCondKetoLowCarb,
+    HealthCondition.kidneyStone => l10n.healthCondKidneyStone,
   };
 
   String description(AppL10n l10n) => switch (this) {
@@ -41,6 +43,7 @@ enum HealthCondition {
     HealthCondition.gout => l10n.healthCondGoutDesc,
     HealthCondition.gastritis => l10n.healthCondGastritisDesc,
     HealthCondition.ketoLowCarb => l10n.healthCondKetoLowCarbDesc,
+    HealthCondition.kidneyStone => l10n.healthCondKidneyStoneDesc,
   };
 
   static HealthCondition? fromWire(String? value) {

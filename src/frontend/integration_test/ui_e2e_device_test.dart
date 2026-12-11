@@ -137,7 +137,6 @@ void main() {
     await _settleBounded(tester, steps: 5);
     expect(find.byType(AppLogo).hitTestable(), findsOneWidget);
     expect(find.text('Hôm nay ăn gì?').hitTestable(), findsOneWidget);
-    expect(find.text('Nhịp bếp hôm nay').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('CẦN DÙNG SỚM'),
       200,
@@ -161,10 +160,10 @@ void main() {
     await tester.tap(find.text('Cải bó xôi').hitTestable().first);
     await _pumpUntilFound(
       tester,
-      find.text('Kiểm tra độ tươi ngay').hitTestable(),
+      find.text('Kiểm tra độ tươi').hitTestable(),
     );
     await _settleBounded(tester, steps: 4);
-    expect(find.text('Kiểm tra độ tươi ngay').hitTestable(), findsOneWidget);
+    expect(find.text('Kiểm tra độ tươi').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Chi tiết'),
       200,
@@ -232,11 +231,11 @@ void main() {
     await _settleBounded(tester, steps: 3);
 
     await tester.scrollUntilVisible(
-      find.text('Báo cáo chống lãng phí'),
+      find.text('Chống lãng phí'),
       200,
       scrollable: _verticalScrollableOf(SettingsHomeScreen).first,
     );
-    await tester.tap(find.text('Báo cáo chống lãng phí').hitTestable().first);
+    await tester.tap(find.text('Chống lãng phí').hitTestable().first);
     await _pumpUntilFound(tester, find.text('Chống lãng phí').hitTestable());
     await _settleBounded(tester, steps: 4);
     expect(tester.takeException(), isNull);

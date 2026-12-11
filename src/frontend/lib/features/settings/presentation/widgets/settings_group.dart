@@ -33,7 +33,7 @@ class SettingsGroup extends StatelessWidget {
         Material(
           color: cs.surfaceContainerLowest,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: Radii.brXl,
             side: BorderSide(color: sweep.hairline),
           ),
           clipBehavior: Clip.antiAlias,
@@ -41,7 +41,7 @@ class SettingsGroup extends StatelessWidget {
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0)
-                  Divider(height: 1, color: sweep.hairline, indent: 48),
+                  Divider(height: 1, color: sweep.hairline, indent: 56),
                 rows[i],
               ],
             ],
@@ -80,7 +80,8 @@ class SettingsRow extends StatelessWidget {
     final cs = context.colors;
     final sweep = context.sweep;
     final textFg = danger ? cs.error : cs.onSurface;
-    final iconFg = danger ? cs.error : sweep.textSecondary;
+    final iconBg = danger ? cs.errorContainer : cs.primaryContainer;
+    final iconFg = danger ? cs.error : cs.primary;
 
     return InkWell(
       onTap: onTap,
@@ -94,8 +95,16 @@ class SettingsRow extends StatelessWidget {
             final maxTrailing = constraints.maxWidth * 0.44;
             return Row(
               children: [
-                Icon(icon, size: 20, color: iconFg),
-                Gap.gapSm,
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: Radii.brSm,
+                  ),
+                  child: Icon(icon, size: 16, color: iconFg),
+                ),
+                const SizedBox(width: Gap.sm + 2),
                 Expanded(
                   child: Text(
                     label,
@@ -133,8 +142,7 @@ class SettingsRow extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: sweep.soon.bg,
-                        border: Border.all(color: sweep.hairline),
+                        color: cs.primaryContainer,
                         borderRadius: BorderRadius.circular(Radii.pill),
                       ),
                       child: Text(
@@ -142,7 +150,7 @@ class SettingsRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.labelSmall?.copyWith(
-                          color: sweep.soon.fg,
+                          color: cs.onPrimaryContainer,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

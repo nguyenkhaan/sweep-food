@@ -22,6 +22,10 @@ class ShoppingItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
+    final catColors = sweep.categoryForLabel(
+      item.category,
+      fallbackName: item.name,
+    );
 
     final row = InkWell(
       onTap: onToggle == null
@@ -37,6 +41,28 @@ class ShoppingItemRow extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (onToggle != null || item.checked) ...[
+              _Checkbox(checked: item.checked),
+              const SizedBox(width: Gap.sm),
+            ],
+            AnimatedOpacity(
+              duration: AppMotion.resolve(context, context.motion.fast),
+              opacity: item.checked ? 0.52 : 1.0,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: catColors.bg,
+                  borderRadius: Radii.brSm,
+                ),
+                child: Icon(
+                  AppIcons.forCategory(item.category, fallbackName: item.name),
+                  size: 16,
+                  color: catColors.fg,
+                ),
+              ),
+            ),
+            const SizedBox(width: Gap.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,10 +106,6 @@ class ShoppingItemRow extends StatelessWidget {
                 ),
               ),
             ),
-            if (onToggle != null || item.checked) ...[
-              Gap.gapSm,
-              _Checkbox(checked: item.checked),
-            ],
           ],
         ),
       ),

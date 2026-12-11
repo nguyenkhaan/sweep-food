@@ -3892,7 +3892,7 @@ abstract class AppL10n {
   /// No description provided for @dietVegetarianDesc.
   ///
   /// In vi, this message translates to:
-  /// **'Loại bỏ hoàn toàn thịt, cá, hải sản, trứng và gia vị động vật'**
+  /// **'Ăn chay linh hoạt: loại bỏ thịt, cá, hải sản, trứng; giữ món chay nền tảng và gợi ý thay thế gia vị (nước mắm chay, dầu hào nấm) khi cần.'**
   String get dietVegetarianDesc;
 
   /// No description provided for @nutritionDisclaimer.
@@ -4842,6 +4842,762 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Dùng tên nhập tay'**
   String get fridgeReviewUseManual;
+
+  /// No description provided for @healthCondKidneyStone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người sỏi thận'**
+  String get healthCondKidneyStone;
+
+  /// No description provided for @healthCondKidneyStoneDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn chế oxalat cao, giảm mặn và nội tạng'**
+  String get healthCondKidneyStoneDesc;
+
+  /// No description provided for @persBackSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get persBackSemantics;
+
+  /// No description provided for @persStepProgressSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước {current} trên {total}'**
+  String persStepProgressSemantics(int current, int total);
+
+  /// No description provided for @persQuickSheetTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thực đơn tuần thông minh'**
+  String get persQuickSheetTitle;
+
+  /// No description provided for @persQuickSheetSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ưu tiên nguyên liệu sắp hết hạn trong tủ lạnh kết hợp mục tiêu của bạn.'**
+  String get persQuickSheetSubtitle;
+
+  /// No description provided for @persQuickSheetOnePerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'1 người'**
+  String get persQuickSheetOnePerson;
+
+  /// No description provided for @persQuickSheetKcalPerDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'{kcal} kcal/ngày'**
+  String persQuickSheetKcalPerDay(int kcal);
+
+  /// No description provided for @persQuickSheetProtein.
+  ///
+  /// In vi, this message translates to:
+  /// **'{protein}g đạm'**
+  String persQuickSheetProtein(int protein);
+
+  /// No description provided for @persQuickSheetDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày'**
+  String persQuickSheetDays(int days);
+
+  /// No description provided for @persQuickSheetGenerateCta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo thực đơn ngay'**
+  String get persQuickSheetGenerateCta;
+
+  /// No description provided for @persRepeatVarietyHigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi món liên tục'**
+  String get persRepeatVarietyHigh;
+
+  /// No description provided for @persRepeatVarietyHighDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lặp quá 2 lần cả tuần. Đa dạng nhất.'**
+  String get persRepeatVarietyHighDesc;
+
+  /// No description provided for @persRepeatBalanced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân bằng tiện lợi'**
+  String get persRepeatBalanced;
+
+  /// No description provided for @persRepeatBalancedDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vài bữa trưa nấu gọn 2 lần, bữa tối đổi món đa dạng.'**
+  String get persRepeatBalancedDesc;
+
+  /// No description provided for @persRepeatBatchHeavy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấu 1 mẻ nhiều bữa'**
+  String get persRepeatBatchHeavy;
+
+  /// No description provided for @persRepeatBatchHeavyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấu 1 mẻ ăn nhiều bữa'**
+  String get persRepeatBatchHeavyTitle;
+
+  /// No description provided for @persRepeatBatchHeavyDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấu 1 nồi lớn cho nhiều bữa trưa. Ít đứng bếp nhất.'**
+  String get persRepeatBatchHeavyDesc;
+
+  /// No description provided for @persBasicsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin cơ bản của bạn'**
+  String get persBasicsTitle;
+
+  /// No description provided for @persBasicsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giúp SweepFood gợi ý khẩu phần và dinh dưỡng sát với thể trạng của bạn.'**
+  String get persBasicsSubtitle;
+
+  /// No description provided for @persSexMale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nam'**
+  String get persSexMale;
+
+  /// No description provided for @persSexFemale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nữ'**
+  String get persSexFemale;
+
+  /// No description provided for @persAgeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuổi'**
+  String get persAgeLabel;
+
+  /// No description provided for @persAgeUnit.
+  ///
+  /// In vi, this message translates to:
+  /// **'tuổi'**
+  String get persAgeUnit;
+
+  /// No description provided for @persHeightWeightTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chiều cao & Cân nặng'**
+  String get persHeightWeightTitle;
+
+  /// No description provided for @persHeightWeightSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộn chọn chiều cao và kéo thước cân nặng.'**
+  String get persHeightWeightSubtitle;
+
+  /// No description provided for @persHeightLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chiều cao'**
+  String get persHeightLabel;
+
+  /// No description provided for @persWeightLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân nặng'**
+  String get persWeightLabel;
+
+  /// No description provided for @persDietHealthTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có theo chế độ ăn hay kiêng khem gì không?'**
+  String get persDietHealthTitle;
+
+  /// No description provided for @persDietHealthSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặc định gợi ý mọi món ngon. Chọn nếu bạn cần lọc riêng.'**
+  String get persDietHealthSubtitle;
+
+  /// No description provided for @persDietBalancedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống cân bằng'**
+  String get persDietBalancedTitle;
+
+  /// No description provided for @persDietBalancedSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kiêng đặc biệt — mọi nguyên liệu trong kho'**
+  String get persDietBalancedSubtitle;
+
+  /// No description provided for @persDietPrioritySection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ ưu tiên'**
+  String get persDietPrioritySection;
+
+  /// No description provided for @persHealthNotesSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý sức khỏe (chọn nhiều)'**
+  String get persHealthNotesSection;
+
+  /// No description provided for @persTargetProteinUnit.
+  ///
+  /// In vi, this message translates to:
+  /// **'g đạm / ngày'**
+  String get persTargetProteinUnit;
+
+  /// No description provided for @persTargetKcalUnit.
+  ///
+  /// In vi, this message translates to:
+  /// **'kcal / ngày'**
+  String get persTargetKcalUnit;
+
+  /// No description provided for @persTargetEditProteinTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh mục tiêu đạm (g)'**
+  String get persTargetEditProteinTitle;
+
+  /// No description provided for @persTargetEditKcalTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh mục tiêu calo (kcal)'**
+  String get persTargetEditKcalTitle;
+
+  /// No description provided for @persTargetCustomHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng chỉ số bạn tự nhập (chạm số để sửa)'**
+  String get persTargetCustomHint;
+
+  /// No description provided for @persTargetAutoHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính tự động theo công thức · chạm vào số để chỉnh tay'**
+  String get persTargetAutoHint;
+
+  /// No description provided for @persTargetResetCta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại'**
+  String get persTargetResetCta;
+
+  /// No description provided for @persTargetValidRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá trị hợp lệ từ {min} đến {max}'**
+  String persTargetValidRange(int min, int max);
+
+  /// No description provided for @persTargetApplyCta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng'**
+  String get persTargetApplyCta;
+
+  /// No description provided for @persFormulaTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Công thức tính minh bạch'**
+  String get persFormulaTitle;
+
+  /// No description provided for @persFormulaCustomNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang dùng chỉ số tự nhập. Chọn \"Đặt lại\" ở thẻ trên nếu muốn tính lại theo Mifflin-St Jeor.'**
+  String get persFormulaCustomNote;
+
+  /// No description provided for @persFormulaBmrLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển hóa cơ bản (Mifflin-St Jeor)'**
+  String get persFormulaBmrLabel;
+
+  /// No description provided for @persFormulaGoalDeltaLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{sign} điều chỉnh theo mục tiêu'**
+  String persFormulaGoalDeltaLabel(String sign);
+
+  /// No description provided for @persFormulaMinProteinLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đạm tối thiểu ({factor}g × {weight} kg)'**
+  String persFormulaMinProteinLabel(String factor, int weight);
+
+  /// No description provided for @persMilestoneBefore.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lần mỗi tuần phải nghĩ hôm nay ăn gì.'**
+  String persMilestoneBefore(int count);
+
+  /// No description provided for @persMilestoneAfter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ chỉ còn 1 kế hoạch gọn gàng — ưu tiên dùng hết đồ sắp hết hạn trong tủ của bạn.'**
+  String get persMilestoneAfter;
+
+  /// No description provided for @persActivityTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức độ vận động của bạn?'**
+  String get persActivityTitle;
+
+  /// No description provided for @persActivitySubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính cả tập thể dục và cường độ đi lại trong công việc hàng ngày.'**
+  String get persActivitySubtitle;
+
+  /// No description provided for @persActivitySedentary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ít vận động'**
+  String get persActivitySedentary;
+
+  /// No description provided for @persActivitySedentaryDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngồi văn phòng là chính, ít tập thể dục'**
+  String get persActivitySedentaryDesc;
+
+  /// No description provided for @persActivityLight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vận động nhẹ'**
+  String get persActivityLight;
+
+  /// No description provided for @persActivityLightDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập nhẹ 1–2 buổi/tuần hoặc hay đi bộ'**
+  String get persActivityLightDesc;
+
+  /// No description provided for @persActivityModerate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vận động vừa'**
+  String get persActivityModerate;
+
+  /// No description provided for @persActivityModerateDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập thể thao 3–4 buổi/tuần'**
+  String get persActivityModerateDesc;
+
+  /// No description provided for @persActivityVery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rất năng động'**
+  String get persActivityVery;
+
+  /// No description provided for @persActivityVeryDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập nặng 5–6 buổi/tuần'**
+  String get persActivityVeryDesc;
+
+  /// No description provided for @persActivityAthlete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cường độ cao'**
+  String get persActivityAthlete;
+
+  /// No description provided for @persActivityAthleteDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập mỗi ngày hoặc công việc lao động thể lực'**
+  String get persActivityAthleteDesc;
+
+  /// No description provided for @persTargetsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu mỗi ngày của bạn'**
+  String get persTargetsTitle;
+
+  /// No description provided for @persTargetsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thực đơn tuần sẽ cố gắng bám sát hai con số này mỗi ngày.'**
+  String get persTargetsSubtitle;
+
+  /// No description provided for @persTargetsActivityMultiplier.
+  ///
+  /// In vi, this message translates to:
+  /// **'× {factor} mức độ vận động'**
+  String persTargetsActivityMultiplier(String factor);
+
+  /// No description provided for @persStyleTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gu ăn uống trong tuần của bạn?'**
+  String get persStyleTitle;
+
+  /// No description provided for @persStyleSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tối đa 3 phong cách và thêm nguyên liệu bạn thích hoặc muốn tránh.'**
+  String get persStyleSubtitle;
+
+  /// No description provided for @persStyleHomeRice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cơm nhà quen thuộc'**
+  String get persStyleHomeRice;
+
+  /// No description provided for @persStyleHomeRiceDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món mặn, canh, rau'**
+  String get persStyleHomeRiceDesc;
+
+  /// No description provided for @persStyleQuickEasy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh gọn'**
+  String get persStyleQuickEasy;
+
+  /// No description provided for @persStyleQuickEasyDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ít công đoạn'**
+  String get persStyleQuickEasyDesc;
+
+  /// No description provided for @persStyleBatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấu 1 lần nhiều bữa'**
+  String get persStyleBatch;
+
+  /// No description provided for @persStyleBatchDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiết kiệm thời gian đứng bếp'**
+  String get persStyleBatchDesc;
+
+  /// No description provided for @persStyleSpicy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậm đà / Cay nồng'**
+  String get persStyleSpicy;
+
+  /// No description provided for @persStyleSpicyDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kho tiêu, sả ớt'**
+  String get persStyleSpicyDesc;
+
+  /// No description provided for @persStyleLightVeggie.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh đạm nhiều rau'**
+  String get persStyleLightVeggie;
+
+  /// No description provided for @persStyleLightVeggieDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Luộc, hấp, canh'**
+  String get persStyleLightVeggieDesc;
+
+  /// No description provided for @persStyleEatClean.
+  ///
+  /// In vi, this message translates to:
+  /// **'Eat Clean'**
+  String get persStyleEatClean;
+
+  /// No description provided for @persStyleEatCleanDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ít dầu mỡ'**
+  String get persStyleEatCleanDesc;
+
+  /// No description provided for @persStyleNoodleSoup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món nước đổi gió'**
+  String get persStyleNoodleSoup;
+
+  /// No description provided for @persStyleNoodleSoupDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bún, phở, miến'**
+  String get persStyleNoodleSoupDesc;
+
+  /// No description provided for @persStyleBudget.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiết kiệm bình dân'**
+  String get persStyleBudget;
+
+  /// No description provided for @persStyleBudgetDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu dễ mua'**
+  String get persStyleBudgetDesc;
+
+  /// No description provided for @persAvoidIngredientsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu muốn tránh'**
+  String get persAvoidIngredientsTitle;
+
+  /// No description provided for @persAvoidIngredientsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẽ không đưa vào thực đơn tuần của bạn.'**
+  String get persAvoidIngredientsSubtitle;
+
+  /// No description provided for @persAvoidIngredientsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm nguyên liệu (vd: hành lá, khổ qua...)'**
+  String get persAvoidIngredientsHint;
+
+  /// No description provided for @persLovedIngredientsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu yêu thích'**
+  String get persLovedIngredientsTitle;
+
+  /// No description provided for @persLovedIngredientsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ưu tiên xuất hiện thường xuyên hơn khi phù hợp.'**
+  String get persLovedIngredientsSubtitle;
+
+  /// No description provided for @persLovedIngredientsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm nguyên liệu (vd: thịt gà, trứng...)'**
+  String get persLovedIngredientsHint;
+
+  /// No description provided for @persTasteNotAllergyNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục này chỉ điều chỉnh sở thích — không thay thế cài đặt Dị ứng an toàn.'**
+  String get persTasteNotAllergyNote;
+
+  /// No description provided for @persIngredientScallion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành lá'**
+  String get persIngredientScallion;
+
+  /// No description provided for @persIngredientCilantro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rau mùi'**
+  String get persIngredientCilantro;
+
+  /// No description provided for @persIngredientMushroom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấm'**
+  String get persIngredientMushroom;
+
+  /// No description provided for @persIngredientTofu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậu phụ'**
+  String get persIngredientTofu;
+
+  /// No description provided for @persIngredientChili.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ớt cay'**
+  String get persIngredientChili;
+
+  /// No description provided for @persIngredientBitterMelon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khổ qua'**
+  String get persIngredientBitterMelon;
+
+  /// No description provided for @persIngredientChicken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt gà'**
+  String get persIngredientChicken;
+
+  /// No description provided for @persIngredientBeef.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt bò'**
+  String get persIngredientBeef;
+
+  /// No description provided for @persIngredientPork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt heo'**
+  String get persIngredientPork;
+
+  /// No description provided for @persIngredientShrimp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tôm'**
+  String get persIngredientShrimp;
+
+  /// No description provided for @persIngredientEgg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trứng'**
+  String get persIngredientEgg;
+
+  /// No description provided for @persIngredientSweetPotato.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoai lang'**
+  String get persIngredientSweetPotato;
+
+  /// No description provided for @persScheduleTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên kế hoạch cho bữa nào và ngày nào?'**
+  String get persScheduleTitle;
+
+  /// No description provided for @persScheduleSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt những bữa bạn tự ăn ngoài để thực đơn gọn và sát thực tế.'**
+  String get persScheduleSubtitle;
+
+  /// No description provided for @persSlotBreakfast.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa sáng'**
+  String get persSlotBreakfast;
+
+  /// No description provided for @persSlotLunch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa trưa'**
+  String get persSlotLunch;
+
+  /// No description provided for @persSlotDinner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa tối'**
+  String get persSlotDinner;
+
+  /// No description provided for @persBreakfastSkip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mình không ăn sáng'**
+  String get persBreakfastSkip;
+
+  /// No description provided for @persBreakfastSelfManaged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mình tự lo bữa sáng'**
+  String get persBreakfastSelfManaged;
+
+  /// No description provided for @persSnackMorning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa phụ sáng'**
+  String get persSnackMorning;
+
+  /// No description provided for @persSnackAfternoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa phụ chiều'**
+  String get persSnackAfternoon;
+
+  /// No description provided for @persPlannedDaysSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các ngày lên thực đơn'**
+  String get persPlannedDaysSection;
+
+  /// No description provided for @persStartDateSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày bắt đầu'**
+  String get persStartDateSection;
+
+  /// No description provided for @persWeekdayMon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 2'**
+  String get persWeekdayMon;
+
+  /// No description provided for @persWeekdayTue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 3'**
+  String get persWeekdayTue;
+
+  /// No description provided for @persWeekdayWed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 4'**
+  String get persWeekdayWed;
+
+  /// No description provided for @persWeekdayThu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 5'**
+  String get persWeekdayThu;
+
+  /// No description provided for @persWeekdayFri.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 6'**
+  String get persWeekdayFri;
+
+  /// No description provided for @persWeekdaySat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thứ 7'**
+  String get persWeekdaySat;
+
+  /// No description provided for @persWeekdaySun.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chủ nhật'**
+  String get persWeekdaySun;
+
+  /// No description provided for @persToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get persToday;
+
+  /// No description provided for @persTomorrow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai'**
+  String get persTomorrow;
+
+  /// No description provided for @persRepeatTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn thoải mái ăn lặp món tới mức nào?'**
+  String get persRepeatTitle;
+
+  /// No description provided for @persRepeatSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.'**
+  String get persRepeatSubtitle;
+
+  /// No description provided for @scoreCoreCoverage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ phủ nguyên liệu chính'**
+  String get scoreCoreCoverage;
+
+  /// No description provided for @scoreSecondaryCoverage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ phủ nguyên liệu phụ'**
+  String get scoreSecondaryCoverage;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

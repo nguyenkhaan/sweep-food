@@ -17,15 +17,16 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final pers = ref.watch(personalizationControllerProvider);
     final mp = pers.mealPlan;
     final cs = context.colors;
     final sweep = context.sweep;
 
     final repeatLabel = switch (mp.schedule.repeatPreference) {
-      RepeatPreference.varietyHigh => 'Đổi món liên tục',
-      RepeatPreference.balanced => 'Cân bằng tiện lợi',
-      RepeatPreference.batchHeavy => 'Nấu 1 mẻ nhiều bữa',
+      RepeatPreference.varietyHigh => l10n.persRepeatVarietyHigh,
+      RepeatPreference.balanced => l10n.persRepeatBalanced,
+      RepeatPreference.batchHeavy => l10n.persRepeatBatchHeavy,
     };
 
     return SafeArea(
@@ -36,14 +37,14 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Thực đơn tuần thông minh',
+              l10n.persQuickSheetTitle,
               style: context.text.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: Gap.xs),
             Text(
-              'Ưu tiên nguyên liệu sắp hết hạn trong tủ lạnh kết hợp mục tiêu của bạn.',
+              l10n.persQuickSheetSubtitle,
               style: context.text.bodyMedium?.copyWith(
                 color: sweep.textSecondary,
               ),
@@ -60,11 +61,17 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
                 spacing: Gap.xs,
                 runSpacing: Gap.xs,
                 children: [
-                  const _SummaryPill(label: '1 người'),
-                  _SummaryPill(label: '${mp.targets.dailyKcal} kcal/ngày'),
-                  _SummaryPill(label: '${mp.targets.dailyProteinG}g đạm'),
+                  _SummaryPill(label: l10n.persQuickSheetOnePerson),
                   _SummaryPill(
-                    label: '${mp.schedule.plannedWeekdays.length} ngày',
+                    label: l10n.persQuickSheetKcalPerDay(mp.targets.dailyKcal),
+                  ),
+                  _SummaryPill(
+                    label: l10n.persQuickSheetProtein(mp.targets.dailyProteinG),
+                  ),
+                  _SummaryPill(
+                    label: l10n.persQuickSheetDays(
+                      mp.schedule.plannedWeekdays.length,
+                    ),
                   ),
                   _SummaryPill(label: repeatLabel),
                 ],
@@ -84,7 +91,7 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
                       Navigator.of(context).pop();
                       onGenerateNow();
                     },
-                    child: const Text('Tạo thực đơn ngay'),
+                    child: Text(l10n.persQuickSheetGenerateCta),
                   ),
                 ),
               ],

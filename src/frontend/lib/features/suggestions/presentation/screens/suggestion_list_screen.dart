@@ -407,6 +407,8 @@ List<SuggestionChip> _stockChips(DishSuggestion suggestion, AppL10n l10n, Sugges
     (label: suggestion.statusLabel, tone: SuggestionChipTone.toBuy),
   if (stock?.rescueNames case final names? when names.isNotEmpty)
     (label: l10n.chipUseNearExpiry(names.length), tone: SuggestionChipTone.nearExpiry),
+  if (suggestion.toBuyCount > 0)
+    (label: l10n.chipToBuy(suggestion.toBuyCount), tone: SuggestionChipTone.toBuy),
 ];
 
 class _FeaturedSuggestionTile extends StatelessWidget {
@@ -558,8 +560,12 @@ class _CompactSuggestionCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: Wrap(spacing: Gap.xxs, runSpacing: Gap.xxs,
-                      children: [for (final chip in chips) _MiniToneChip(chip: chip)])),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _MiniToneChip(chip: chips.first),
+                      ),
+                    ),
                     const SizedBox(width: Gap.xs),
                     InkWell(
                       borderRadius: BorderRadius.circular(Radii.pill),
