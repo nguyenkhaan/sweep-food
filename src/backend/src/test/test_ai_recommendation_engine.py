@@ -8,6 +8,7 @@ from uuid import UUID
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import TextClause
 
 from AI.catalog.errors import CatalogNotLoadedError
 from AI.catalog.master_index import merge_pantry_items
@@ -517,6 +518,9 @@ def test_fallback_to_heuristic(snapshot: CatalogSnapshot) -> None:
 class _EmptySession:
     async def execute(self, _statement: object) -> object:
         class _Result:
+            def one(self) -> tuple[int, ...]:
+                return (0,) * 8
+
             def scalars(self) -> "_Result":
                 return self
 
@@ -565,10 +569,17 @@ async def test_snapshot_caching_and_invalidation() -> None:
 
             self.calls: list[list[object]] = [[_R()], [], [], []]
 
-        async def execute(self, _statement: object) -> object:
-            items = self.calls.pop(0) if self.calls else []
+        async def execute(self, statement: object) -> object:
+            items = (
+                []
+                if isinstance(statement, TextClause)
+                else (self.calls.pop(0) if self.calls else [])
+            )
 
             class _Result:
+                def one(self) -> tuple[int, ...]:
+                    return (1,) * 8
+
                 def scalars(self) -> "_Result":
                     return self
 

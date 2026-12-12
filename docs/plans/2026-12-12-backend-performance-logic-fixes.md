@@ -65,8 +65,8 @@ async def test_plan_recipe_check_read_only_does_not_lock_profile() -> None:
 
 - [x] **Step 4: Chạy** `uv run pytest src/test/test_meal_plan_lifecycle_service.py src/test/test_cooking_service.py src/test/test_cooking_router.py src/test/test_meal_plan_proposal_service.py -q` → PASS.
 
-- [x] **Đã thực hiện (2026-12-12, chưa commit).** Đã cập nhật monkeypatch `load_snapshot` → `get_catalog_snapshot` trong `test_meal_plan_lifecycle_service.py` và `test_meal_plan_proposal_service.py`; thêm assert không có `FOR UPDATE` cho preview/availability trong `test_cooking_service.py`; toàn bộ suite 1165 passed.
-- [ ] **Step 5: Commit** `perf(meal-plan): reuse cached catalog snapshot in recipe safety check`
+- [x] **Đã thực hiện (2026-12-12).** Đã cập nhật monkeypatch `load_snapshot` → `get_catalog_snapshot` trong `test_meal_plan_lifecycle_service.py` và `test_meal_plan_proposal_service.py`; thêm assert không có `FOR UPDATE` cho preview/availability trong `test_cooking_service.py`; toàn bộ suite 1165 passed.
+- [x] **Step 5: Commit** `perf(meal-plan): reuse cached catalog snapshot in recipe safety check`
 
 ---
 
@@ -82,7 +82,7 @@ Lỗi: `get_catalog_snapshot` tải lại toàn bộ catalog + `json.dumps`/sha2
 - Produces: `async def catalog_fingerprint(session: AsyncSession) -> tuple[int, ...]` (module `AI.catalog.snapshot`)
 - `get_catalog_snapshot(session)` giữ nguyên chữ ký.
 
-- [ ] **Step 1: Viết test thất bại** (monkeypatch `catalog_fingerprint`, `load_snapshot`, `monotonic`)
+- [x] **Step 1: Viết test thất bại** (monkeypatch `catalog_fingerprint`, `load_snapshot`, `monotonic`)
 
 ```python
 async def test_snapshot_refresh_skips_reload_when_fingerprint_unchanged(monkeypatch) -> None:
@@ -97,18 +97,19 @@ async def test_snapshot_refresh_reloads_when_fingerprint_changes(monkeypatch) ->
 
 (Gọi `invalidate_catalog_snapshot()` ở đầu mỗi test để cô lập cache toàn cục.)
 
-- [ ] **Step 2: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py -q -k snapshot_refresh` → FAIL.
+- [x] **Step 2: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py -q -k snapshot_refresh` → FAIL.
 
-- [ ] **Step 2b: Sửa fake.** Mở rộng `_CatalogSession.execute` trong `test_ai_snapshot_regressions.py`: khi nhận `TextClause` thì trả fingerprint tính từ `repr(self.rows)`; cập nhật số query kỳ vọng trong các test refresh/concurrent/failure/empty/warm-up (mỗi lần load thêm 1 query).
+- [x] **Step 2b: Sửa fake.** Mở rộng `_CatalogSession.execute` trong `test_ai_snapshot_regressions.py`: khi nhận `TextClause` thì trả fingerprint tính từ `repr(self.rows)`; cập nhật số query kỳ vọng trong các test refresh/concurrent/failure/empty/warm-up (mỗi lần load thêm 1 query).
 
-- [ ] **Step 3: Cài đặt.**
+- [x] **Step 3: Cài đặt.**
   - `catalog_fingerprint`: **một** `SELECT` gồm 8 scalar subquery — `(SELECT count(*) FROM recipes)`, `(SELECT coalesce(sum(hashtext(t::text)), 0) FROM recipes t)`, rồi tương tự cho `recipe_ingredients`, `master_ingredients`, `ingredient_aliases` — ép `int()` từng cột thành `tuple[int, ...]` (không dùng `UNION ALL`: thứ tự dòng không được đảm bảo). Hash toàn dòng → bắt được cả sửa tại chỗ (`recipe_ingredients` không có `updated_at`).
   - Thêm global `_SNAPSHOT_FINGERPRINT: tuple[int, ...] | None`. Fingerprint luôn tính **trước** `load_snapshot`, trong cùng lock (tính sau sẽ bỏ lỡ thay đổi xảy ra giữa hai lần gọi). Lỗi của fingerprint lan ra như lỗi load (không gia hạn `_SNAPSHOT_LOADED_AT`). Khi hết 60 s: tính fingerprint; nếu bằng giá trị cũ → chỉ cập nhật `_SNAPSHOT_LOADED_AT` và trả cache; nếu khác → `load_snapshot` rồi lưu fingerprint mới. `warm_up` cũng lưu fingerprint; `invalidate_catalog_snapshot` reset nó.
   - Trong `load_snapshot`, chuyển phần `json.dumps` + sha256 sang `await asyncio.to_thread(...)` (hàm thuần `_content_revision(recipes, ingredients, master_rows) -> str`).
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py src/test/test_ai_recommendation_engine.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py src/test/test_ai_recommendation_engine.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `perf(catalog): skip snapshot reload when catalog fingerprint is unchanged`
+- [x] **Đã thực hiện (2026-12-12).** SQL fingerprint đã chạy thử trên PostgreSQL 17 tạm (bảng rỗng → 0, sửa 1 dòng → hash đổi, 12k dòng ≈ 15 ms). Cập nhật fake trong `test_ai_snapshot_regressions.py` và `test_ai_recommendation_engine.py`; toàn bộ suite 1168 passed.
+- [x] **Step 5: Commit** `perf(catalog): skip snapshot reload when catalog fingerprint is unchanged`
 
 ---
 
