@@ -5,7 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
+import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/score_breakdown.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
@@ -43,7 +49,67 @@ class _ActivePantryListController extends PantryListController {
   ];
 }
 
+class _RetryPantry extends _ActivePantryListController {
+  _RetryPantry(this.isOffline);
+  final bool Function() isOffline;
+
+  @override
+  Future<List<PantryItem>> build() async {
+    if (isOffline()) throw const NetworkFailure();
+    return super.build();
+  }
+}
+
+Future<void> _waitForRankedCards(WidgetTester tester) async {
+  final firstDish = find.text('Salad bơ ức gà');
+  for (var i = 0; i < 40 && firstDish.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(firstDish, findsOneWidget);
+}
+
 void main() {
+  testWidgets('a failed pantry load offers retry instead of an empty pantry', (tester) async {
+    var offline = true;
+    final repo = MockSuggestionRepository();
+    registerFallbackValue(const SuggestionRequest());
+    when(() => repo.fetch(any())).thenAnswer((call) async {
+      final request = call.positionalArguments.single as SuggestionRequest;
+      expect(request.pantryItems.single.name, 'Thịt bò');
+      return Right([DishSuggestion(
+        dish: getLocalDish('d1').copyWith(name: 'Bò xào'),
+        breakdown: const ScoreBreakdown(),
+      )]);
+    });
+    await tester.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        ...confirmedSafetyOverrides(),
+        suggestionRepositoryProvider.overrideWithValue(repo),
+        aiServiceHealthProvider.overrideWith(
+          (_) async => AiServiceHealthDto.fromJson({'status': 'ready'}),
+        ),
+        suggestionStockProvider.overrideWith((_, _) => null),
+        pantryListControllerProvider.overrideWith(() => _RetryPantry(() => offline)),
+      ],
+      child: MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: const SuggestionListScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa đủ nguyên liệu để gợi ý'), findsNothing);
+    expect(find.text('Thử lại'), findsOneWidget);
+    verifyNever(() => repo.fetch(any()));
+    offline = false;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bò xào'), findsOneWidget);
+  });
+
   testWidgets(
     'renders ranked cards with fit_reasons, disclaimer, and opens score-breakdown sheet',
     (tester) async {
@@ -66,10 +132,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1000));
-
-      expect(find.text('Salad bơ ức gà'), findsOneWidget);
+      await _waitForRankedCards(tester);
       expect(find.text('Canh chua cá lóc'), findsOneWidget);
       expect(find.textContaining('món hợp nhất'), findsOneWidget);
       expect(find.text('Ước tính thiếu 2'), findsOneWidget);

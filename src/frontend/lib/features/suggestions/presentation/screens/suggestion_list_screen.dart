@@ -41,7 +41,8 @@ class SuggestionListScreen extends ConsumerWidget {
     final async = ref.watch(suggestionListControllerProvider);
     final results = async.asData?.value;
     final aiHealth = ref.watch(aiServiceHealthProvider);
-    final pantry = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
+    final pantryState = ref.watch(pantryListControllerProvider);
+    final pantry = pantryState.asData?.value ?? const <PantryItem>[];
     final cs = context.colors;
     final sweep = context.sweep;
     final count = allowed && !async.isLoading ? async.asData?.value.length : null;
@@ -64,9 +65,17 @@ class SuggestionListScreen extends ConsumerWidget {
                     .read(suggestionListControllerProvider.notifier)
                     .refresh(),
                 child: AsyncValueWidget<List<DishSuggestion>>(
-                  value: async.isLoading ? const AsyncLoading() : async,
-                  onRetry: () =>
-                      ref.invalidate(suggestionListControllerProvider),
+                  value: pantryState.hasError
+                      ? AsyncError(pantryState.error!, pantryState.stackTrace!)
+                      : async.isLoading ? const AsyncLoading() : async,
+                  onRetry: () {
+                    ref.invalidate(aiServiceHealthProvider);
+                    if (pantryState.hasError) {
+                      ref.invalidate(pantryListControllerProvider);
+                    } else {
+                      ref.invalidate(suggestionListControllerProvider);
+                    }
+                  },
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
                   data: (items) => Column(children: [
                     Expanded(child: _List(key: ValueKey(initialFilter),

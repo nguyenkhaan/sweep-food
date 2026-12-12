@@ -469,6 +469,7 @@ async def test_batches_of_one_ingredient_reach_the_engine_as_one_item() -> None:
     assert len(items) == 1
     assert items[0].quantity_g == 600
     assert items[0].hours_to_expire == 10
+    assert items[0].expiring_g == 400
     assert items[0].code == "7001"
 
 
@@ -536,14 +537,17 @@ async def test_items_without_saved_stock_keep_client_urgency_for_rescue() -> Non
     response = await service.recommend(
         USER_ID,
         RecommendationRequestDTO(
-            items=[{"name": "Spinach", "quantity_g": 200, "hours_to_expire": 6}]
+            items=[
+                {"name": "Spinach", "quantity_g": 100, "hours_to_expire": 2},
+                {"name": "Spinach", "quantity_g": 200, "hours_to_expire": 200},
+            ]
         ),
     )
 
     detail = response.items[0].rescued_details[0]
-    assert detail.rescued_g == 200
-    assert detail.expiring_g == 200
-    assert detail.expires_at == NOW + timedelta(hours=6)
+    assert detail.rescued_g == 100
+    assert detail.expiring_g == 100
+    assert detail.expires_at == NOW + timedelta(hours=2)
 
 
 @pytest.mark.anyio

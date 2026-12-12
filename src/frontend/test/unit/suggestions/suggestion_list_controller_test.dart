@@ -9,6 +9,8 @@ import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/score_breakdown.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/dishes/data/models/recipe_dto.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
@@ -23,6 +25,11 @@ import '../../helpers/mocks.dart';
 import '../../helpers/test_providers.dart';
 
 class MockDishRemoteDataSource extends Mock implements DishRemoteDataSource {}
+
+class _EmptyPantry extends PantryListController {
+  @override
+  Future<List<PantryItem>> build() async => const [];
+}
 
 class _ChangingSession extends SessionController {
   @override
@@ -386,6 +393,7 @@ void main() {
       final container = createContainer(
         overrides: [
           ...confirmedSafetyOverrides(),
+          pantryListControllerProvider.overrideWith(_EmptyPantry.new),
           suggestionRepositoryProvider.overrideWithValue(repo),
         ],
       );
@@ -416,6 +424,7 @@ void main() {
           Right(++calls == 1 ? [fish] : <DishSuggestion>[]));
       final container = createContainer(overrides: [
         ...confirmedSafetyOverrides().skip(1),
+        pantryListControllerProvider.overrideWith(_EmptyPantry.new),
         sessionControllerProvider.overrideWith(_ChangingSession.new),
         suggestionRepositoryProvider.overrideWithValue(repo),
       ]);
@@ -436,6 +445,7 @@ void main() {
       ));
       final container = createContainer(overrides: [
         ...confirmedSafetyOverrides(),
+        pantryListControllerProvider.overrideWith(_EmptyPantry.new),
         suggestionRepositoryProvider.overrideWithValue(repo),
       ]);
       await container.read(sessionControllerProvider.future);
