@@ -5,8 +5,10 @@
 # production, Render sẽ cố chuyển service production sang project này và báo lỗi
 # "cannot move service out of environment with linked env groups".
 #
-# Biến môi trường: dùng CHUNG env group production (sweep-food-backend-prod), nên giống
-# production. Biến khai báo ở cấp service được ưu tiên hơn biến cùng tên trong group.
+# Biến môi trường: env group sweep-food-backend-perf — bản DUPLICATE của group production
+# (sweep-food-backend-prod), tạo thủ công trên Render trong project này. Không dùng thẳng
+# group production vì group đó thuộc project khác.
+# Biến khai báo ở cấp service được ưu tiên hơn biến cùng tên trong group.
 # Chỉ ghi đè những biến bắt buộc phải khác:
 #
 #   DATABASE_URL  (Render hỏi 2 lần: cho API và cho worker — điền CÙNG một giá trị)
@@ -37,7 +39,7 @@ projects:
         url: docker.io/cloudian17/sweep-food-backend:latest
       plan: 0.5c-512mb
       envVars:
-      - fromGroup: sweep-food-backend-prod
+      - fromGroup: sweep-food-backend-perf
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
@@ -56,7 +58,7 @@ projects:
         url: docker.io/cloudian17/sweep-food-backend:latest
       plan: 0.5c-512mb
       envVars:
-      - fromGroup: sweep-food-backend-prod
+      - fromGroup: sweep-food-backend-perf
       # Nhập CÙNG giá trị với DATABASE_URL của sweep-food-backend-perf.
       # (Không dùng fromService/envVarKey: biến sync:false chưa có giá trị lúc Render
       # tạo worker nên thao tác tạo worker bị hủy.)
