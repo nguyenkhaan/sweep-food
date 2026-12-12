@@ -156,7 +156,7 @@ Lỗi: `find_refresh_session` chạy Argon2 verify (~85–100 ms, đồng bộ) 
 - `AuthService.parse_refresh_token(refresh_token: str) -> RefreshTokenClaims` (đổi kiểu trả về)
 - `AuthService.find_refresh_session(claims: RefreshTokenClaims, refresh_token: str) -> AuthSessionModel | None`
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_refresh_token_carries_session_id_claim() -> None:
@@ -176,18 +176,19 @@ async def test_legacy_refresh_token_without_sid_still_works() -> None:
     assert (await service.refresh_access_token(legacy_token)).access_token
 ```
 
-- [ ] **Step 2: Chạy** `uv run pytest src/test/test_auth_service.py -q -k "sid or legacy"` → FAIL.
+- [x] **Step 2: Chạy** `uv run pytest src/test/test_auth_service.py -q -k "sid or legacy"` → FAIL.
 
-- [ ] **Step 3: Cài đặt.**
+- [x] **Step 3: Cài đặt.**
   - `_create_refresh_token`: sinh `session_id = generate_uuid7()` trước, gán `AuthSessionModel(id=session_id, …)`, thêm `"sid": str(session_id)` vào payload JWT.
   - `parse_refresh_token`: đọc `sid` tuỳ chọn (sai định dạng → `SessionNotFoundError`).
   - `find_refresh_session`: có `session_id` → giữ nguyên các điều kiện `user_id`/`revoked_at`/`expires_at` và thêm `AuthSessionModel.id == claims.session_id`; đọc bằng `.scalars().all()` và chỉ verify phần tử đầu (giữ tương thích hàng đợi fake hiện có); không có → giữ vòng lặp cũ (tương thích token cũ, hết hạn tự nhiên sau `JWT_REFRESH_TOKEN_TTL_DAYS`).
   - Mọi lời gọi `compare_hash`/`hashing` trong `AuthService` đi qua `await run_in_threadpool(...)` (`starlette.concurrency`).
   - `logout`: so `claims.user_id != user_id` như cũ.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_auth_service.py src/test/test_auth_router.py src/test/test_auth_middleware.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_auth_service.py src/test/test_auth_router.py src/test/test_auth_middleware.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `perf(auth): look up refresh session by sid and offload argon2`
+- [x] **Đã thực hiện (2026-12-12).** Thêm test `sid` claim, chỉ verify 1 session (soi WHERE), token cũ không `sid`, `sid` sai định dạng → 401; toàn bộ suite 1174 passed.
+- [x] **Step 5: Commit** `perf(auth): look up refresh session by sid and offload argon2`
 
 ---
 

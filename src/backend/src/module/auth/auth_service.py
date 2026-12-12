@@ -1,5 +1,6 @@
 """Business logic for registration, password authentication, and sessions."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
@@ -8,6 +9,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from src.core.setting import (
     JWT_ACCESS_SECRET,
@@ -17,6 +19,7 @@ from src.core.setting import (
 )
 from src.helper.pwd_hash import compare_hash, hashing
 from src.model.auth_session_model import AuthSessionModel
+from src.model.base import generate_uuid7
 from src.model.enum_model import AccountStatus, OTPChannel, OTPPurpose, UserRole
 from src.model.user_model import UserModel
 from src.module.auth.auth_dto import (
@@ -76,6 +79,14 @@ class SessionNotFoundError(AuthDomainError):
     default_detail = "Session was not found"
 
 
+@dataclass(frozen=True, slots=True)
+class RefreshTokenClaims:
+    """Verified identity claims of one refresh JWT."""
+
+    user_id: UUID
+    session_id: UUID | None
+
+
 class AuthService:
     """Handle one authentication operation per public service method."""
 
@@ -109,7 +120,7 @@ class AuthService:
                 name=request.name,
                 email=request.email,
                 phone_e164=request.phone,
-                password_hash=hashing(request.password),
+                password_hash=await run_in_threadpool(hashing, request.password),
                 status=AccountStatus.UNVERIFIED,
             )
             self.db_session.add(user)
@@ -212,7 +223,9 @@ class AuthService:
             user = await self.find_user_by_phone(request.phone)
             if user is None or user.status is not AccountStatus.ACTIVE:
                 raise AccountNotActiveError("Password cannot be changed")
-            user.password_hash = hashing(request.new_password)
+            user.password_hash = await run_in_threadpool(
+                hashing, request.new_password
+            )
             await self.revoke_user_sessions(user.id)
             await self.db_session.commit()
         except SQLAlchemyError as error:
@@ -231,7 +244,9 @@ class AuthService:
             if (
                 user is None
                 or user.status is not AccountStatus.ACTIVE
-                or not compare_hash(request.password, user.password_hash)
+                or not await run_in_threadpool(
+                    compare_hash, request.password, user.password_hash
+                )
             ):
                 raise InvalidCredentialsError("Invalid phone or password")
             token_pair = await self._create_token_pair(
@@ -247,10 +262,10 @@ class AuthService:
 
     async def refresh_access_token(self, refresh_token: str) -> AccessTokenDTO:
         """Create a new access JWT from one active refresh JWT session."""
-        user_id = self.parse_refresh_token(refresh_token)
+        claims = self.parse_refresh_token(refresh_token)
         try:
-            user = await self.find_active_user(user_id)
-            session = await self.find_refresh_session(user_id, refresh_token)
+            user = await self.find_active_user(claims.user_id)
+            session = await self.find_refresh_session(claims, refresh_token)
             if session is None:
                 raise SessionNotFoundError("Refresh token is invalid")
             session.last_used_at = datetime.now(UTC)
@@ -263,11 +278,11 @@ class AuthService:
 
     async def logout(self, user_id: UUID, refresh_token: str) -> None:
         """Revoke the refresh-token session owned by the authenticated user."""
-        refresh_user_id = self.parse_refresh_token(refresh_token)
-        if refresh_user_id != user_id:
+        claims = self.parse_refresh_token(refresh_token)
+        if claims.user_id != user_id:
             raise SessionNotFoundError("Session was not found")
         try:
-            session = await self.find_refresh_session(user_id, refresh_token)
+            session = await self.find_refresh_session(claims, refresh_token)
             if session is None:
                 raise SessionNotFoundError("Session was not found")
             session.revoked_at = datetime.now(UTC)
@@ -399,20 +414,28 @@ class AuthService:
 
     async def find_refresh_session(
         self,
-        user_id: UUID,
+        claims: RefreshTokenClaims,
         refresh_token: str,
     ) -> AuthSessionModel | None:
-        """Find the active session whose stored hash matches a refresh JWT."""
-        now = datetime.now(UTC)
-        result = await self.db_session.execute(
-            select(AuthSessionModel).where(
-                AuthSessionModel.user_id == user_id,
-                AuthSessionModel.revoked_at.is_(None),
-                AuthSessionModel.expires_at > now,
-            )
+        """Find the active session whose stored hash matches a refresh JWT.
+
+        Tokens carrying ``sid`` verify one session; legacy tokens without it
+        fall back to scanning the user's active sessions until they expire.
+        """
+        statement = select(AuthSessionModel).where(
+            AuthSessionModel.user_id == claims.user_id,
+            AuthSessionModel.revoked_at.is_(None),
+            AuthSessionModel.expires_at > datetime.now(UTC),
         )
-        for session in result.scalars().all():
-            if compare_hash(refresh_token, session.refresh_token_hash):
+        if claims.session_id is not None:
+            statement = statement.where(AuthSessionModel.id == claims.session_id)
+        sessions = (await self.db_session.execute(statement)).scalars().all()
+        if claims.session_id is not None:
+            sessions = sessions[:1]
+        for session in sessions:
+            if await run_in_threadpool(
+                compare_hash, refresh_token, session.refresh_token_hash
+            ):
                 return session
         return None
 
@@ -441,9 +464,11 @@ class AuthService:
         refresh_expires_at = datetime.now(UTC) + timedelta(
             days=JWT_REFRESH_TOKEN_TTL_DAYS,
         )
+        session_id = generate_uuid7()
         refresh_token = JwtService.generate_jwt(
             {
                 "sub": str(user.id),
+                "sid": str(session_id),
                 "roles": [user.role.value],
                 "purpose": "refresh",
                 "exp": refresh_expires_at.timestamp(),
@@ -451,8 +476,9 @@ class AuthService:
             JWT_REFRESH_SECRET,
         )
         session = AuthSessionModel(
+            id=session_id,
             user_id=user.id,
-            refresh_token_hash=hashing(refresh_token),
+            refresh_token_hash=await run_in_threadpool(hashing, refresh_token),
             token_family_id=uuid4(),
             ip_address=None,
             user_agent=user_agent,
@@ -496,26 +522,29 @@ class AuthService:
         )
 
     @staticmethod
-    def parse_refresh_token(refresh_token: str) -> UUID:
-        """Verify refresh JWT signature, purpose, subject, and role claims."""
+    def parse_refresh_token(refresh_token: str) -> RefreshTokenClaims:
+        """Verify refresh JWT signature, purpose, subject, session, and roles."""
         try:
             payload = JwtService.verify_jwt(refresh_token, JWT_REFRESH_SECRET)
         except (JwtVerificationError, ValueError) as error:
             raise SessionNotFoundError("Refresh token is invalid") from error
         raw_subject = payload.get("sub")
+        raw_session_id = payload.get("sid")
         raw_roles = payload.get("roles")
         if (
             not isinstance(raw_subject, str)
             or not isinstance(raw_roles, list)
             or not raw_roles
             or payload.get("purpose") != "refresh"
+            or (raw_session_id is not None and not isinstance(raw_session_id, str))
         ):
             raise SessionNotFoundError("Refresh token is invalid")
         try:
             user_id = UUID(raw_subject)
+            session_id = UUID(raw_session_id) if raw_session_id is not None else None
             roles = tuple(UserRole(role) for role in raw_roles if isinstance(role, str))
         except ValueError as error:
             raise SessionNotFoundError("Refresh token is invalid") from error
         if not roles or len(roles) != len(raw_roles):
             raise SessionNotFoundError("Refresh token is invalid")
-        return user_id
+        return RefreshTokenClaims(user_id=user_id, session_id=session_id)
