@@ -1,0 +1,50 @@
+# Exported from Render on 2026-12-12T09:05:41Z
+version: "1"
+projects:
+- name: sweep-food-load-perf
+  environments:
+  - name: Production
+    services:
+    - type: web
+      name: sweep-food-backend
+      runtime: image
+      image:
+        url: docker.io/cloudian17/sweep-food-backend:latest
+      plan: 0.5c-512mb
+      envVars:
+      - fromGroup: sweep-food-backend-prod
+      region: singapore
+      preDeployCommand: alembic upgrade head
+      healthCheckPath: /api/health/liveness
+      autoDeployTrigger: "off"
+    - type: worker
+      name: sweep-food-worker
+      runtime: image
+      image:
+        url: docker.io/cloudian17/sweep-food-backend:latest
+      plan: 0.5c-512mb
+      envVars:
+      - fromGroup: sweep-food-backend-prod
+      region: singapore
+      dockerCommand: arq src.module.notification.notification_worker.WorkerSettings
+      autoDeployTrigger: "off"
+    - type: pserv
+      name: sweep-food-wiremock
+      runtime: image
+      image:
+        url: docker.io/cloudian17/sweep-food-wiremock:latest
+      plan: 0.5c-512mb
+      envVars:
+      - key: JAVA_OPTS
+        sync: false
+      - key: WIREMOCK_OPTIONS
+        sync: false
+      region: singapore
+      autoDeployTrigger: "off"
+    - type: keyvalue
+      name: sweep-food-redis
+      plan: free
+      region: singapore
+      maxmemoryPolicy: noeviction
+      persistenceMode: "off"
+      ipAllowList: []
