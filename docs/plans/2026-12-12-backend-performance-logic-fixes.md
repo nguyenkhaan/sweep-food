@@ -354,7 +354,7 @@ Lỗi (mức thấp): `MealPlanProposalService._solve` dựng `RecommendationEng
 - Produces: `def engine_for_snapshot(snapshot: CatalogSnapshot, model_path: str | Path | None = None) -> RecommendationEngine` trong module mới `src/backend/AI/recommendation/engine_cache.py` (không phụ thuộc FastAPI/db) — cache một engine theo `snapshot.revision`, bảo vệ bằng `threading.Lock`. `get_recommendation_engine` gọi `await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)` để không chặn event loop khi đang dựng.
 - `MealPlanProposalService._solve(engine: RecommendationEngine, snapshot, profile, stock, pantry, body, warnings)` nhận engine làm tham số đầu.
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_engine_for_snapshot_reuses_engine_for_same_revision(monkeypatch) -> None:
@@ -366,13 +366,14 @@ def test_engine_for_snapshot_rebuilds_on_new_revision(...) -> None:
     assert builds == 2
 ```
 
-- [ ] **Step 2: Chạy** → FAIL.
+- [x] **Step 2: Chạy** → FAIL.
 
-- [ ] **Step 3: Cài đặt** `engine_for_snapshot` (kèm hàm `reset_engine_cache()` cho test, dùng trong fixture autouse); `propose` gọi `engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)` rồi truyền vào `_solve`. Sửa 4 test đang patch `meal_plan_proposal_service.RecommendationEngine` (patch `engine_for_snapshot` thay thế) và 3 test gọi `_solve(snapshot, …)` trực tiếp (truyền engine giả làm tham số đầu).
+- [x] **Step 3: Cài đặt** `engine_for_snapshot` (kèm hàm `reset_engine_cache()` cho test, dùng trong fixture autouse); `propose` gọi `engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)` rồi truyền vào `_solve`. Sửa 4 test đang patch `meal_plan_proposal_service.RecommendationEngine` (patch `engine_for_snapshot` thay thế) và 3 test gọi `_solve(snapshot, …)` trực tiếp (truyền engine giả làm tham số đầu).
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_meal_plan_proposal_service.py src/test/test_recommendation_ai_service.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_meal_plan_proposal_service.py src/test/test_recommendation_ai_service.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `perf(meal-plan): reuse cached recommendation engine for proposals`
+- [x] **Đã thực hiện (2026-12-12).** Module mới `AI/recommendation/engine_cache.py` (`engine_for_snapshot`, `reset_engine_cache`); `_solve` giữ không annotate kiểu để mypy không kiểm tra lại thân hàm (4 lỗi kiểu có sẵn bị lộ nếu annotate — ngoài phạm vi); toàn bộ suite 1189 passed.
+- [x] **Step 5: Commit** `perf(meal-plan): reuse cached recommendation engine for proposals`
 
 ---
 

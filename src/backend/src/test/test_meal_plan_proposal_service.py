@@ -34,9 +34,7 @@ from src.service.fefo_service import FEFOService
 def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
     module = "src.module.meal_plans.meal_plan_proposal_service"
     ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
-    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *args, **kwargs: SimpleNamespace(
-        ranker=ranker, categories_map={},
-    ))
+    engine = SimpleNamespace(ranker=ranker, categories_map={})
     monkeypatch.setattr(f"{module}.evaluate_candidate_restrictions", lambda *args: (True, [], [], "FIT"))
     monkeypatch.setattr(f"{module}.requirements", lambda *args: {("x", "GRAM"): 1})
     captured = {}
@@ -62,7 +60,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
         cooking_styles=["quick_easy"], loved_ingredients=["cà rốt"],
         target_daily_protein_g=100,
     )
-    result = MealPlanProposalService._solve(snapshot, {"scenario_type": "default"}, [], [], body, [])
+    result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], [], body, [])
     assert captured["scores"] == pytest.approx([0.3249])
     assert captured["nutrition"] == [(500, 30)]
     assert "PARTIAL_NUTRITION_DATA" not in result.warnings
@@ -107,7 +105,7 @@ def test_nutrition_requires_complete_confident_finite_evidence():
 def test_self_managed_breakfast_reserves_daily_target_share(monkeypatch, self_managed, input_kcal, input_protein, kcal, protein):
     module = "src.module.meal_plans.meal_plan_proposal_service"
     ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
-    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *a, **kw: SimpleNamespace(ranker=ranker, categories_map={}))
+    engine = SimpleNamespace(ranker=ranker, categories_map={})
     monkeypatch.setattr(f"{module}.evaluate_candidate_restrictions", lambda *a: (True, [], [], "FIT"))
     monkeypatch.setattr(f"{module}.requirements", lambda *a: {("x", "GRAM"): 1})
     captured = {}
@@ -119,7 +117,7 @@ def test_self_managed_breakfast_reserves_daily_target_share(monkeypatch, self_ma
     body = MealPlanProposalRequestDTO(starts_on=date(2026, 1, 1), days=1, slots=["LUNCH"], servings=1,
                                       target_daily_kcal=input_kcal, target_daily_protein_g=input_protein, breakfast_self_managed=self_managed,
                                       lunch_style="warm")
-    MealPlanProposalService._solve(snapshot, {"scenario_type": "default"}, [], [], body, [])
+    MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], [], body, [])
     assert captured["target_daily_kcal"] == kcal
     assert captured["target_daily_protein_g"] == protein
     assert captured["lunch_scores"] == [1]
@@ -179,15 +177,14 @@ def _snapshot(recipe_id):
         ingredients_by_recipe={str(recipe_id): [row]}, master_by_code={})
 
 
-def test_infeasible_proposal_reports_evaluated_recipe_decision(monkeypatch):
-    module = "src.module.meal_plans.meal_plan_proposal_service"
-    monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *a, **kw: SimpleNamespace(categories_map={}))
+def test_infeasible_proposal_reports_evaluated_recipe_decision():
+    engine = SimpleNamespace(categories_map={})
     recipe_id = uuid4()
     snapshot = _snapshot(recipe_id)
     snapshot.recipes = list(snapshot.recipes_by_id.values())
     snapshot.ingredients_by_recipe[str(recipe_id)] = [{"id": "line", "cleaned_name": "dầu mè"}]
     body = MealPlanProposalRequestDTO(starts_on=date(2026, 12, 7), days=1, slots=["LUNCH"], servings=1)
-    result = MealPlanProposalService._solve(snapshot, {"allergies": ["sesame"]}, [], [], body, [])
+    result = MealPlanProposalService._solve(engine, snapshot, {"allergies": ["sesame"]}, [], [], body, [])
     assert result.status == "INFEASIBLE" and result.items == []
     assert "ALLERGEN_CHECK_REQUIRED" in result.warnings
     assert result.safety_diagnostic.recipe_id == str(recipe_id)
@@ -421,7 +418,10 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
             self.ranker = Ranker()
 
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_proposal_service.engine_for_snapshot",
+        lambda snap, model_path=None: Engine(snap, model_path),
+    )
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.datetime", FixedDateTime)
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
     result = await MealPlanProposalService(session).propose(uuid4(), body)
@@ -479,7 +479,10 @@ async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
             self.ranker = Ranker()
 
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_proposal_service.engine_for_snapshot",
+        lambda snap, model_path=None: Engine(snap, model_path),
+    )
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
     result = await MealPlanProposalService(session).propose(uuid4(), body)
     assert result.status in {"OPTIMAL", "FEASIBLE"}
