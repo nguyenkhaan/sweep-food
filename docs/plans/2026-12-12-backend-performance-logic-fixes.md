@@ -200,7 +200,7 @@ Lỗi: `create_leftover` không chống gửi lặp; `get_cooking_history_detail
 - Modify: `src/backend/src/module/cooking/cooking_service.py:295-363,431-439`
 - Test: `src/backend/src/test/test_cooking_history.py`
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_create_leftover_rejects_second_leftover_for_session() -> None:
@@ -215,13 +215,14 @@ async def test_history_detail_tolerates_duplicate_leftovers() -> None:
     assert "LIMIT" in sql and "ORDER BY inventory_batches.created_at" in sql
 ```
 
-- [ ] **Step 2: Chạy** `uv run pytest src/test/test_cooking_history.py -q` → FAIL.
+- [x] **Step 2: Chạy** `uv run pytest src/test/test_cooking_history.py -q` → FAIL.
 
-- [ ] **Step 3: Sửa.** `create_leftover`: lấy session bằng `_find_locked_session` (FOR UPDATE, tuần tự hoá request đồng thời), sau đó query batch `source_cooking_session_id == session.id AND source == LEFTOVER` `.limit(1)`; có → raise `CookingCompletionConflictError("Leftover already exists for this cooking session")`. `get_cooking_history_detail`: thêm `.order_by(InventoryBatchModel.created_at).limit(1)`, giữ `.scalar_one_or_none()`.
+- [x] **Step 3: Sửa.** `create_leftover`: lấy session bằng `_find_locked_session` (FOR UPDATE, tuần tự hoá request đồng thời), sau đó query batch `source_cooking_session_id == session.id AND source == LEFTOVER` `.limit(1)`; có → raise `CookingCompletionConflictError("Leftover already exists for this cooking session")`. `get_cooking_history_detail`: thêm `.order_by(InventoryBatchModel.created_at).limit(1)`, giữ `.scalar_one_or_none()`.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_cooking_history.py src/test/test_cooking_leftover_history_router.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_cooking_history.py src/test/test_cooking_leftover_history_router.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `fix(cooking): prevent duplicate leftovers per cooking session`
+- [x] **Đã thực hiện (2026-12-12).** Thêm helper `_find_leftover_batch` (ORDER BY created_at, id + LIMIT 1) dùng chung cho tạo leftover và lịch sử; toàn bộ suite 1176 passed.
+- [x] **Step 5: Commit** `fix(cooking): prevent duplicate leftovers per cooking session`
 
 ---
 

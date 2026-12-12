@@ -301,12 +301,18 @@ class CookingService:
         session_id: UUID,
         request: CreateCookedLeftoverRequestDTO,
     ) -> CookedLeftoverResponseDTO:
-        """Create a COOKED_FOOD batch linked to a completed cooking session."""
+        """Create the single COOKED_FOOD batch linked to a completed cooking session."""
         try:
-            cooking_session = await self._find_session_by_id(user_id, session_id)
+            # Locking the session serializes concurrent requests, so the
+            # second one sees the first leftover and is rejected.
+            cooking_session = await self._find_locked_session(user_id, session_id)
             if cooking_session.status is not CookingSessionStatus.COMPLETED:
                 raise CookingCompletionConflictError(
                     "Leftovers can only be created for completed cooking sessions",
+                )
+            if await self._find_leftover_batch(cooking_session.id) is not None:
+                raise CookingCompletionConflictError(
+                    "Leftover already exists for this cooking session",
                 )
             recipe = await self._find_recipe(cooking_session.recipe_id)
 
@@ -433,13 +439,7 @@ class CookingService:
                 for c in consumptions_result.scalars().all()
             ]
 
-            leftover_result = await self.db_session.execute(
-                select(InventoryBatchModel).where(
-                    InventoryBatchModel.source_cooking_session_id == cooking_session.id,
-                    InventoryBatchModel.source == InventorySource.LEFTOVER,
-                ),
-            )
-            leftover_batch = leftover_result.scalar_one_or_none()
+            leftover_batch = await self._find_leftover_batch(cooking_session.id)
 
             return CookingHistoryDetailResponseDTO(
                 session=self.helper.to_session_dto(cooking_session),
@@ -452,6 +452,22 @@ class CookingService:
         except (CookingDomainError, SQLAlchemyError):
             await self.db_session.rollback()
             raise
+
+    async def _find_leftover_batch(
+        self,
+        session_id: UUID,
+    ) -> InventoryBatchModel | None:
+        """Return the oldest leftover of a session; legacy duplicates stay readable."""
+        result = await self.db_session.execute(
+            select(InventoryBatchModel)
+            .where(
+                InventoryBatchModel.source_cooking_session_id == session_id,
+                InventoryBatchModel.source == InventorySource.LEFTOVER,
+            )
+            .order_by(InventoryBatchModel.created_at, InventoryBatchModel.id)
+            .limit(1),
+        )
+        return result.scalar_one_or_none()
 
     async def _find_session_by_id(
         self,

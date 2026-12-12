@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
@@ -102,14 +102,16 @@ class FakeDatabaseSession:
 
     results: list[FakeScalarResult | FakeListResult]
     added: list[object] = field(default_factory=list)
+    statements: list[Any] = field(default_factory=list)
     commit_count: int = 0
     rollback_count: int = 0
 
     async def execute(
         self,
-        _statement: object,
+        statement: Any,
     ) -> FakeScalarResult | FakeListResult:
-        """Return queued query results."""
+        """Record the statement and return queued query results."""
+        self.statements.append(statement)
         return self.results.pop(0)
 
     def add(self, record: object) -> None:
@@ -174,6 +176,7 @@ async def test_create_leftover_for_completed_session_creates_cooked_food_batch()
     database = FakeDatabaseSession(
         results=[
             FakeScalarResult(session),
+            FakeScalarResult(None),
             FakeScalarResult(recipe),
         ]
     )
@@ -203,6 +206,11 @@ async def test_create_leftover_for_completed_session_creates_cooked_food_batch()
     assert isinstance(database.added[1], InventoryLedgerEntryModel)
     ledger = database.added[1]
     assert ledger.event_type == InventoryLedgerEventType.LEFTOVER_CREATED
+    session_lookup = str(database.statements[0].compile())
+    assert "FOR UPDATE" in session_lookup
+    leftover_lookup = str(database.statements[1].compile())
+    assert "inventory_batches.source_cooking_session_id" in leftover_lookup
+    assert "LIMIT" in leftover_lookup
 
 
 @pytest.mark.anyio
@@ -296,3 +304,66 @@ async def test_get_cooking_history_detail_raises_not_found_for_unowned_session()
 
     with pytest.raises(CookingSessionNotFoundError):
         await service.get_cooking_history_detail(USER_ID, SESSION_ID)
+
+
+def build_leftover_batch() -> InventoryBatchModel:
+    """Build an existing leftover batch linked to the completed session."""
+    return InventoryBatchModel(
+        id=LEFTOVER_BATCH_ID,
+        user_id=USER_ID,
+        batch_type=InventoryBatchType.COOKED_FOOD,
+        initial_quantity=1.0,
+        current_quantity=1.0,
+        unit=MeasurementUnit.PIECE,
+        storage_mode=StorageMode.REFRIGERATED,
+        status=InventoryBatchStatus.ACTIVE,
+        expiration_source=ExpirationSource.ESTIMATED,
+        source=InventorySource.LEFTOVER,
+        source_cooking_session_id=SESSION_ID,
+    )
+
+
+@pytest.mark.anyio
+async def test_create_leftover_rejects_second_leftover_for_session() -> None:
+    """A retried leftover request returns 409 instead of a duplicate batch."""
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_completed_session()),
+            FakeScalarResult(build_leftover_batch()),
+        ]
+    )
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    with pytest.raises(CookingCompletionConflictError) as error:
+        await service.create_leftover(
+            USER_ID,
+            SESSION_ID,
+            CreateCookedLeftoverRequestDTO(quantity=1.0, unit=MeasurementUnit.PIECE),
+        )
+
+    assert error.value.status_code == 409
+    assert error.value.detail == "Leftover already exists for this cooking session"
+    assert database.added == []
+    assert database.commit_count == 0
+    assert database.rollback_count == 1
+
+
+@pytest.mark.anyio
+async def test_history_detail_reads_at_most_the_oldest_leftover() -> None:
+    """Legacy duplicate leftovers cannot make the detail query fail."""
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_completed_session()),
+            FakeScalarResult(build_recipe()),
+            FakeListResult([]),
+            FakeListResult([build_leftover_batch()]),
+        ]
+    )
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    detail = await service.get_cooking_history_detail(USER_ID, SESSION_ID)
+
+    leftover_query = str(database.statements[-1].compile())
+    assert "LIMIT" in leftover_query
+    assert "ORDER BY inventory_batches.created_at" in leftover_query
+    assert detail.leftover_batch_id == LEFTOVER_BATCH_ID
