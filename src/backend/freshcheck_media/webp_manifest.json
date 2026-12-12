@@ -1,0 +1,21 @@
+{
+  "images": {
+    "20354/appearance/changed": "20354--appearance--changed.webp",
+    "20354/appearance/normal": "20354--appearance--normal.webp",
+    "20354/appearance/spoilage": "20354--appearance--spoilage.webp",
+    "20354/surface/normal": "20354--surface--normal.webp",
+    "20354/surface/spoilage": "20354--surface--spoilage.webp",
+    "4005/observation_1/binh_thuong": "4005--observation_1--binh_thuong.webp",
+    "4005/observation_1/thay_doi": "4005--observation_1--thay_doi.webp",
+    "4005/observation_2/bat_thuong_nghiem_trong": "4005--observation_2--bat_thuong_nghiem_trong.webp",
+    "4005/observation_2/thay_doi": "4005--observation_2--thay_doi.webp",
+    "4005/observation_3/bat_thuong_nghiem_trong": "4005--observation_3--bat_thuong_nghiem_trong.webp",
+    "4005/observation_3/binh_thuong": "4005--observation_3--binh_thuong.webp",
+    "4005/observation_3/thay_doi": "4005--observation_3--thay_doi.webp",
+    "7028/appearance/changed": "7028--appearance--changed.webp",
+    "7028/appearance/normal": "7028--appearance--normal.webp",
+    "7028/appearance/spoilage": "7028--appearance--spoilage.webp",
+    "7028/surface/normal": "7028--surface--normal.webp",
+    "7028/surface/spoilage": "7028--surface--spoilage.webp"
+  }
+}
