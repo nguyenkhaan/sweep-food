@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git). Use an absolute path with forward slashes.
+# Keep the original keystore and its credentials in the team's password manager.
+storeFile=/absolute/path/to/sweepfood-release.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=sweepfood
+keyPassword=REPLACE_LOCALLY

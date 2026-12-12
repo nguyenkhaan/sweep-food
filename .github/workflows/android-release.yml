@@ -1,0 +1,122 @@
+name: Android release
+
+on:
+  push:
+    branches: [dev]
+    paths: ["src/frontend/**", ".github/workflows/android-release.yml"]
+  pull_request:
+    branches: [dev]
+    paths: ["src/frontend/**", ".github/workflows/android-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.47.1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Validate release configuration
+        run: python3 tool/android_release.py check
+      - name: Test release gates
+        run: python3 -m unittest discover -s tool -p 'test_android_release.py'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - name: Check committed localizations
+        run: git diff --exit-code -- lib/l10n
+      - name: Run frontend tests
+        run: flutter test --no-pub --concurrency=2
+
+  build-draft:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Read version from pubspec
+        id: app
+        run: python3 tool/android_release.py metadata
+      - name: Prepare release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
+        run: python3 tool/android_release.py prepare-secrets
+      - name: Build production APK
+        run: >-
+          flutter build apk --release --no-pub
+          --dart-define-from-file=config/prod.json
+          --obfuscate --split-debug-info=build/symbols/${{ steps.app.outputs.version }}
+      - name: Verify signing, merged permissions and package symbols
+        shell: bash
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$signer"
+          python3 tool/android_release.py package \
+            --apk build/app/outputs/flutter-apk/app-release.apk \
+            --manifest build/app/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml \
+            --apksigner "$signer"
+      - name: Archive exact build before creating release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-${{ steps.app.outputs.version }}
+          path: src/frontend/build/github-release/${{ steps.app.outputs.version }}/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Create draft official release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.app.outputs.tag }}
+          APP_VERSION: ${{ steps.app.outputs.version }}
+          APP_NAME: ${{ steps.app.outputs.name }}
+        run: |
+          gh release create "$RELEASE_TAG" build/github-release/"$APP_VERSION"/* \
+            --draft --target "$GITHUB_SHA" --title "SweepFood $APP_NAME" \
+            --notes-file ../../docs/releases/android-"$APP_NAME".md
+          gh release view "$RELEASE_TAG" --json url,isDraft,tagName
+      - name: Remove signing material from runner
+        if: always()
+        shell: bash
+        run: |
+          rm -f -- android/key.properties android/app/google-services.json
+          rm -f -- "$RUNNER_TEMP/sweepfood-release.jks"
