@@ -7,6 +7,8 @@ import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish_ingredient.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
+import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
 
@@ -15,12 +17,14 @@ class IngredientChecklist extends StatelessWidget {
     required this.ingredients,
     this.seasonings = const [],
     this.availability,
+    this.adaptations = const [],
     super.key,
   });
 
   final List<DishIngredient> ingredients;
   final List<DishIngredient> seasonings;
   final RecipeAvailability? availability;
+  final List<CulinaryAdaptation> adaptations;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,7 @@ class IngredientChecklist extends StatelessWidget {
               amount: _amount(item.requiredQuantity, item.unit),
               stock: stock,
               detail: _stockDetail(context, item, stock),
+              adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
             ),
           );
         }
@@ -64,7 +69,13 @@ class IngredientChecklist extends StatelessWidget {
         if (isAromaticHerb(item.name)) {
           herbs.add((item.name, amount, l10n.availabilityUnknown, _Stock.unknown));
         } else {
-          mainRows.add(_IngredientRow(name: item.name, amount: amount));
+          mainRows.add(
+            _IngredientRow(
+              name: item.name,
+              amount: amount,
+              adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
+            ),
+          );
         }
       }
       for (final item in seasonings) {
@@ -132,7 +143,19 @@ class IngredientChecklist extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: Gap.xxs),
                   child: Row(
                     children: [
-                      Expanded(child: _IngredientName(name, secondary: true)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _IngredientName(name, secondary: true),
+                            if (_adaptationBadgeFor(name, adaptations, l10n)
+                                case final badge?) ...[
+                              const SizedBox(height: 3),
+                              _AdaptationMicroBadge(label: badge),
+                            ],
+                          ],
+                        ),
+                      ),
                       Gap.gapXs,
                       Flexible(
                         child: Column(
@@ -240,12 +263,14 @@ class _IngredientRow extends StatelessWidget {
     this.amount,
     this.detail,
     this.stock = _Stock.unknown,
+    this.adaptationBadge,
   });
 
   final String name;
   final String? amount;
   final String? detail;
   final _Stock stock;
+  final String? adaptationBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +287,19 @@ class _IngredientRow extends StatelessWidget {
         children: [
           Icon(icon, size: Gap.lg, color: color),
           Gap.gapSm,
-          Expanded(flex: 3, child: _IngredientName(name)),
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _IngredientName(name),
+                if (adaptationBadge != null) ...[
+                  const SizedBox(height: 3),
+                  _AdaptationMicroBadge(label: adaptationBadge!),
+                ],
+              ],
+            ),
+          ),
           Gap.gapXs,
           Flexible(
             flex: 2,
@@ -291,6 +328,62 @@ class _IngredientRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+String? _adaptationBadgeFor(
+  String ingredientName,
+  List<CulinaryAdaptation> adaptations,
+  AppL10n l10n,
+) {
+  if (adaptations.isEmpty) return null;
+  final normRow = ingredientName.trim().toLowerCase();
+  if (normRow.isEmpty) return null;
+  for (final item in adaptations) {
+    final normTarget = item.ingredientName.trim().toLowerCase();
+    if (normTarget.isEmpty) continue;
+    if (normRow == normTarget ||
+        normRow.contains(normTarget) ||
+        normTarget.contains(normRow)) {
+      final action = item.action.trim().toLowerCase();
+      if (action == 'omit') return l10n.adaptationBadgeOmit;
+      if (action == 'substitute') return l10n.adaptationBadgeSubstitute;
+      if (action == 'reduce') {
+        final guidance = item.guidanceVi.toLowerCase();
+        if (guidance.contains('50–70%') || guidance.contains('50-70%')) {
+          return l10n.adaptationBadgeReduceStrong;
+        }
+        return l10n.adaptationBadgeReduceLight;
+      }
+      return l10n.adaptationBadgeReduceLight;
+    }
+  }
+  return null;
+}
+
+class _AdaptationMicroBadge extends StatelessWidget {
+  const _AdaptationMicroBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Text(
+        label,
+        style: context.text.labelSmall?.copyWith(
+          fontSize: 10.5,
+          color: cs.primary,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

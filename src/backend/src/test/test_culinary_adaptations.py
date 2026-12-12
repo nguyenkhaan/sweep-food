@@ -234,3 +234,51 @@ def test_vegetarian_filter_distinguishes_cookware_from_offal(step, allowed):
     recipe = {"diet_tags": "ăn chay", "instructions": {"steps": [step]}}
     rows = [{"cleaned_name": "rau", "master_ingredient_code": "1"}]
     assert candidate_is_safe(recipe, rows, {"1": "Rau"}, {"diet": "vegetarian"}) is allowed
+
+
+def test_combined_raw_text_never_misattributes_fish_sauce_or_oil():
+    """Regression: split rows sharing combined raw_text must not cross-assign guidance."""
+    from AI.recommendation.culinary_adaptations import evaluate_health_condition
+
+    rows = [
+        {"id": "1_1", "cleaned_name": "nước mắm", "raw_text": "Nước mắm/ đường/ dầu ăn 1 ít", "ingredient_role": "seasoning"},
+        {"id": "1_2", "cleaned_name": "đường", "raw_text": "Nước mắm/ đường/ dầu ăn 1 ít", "ingredient_role": "seasoning"},
+        {"id": "1_3", "cleaned_name": "dầu ăn", "raw_text": "Nước mắm/ đường/ dầu ăn 1 ít", "ingredient_role": "seasoning"},
+    ]
+    recipe = {"name": "Thịt xào", "sodium_mg_coverage": 1.0, "sodium_mg_per_serving": 650.0, "sugar_g_coverage": 1.0, "sugar_g_per_serving": 4.0}
+
+    ev_diab = evaluate_health_condition("nguoi_tieu_duong", recipe, rows)
+    assert ev_diab.tier == "ADAPTABLE"
+    assert [a.ingredient_name for a in ev_diab.adaptations] == ["đường"]
+    assert "đường" not in ev_diab.adaptations[0].suggested_display.lower() or "50–70%" in ev_diab.adaptations[0].suggested_display
+
+    for cond in ("nguoi_cao_huyet_ap", "nguoi_soi_than"):
+        ev_sod = evaluate_health_condition(cond, recipe, rows)
+        assert ev_sod.tier == "ADAPTABLE"
+        names = [a.ingredient_name for a in ev_sod.adaptations]
+        assert names == ["nước mắm"]
+        assert "dầu ăn" not in names
+        assert "nước chấm/sốt" in ev_sod.adaptations[0].suggested_display
+
+
+@pytest.mark.parametrize(
+    ("ingredient", "action", "expected_substr", "forbidden_substr"),
+    [
+        ("nước mắm", "REDUCE", "nước chấm/sốt", "đường"),
+        ("muối", "REDUCE", "50–70%", "đường"),
+        ("đường", "REDUCE", "nêm/pha sốt", "nước chấm"),
+        ("mật ong", "REDUCE", "50–70%", "gia vị"),
+        ("sữa đặc", "OMIT", "ướp/pha sốt", "gia vị"),
+        ("dầu ăn", "REDUCE", "chảo chống dính", "gia vị"),
+        ("tương ớt", "REDUCE", "chấm ngoài", "gia vị"),
+        ("tương ớt", "OMIT", "chấm ngoài", "gia vị"),
+        ("khoai môn", "REDUCE", "phù hợp khẩu vị", "gia vị"),
+    ],
+)
+def test_adaptation_microcopy_dictionary(ingredient, action, expected_substr, forbidden_substr):
+    from AI.recommendation.culinary_adaptations import adaptation_microcopy
+
+    vi_msg, en_msg = adaptation_microcopy(ingredient, action)
+    assert expected_substr in vi_msg
+    assert forbidden_substr not in vi_msg.lower()
+    assert en_msg.strip() != ""

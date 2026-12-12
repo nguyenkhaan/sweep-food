@@ -319,6 +319,7 @@ class _DishDetailBody extends ConsumerWidget {
                       dish: dish,
                       servings: servings,
                       availability: availability,
+                      adaptations: suggestion?.adaptations ?? const [],
                       isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
                         AppHaptics.selection();
@@ -515,11 +516,13 @@ class _IngredientsCard extends StatelessWidget {
     required this.availability,
     required this.isDemo,
     required this.onServingsChanged,
+    this.adaptations = const [],
   });
 
   final Dish dish;
   final int servings;
   final RecipeAvailability? availability;
+  final List<CulinaryAdaptation> adaptations;
   final bool isDemo;
   final ValueChanged<int> onServingsChanged;
 
@@ -615,6 +618,7 @@ class _IngredientsCard extends StatelessWidget {
               ingredients: dish.mainIngredients,
               seasonings: dish.seasonings,
               availability: availability,
+              adaptations: adaptations,
             ),
           ),
           if (missing != null && missing.isNotEmpty) ...[

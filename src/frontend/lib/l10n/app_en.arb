@@ -841,12 +841,24 @@
   "healthCondKidneyStone": "Kidney stone",
   "healthCondKidneyStoneDesc": "Limit high-oxalate foods, excess sodium, and organ meats",
   "chipAdaptableDish": "Adaptable",
-  "adaptationCardTitle": "Culinary adaptation guide",
-  "adaptationCardReadOnlyHint": "Cooking guidance only — pantry deduction and shopping quantities remain unchanged.",
+  "adaptationCardTitle": "Cooking adjustments",
+  "adaptationCardCount": "{count} items",
+  "@adaptationCardCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "adaptationCardExpand": "Details",
+  "adaptationCardCollapse": "Collapse",
+  "adaptationCardReadOnlyHint": "Applies while cooking only — pantry stock & shopping quantities stay unchanged.",
   "adaptationActionReduce": "Reduce",
   "adaptationActionSubstitute": "Substitute",
   "adaptationActionOmit": "Omit",
   "adaptationActionNote": "Note",
+  "adaptationBadgeReduceStrong": "↓ Cut 50–70%",
+  "adaptationBadgeReduceLight": "↓ Use less",
+  "adaptationBadgeOmit": "✕ Omit",
+  "adaptationBadgeSubstitute": "⇄ Swap vegan",
 
   "allergyShellfish": "Shellfish",
   "allergyShellfishExamples": "Shrimp, crab, clams, mussels, snails, squid",
