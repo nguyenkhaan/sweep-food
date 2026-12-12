@@ -15,7 +15,7 @@ from AI.ingredient_names import normalize_text
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
     ALLERGEN_PATTERNS,
-    known_allergens,
+    positive_allergen_in_text,
 )
 from AI.recommendation.culinary_adaptations import (
     CulinaryAdaptation,
@@ -89,14 +89,15 @@ def default_master_category_map() -> dict[str, str]:
 # mixed ingredient line that may also name meat.
 _PLANT_PHRASES = re.compile(
     r"\b(?:nấm\s+(?:bào ngư|sò|đùi gà|hủ đùi gà|mỡ|mối|rơm|kim châm)|"
-    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|bòa?[\s‑]?rô|bò[\s‑]?rau)\b"
-    r"|\b(?:nước mắm|dầu hào|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
+    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|bòa?[\s‑]?rô|bò[\s‑]?rau|"
+    r"cắt\s+(?:miếng\s+)?móng\s+lợn)\b"
+    r"|\b(?:nước mắm(?:\s+ớt)?|dầu hào|dầu hàu|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
     r"thịt(?:\s+(?:bò|gà|heo|lợn|vịt|3 chỉ|ba chỉ|ba rọi|cua|nguội))?|"
     r"giò sống(?:\s+gà)?|bò(?:\s+lát)?|cá(?:\s+(?:hồi|thu|lóc|kèo|cơm))?|"
     r"tôm|cua|mực|trứng|vịt|gà|sườn(?:\s+non)?|ba rọi|ba chỉ|chả lụa|chả|pate|lạp xưởng|"
-    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát)?\b"
+    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát|\s*\([^)]*\))?\b"
 )
-_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào)\b", re.IGNORECASE)
+_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào|dầu hàu)\b", re.IGNORECASE)
 _DEEP_COOKWARE = re.compile(r"\b(?:chảo|nồi|đĩa|dĩa|bát|tô)\s+sâu\s+lòng\b", re.IGNORECASE)
 
 
@@ -274,14 +275,14 @@ def candidate_is_safe(
             continue
         allergen = ALLERGEN_ALIASES.get(decision.restriction, decision.restriction)
         name = str(cand.get("name") or "")
-        if allergen in known_allergens({"raw_text": name}):
+        if positive_allergen_in_text(allergen, name):
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
                 "Tên công thức ghi thành phần xung đột.",
                 ingredient_field="recipe_name", ingredient_text=name,
             )
             continue
-        step = next((text for text in step_texts if allergen in known_allergens({"raw_text": text})), None)
+        step = next((text for text in step_texts if positive_allergen_in_text(allergen, text)), None)
         if step:
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
@@ -351,19 +352,17 @@ def candidate_is_safe(
             ) if covered_sauces else step
             if _animal_clue({"raw_text": _DEEP_COOKWARE.sub(" ", residual)}, {}):
                 decisions.append(RestrictionDecision(
-                    "diet", "vegetarian", "UNKNOWN",
-                    f"Bước nấu có thành phần cần kiểm tra chế độ chay: {step}",
+                    "diet", "vegetarian", "CONFLICT",
+                    f"Bước nấu có thành phần nguồn gốc động vật không phù hợp chế độ chay: {step}",
                     ingredient_field="instructions", ingredient_text=step,
                 ))
                 break
         if hard_clue is not None:
-            # A category or a loose name is grounds to withhold, not proof
-            # of the composition of an actual package.
             text = str(hard_clue.get("raw_text") or hard_clue.get("cleaned_name") or "").strip()
             field = "raw_text" if hard_clue.get("raw_text") else "cleaned_name"
             decisions.append(RestrictionDecision(
-                "diet", "vegetarian", "UNKNOWN",
-                "Dòng nguyên liệu có dấu hiệu nguồn gốc động vật; chưa xác minh chế độ chay.",
+                "diet", "vegetarian", "CONFLICT",
+                "Dòng nguyên liệu có thành phần nguồn gốc động vật, không phù hợp chế độ ăn chay.",
                 str(hard_clue["id"]) if hard_clue.get("id") else None,
                 field if text else None, text or None,
             ))

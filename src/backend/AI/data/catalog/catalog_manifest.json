@@ -2,14 +2,20 @@
   "selection_mode": "manual",
   "target": null,
   "count": 1075,
-  "revision": 1260,
+  "revision": 1262,
   "ingredient_weight_review": {
     "revision": 1260,
     "previous_revision": 1259,
     "reviewer": "huy",
     "scope": "Weight provenance only: unmeasured 'ít' portions. Estimated grams, ingredient roles and dietary or clinical suitability were not reviewed.",
-    "from": {"weight_source": "unit_conversion_std", "weight_confidence": "high"},
-    "to": {"weight_source": "vague_portion_fallback", "weight_confidence": "low"},
+    "from": {
+      "weight_source": "unit_conversion_std",
+      "weight_confidence": "high"
+    },
+    "to": {
+      "weight_source": "vague_portion_fallback",
+      "weight_confidence": "low"
+    },
     "ingredient_line_ids": [
       "1d6a2711-e726-4cd2-a389-3ceb22c004cb_2",
       "97e1e094-2b1d-4f22-880d-4122f402e191",
@@ -60,12 +66,12 @@
   "selected_at": "2026-10-19T01:16:24+00:00",
   "corpus_fingerprint": "19756947727b3bb85afd1ed97c1a8b9e4db458b705f138a15d24576a716581be",
   "source_sha256": {
-    "recipes.csv": "b0030cba1177fd5c7494a555cb65c2c828fe0be595f806b297907053e6e0d4c8",
-    "recipes.json": "b79740b997320b7184f49b7ba30cb98ccffee437dd8b45f87707d5d769bb2522",
-    "recipe_ingredients.csv": "e00a1148f183c2f7a7a137498c1fd9c58f45e93384208469b64bf5e0853d2fa2",
-    "recipe_ingredients.json": "f582cfbc0d0b5c62273da0048d3ea2c3c9c1a4805965ff21a55574d5c9e6e7e7",
-    "recipe_canonical_mapping.csv": "1e62aca6067cce5399f90254887cb5db4714db5ebf443aabe8012856ede51362",
-    "recipe_canonical_mapping.json": "b36c918e8b82de5358217a1dff04b5d1e2efcef5298661fe5985d2e3510b6f2d"
+    "recipes.csv": "170455b09ac060b4bd9f31b3a0123a5bbcc304cb4f6b9273b210c6ec46513076",
+    "recipes.json": "86dfb7fed854b6d4b59ec0a33ae2fa678cc917131bf63205acbb7cc71e3cb764",
+    "recipe_ingredients.csv": "82ab3a004615e06068c497d399128c129583e07c39510abe61d66c1cbedad11d",
+    "recipe_ingredients.json": "4e446d2c0af2aa7bc40e853be75c216758611374558bcd22c456a078af09d1db",
+    "recipe_canonical_mapping.csv": "ba9673a1125553205655220616bc5dd93e570b014110f38279fe6caa43c04c5a",
+    "recipe_canonical_mapping.json": "a2d92d9fceb2cd839e538537b9384ba9088a68d94a3423b2df227135312baf3e"
   },
   "selected_recipe_ids": [
     "b46cae65-370d-4f5c-85c3-acee3c7fca33",
@@ -1144,8 +1150,27 @@
     "e4792ee5-a1be-52be-99ff-0264e7e19dc5",
     "4b767868-aae2-5b64-b459-fce529d7e0c9"
   ],
-  "ingredient_rows": 10406,
+  "ingredient_rows": 11893,
   "mapping_rows": 1080,
   "note_rows": 26,
-  "note": "Nutrition is estimated."
+  "note": "Nutrition is estimated.",
+  "sha256_scope": "exported_bundle_files",
+  "evidence_merge_review": {
+    "revision": 1261,
+    "previous_revision": 1260,
+    "reviewer": "huy",
+    "master_ingredients_updated": 40,
+    "vague_salty_rows_updated": 1047,
+    "step_seasoning_rows_added": 1487,
+    "total_recipe_ingredients": 11893,
+    "recipes_recalculated": 1075
+  },
+  "ingredient_role_review": {
+    "revision": 1262,
+    "previous_revision": 1261,
+    "ingredient_line_id": "cecfad96-ef3b-40de-892f-79a05c51ae70",
+    "reason": "Bông hẹ is a required primary ingredient in Bông hẹ xào tỏi.",
+    "from": "garnish",
+    "to": "core"
+  }
 }
