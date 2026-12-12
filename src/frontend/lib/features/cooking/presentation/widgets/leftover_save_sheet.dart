@@ -15,25 +15,25 @@ class LeftoverSaveSheet extends ConsumerStatefulWidget {
   const LeftoverSaveSheet({
     required this.sessionId,
     required this.dishName,
-    required this.initialServings,
+    required this.cookedServings,
     super.key,
   });
 
   final String sessionId;
   final String dishName;
-  final int initialServings;
+  final double cookedServings;
 
   static Future<bool?> show(
     BuildContext context, {
     required String sessionId,
     required String dishName,
-    required int initialServings,
+    required double cookedServings,
   }) => showAppBottomSheet<bool>(
     context,
     builder: (_) => LeftoverSaveSheet(
       sessionId: sessionId,
       dishName: dishName,
-      initialServings: initialServings < 1 ? 1 : initialServings,
+      cookedServings: cookedServings,
     ),
   );
 
@@ -42,7 +42,7 @@ class LeftoverSaveSheet extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<LeftoverSaveSheet> {
-  late int _servings = widget.initialServings;
+  int _servings = 1;
   int _reminderDays = 2;
   bool _busy = false;
   final _savedAt = DateTime.now();
@@ -141,7 +141,10 @@ class _State extends ConsumerState<LeftoverSaveSheet> {
                                 ),
                                 _RoundStepBtn(
                                   icon: AppIcons.add,
-                                  onTap: !_busy && _servings < 12
+                                  onTap:
+                                      !_busy &&
+                                          _servings <
+                                              widget.cookedServings.floor()
                                       ? () => setState(() => _servings++)
                                       : null,
                                 ),
@@ -149,6 +152,23 @@ class _State extends ConsumerState<LeftoverSaveSheet> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Gap.md,
+                        0,
+                        Gap.md,
+                        Gap.sm,
+                      ),
+                      child: Text(
+                        l10n.leftoverLimit(
+                          widget.cookedServings.toString().replaceFirst(
+                            RegExp(r'\.0$'),
+                            '',
+                          ),
+                        ),
+                        style: context.text.bodySmall,
                       ),
                     ),
                     Divider(height: 1, color: sweep.hairline),

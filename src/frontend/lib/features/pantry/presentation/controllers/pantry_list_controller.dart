@@ -15,11 +15,12 @@ part 'pantry_list_controller.g.dart';
 class PantryFilter {
   const PantryFilter({
     this.tier,
+    this.cookedOnly = false,
     this.sort = PantrySort.priority,
     this.query = '',
   });
 
-  /// `null` = "Tất cả".
+  final bool cookedOnly;
   final StorageTier? tier;
   final PantrySort sort;
   final String query;
@@ -27,9 +28,9 @@ class PantryFilter {
   PantryFilter withTier(StorageTier? t) =>
       PantryFilter(tier: t, sort: sort, query: query);
   PantryFilter withSort(PantrySort s) =>
-      PantryFilter(tier: tier, sort: s, query: query);
+      PantryFilter(tier: tier, cookedOnly: cookedOnly, sort: s, query: query);
   PantryFilter withQuery(String q) =>
-      PantryFilter(tier: tier, sort: sort, query: q);
+      PantryFilter(tier: tier, cookedOnly: cookedOnly, sort: sort, query: q);
 }
 
 @riverpod
@@ -38,6 +39,11 @@ class PantryFilterController extends _$PantryFilterController {
   PantryFilter build() => const PantryFilter();
 
   void setTier(StorageTier? tier) => state = state.withTier(tier);
+  void showCooked() => state = PantryFilter(
+    cookedOnly: true,
+    sort: state.sort,
+    query: state.query,
+  );
   void setSort(PantrySort sort) => state = state.withSort(sort);
   void setQuery(String query) => state = state.withQuery(query);
 }
@@ -49,7 +55,9 @@ class PantryListController extends _$PantryListController {
   @override
   Future<List<PantryItem>> build() async {
     final userId = ref.watch(
-      sessionControllerProvider.select((session) => session.asData?.value?.user.id),
+      sessionControllerProvider.select(
+        (session) => session.asData?.value?.user.id,
+      ),
     );
     if (userId == null) return [];
     final repo = ref.watch(pantryRepositoryProvider);
@@ -68,7 +76,10 @@ class PantryListController extends _$PantryListController {
   PantryRepository get _repo => ref.read(pantryRepositoryProvider);
   List<PantryItem> get _current => state.asData?.value ?? const [];
 
-  Future<PantryItem> add(PantryItemDraft draft, {String? idempotencyKey}) async {
+  Future<PantryItem> add(
+    PantryItemDraft draft, {
+    String? idempotencyKey,
+  }) async {
     final res = idempotencyKey == null
         ? await _repo.add(draft)
         : await _repo.add(draft, idempotencyKey: idempotencyKey);
@@ -154,6 +165,7 @@ List<PantryItem> pantryListView(Ref ref) {
   final f = ref.watch(pantryFilterControllerProvider);
 
   var out = items.where((i) {
+    if (f.cookedOnly && i.source != PantrySource.cooked) return false;
     if (f.tier != null && i.storageTier != f.tier) return false;
     if (f.query.trim().isNotEmpty &&
         !i.name.toLowerCase().contains(f.query.trim().toLowerCase())) {

@@ -7,18 +7,18 @@ import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
-import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/score_breakdown.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
-import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
+import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
-import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/score_breakdown.dart';
+import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
 import 'package:sweepfood/features/suggestions/presentation/screens/suggestion_list_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -129,7 +129,7 @@ void main() {
           (_) async => AiServiceHealthDto.fromJson({'status': 'ready'}),
         ),
         suggestionStockProvider.overrideWith((_, portion) =>
-            (readyPercent: 40, rescueNames: portion.$1 == 'dish-0' ? ['Cà chua'] : <String>[])),
+            SuggestionStock(readyPercent: 40, rescueNames: portion.$1 == 'dish-0' ? ['Cà chua'] : <String>[])),
       ],
       child: MaterialApp(
         locale: const Locale('vi'),
@@ -165,7 +165,7 @@ void main() {
           overrides: [
             ...confirmedSafetyOverrides(),
             suggestionStockProvider.overrideWith((ref, portion) =>
-                portion.$1 == 'd1' ? (readyPercent: 40, rescueNames: ['Rau ngổ']) : null),
+                portion.$1 == 'd1' ? const SuggestionStock(readyPercent: 40, rescueNames: ['Rau ngổ']) : null),
           ],
           child: MaterialApp(
             locale: const Locale('vi'),

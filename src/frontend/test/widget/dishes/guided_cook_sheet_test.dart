@@ -42,7 +42,7 @@ void main() {
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bước 1/2'), findsNWidgets(2));
+      expect(find.text('Bước 1/2'), findsOneWidget);
       expect(find.text('01:00'), findsOneWidget);
       expect(find.text('Hẹn giờ 1 phút'), findsOneWidget);
 
@@ -50,10 +50,24 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('00:58'), findsOneWidget);
 
+      await tester.tap(find.byTooltip('Đặt lại đồng hồ'));
+      await tester.pump();
+      expect(find.text('01:00'), findsOneWidget);
+      await tester.tap(find.text('Hẹn giờ 1 phút'));
+      await tester.pump(const Duration(seconds: 60));
+      expect(find.text('Hết giờ!'), findsOneWidget);
+      expect(find.text('01:00'), findsNothing);
+      await tester.ensureVisible(find.text('Bước tiếp'));
       await tester.tap(find.text('Bước tiếp'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bước 2/2'), findsNWidgets(2));
+      expect(find.text('Bước 2/2'), findsOneWidget);
+      await tester.tap(find.text('Chọn thời gian hẹn'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5 phút'));
+      await tester.pumpAndSettle();
+      expect(find.text('05:00'), findsOneWidget);
+      await tester.ensureVisible(find.text('Hoàn tất và Trừ kho'));
       await tester.tap(find.text('Hoàn tất và Trừ kho'));
       await tester.pumpAndSettle();
 

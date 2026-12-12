@@ -51,8 +51,11 @@
   "commonContinue": "Tiếp tục",
   "commonSkip": "Bỏ qua",
 
-  "tierEatSoon": "Ăn liền / Nấu trong ngày",
-  "tierEatSoonShort": "Ăn liền",
+  "tierEatSoon": "Nhiệt độ phòng",
+  "tierEatSoonShort": "Nhiệt độ phòng",
+  "leftoverLimit": "Đã nấu {count} phần. Chỉ lưu số phần còn lại.",
+  "@leftoverLimit": { "placeholders": { "count": { "type": "String" } } },
+  "cookedOnly": "Đã nấu",
   "tierFridge": "Ngăn mát",
   "tierFreezer": "Ngăn đông",
   "tierPantryShelf": "Kệ đồ khô",
@@ -1267,5 +1270,71 @@
   "weeklySavedMass": "Khối lượng theo tuần",
   "savedFoods": "Nguyên liệu đã tận dụng",
   "mealPortions": "phần",
-  "filterClear": "Bỏ lọc"
+  "filterClear": "Bỏ lọc",
+  "pastExpiry": "Quá hạn · kiểm tra lại",
+  "selectIngredientHint": "Chạm biểu tượng để chọn",
+  "rescueAction": "Tìm món dùng đồ cận hạn",
+  "homeKitchenSoon": "Dùng sớm",
+  "homeCheckExpired": "Xem các lô đã quá hạn",
+  "stockRescue": "Ưu tiên dùng",
+  "stockShortage": "Còn thiếu",
+  "stockReady": "Đã có",
+  "weekHighlights": "Tuần này trong bếp",
+  "monthHighlights": "Tháng này trong bếp",
+  "noSavedWeight": "Đã ghi nhận các món bạn nấu. Chưa có khối lượng thực phẩm cận hạn được tận dụng trong kỳ này.",
+  "mostSavedIngredient": "Tận dụng nhiều nhất",
+  "restartTimer": "Đặt lại đồng hồ",
+  "cookedCount": "Số món đã nấu",
+  "pantrySelectItem": "Chọn",
+  "pantryDeselectItem": "Bỏ chọn",
+  "readyStockUnknown": "Chưa xác nhận đủ nguyên liệu",
+  "pantryExpiredCount": "Quá hạn",
+  "noUrgentStock": "Không có lô cần dùng sớm",
+  "planTodayLabel": "Thực đơn hôm nay",
+  "timerChoose": "Chọn thời gian hẹn",
+  "homeBrowse": "Khám phá thêm",
+  "homeRecipe": "Xem công thức",
+  "homeSoon": "cận hạn",
+  "homePicks": "gợi ý",
+  "homeInStock": "trong kho",
+  "profileDaily": "Mục tiêu mỗi ngày",
+  "profileEnergy": "Năng lượng",
+  "profileProtein": "Chất đạm",
+  "profileBasis": "Mục tiêu cho 1 người, dù bạn nấu bao nhiêu phần.",
+  "profileHealth": "Sức khỏe và dị ứng",
+  "profileTaste": "Khẩu vị của bạn",
+  "profileStyle": "Phong cách nấu ăn",
+  "profileLoved": "Nguyên liệu yêu thích",
+  "profileHabits": "Thói quen ăn uống",
+  "profileSchedule": "Lịch ăn trong tuần",
+  "profileRepeat": "Tần suất lặp món",
+  "profileAbout": "Thể trạng và vận động",
+  "profileExtra": "và {count} loại khác",
+  "freshCompare": "So sánh",
+  "freshComparePhotos": "So sánh ảnh",
+  "freshHint": "Chạm vào ảnh để xem lớn, chạm vào mô tả để chọn.",
+  "freshFit": "Vừa khung",
+  "freshZoomIn": "Phóng to",
+  "freshZoomOut": "Thu nhỏ",
+  "freshPick": "Chọn tình trạng này",
+  "freshPickSide": "Chọn {side}",
+  "freshReset": "Đặt lại",
+  "freshPairHint": "Chạm hai lần hoặc dùng hai ngón để zoom từng ảnh.",
+  "freshError": "Không tải được ảnh.",
+  "freshView": "Xem ảnh",
+  "allergyIngredientHint": "Kiểm tra thành phần trên nhãn",
+  "@profileExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@freshPickSide": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  }
 }

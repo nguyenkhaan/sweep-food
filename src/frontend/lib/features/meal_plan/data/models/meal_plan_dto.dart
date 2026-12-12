@@ -14,6 +14,7 @@ abstract class MealPlanItemDto with _$MealPlanItemDto {
     required String id,
     @JsonKey(name: 'recipe_id') required String recipeId,
     @JsonKey(name: 'recipe_name') String? recipeName,
+    @JsonKey(name: 'media_url') String? mediaUrl,
     @JsonKey(name: 'planned_for') required DateTime plannedFor,
     @JsonKey(name: 'meal_slot') required String mealSlot,
     required double servings,
@@ -23,9 +24,7 @@ abstract class MealPlanItemDto with _$MealPlanItemDto {
   factory MealPlanItemDto.fromJson(Map<String, dynamic> json) =>
       _$MealPlanItemDtoFromJson(json);
 
-  /// [dishName]/[dishImageUrl] are only used when the backend's own
-  /// `recipe_name` is missing — the backend has no image field at all, so
-  /// [dishImageUrl] only ever comes from the caller's local knowledge.
+  /// Keep local artwork for older servers and recipes without a photo.
   MealPlanEntry toEntity({String? dishName, String? dishImageUrl}) =>
       MealPlanEntry(
         id: id,
@@ -35,7 +34,9 @@ abstract class MealPlanItemDto with _$MealPlanItemDto {
         servings: servings,
         status: MealPlanItemStatus.fromWire(status),
         dishName: recipeName ?? dishName,
-        dishImageUrl: dishImageUrl,
+        dishImageUrl: (mediaUrl?.trim().isNotEmpty ?? false)
+            ? mediaUrl!.trim()
+            : dishImageUrl,
       );
 }
 

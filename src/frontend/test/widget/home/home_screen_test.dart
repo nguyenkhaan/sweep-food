@@ -67,7 +67,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows recommendation allergy warnings on the dashboard', (
+  testWidgets('keeps general allergy reminders off the dashboard', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -98,11 +98,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final banner = tester.widget<AllergyWarningBanner>(
-      find.byType(AllergyWarningBanner),
-    );
-    expect(banner.warnings, contains('ALLERGEN_CHECK_REQUIRED'));
-    expect(find.textContaining('dị ứng'), findsWidgets);
+    expect(find.byType(AllergyWarningBanner), findsNothing);
   });
 
   testWidgets('shows the add-first-ingredient CTA when the pantry is empty', (

@@ -35,11 +35,10 @@ class _Pantry extends PantryListController {
   ];
 }
 
-class _Suggestions extends SuggestionListController {
-  _Suggestions(this.result);
-  final Future<List<DishSuggestion>> result;
+class _Filtered extends SuggestionListController {
   @override
-  Future<List<DishSuggestion>> build() => result;
+  Future<List<DishSuggestion>> build() =>
+      throw StateError('unexpected filtered request');
 }
 
 void main() {
@@ -55,9 +54,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         pantryListControllerProvider.overrideWith(_Pantry.new),
-        suggestionListControllerProvider.overrideWith(
-          () => _Suggestions(result),
-        ),
+        pantrySuggestionsProvider.overrideWith((_) => result),
+        suggestionListControllerProvider.overrideWith(() => _Filtered()),
         reportRepositoryProvider.overrideWithValue(reports),
       ],
     );
@@ -68,6 +66,19 @@ void main() {
     });
     return container;
   }
+
+  test('ingredient prompts do not filter dashboard suggestions', () async {
+    final container = makeContainer(Future.value(const []));
+    await container.read(homeDashboardProvider.future);
+    final sub = container.listen(suggestionFilterControllerProvider, (_, _) {});
+    addTearDown(sub.close);
+    container
+        .read(suggestionFilterControllerProvider.notifier)
+        .setPrompt('tomato');
+    await container.pump();
+    final dashboard = await container.read(homeDashboardProvider.future);
+    expect(dashboard.suggestions.requireValue, isEmpty);
+  });
 
   test(
     'pending recommendations do not block pantry data and an empty response stays successful',

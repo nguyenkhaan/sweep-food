@@ -127,7 +127,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
-                      const AllergyWarningBanner(),
                       Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l10n.mealNutritionBasis)),
                       for (var i = 0; i < rows.length; i++)
                         StaggeredReveal(
@@ -201,9 +200,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final l10n = context.l10n;
     final planned = entry.status == MealPlanItemStatus.planned;
     final action = await showModalBottomSheet<String>(context: context, useSafeArea: true,
-      builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
+      builder: (context) => ListView(shrinkWrap:true, children: [
         ListTile(title: Text(entry.dishName ?? l10n.mealSlotChosen)),
         if (planned) ...[
+          const AllergyWarningBanner(),
           if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
           ListTile(leading: const Icon(AppIcons.utensils), title: Text(l10n.dishCookedThis),
             onTap: () => Navigator.pop(context, 'cook')),

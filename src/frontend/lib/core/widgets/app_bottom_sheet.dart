@@ -72,8 +72,7 @@ class SheetBody extends StatelessWidget {
 
     final resolvedIconBg =
         iconBg ?? (warmIcon ? sweep.culinaryAccentBg : cs.primaryContainer);
-    final resolvedIconFg =
-        iconFg ?? (warmIcon ? sweep.ctaWarm : cs.primary);
+    final resolvedIconFg = iconFg ?? (warmIcon ? sweep.ctaWarm : cs.primary);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -226,11 +225,7 @@ class SheetBody extends StatelessWidget {
 
 /// Elevated Concept B grouped card container used inside Format 1 sheets.
 class SheetGroupCard extends StatelessWidget {
-  const SheetGroupCard({
-    required this.child,
-    this.padding,
-    super.key,
-  });
+  const SheetGroupCard({required this.child, this.padding, super.key});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -379,36 +374,20 @@ class SheetWarmButton extends StatelessWidget {
     );
 
     if (icon != null && !loading) {
-      return SizedBox(
-        height: 48,
-        child: FilledButton.icon(
-          style: style,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 18),
-          label: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
+      return FilledButton.icon(
+        style: style,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       );
     }
 
-    return SizedBox(
-      height: 48,
-      child: FilledButton(
-        style: style,
-        onPressed: loading ? null : onPressed,
-        child: loading
-            ? spinner
-            : Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-      ),
+    return FilledButton(
+      style: style,
+      onPressed: loading ? null : onPressed,
+      child: loading
+          ? spinner
+          : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -439,34 +418,18 @@ class SheetCancelButton extends StatelessWidget {
     );
 
     if (icon != null) {
-      return SizedBox(
-        height: 48,
-        child: OutlinedButton.icon(
-          style: style,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 17),
-          label: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
+      return OutlinedButton.icon(
+        style: style,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 17),
+        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       );
     }
 
-    return SizedBox(
-      height: 48,
-      child: OutlinedButton(
-        style: style,
-        onPressed: onPressed,
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
+    return OutlinedButton(
+      style: style,
+      onPressed: onPressed,
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }

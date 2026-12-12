@@ -15,6 +15,7 @@ import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/suggestion_card.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
+import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
@@ -26,6 +27,7 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_result
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_stock.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/score_breakdown_sheet.dart';
+import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
@@ -52,7 +54,7 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final prompt = ref.watch(suggestionFilterControllerProvider).prompt.trim();
+    final prompt = ref.watch(suggestionFilterControllerProvider.select((filter) => filter.prompt.trim()));
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
     final results = async.asData?.value;
@@ -77,8 +79,6 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
         body: Column(
           children: [
             _SuggestionsEmeraldHeader(caption: caption, health: aiHealth),
-            if (!allowed || async.isLoading || results.blockedDiagnostic == null)
-              AllergyWarningBanner(warnings: results.responseWarnings),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             if (allowed && prompt.isNotEmpty)
               Align(
@@ -106,9 +106,13 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
                   ? Center(child: Text(context.l10n.safetySyncPending))
                   : RefreshIndicator(
                 color: sweep.ctaWarm,
-                onRefresh: () => ref
-                    .read(suggestionListControllerProvider.notifier)
-                    .refresh(),
+                onRefresh: () async {
+                  try {
+                    await ref.read(suggestionListControllerProvider.notifier).refresh();
+                  } catch (_) {
+                    // The failed provider exposes the retry state below.
+                  }
+                },
                 child: AsyncValueWidget<List<DishSuggestion>>(
                   value: pantryState.hasError
                       ? AsyncError(pantryState.error!, pantryState.stackTrace!)
@@ -118,11 +122,14 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
                     if (pantryState.hasError) {
                       ref.invalidate(pantryListControllerProvider);
                     } else {
+                      ref.invalidate(pantrySuggestionsProvider);
                       ref.invalidate(suggestionListControllerProvider);
                     }
                   },
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
                   data: (items) => Column(children: [
+                    if(items.blockedDiagnostic==null && items.responseWarnings.isNotEmpty)
+                      AllergyWarningBanner(warnings:items.responseWarnings),
                     Expanded(child: _List(
                       items: items, pantry: pantry, filtered: visible, stock: stock,
                       filter: _filter, onFilter: (value) => setState(() => _filter = value),
@@ -279,12 +286,12 @@ enum _QuickFilter {
       switch (this) {
         all => items,
         nearExpiry => items.where((s) => stock[s.id]?.rescueNames?.isNotEmpty == true).toList(),
-        readyToCook => items.where((s) => s.toBuyCount == 0).toList(),
+        readyToCook => items.where((s) => s.toBuyCount == 0 && stock[s.id]?.readyToCook == true).toList(),
         quick => items.where((s) => s.dish.totalTimeMin <= 20).toList(),
       };
 }
 
-class _List extends StatelessWidget {
+class _List extends ConsumerWidget {
   const _List({required this.items, required this.pantry, required this.filter,
     required this.filtered, required this.stock, required this.onFilter});
 
@@ -297,7 +304,7 @@ class _List extends StatelessWidget {
   final ValueChanged<_QuickFilter> onFilter;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
@@ -307,7 +314,6 @@ class _List extends StatelessWidget {
       if (diagnostic != null) {
         return PantryAlternativeSearch(
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: pantry,
-          warnings: items.responseWarnings,
         );
       }
       if (pantry.any((item) => item.status == PantryItemStatus.active)) {
@@ -339,6 +345,13 @@ class _List extends StatelessWidget {
       );
     }
 
+    final stockPending = switch(filter) {
+      _QuickFilter.nearExpiry => stock.values.any((s) => s?.rescueNames == null),
+      _QuickFilter.readyToCook => stock.values.any((s) => s?.readyPercent == null),
+      _ => false,
+    };
+    final waiting = stockPending && filtered.isEmpty && items.any((s) =>
+        stock[s.id] == null && ref.watch(recipeAvailabilityProvider((s.id, s.dish.servings)).select((value) => value.isLoading)));
     final filterLabels = <(_QuickFilter, String)>[
       (_QuickFilter.all, l10n.suggestionsFilterAll),
       (_QuickFilter.nearExpiry, l10n.suggestionsFilterNearExpiry),
@@ -383,17 +396,31 @@ class _List extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Gap.sm),
-        if (filtered.isEmpty)
+        if (waiting)
+          const DelayedSkeleton(child: SkeletonBox(height: Gap.xxxl * 3, radius: Radii.lg))
+        else if (filtered.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Gap.lg),
             child: EmptyState(
-              title: filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
-                  ? l10n.availabilityUnknown : l10n.pantryNoResults,
-              message: filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
+              title: stockPending
+                  ? (filter == _QuickFilter.readyToCook ? l10n.readyStockUnknown : l10n.availabilityUnknown) : l10n.pantryNoResults,
+              message: stockPending
                   ? l10n.homeSuggestionsLoadFail : l10n.pantryNoResultsBody,
               icon: AppIcons.filter,
-              actionLabel: l10n.suggestionsFilterAll,
-              onAction: () => onFilter(_QuickFilter.all),
+              actionLabel: stockPending ? l10n.commonRetry : l10n.suggestionsFilterAll,
+              onAction: () {
+                if (!stockPending) {
+                  onFilter(_QuickFilter.all);
+                  return;
+                }
+                for (final suggestion in items) {
+                  final key = (suggestion.id, suggestion.dish.servings);
+                  if (stock[suggestion.id] == null || stock[suggestion.id]?.rescueNames == null ||
+                      stock[suggestion.id]?.readyPercent == null) {
+                    ref.invalidate(recipeAvailabilityProvider(key));
+                  }
+                }
+              },
             ),
           )
         else ...[
@@ -475,6 +502,7 @@ class _FeaturedSuggestionTile extends StatelessWidget {
       rank: suggestion.rank,
       meta: suggestion.dish.shortMeta(l10n),
       chips: _stockChips(suggestion, l10n, stock),
+      stockSummary: SuggestionIngredients(suggestion: suggestion),
       fitReasons: suggestion.fitReasons.take(3).toList(),
       imageUrl: suggestion.dish.imageUrl,
       heroTag: 'dish-${suggestion.id}',
@@ -570,8 +598,6 @@ class _CompactSuggestionCard extends StatelessWidget {
               children: [
                 Text(
                   suggestion.dish.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: context.text.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     height: 1.25,
@@ -586,6 +612,7 @@ class _CompactSuggestionCard extends StatelessWidget {
                     color: sweep.textTertiary,
                   ),
                 ),
+                SuggestionIngredients(suggestion: suggestion),
                 if (topReason != null) ...[
                   const SizedBox(height: 4),
                   Row(

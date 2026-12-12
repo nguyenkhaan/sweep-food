@@ -48,10 +48,12 @@ class RecipeImage extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, bounds) {
           if (bounds.maxWidth < 100 || bounds.maxHeight < 70) {
-            return Icon(AppIcons.utensils, size: iconSize ?? 32, color: fg);
+            return ExcludeSemantics(
+              child: Icon(AppIcons.utensils, size: iconSize ?? 32, color: fg),
+            );
           }
           return SvgPicture.asset(
-            'assets/illustrations/welcome_ingredients.svg',
+            'assets/illustrations/kitchen_bowl.svg',
             fit: BoxFit.contain,
             excludeFromSemantics: true,
           );
@@ -100,7 +102,7 @@ class RecipeImage extends StatelessWidget {
         builder: (context, constraints) {
           final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
           int? targetCacheWidth;
-          if (width != null && width! > 0) {
+          if (width != null && width!.isFinite && width! > 0) {
             targetCacheWidth = (width! * dpr).round();
           } else if (constraints.hasBoundedWidth &&
               constraints.maxWidth.isFinite &&
@@ -130,7 +132,7 @@ class RecipeImage extends StatelessWidget {
             width: width,
             height: height,
             fit: fit,
-            cacheWidth: targetCacheWidth,
+            cacheWidth: targetCacheWidth?.clamp(1, 1600),
             frameBuilder: _fadeInFrame,
             loadingBuilder: (context, child, loadingProgress) {
               if (loadingProgress == null) return child;

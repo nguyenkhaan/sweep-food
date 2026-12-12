@@ -64,6 +64,7 @@ class CookingHistoryController extends _$CookingHistoryController {
       ref.invalidate(cookingHistoryDetailProvider(sessionId));
       ref.invalidate(pantryListControllerProvider);
       ref.invalidate(reportsControllerProvider);
+      ref.invalidate(homeSavingsProvider);
       ref.invalidate(homeDashboardProvider);
       ref.invalidate(shoppingListControllerProvider);
     } finally {

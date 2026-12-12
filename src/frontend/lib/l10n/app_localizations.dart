@@ -364,14 +364,26 @@ abstract class AppL10n {
   /// No description provided for @tierEatSoon.
   ///
   /// In vi, this message translates to:
-  /// **'Ăn liền / Nấu trong ngày'**
+  /// **'Nhiệt độ phòng'**
   String get tierEatSoon;
 
   /// No description provided for @tierEatSoonShort.
   ///
   /// In vi, this message translates to:
-  /// **'Ăn liền'**
+  /// **'Nhiệt độ phòng'**
   String get tierEatSoonShort;
+
+  /// No description provided for @leftoverLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nấu {count} phần. Chỉ lưu số phần còn lại.'**
+  String leftoverLimit(String count);
+
+  /// No description provided for @cookedOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nấu'**
+  String get cookedOnly;
 
   /// No description provided for @tierFridge.
   ///
@@ -6468,6 +6480,318 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Bỏ lọc'**
   String get filterClear;
+
+  /// No description provided for @pastExpiry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn · kiểm tra lại'**
+  String get pastExpiry;
+
+  /// No description provided for @selectIngredientHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm biểu tượng để chọn'**
+  String get selectIngredientHint;
+
+  /// No description provided for @rescueAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm món dùng đồ cận hạn'**
+  String get rescueAction;
+
+  /// No description provided for @homeKitchenSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng sớm'**
+  String get homeKitchenSoon;
+
+  /// No description provided for @homeCheckExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem các lô đã quá hạn'**
+  String get homeCheckExpired;
+
+  /// No description provided for @stockRescue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ưu tiên dùng'**
+  String get stockRescue;
+
+  /// No description provided for @stockShortage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn thiếu'**
+  String get stockShortage;
+
+  /// No description provided for @stockReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có'**
+  String get stockReady;
+
+  /// No description provided for @weekHighlights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuần này trong bếp'**
+  String get weekHighlights;
+
+  /// No description provided for @monthHighlights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng này trong bếp'**
+  String get monthHighlights;
+
+  /// No description provided for @noSavedWeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận các món bạn nấu. Chưa có khối lượng thực phẩm cận hạn được tận dụng trong kỳ này.'**
+  String get noSavedWeight;
+
+  /// No description provided for @mostSavedIngredient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tận dụng nhiều nhất'**
+  String get mostSavedIngredient;
+
+  /// No description provided for @restartTimer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại đồng hồ'**
+  String get restartTimer;
+
+  /// No description provided for @cookedCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số món đã nấu'**
+  String get cookedCount;
+
+  /// No description provided for @pantrySelectItem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn'**
+  String get pantrySelectItem;
+
+  /// No description provided for @pantryDeselectItem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn'**
+  String get pantryDeselectItem;
+
+  /// No description provided for @readyStockUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận đủ nguyên liệu'**
+  String get readyStockUnknown;
+
+  /// No description provided for @pantryExpiredCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn'**
+  String get pantryExpiredCount;
+
+  /// No description provided for @noUrgentStock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lô cần dùng sớm'**
+  String get noUrgentStock;
+
+  /// No description provided for @planTodayLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thực đơn hôm nay'**
+  String get planTodayLabel;
+
+  /// No description provided for @timerChoose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn thời gian hẹn'**
+  String get timerChoose;
+
+  /// No description provided for @homeBrowse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khám phá thêm'**
+  String get homeBrowse;
+
+  /// No description provided for @homeRecipe.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem công thức'**
+  String get homeRecipe;
+
+  /// No description provided for @homeSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'cận hạn'**
+  String get homeSoon;
+
+  /// No description provided for @homePicks.
+  ///
+  /// In vi, this message translates to:
+  /// **'gợi ý'**
+  String get homePicks;
+
+  /// No description provided for @homeInStock.
+  ///
+  /// In vi, this message translates to:
+  /// **'trong kho'**
+  String get homeInStock;
+
+  /// No description provided for @profileDaily.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu mỗi ngày'**
+  String get profileDaily;
+
+  /// No description provided for @profileEnergy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Năng lượng'**
+  String get profileEnergy;
+
+  /// No description provided for @profileProtein.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất đạm'**
+  String get profileProtein;
+
+  /// No description provided for @profileBasis.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu cho 1 người, dù bạn nấu bao nhiêu phần.'**
+  String get profileBasis;
+
+  /// No description provided for @profileHealth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sức khỏe và dị ứng'**
+  String get profileHealth;
+
+  /// No description provided for @profileTaste.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khẩu vị của bạn'**
+  String get profileTaste;
+
+  /// No description provided for @profileStyle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phong cách nấu ăn'**
+  String get profileStyle;
+
+  /// No description provided for @profileLoved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu yêu thích'**
+  String get profileLoved;
+
+  /// No description provided for @profileHabits.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thói quen ăn uống'**
+  String get profileHabits;
+
+  /// No description provided for @profileSchedule.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch ăn trong tuần'**
+  String get profileSchedule;
+
+  /// No description provided for @profileRepeat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tần suất lặp món'**
+  String get profileRepeat;
+
+  /// No description provided for @profileAbout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thể trạng và vận động'**
+  String get profileAbout;
+
+  /// No description provided for @profileExtra.
+  ///
+  /// In vi, this message translates to:
+  /// **'và {count} loại khác'**
+  String profileExtra(int count);
+
+  /// No description provided for @freshCompare.
+  ///
+  /// In vi, this message translates to:
+  /// **'So sánh'**
+  String get freshCompare;
+
+  /// No description provided for @freshComparePhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'So sánh ảnh'**
+  String get freshComparePhotos;
+
+  /// No description provided for @freshHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào ảnh để xem lớn, chạm vào mô tả để chọn.'**
+  String get freshHint;
+
+  /// No description provided for @freshFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa khung'**
+  String get freshFit;
+
+  /// No description provided for @freshZoomIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to'**
+  String get freshZoomIn;
+
+  /// No description provided for @freshZoomOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu nhỏ'**
+  String get freshZoomOut;
+
+  /// No description provided for @freshPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tình trạng này'**
+  String get freshPick;
+
+  /// No description provided for @freshPickSide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn {side}'**
+  String freshPickSide(String side);
+
+  /// No description provided for @freshReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại'**
+  String get freshReset;
+
+  /// No description provided for @freshPairHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm hai lần hoặc dùng hai ngón để zoom từng ảnh.'**
+  String get freshPairHint;
+
+  /// No description provided for @freshError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được ảnh.'**
+  String get freshError;
+
+  /// No description provided for @freshView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh'**
+  String get freshView;
+
+  /// No description provided for @allergyIngredientHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra thành phần trên nhãn'**
+  String get allergyIngredientHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -12,11 +12,9 @@ import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/dietary_preference_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
-import 'package:sweepfood/shared/domain/dietary_preference.dart';
-import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 

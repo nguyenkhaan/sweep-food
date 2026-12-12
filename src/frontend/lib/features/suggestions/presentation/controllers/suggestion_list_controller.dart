@@ -22,7 +22,9 @@ final aiServiceHealthProvider = FutureProvider.autoDispose(
 );
 
 typedef CookableSuggestionQuery = ({
-  List<PantryItem> items, String prompt, String? alternativeToRecipeId,
+  List<PantryItem> items,
+  String prompt,
+  String? alternativeToRecipeId,
 });
 
 /// Recommendations for the exact pantry selection made on the Pantry screen.
@@ -30,14 +32,18 @@ typedef CookableSuggestionQuery = ({
 /// the user's entire active pantry.
 final cookableSuggestionProvider = FutureProvider.autoDispose
     .family<List<DishSuggestion>, CookableSuggestionQuery>((ref, query) async {
-      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
+      ref.watch(
+        sessionControllerProvider.select(
+          (session) => session.asData?.value?.user,
+        ),
+      );
       if (!ref.watch(safetyActionsAllowedProvider)) {
         throw StateError('Safety preferences are not confirmed');
       }
       final request = SuggestionRequest(
         alternativeToRecipeId: query.alternativeToRecipeId,
         pantryItems: query.items
-            .where((item) => item.status == PantryItemStatus.active)
+            .where(_isIngredient)
             .map(_pantryItemToRecommendationDraft)
             .toList(),
         prompt: query.prompt.trim().isEmpty ? null : query.prompt.trim(),
@@ -126,49 +132,73 @@ class SuggestionFilterController extends _$SuggestionFilterController {
       : state.copyWith(dietaryPreference: pref);
 }
 
-/// S-01 list. Re-fetches whenever the filter changes; the server does the
-/// `0.4E + 0.3A + 0.2P + 0.1U` scoring.
+bool _isIngredient(PantryItem item) =>
+    item.status == PantryItemStatus.active &&
+    item.source != PantrySource.cooked;
+
+// Share the unfiltered request between Home and Suggestions without exposing
+// the current ingredient query to the dashboard.
+final pantrySuggestionsProvider =
+    FutureProvider.autoDispose<List<DishSuggestion>>(
+      (ref) => _fetchSuggestions(ref, const SuggestionFilter()),
+    );
+
+Future<List<DishSuggestion>> _fetchSuggestions(
+  Ref ref,
+  SuggestionFilter filter,
+) async {
+  ref.watch(
+    sessionControllerProvider.select((session) => session.asData?.value?.user),
+  );
+  if (!ref.watch(safetyActionsAllowedProvider)) {
+    throw StateError('Safety preferences are not confirmed');
+  }
+  final repository = ref.watch(suggestionRepositoryProvider);
+  final pantryItems = await ref.watch(pantryListControllerProvider.future);
+  if (!ref.mounted) return const [];
+  final drafts = pantryItems
+      .where(_isIngredient)
+      .map(_pantryItemToRecommendationDraft)
+      .toList();
+  final res = await repository.fetch(filter.toRequest(pantryDrafts: drafts));
+  return res.fold((f) => throw f, (list) {
+    final q = filter.prompt.trim().toLowerCase();
+    if (q.isEmpty) return list;
+    final keywords = q
+        .split(RegExp(r'\s+'))
+        .where((k) => k.isNotEmpty)
+        .toList();
+    final filtered = list.where((item) {
+      final text =
+          '${item.dish.name} ${item.dish.cuisine} ${item.nearExpiryIngredients.join(" ")}'
+              .toLowerCase();
+      return text.contains(q) || keywords.every((k) => text.contains(k));
+    }).toList();
+    return list is SuggestionResults
+        ? SuggestionResults(
+            filtered,
+            warnings: list.warnings,
+            safetyDiagnostic: list.safetyDiagnostic,
+          )
+        : filtered;
+  });
+}
+
 @riverpod
 class SuggestionListController extends _$SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async {
-    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
-    if (!ref.watch(safetyActionsAllowedProvider)) {
-      throw StateError('Safety preferences are not confirmed');
-    }
     final filter = ref.watch(suggestionFilterControllerProvider);
-    final repository = ref.watch(suggestionRepositoryProvider);
-    final pantryItems = await ref.watch(pantryListControllerProvider.future);
-    if (!ref.mounted) return const [];
-    final drafts = pantryItems
-        .where((item) => item.status == PantryItemStatus.active)
-        .map(_pantryItemToRecommendationDraft)
-        .toList();
-    final res = await repository.fetch(filter.toRequest(pantryDrafts: drafts));
-    return res.fold((f) => throw f, (list) {
-      final q = filter.prompt.trim().toLowerCase();
-      if (q.isEmpty) return list;
-      final keywords = q
-          .split(RegExp(r'\s+'))
-          .where((k) => k.isNotEmpty)
-          .toList();
-      final filtered = list.where((item) {
-        final text =
-            '${item.dish.name} ${item.dish.cuisine} ${item.nearExpiryIngredients.join(" ")}'
-                .toLowerCase();
-        return text.contains(q) || keywords.every((k) => text.contains(k));
-      }).toList();
-      return list is SuggestionResults
-          ? SuggestionResults(
-              filtered,
-              warnings: list.warnings,
-              safetyDiagnostic: list.safetyDiagnostic,
-            )
-          : filtered;
-    });
+    if (filter.prompt.trim().isEmpty &&
+        filter.mealType == null &&
+        filter.dietaryPreference == null) {
+      return ref.watch(pantrySuggestionsProvider.future);
+    }
+    return _fetchSuggestions(ref, filter);
   }
 
   Future<void> refresh() async {
+    ref.invalidate(pantrySuggestionsProvider);
     ref.invalidateSelf();
     await future;
   }

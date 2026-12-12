@@ -300,7 +300,6 @@ class _DishDetailBody extends ConsumerWidget {
                       ],
                     ),
                     Gap.gapMd,
-                    const AllergyWarningBanner(),
 
                     // Nutrition breakdown card
                     if (dish.nutritionPerServing.isAvailable) ...[
@@ -317,7 +316,7 @@ class _DishDetailBody extends ConsumerWidget {
                     ],
 
                     // Unified Ingredients + Inline Servings Stepper Card
-                    _IngredientsCard(
+                    IngredientCues.wrap(ref, _IngredientsCard(
                       dish: dish,
                       servings: servings,
                       availability: availability,
@@ -329,7 +328,7 @@ class _DishDetailBody extends ConsumerWidget {
                         AppHaptics.selection();
                         onServingsChanged(v);
                       },
-                    ),
+                    )),
 
                     // Unified Cooking Steps Card
                     if (dish.steps.isNotEmpty) ...[
@@ -555,6 +554,7 @@ class _IngredientsCard extends StatelessWidget {
               padding: const EdgeInsets.all(Gap.md),
               child: Text(l10n.availabilityDemo, style: context.text.bodySmall),
             ),
+          const AllergyWarningBanner(),
           // Header with inline servings stepper
           Padding(
             padding: const EdgeInsets.fromLTRB(

@@ -175,13 +175,17 @@ class _PantryItemDetailScreenState
                   _StorageInfoGroup(item: item),
                   Gap.gapLg,
                   _QuickActionsGroup(
-                    onFindDishes: () {
-                      AppHaptics.selection();
-                      ref
-                          .read(suggestionFilterControllerProvider.notifier)
-                          .setPrompt(item.name);
-                      context.go(Routes.suggestions);
-                    },
+                    onFindDishes: item.source == PantrySource.cooked
+                        ? null
+                        : () {
+                            AppHaptics.selection();
+                            ref
+                                .read(
+                                  suggestionFilterControllerProvider.notifier,
+                                )
+                                .setPrompt(item.name);
+                            context.go(Routes.suggestions);
+                          },
                     onHistory: () {
                       AppHaptics.selection();
                       context.push(
@@ -391,59 +395,63 @@ class _RadialRingHero extends StatelessWidget {
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: Gap.sm + 2),
-                      Material(
-                        color: sweep.heroSurfaceElevated,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          side: BorderSide(
-                            color: sweep.onHeroSurface.withValues(alpha: 0.16),
-                          ),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          onTap: () {
-                            AppHaptics.selection();
-                            onFreshCheck();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Gap.sm + 2,
-                              vertical: 7,
+                      if (item.source != PantrySource.cooked)
+                        const SizedBox(height: Gap.sm + 2),
+                      if (item.source != PantrySource.cooked)
+                        Material(
+                          color: sweep.heroSurfaceElevated,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            side: BorderSide(
+                              color: sweep.onHeroSurface.withValues(
+                                alpha: 0.16,
+                              ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  AppIcons.shield,
-                                  size: 14,
-                                  color: item.isNearExpiry()
-                                      ? sweep.ctaWarm
-                                      : sweep.onHeroMuted,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'Kiểm tra độ tươi',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.text.labelMedium?.copyWith(
-                                      color: sweep.onHeroSurface,
-                                      fontWeight: FontWeight.w600,
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            onTap: () {
+                              AppHaptics.selection();
+                              onFreshCheck();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.sm + 2,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    AppIcons.shield,
+                                    size: 14,
+                                    color: item.isNearExpiry()
+                                        ? sweep.ctaWarm
+                                        : sweep.onHeroMuted,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Kiểm tra độ tươi',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.text.labelMedium?.copyWith(
+                                        color: sweep.onHeroSurface,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  AppIcons.chevronRight,
-                                  size: 14,
-                                  color: sweep.onHeroMuted,
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    AppIcons.chevronRight,
+                                    size: 14,
+                                    color: sweep.onHeroMuted,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -657,7 +665,7 @@ class _QuickActionsGroup extends StatelessWidget {
     required this.onHistory,
   });
 
-  final VoidCallback onFindDishes;
+  final VoidCallback? onFindDishes;
   final VoidCallback onHistory;
 
   @override
@@ -688,12 +696,14 @@ class _QuickActionsGroup extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              _ActionGroupRow(
-                icon: AppIcons.cook,
-                label: l10n.pantryFindDishes,
-                onTap: onFindDishes,
-              ),
-              Divider(height: 1, color: sweep.hairline),
+              if (onFindDishes != null) ...[
+                _ActionGroupRow(
+                  icon: AppIcons.cook,
+                  label: l10n.pantryFindDishes,
+                  onTap: onFindDishes!,
+                ),
+                Divider(height: 1, color: sweep.hairline),
+              ],
               _ActionGroupRow(
                 icon: AppIcons.history,
                 label: 'Lịch sử biến động kho',

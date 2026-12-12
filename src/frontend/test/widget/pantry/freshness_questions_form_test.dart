@@ -40,6 +40,7 @@ const _questions = [
 
 Future<ValueNotifier<FreshnessAnswerSet>> _pump(
   WidgetTester tester, {
+  List<FreshnessQuestionDto> questions = _questions,
   Map<String, String> axisErrors = const {},
   VoidCallback? onSubmit,
 }) async {
@@ -58,7 +59,7 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
           child: ValueListenableBuilder<FreshnessAnswerSet>(
             valueListenable: answers,
             builder: (_, value, _) => FreshnessQuestionsForm(
-              questions: _questions,
+              questions: questions,
               answers: value,
               axisErrors: axisErrors,
               onChanged: (next) => answers.value = next,
@@ -74,6 +75,48 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
 }
 
 void main() {
+  testWidgets('preview and compare keep the answer until explicit selection', (
+    tester,
+  ) async {
+    final answers = await _pump(
+      tester,
+      questions: const [
+        FreshnessQuestionDto(
+          axis: 'surface',
+          questionVi: 'Vỏ?',
+          defaultValue: 'normal',
+          options: [
+            FreshnessQuestionOptionDto(
+              value: 'normal',
+              labelVi: 'Nguyên',
+              imageUrl: 'https://example.invalid/1.webp',
+            ),
+            FreshnessQuestionOptionDto(
+              value: 'changed',
+              labelVi: 'Nhăn',
+              imageUrl: 'https://example.invalid/2.webp',
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    expect(answers.value.selected, isEmpty);
+    expect(find.text('Vừa khung'), findsOneWidget);
+    await tester.tap(find.text('So sánh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Phóng to').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1.5×'), findsOneWidget);
+    expect(find.text('1.0×'), findsOneWidget);
+    await tester.tap(find.text('Đặt lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.0×'), findsNWidgets(2));
+    await tester.tap(find.text('Chọn B'));
+    await tester.pumpAndSettle();
+    expect(answers.value.selected['surface'], 'changed');
+  });
   testWidgets(
     'missing illustration URLs are explained without blocking answers',
     (tester) async {

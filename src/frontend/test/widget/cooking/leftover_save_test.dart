@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooked_food.dart';
@@ -40,7 +41,11 @@ void main() {
             localizationsDelegates: AppL10n.localizationsDelegates,
             supportedLocales: AppL10n.supportedLocales,
             home: const CookResultScreen(
-              result: CookResult(sessionId: 'session', dishName: 'Canh'),
+              result: CookResult(
+                sessionId: 'session',
+                dishName: 'Canh',
+                servings: 2,
+              ),
             ),
           ),
         ),
@@ -52,12 +57,20 @@ void main() {
       );
       await tester.tap(find.text('Lưu phần ăn thừa'));
       await tester.pumpAndSettle();
+      final plus = find.byIcon(AppIcons.add);
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      await tester.tap(plus, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('2 phần'), findsOneWidget);
+      expect(find.text('3 phần'), findsNothing);
       await tester.tap(find.text('Sau 1 ngày'));
       await tester.pumpAndSettle();
       final button = find.text('Lưu phần thừa');
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(save.requests, hasLength(1));
+      expect(save.requests.single['quantity'], 2);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.tap(button);

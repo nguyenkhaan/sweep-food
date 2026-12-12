@@ -422,6 +422,7 @@ class CookingController extends _$CookingController {
       ];
       final result = CookResult(
         dishId: preview.recipeId,
+        servings: preview.servings,
         dishName: dishName.isEmpty ? preview.recipeName : dishName,
         sessionId: 'local-${DateTime.now().millisecondsSinceEpoch}',
         changes: changes,
@@ -591,6 +592,7 @@ class CookingController extends _$CookingController {
 
     return CookResult(
       dishId: preview.recipeId,
+      servings: preview.servings,
       dishName: dishName.isEmpty ? preview.recipeName : dishName,
       sessionId: sessionId,
       changes: changes,

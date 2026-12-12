@@ -84,7 +84,9 @@ class _SafetySyncBannerState extends ConsumerState<SafetySyncBanner> {
       final current = ref.read(safetySyncControllerProvider);
       final notifier = ref.read(safetySyncControllerProvider.notifier);
       if (current.isLoading || current.hasError || current.asData?.value != SafetySyncStatus.conflict ||
-          !identical(notifier.conflict, conflict)) return;
+          !identical(notifier.conflict, conflict)) {
+        return;
+      }
       run(server ? notifier.useServer : notifier.keepLocal);
     }
     final reviewing = conflict != null && identical(_reviewed, conflict);
@@ -120,7 +122,7 @@ class _SafetySyncBannerState extends ConsumerState<SafetySyncBanner> {
                         child: Text(reviewing ? l10n.safetySyncClose : l10n.safetySyncReview),
                       ),
                   ]),
-                  if (reviewing && conflict != null) ...[
+                  if (reviewing) ...[
                     Text(l10n.safetySyncUnpatchedNotice),
                     for (final (key, hasServer, server, hasLocal, local) in differences)
                       Padding(

@@ -97,7 +97,9 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
         height: 460,
         child: Column(
           children: [
-            AllergyWarningBanner(warnings: (asyncSuggestions.asData?.value).responseWarnings),
+            if (_tab == _PickerTab.suggestions && !asyncSuggestions.isLoading &&
+                (asyncSuggestions.asData?.value).responseWarnings.isNotEmpty)
+              AllergyWarningBanner(warnings: (asyncSuggestions.asData?.value).responseWarnings),
             SheetSegmentedControl<_PickerTab>(
               selected: _tab,
               options: const [

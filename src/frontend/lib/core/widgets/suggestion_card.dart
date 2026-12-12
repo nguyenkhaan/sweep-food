@@ -20,6 +20,7 @@ class SuggestionCard extends StatelessWidget {
     required this.meta,
     required this.chips,
     this.fitReasons = const [],
+    this.stockSummary,
     this.rank,
     this.imageUrl,
     this.heroTag,
@@ -34,6 +35,7 @@ class SuggestionCard extends StatelessWidget {
   final String meta;
   final List<SuggestionChip> chips;
   final List<String> fitReasons;
+  final Widget? stockSummary;
   final String? imageUrl;
   final Object? heroTag;
   final VoidCallback? onTap;
@@ -89,11 +91,6 @@ class SuggestionCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                Positioned(
-                  top: Gap.sm,
-                  right: Gap.sm,
-                  child: _ScoreBadge(score: score, onTap: onScoreTap),
-                ),
               ],
             ),
           ),
@@ -117,6 +114,7 @@ class SuggestionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: Gap.sm),
+                if (stockSummary != null) stockSummary!,
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -128,27 +126,22 @@ class SuggestionCard extends StatelessWidget {
                   const SizedBox(height: Gap.xs + 2),
                   _FitReasonsPreview(reasons: fitReasons.take(3).toList()),
                 ],
-                if (onScoreTap != null) ...[
-                  const SizedBox(height: Gap.xs),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Gap.xs,
-                          vertical: 4,
+                Gap.gapSm,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Gap.sm,
+                  children: [
+                    _ScoreBadge(score: score, onTap: onScoreTap),
+                    if (onScoreTap != null)
+                      TextButton.icon(
+                        onPressed: onScoreTap,
+                        icon: const ExcludeSemantics(
+                          child: Icon(AppIcons.info, size: 16),
                         ),
+                        label: Text(context.l10n.suggestionsWhyScore),
                       ),
-                      onPressed: () {
-                        AppHaptics.selection();
-                        onScoreTap!();
-                      },
-                      icon: const Icon(AppIcons.info, size: 15),
-                      label: Text(context.l10n.suggestionsWhyScore),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ],
             ),
           ),
@@ -185,8 +178,7 @@ class _FitReasonsPreview extends StatelessWidget {
               Expanded(
                 child: Text(
                   reasons[i],
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+
                   style: context.text.bodySmall?.copyWith(
                     color: context.sweep.textSecondary,
                     height: 1.35,
@@ -230,12 +222,14 @@ class _ScoreBadge extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 3),
-          Text(
-            context.l10n.scoreBadgeLabel,
-            style: context.text.labelSmall?.copyWith(
-              color: context.sweep.onHeroMuted,
-              fontSize: 9,
-              letterSpacing: 0.4,
+          Flexible(
+            child: Text(
+              context.l10n.scoreBadgeLabel,
+              style: context.text.labelSmall?.copyWith(
+                color: context.sweep.onHeroMuted,
+                fontSize: 9,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
         ],
@@ -252,7 +246,10 @@ class _ScoreBadge extends StatelessWidget {
           onTap!();
         },
         borderRadius: BorderRadius.circular(Radii.pill),
-        child: pill,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(widthFactor: 1, child: pill),
+        ),
       ),
     );
   }

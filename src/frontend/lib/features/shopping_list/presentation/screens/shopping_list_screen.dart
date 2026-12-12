@@ -76,7 +76,6 @@ class ShoppingListScreen extends ConsumerWidget {
               total: bought + needed.length,
               onOpenMealPlan: () => context.push(Routes.mealPlan),
             ),
-            const AllergyWarningBanner(),
             Expanded(
               child: RefreshIndicator(
                 color: sweep.ctaWarm,
@@ -269,7 +268,7 @@ class ShoppingListScreen extends ConsumerWidget {
   }
 }
 
-class _CartSection extends StatelessWidget {
+class _CartSection extends ConsumerWidget {
   const _CartSection({
     required this.title,
     required this.groups,
@@ -283,7 +282,11 @@ class _CartSection extends StatelessWidget {
   final bool collapsible;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    return IngredientCues.wrap(ref, _content(context));
+  }
+
+  Widget _content(BuildContext context) {
     final children = [
       for (final group in groups) ...[
         if (group != groups.first)

@@ -21,6 +21,7 @@ class PeriodSelector extends StatelessWidget {
     final l10n = context.l10n;
     final fg = foregroundColor ?? context.colors.onSurface;
     return PopupMenuButton<ReportPeriod>(
+      tooltip: value.label(l10n),
       initialValue: value,
       onSelected: onChanged,
       itemBuilder: (context) => [
@@ -28,15 +29,17 @@ class PeriodSelector extends StatelessWidget {
           PopupMenuItem(value: p, child: Text(p.label(l10n))),
       ],
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              value.label(l10n),
-              style: context.text.labelLarge?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                value.label(l10n),
+                style: context.text.labelLarge?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(width: 4),

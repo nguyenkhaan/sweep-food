@@ -10,7 +10,7 @@ import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.da
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
-
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 class IngredientChecklist extends StatelessWidget {
   const IngredientChecklist({
@@ -263,13 +263,14 @@ class _IngredientName extends StatelessWidget {
         fontWeight: secondary ? FontWeight.w400 : FontWeight.w500,
       ),
     );
-    return short == name
+    final label = short == name
         ? text
         : Tooltip(
             message: name,
             triggerMode: TooltipTriggerMode.tap,
             child: text,
           );
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[label,IngredientCues.forName(context,name)]);
   }
 }
 

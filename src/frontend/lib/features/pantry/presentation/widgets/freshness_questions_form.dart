@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/freshness_image_viewer.dart';
 
 const _otherValue = '__other__';
-const _optionImageSize = Gap.xxl * 2 + Gap.md;
+const _optionImageSize = Gap.xxl * 3;
 
 /// Longest free-text answer accepted by the backend.
 const freshnessOtherMaxLength = 500;
@@ -65,7 +65,12 @@ class _FreshnessQuestionsFormState extends State<FreshnessQuestionsForm>
         final url = option.imageUrl;
         if (url != null && url.isNotEmpty) {
           precacheImage(
-            ResizeImage(NetworkImage(url), width: width),
+            ResizeImage(
+              NetworkImage(url),
+              width: width,
+              height: width,
+              policy: ResizeImagePolicy.fit,
+            ),
             context,
             onError: (_, _) {},
           );
@@ -313,6 +318,28 @@ class _QuestionContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photos = question.options
+        .where(
+          (o) =>
+              o.value != 'not_observed' &&
+              (o.imageUrl?.trim().isNotEmpty ?? false),
+        )
+        .toList();
+    Future<void> open(int index, {bool compare = false}) async {
+      final result = await Navigator.of(context, rootNavigator: true)
+          .push<String>(
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => FreshnessImageViewer(
+                photos: photos,
+                index: index,
+                compare: compare,
+              ),
+            ),
+          );
+      if (context.mounted && enabled && result != null) onChoose(result);
+    }
+
     final unknown = question.options.where((o) => o.value == 'not_observed');
     final observationHint = switch (question.axis) {
       'smell' =>
@@ -352,12 +379,33 @@ class _QuestionContent extends StatelessWidget {
           Gap.gapXs,
           Text(observationHint, style: context.text.bodySmall),
         ],
-        Gap.gapMd,
+        if (photos.isNotEmpty) ...[
+          Gap.gapXs,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.freshHint,
+                  style: context.text.bodySmall,
+                ),
+              ),
+              if (photos.length > 1)
+                TextButton(
+                  onPressed: enabled ? () => open(0, compare: true) : null,
+                  child: Text(context.l10n.freshComparePhotos),
+                ),
+            ],
+          ),
+        ],
+        Gap.gapSm,
         for (final option in question.options.where(
           (o) => o.value != 'not_observed',
         )) ...[
           _OptionCard(
             option: option,
+            preview: photos.contains(option)
+                ? () => open(photos.indexOf(option))
+                : null,
             selected: groupValue == option.value,
             enabled: enabled,
             onTap: () => onChoose(option.value),
@@ -425,12 +473,15 @@ class _QuestionContent extends StatelessWidget {
 class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.option,
+    required this.preview,
+
     required this.selected,
     required this.enabled,
     required this.onTap,
   });
 
   final FreshnessQuestionOptionDto option;
+  final VoidCallback? preview;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
@@ -458,123 +509,93 @@ class _OptionCard extends StatelessWidget {
               .replaceFirst(RegExp(r'^[\s,;:.–-]+'), '')
               .trim()
         : description;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected
-            ? accent.withValues(alpha: 0.1)
-            : context.colors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: Radii.brLg,
-          side: BorderSide(
-            color: selected ? accent : context.sweep.hairline,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: const EdgeInsets.all(Gap.sm),
-            child: Row(
-              children: [
-                if (option.imageUrl != null) ...[
-                  _OptionImage(url: option.imageUrl!, label: label),
-                  Gap.gapSm,
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: context.colors.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (remainder != null && remainder.isNotEmpty) ...[
-                        Gap.gapXxs,
-                        Text(
-                          remainder,
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.sweep.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Gap.gapXs,
-                Icon(
-                  selected ? Icons.check_circle : Icons.circle_outlined,
-                  color: selected ? accent : context.sweep.textTertiary,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionImage extends StatelessWidget {
-  const _OptionImage({required this.url, required this.label});
-  final String url;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
     final width = (_optionImageSize * MediaQuery.devicePixelRatioOf(context))
         .round();
-    return ClipRRect(
-      borderRadius: Radii.brMd,
-      child: SizedBox(
-        width: _optionImageSize,
-        height: _optionImageSize,
-        child: Material(
-          color: context.sweep.subtleFill,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.network(
-                url,
-                fit: BoxFit.cover,
-                cacheWidth: width,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.image_not_supported_outlined),
-              ),
-              Align(
-                alignment: AlignmentDirectional.bottomEnd,
-                child: IconButton(
-                  tooltip: 'Phóng to ảnh $label',
-                  icon: const Icon(Icons.zoom_in),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text(label),
-                      content: Image.network(
-                        url,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) =>
-                            const Text('Không tải được ảnh.'),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Đóng'),
+    return Material(
+      color: selected ? accent.withValues(alpha: .08) : context.colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brMd,
+        side: BorderSide(
+          color: selected ? accent : context.colors.outlineVariant,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          if (preview != null)
+            Padding(
+              padding: const EdgeInsets.all(Gap.xs),
+              child: Semantics(
+                button: true,
+                label: '${context.l10n.freshView} · $label',
+                child: InkWell(
+                  onTap: enabled ? preview : null,
+                  child: SizedBox.square(
+                    dimension: _optionImageSize,
+                    child: ClipRRect(
+                      borderRadius: Radii.brMd,
+                      child: Image(
+                        image: ResizeImage(
+                          NetworkImage(option.imageUrl!),
+                          width: width,
+                          height: width,
+                          policy: ResizeImagePolicy.fit,
                         ),
-                      ],
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.image_not_supported_outlined),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
+          Expanded(
+            child: Semantics(
+              selected: selected,
+              button: true,
+              child: InkWell(
+                onTap: enabled ? onTap : null,
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight: preview == null
+                        ? 56
+                        : _optionImageSize + 2 * Gap.xs,
+                  ),
+                  padding: const EdgeInsets.all(Gap.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: context.text.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (remainder != null && remainder.isNotEmpty) ...[
+                              Gap.gapXs,
+                              Text(remainder, style: context.text.bodySmall),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Gap.gapXs,
+                      Icon(
+                        selected ? Icons.check_circle : Icons.circle_outlined,
+                        color: selected ? accent : context.sweep.textTertiary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

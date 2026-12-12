@@ -51,8 +51,11 @@
   "commonContinue": "Continue",
   "commonSkip": "Skip",
 
-  "tierEatSoon": "Eat soon / cook today",
-  "tierEatSoonShort": "Eat soon",
+  "tierEatSoon": "Room temperature",
+  "tierEatSoonShort": "Room temperature",
+  "leftoverLimit": "Cooked {count} servings. Save only what remains.",
+  "@leftoverLimit": { "placeholders": { "count": { "type": "String" } } },
+  "cookedOnly": "Cooked",
   "tierFridge": "Fridge",
   "tierFreezer": "Freezer",
   "tierPantryShelf": "Pantry shelf",
@@ -1267,5 +1270,71 @@
   "weeklySavedMass": "Weekly weight",
   "savedFoods": "Ingredients used in time",
   "mealPortions": "servings",
-  "filterClear": "Clear filter"
+  "filterClear": "Clear filter",
+  "pastExpiry": "Past expiry · review",
+  "selectIngredientHint": "Tap an icon to select",
+  "rescueAction": "Find recipes for food expiring soon",
+  "homeKitchenSoon": "Use soon",
+  "homeCheckExpired": "Review expired batches",
+  "stockRescue": "Use first",
+  "stockShortage": "Still needed",
+  "stockReady": "On hand",
+  "weekHighlights": "This week in your kitchen",
+  "monthHighlights": "This month in your kitchen",
+  "noSavedWeight": "Your meals were recorded. No saved weight was recorded for this period.",
+  "mostSavedIngredient": "Most saved by weight",
+  "restartTimer": "Reset timer",
+  "cookedCount": "Dishes cooked",
+  "pantrySelectItem": "Select",
+  "pantryDeselectItem": "Deselect",
+  "readyStockUnknown": "Ingredients not yet confirmed",
+  "pantryExpiredCount": "Expired",
+  "noUrgentStock": "No batches to use soon",
+  "planTodayLabel": "Today’s menu",
+  "timerChoose": "Set a timer",
+  "homeBrowse": "Explore more",
+  "homeRecipe": "View recipe",
+  "homeSoon": "due soon",
+  "homePicks": "ideas",
+  "homeInStock": "in stock",
+  "profileDaily": "Daily targets",
+  "profileEnergy": "Energy",
+  "profileProtein": "Protein",
+  "profileBasis": "Targets are per person, regardless of how many servings you cook.",
+  "profileHealth": "Health and allergies",
+  "profileTaste": "Your preferences",
+  "profileStyle": "Cooking styles",
+  "profileLoved": "Favorite ingredients",
+  "profileHabits": "Eating habits",
+  "profileSchedule": "Weekly schedule",
+  "profileRepeat": "Meal variety",
+  "profileAbout": "Measurements and activity",
+  "profileExtra": "and {count} more",
+  "freshCompare": "Compare",
+  "freshComparePhotos": "Compare photos",
+  "freshHint": "Tap a photo to enlarge it or a description to select it.",
+  "freshFit": "Fit",
+  "freshZoomIn": "Zoom in",
+  "freshZoomOut": "Zoom out",
+  "freshPick": "Select this condition",
+  "freshPickSide": "Choose {side}",
+  "freshReset": "Reset",
+  "freshPairHint": "Double tap or pinch each photo to zoom.",
+  "freshError": "Could not load image.",
+  "freshView": "View photo",
+  "allergyIngredientHint": "Check ingredients on the label",
+  "@profileExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@freshPickSide": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  }
 }

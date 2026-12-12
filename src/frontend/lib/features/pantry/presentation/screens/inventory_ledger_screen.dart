@@ -11,6 +11,7 @@ import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/features/pantry/domain/entities/inventory_ledger.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/inventory_ledger_controller.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/paginated.dart';
 
 final _dateFmt = DateFormat('dd/MM/yyyy · HH:mm');
@@ -99,6 +100,11 @@ class _InventoryLedgerScreenState extends ConsumerState<InventoryLedgerScreen> {
                     inventoryLedgerControllerProvider(widget.batchId),
                   ),
                   data: (page) {
+                    final cookedIds = {
+                      for (final entry in page.items)
+                        if (entry.eventType == LedgerEventType.leftoverCreated)
+                          entry.inventoryBatchId,
+                    };
                     if (page.items.isEmpty) {
                       return ListView(
                         padding: const EdgeInsets.fromLTRB(
@@ -139,7 +145,12 @@ class _InventoryLedgerScreenState extends ConsumerState<InventoryLedgerScreen> {
                           child: Column(
                             children: [
                               for (var i = 0; i < page.items.length; i++) ...[
-                                _LedgerTile(entry: page.items[i]),
+                                _LedgerTile(
+                                  entry: page.items[i],
+                                  cooked: cookedIds.contains(
+                                    page.items[i].inventoryBatchId,
+                                  ),
+                                ),
                                 if (i < page.items.length - 1)
                                   Divider(
                                     height: 1,
@@ -186,13 +197,18 @@ class _InventoryLedgerScreenState extends ConsumerState<InventoryLedgerScreen> {
 }
 
 class _LedgerTile extends StatelessWidget {
-  const _LedgerTile({required this.entry});
+  const _LedgerTile({required this.entry, required this.cooked});
+  final bool cooked;
 
   final InventoryLedgerEntry entry;
 
   @override
   Widget build(BuildContext context) {
     final up = entry.isIncrease;
+    String quantity(double value) =>
+        cooked && entry.unit == MeasurementUnit.piece && value % 1 == 0
+        ? context.l10n.servingsCount(value.toInt())
+        : formatQuantity(value, entry.unit);
     final cs = context.colors;
     final sweep = context.sweep;
     final (icon, fg, bg) = switch (entry.eventType) {
@@ -279,7 +295,7 @@ class _LedgerTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${up ? '+' : '−'}${formatQuantity(entry.quantityDelta.abs(), entry.unit)}',
+                  '${up ? '+' : '−'}${quantity(entry.quantityDelta.abs())}',
                   style: AppTypography.tabular(
                     context.text.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -288,7 +304,7 @@ class _LedgerTile extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${formatQuantity(entry.quantityBefore, entry.unit)} → ${formatQuantity(entry.quantityAfter, entry.unit)}',
+                  '${quantity(entry.quantityBefore)} → ${quantity(entry.quantityAfter)}',
                   style: context.text.labelSmall?.copyWith(
                     color: sweep.textTertiary,
                   ),

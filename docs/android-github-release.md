@@ -43,35 +43,25 @@ Base64 không phải mã hóa bảo mật. Các giá trị phải được lưu 
 secrets của GitHub; không đưa chúng vào workflow YAML. Người có quyền sửa workflow
 có thể sử dụng khóa ký, nên chỉ cấp quyền đó cho thành viên được tin cậy.
 
-## Tạo bản nháp
+## Phát hành tự động bằng tag
 
-1. Commit thay đổi, tăng `version` trong một commit riêng và đợi job `verify`
-   của workflow **Android release** đạt trên đúng commit.
-2. Tạo/cập nhật ghi chú `docs/releases/android-<versionName>.md`.
-3. Vào Actions → Android release → Run workflow, chọn nhánh `dev`.
-4. Workflow chạy toàn bộ Flutter test, build APK release với obfuscation, kiểm tra
-   chữ ký và toàn bộ permission trong manifest đã merge. Permission thay đổi sẽ
-   làm job lỗi để được rà soát qua `android/release-permissions.json`.
-5. APK, SHA256SUMS, metadata, Dart symbols và R8 mapping được lưu trước dưới
-   Actions artifact, sau đó đính kèm vào một **draft release**.
+1. Tăng phiên bản trong `src/frontend/pubspec.yaml` và cập nhật ghi chú
+   `docs/releases/android-<versionName>.md`. Kiểm tra bản prod trên máy thật.
+2. Đẩy lên `dev`, chờ kiểm thử rồi hợp nhất commit đã duyệt vào `master`.
+3. Tại commit đó, tạo tag `android-v<versionName>+<versionCode>` và chỉ đẩy tag này.
+   Ví dụ cho bản 1.0.0 build 7, dùng `git tag android-v1.0.0+7` rồi
+   `git push origin refs/tags/android-v1.0.0+7`.
+4. Workflow Android release kiểm tra tag, lịch sử master, bản dịch, phiên bản,
+   cấu hình và Flutter tests. Job ký dùng Actions Secrets, build APK universal
+   từ config prod, kiểm tra chứng thư, phiên bản, quyền và lưu artifact 90 ngày.
+5. Job publish kiểm tra SHA-256 và commit rồi công bố APK cùng SHA256SUMS.txt
+   trên GitHub Release. Tải lại và kiểm tra bản do CI ký trên thiết bị.
+   Lưu trữ Dart symbols và R8 mapping từ artifact trước khi hết thời hạn.
 
-Nhánh dùng cho backend deploy vẫn giữ nguyên. Push code thông thường chỉ chạy
-kiểm tra; không tạo release và không tự công bố bản chính thức.
+Push nhánh và chạy workflow thủ công chỉ kiểm tra mã. Không đẩy lại tag
+đã công bố. Nếu job lỗi, kiểm tra log trước khi chạy lại. Khi phải sửa mã,
+dùng số build mới. Không sửa tag đã phát hành hoặc thay khóa ký.
 
-## Kiểm tra rồi công bố
-
-Tải đúng APK trong bản nháp, kiểm tra SHA256 và chứng thư, sau đó cài trên máy thật.
-Kiểm tra đăng nhập, kho, gợi ý, OCR/ASR và khởi động lại. Lưu dung lượng APK và thời
-gian khởi động nguội vào biên bản kiểm tra. Metadata do CI tạo có
-`on_device_verified: false`; chỉ đổi trạng thái sau khi kiểm tra đúng APK đó.
-
-Chỉ Publish release khi artifact đã được kiểm tra, không còn lỗi chặn trong các
-CI liên quan và release notes đã được rà. Draft không phải bản đã phát hành. Tag
-`android-v<versionName>+<versionCode>` phải trỏ đến đúng commit đã build.
-
-Nếu phát hiện lỗi sau phát hành: dừng chia sẻ link, ghi rõ tình trạng trong release
-notes, chuẩn bị bản vá với build number mới. Không thay APK bằng một bản build khác
-dưới cùng phiên bản; giữ symbol của từng bản để đọc crash.
 
 ## Build ở local
 

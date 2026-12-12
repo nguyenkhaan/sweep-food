@@ -90,67 +90,68 @@ class _CookResultScreenState extends State<CookResultScreen>
                       child: _ChangesCard(result: result),
                     ),
                   Gap.gapMd,
-                  StaggeredReveal(
-                    index: 1,
-                    child: Material(
-                      color: cs.primaryContainer.withValues(alpha: 0.45),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: Radii.brLg,
-                        side: BorderSide(
-                          color: cs.primary.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: Radii.brLg,
-                        onTap: _leftoverSaved
-                            ? null
-                            : () async {
-                                AppHaptics.selection();
-                                final saved = await LeftoverSaveSheet.show(
-                                  context,
-                                  sessionId: result.sessionId,
-                                  dishName: result.dishName,
-                                  initialServings: 1,
-                                );
-                                if (mounted && saved == true) {
-                                  setState(() => _leftoverSaved = true);
-                                }
-                              },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Gap.md,
-                            vertical: Gap.sm + 4,
+                  if (result.servings >= 1)
+                    StaggeredReveal(
+                      index: 1,
+                      child: Material(
+                        color: cs.primaryContainer.withValues(alpha: 0.45),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: Radii.brLg,
+                          side: BorderSide(
+                            color: cs.primary.withValues(alpha: 0.35),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _leftoverSaved
-                                    ? Icons.check
-                                    : AppIcons.packagePlus,
-                                size: 18,
-                                color: cs.primary,
-                              ),
-                              const SizedBox(width: Gap.sm),
-                              Flexible(
-                                child: Text(
+                        ),
+                        child: InkWell(
+                          borderRadius: Radii.brLg,
+                          onTap: _leftoverSaved
+                              ? null
+                              : () async {
+                                  AppHaptics.selection();
+                                  final saved = await LeftoverSaveSheet.show(
+                                    context,
+                                    sessionId: result.sessionId,
+                                    dishName: result.dishName,
+                                    cookedServings: result.servings,
+                                  );
+                                  if (mounted && saved == true) {
+                                    setState(() => _leftoverSaved = true);
+                                  }
+                                },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Gap.md,
+                              vertical: Gap.sm + 4,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
                                   _leftoverSaved
-                                      ? l10n.leftoverSaved
-                                      : l10n.cookResultSaveLeftovers,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.labelLarge?.copyWith(
-                                    color: cs.primary,
-                                    fontWeight: FontWeight.w700,
+                                      ? Icons.check
+                                      : AppIcons.packagePlus,
+                                  size: 18,
+                                  color: cs.primary,
+                                ),
+                                const SizedBox(width: Gap.sm),
+                                Flexible(
+                                  child: Text(
+                                    _leftoverSaved
+                                        ? l10n.leftoverSaved
+                                        : l10n.cookResultSaveLeftovers,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.text.labelLarge?.copyWith(
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

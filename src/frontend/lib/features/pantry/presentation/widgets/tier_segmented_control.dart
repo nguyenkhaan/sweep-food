@@ -12,19 +12,29 @@ class TierSegmentedControl extends StatelessWidget {
     required this.selected,
     required this.counts,
     required this.onSelected,
+    this.cookedOnly = false,
+    this.cookedCount = 0,
+    this.onCooked,
     super.key,
   });
 
+  final bool cookedOnly;
+  final int cookedCount;
+  final VoidCallback? onCooked;
   final StorageTier? selected;
   final Map<StorageTier?, int> counts;
   final ValueChanged<StorageTier?> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(StorageTier? tier, String label) {
-      final on = tier == selected;
-      final count = counts[tier] ?? 0;
-      final icon = tier == null ? AppIcons.pantry : AppIcons.forTier(tier);
+    Widget chip(StorageTier? tier, String label, {bool cooked = false}) {
+      final on = cooked ? cookedOnly : !cookedOnly && tier == selected;
+      final count = cooked ? cookedCount : counts[tier] ?? 0;
+      final icon = cooked
+          ? AppIcons.cook
+          : tier == null
+          ? AppIcons.pantry
+          : AppIcons.forTier(tier);
       final fg = on ? context.colors.onPrimary : context.sweep.textSecondary;
 
       return Padding(
@@ -35,7 +45,11 @@ class TierSegmentedControl extends StatelessWidget {
           selected: on,
           onSelected: (_) {
             AppHaptics.selection();
-            onSelected(tier);
+            if (cooked) {
+              onCooked?.call();
+            } else {
+              onSelected(tier);
+            }
           },
           showCheckmark: false,
           selectedColor: context.colors.primary,
@@ -57,6 +71,8 @@ class TierSegmentedControl extends StatelessWidget {
       child: Row(
         children: [
           chip(null, context.l10n.tierAll),
+          if (cookedCount > 0 || cookedOnly)
+            chip(null, context.l10n.cookedOnly, cooked: true),
           for (final t in StorageTier.values)
             chip(t, t.shortLabel(context.l10n)),
         ],

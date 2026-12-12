@@ -50,7 +50,7 @@ class ReportsScreen extends ConsumerWidget {
                 value: async,
                 onRetry: () => ref.invalidate(reportsControllerProvider),
                 data: (r) {
-                  if (r.isEmpty) {
+                  if (r.isEmpty && r.dishesCooked == 0) {
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(
                         Gap.lg,
@@ -75,20 +75,23 @@ class ReportsScreen extends ConsumerWidget {
                   );
 
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(
+                    padding: EdgeInsets.fromLTRB(
                       Gap.lg,
                       Gap.xs,
                       Gap.lg,
-                      Gap.xxl,
+                      Gap.lg + MediaQuery.paddingOf(context).bottom,
                     ),
                     children: [
-                      StaggeredReveal(
-                        index: 0,
-                        child: _ReportSectionCard(
-                          title: l10n.weeklySavedMass,
-                          child: ReportBarChart(bars: r.weeklyBars),
+                      _KitchenStory(summary: r, period: period),
+                      Gap.gapMd,
+                      if (r.weeklyBars.isNotEmpty && !r.isEmpty)
+                        StaggeredReveal(
+                          index: 0,
+                          child: _ReportSectionCard(
+                            title: l10n.weeklySavedMass,
+                            child: ReportBarChart(bars: r.weeklyBars),
+                          ),
                         ),
-                      ),
                       Gap.gapMd,
                       if (r.byCategory.isNotEmpty)
                         StaggeredReveal(
@@ -224,62 +227,55 @@ class _ReportsEmeraldHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      if (canPop) ...[
-                        Material(
-                          color: sweep.heroSurfaceElevated,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: Radii.brMd,
-                            side: BorderSide(
-                              color: sweep.onHeroSurface.withValues(
-                                alpha: 0.14,
-                              ),
-                            ),
-                          ),
-                          child: InkWell(
-                            borderRadius: Radii.brMd,
-                            onTap: () => Navigator.of(context).maybePop(),
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(
-                                AppIcons.arrowLeft,
-                                size: 19,
-                                color: sweep.onHeroSurface,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: Gap.sm + 2),
-                      ],
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleLarge?.copyWith(
-                            color: sweep.onHeroSurface,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.xs),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: sweep.heroSurfaceElevated,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          border: Border.all(
-                            color: sweep.onHeroSurface.withValues(alpha: 0.18),
-                          ),
-                        ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final selector = Material(
+                        color: sweep.heroSurfaceElevated,
+                        borderRadius: BorderRadius.circular(Radii.pill),
                         child: PeriodSelector(
                           value: period,
                           foregroundColor: sweep.onHeroSurface,
                           onChanged: onPeriodChanged,
                         ),
-                      ),
-                    ],
+                      );
+                      final stacked =
+                          constraints.maxWidth < 320 ||
+                          MediaQuery.textScalerOf(context).scale(16) > 18;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              if (canPop)
+                                IconButton(
+                                  tooltip: MaterialLocalizations.of(
+                                    context,
+                                  ).backButtonTooltip,
+                                  onPressed: () =>
+                                      Navigator.of(context).maybePop(),
+                                  icon: ExcludeSemantics(
+                                    child: Icon(
+                                      AppIcons.arrowLeft,
+                                      color: sweep.onHeroSurface,
+                                    ),
+                                  ),
+                                ),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: context.text.titleLarge?.copyWith(
+                                    color: sweep.onHeroSurface,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              if (!stacked) selector,
+                            ],
+                          ),
+                          if (stacked) ...[Gap.gapXs, selector],
+                        ],
+                      );
+                    },
                   ),
                   if (summary != null) ...[
                     Gap.gapMd,
@@ -309,16 +305,6 @@ class _ReportsEmeraldHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: Gap.xs),
-                    if (summary!.dishesCooked > 0)
-                      Text(
-                        l10n.reportsHeroDetail(
-                          formatSavedMass(summary!.wasteAvoidedKg),
-                          summary!.dishesCooked,
-                        ),
-                        style: context.text.bodySmall?.copyWith(
-                          color: sweep.onHeroMuted,
-                        ),
-                      ),
                   ],
                 ],
               ),
@@ -365,6 +351,54 @@ class _ReportSectionCard extends StatelessWidget {
           ),
           Gap.gapSm,
           child,
+        ],
+      ),
+    );
+  }
+}
+
+class _KitchenStory extends StatelessWidget {
+  const _KitchenStory({required this.summary, required this.period});
+  final WasteReductionSummary summary;
+  final ReportPeriod period;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final top = summary.byCategory
+        .where((item) => item.count > 0)
+        .fold<WasteReductionCategory?>(
+          null,
+          (best, item) => best == null || item.count > best.count ? item : best,
+        );
+    if (summary.dishesCooked == 0 && top == null) {
+      return const SizedBox.shrink();
+    }
+    return _ReportSectionCard(
+      title: period == ReportPeriod.week
+          ? l10n.weekHighlights
+          : l10n.monthHighlights,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (summary.dishesCooked > 0)
+            Text(
+              '${l10n.cookedCount} · ${summary.dishesCooked}',
+              style: context.text.titleMedium,
+            ),
+          if (summary.isEmpty) ...[
+            Gap.gapSm,
+            Text(l10n.noSavedWeight),
+          ] else if (top != null) ...[
+            Gap.gapSm,
+            Text(l10n.mostSavedIngredient, style: context.text.bodyMedium),
+            Text(
+              '${top.category} · ${formatSavedMass(top.count / 1000)}',
+              style: context.text.titleMedium?.copyWith(
+                color: context.colors.primary,
+              ),
+            ),
+          ],
         ],
       ),
     );

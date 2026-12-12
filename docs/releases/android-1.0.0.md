@@ -2,6 +2,12 @@
 
 Bản phát hành Android đầu tiên, kết nối backend SweepFood trên Render.
 
+- Trang chủ ưu tiên bữa đã lên lịch và giữ số gợi ý của toàn kho khi tìm theo nguyên liệu.
+- FreshCheck hỗ trợ xem ảnh lớn và phóng to độc lập hai ảnh trên nền sáng.
+- Hồ sơ ăn uống có trang tổng hợp và lối tắt chỉnh từng nhóm thông tin.
+- Món thừa được giới hạn theo số phần đã nấu và có bộ lọc Đã nấu trong kho.
+- Bộ lọc Nhiệt độ phòng được tách biệt với nguồn thức ăn đã nấu.
+
 - Thiết lập hồ sơ ăn uống sau lần đăng nhập/đăng ký đầu tiên, có thể chỉnh lại sau.
 - Cải thiện lựa chọn nguyên liệu, lịch ăn, icon và hiệu ứng hoàn tất hồ sơ.
 - Banner dị ứng gọn hơn, có bảng xem nội dung lưu ý đầy đủ.

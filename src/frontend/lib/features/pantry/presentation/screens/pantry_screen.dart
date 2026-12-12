@@ -75,12 +75,19 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
     final allItems = listAsync.asData?.value ?? const <PantryItem>[];
     final nearCount = allItems
-        .where((i) => i.isNearExpiry(threshold: threshold))
+        .where((i) => isRescueBatch(i, threshold: threshold))
+        .map(pantryIdentity)
+        .toSet()
         .length;
-    final types = pantryHealthGroups(allItems).length;
+    final types = pantryHealthGroups(allItems, threshold: threshold).length;
+    final expiredCount = allItems
+        .where((i) => (i.daysUntilExpiry ?? 0) < 0)
+        .length;
     final subtitleText = [
       '$types ${l10n.pantryKinds}',
       '$totalCount ${l10n.pantryLots}',
+      if (expiredCount > 0)
+        '$expiredCount ${l10n.pantryExpiredCount.toLowerCase()}',
       if (nearCount > 0) '$nearCount ${l10n.homeUseSoon.toLowerCase()}',
     ].join(' · ');
 
@@ -334,8 +341,6 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                   children: [
                                     Text(
                                       l10n.pantryTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: context.text.headlineSmall
                                           ?.copyWith(
                                             color: sweep.onHeroSurface,
@@ -345,8 +350,6 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       subtitleText,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
                                       style: context.text.bodySmall?.copyWith(
                                         color: sweep.onHeroMuted,
                                       ),
@@ -411,16 +414,24 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             if (widget.healthFilter != null)
               InputChip(
                 label: Text(
-                  PantryHealth.values
-                          .where((b) => b.name == widget.healthFilter)
-                          .firstOrNull
-                          ?.label ??
-                      'Tất cả',
+                  widget.healthFilter == PantryHealth.expired.name
+                      ? l10n.pastExpiry
+                      : PantryHealth.values
+                                .where((b) => b.name == widget.healthFilter)
+                                .firstOrNull
+                                ?.label ??
+                            'Tất cả',
                 ),
                 onDeleted: () => context.go(Routes.pantry),
               ),
             TierSegmentedControl(
               selected: filter.tier,
+              cookedOnly: filter.cookedOnly,
+              cookedCount: allItems.where((i) => i.source == PantrySource.cooked).length,
+              onCooked: () {
+                ref.read(pantryFilterControllerProvider.notifier).showCooked();
+                if (widget.healthFilter != null) context.go(Routes.pantry);
+              },
               counts: counts,
               onSelected: (t) {
                 ref.read(pantryFilterControllerProvider.notifier).setTier(t);
@@ -431,8 +442,15 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: sweep.ctaWarm,
-                onRefresh: () =>
-                    ref.read(pantryListControllerProvider.notifier).refresh(),
+                onRefresh: () async {
+                  try {
+                    await ref
+                        .read(pantryListControllerProvider.notifier)
+                        .refresh();
+                  } catch (_) {
+                    // AsyncValueWidget owns the error and retry UI.
+                  }
+                },
                 child: AsyncValueWidget<List<PantryItem>>(
                   value: listAsync,
                   onRetry: () => ref.invalidate(pantryListControllerProvider),
@@ -549,11 +567,13 @@ class _PantryList extends ConsumerWidget {
     final all =
         ref.watch(pantryListControllerProvider).asData?.value ??
         const <PantryItem>[];
-    final groups = bucket == null ? null : pantryHealthGroups(all);
+    final threshold = ref.watch(appConfigProvider).nearExpiryDays;
+    final groups = bucket == null
+        ? null
+        : pantryHealthGroups(all, threshold: threshold);
     final items = groups == null
         ? sorted
         : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
-    final threshold = ref.watch(appConfigProvider).nearExpiryDays;
 
     if (items.isEmpty) {
       final filtering = ref.watch(pantryFilterControllerProvider);
@@ -567,56 +587,66 @@ class _PantryList extends ConsumerWidget {
         title: anyItems ? l10n.pantryNoResults : l10n.pantryEmptyTitle,
         message: anyItems ? l10n.pantryNoResultsBody : l10n.pantryEmptyBody,
         icon: anyItems ? AppIcons.search : AppIcons.leaf,
-        actionLabel: filtering.tier == null && filtering.query.isEmpty
+        actionLabel: !filtering.cookedOnly && filtering.tier == null && filtering.query.isEmpty
             ? l10n.pantryAddIngredient
             : null,
         onAction: () => showAddEntryChooser(context),
       );
     }
 
-    // Group only compatible batches. Keep individual rows for selection and swipes.
-    final lots = <(String, String), List<PantryItem>>{};
+    // Never add an expired quantity into a usable balance.
+    final lots = <(String, String, bool), List<PantryItem>>{};
     for (final item in items) {
-      (lots[(pantryIdentity(item), item.unit.name)] ??= []).add(item);
+      final expired = (item.daysUntilExpiry ?? 0) < 0;
+      (lots[(pantryIdentity(item), item.unit.name, expired)] ??= []).add(item);
     }
-    final near = [
-      for (final group in lots.values)
-        if (group.any((i) => i.isNearExpiry(threshold: threshold))) group,
-    ];
-    final rest = [
-      for (final group in lots.values)
-        if (!group.any((i) => i.isNearExpiry(threshold: threshold))) group,
-    ];
+    final expired = <List<PantryItem>>[];
+    final near = <List<PantryItem>>[];
+    final rest = <List<PantryItem>>[];
+    for (final entry in lots.entries) {
+      final group = entry.value;
+      if (entry.key.$3) {
+        expired.add(group);
+      } else if (group.any((i) => isRescueBatch(i, threshold: threshold))) {
+        near.add(group);
+      } else {
+        rest.add(group);
+      }
+    }
+    final rows = <({String? heading, List<PantryItem>? group})>[];
+    void section(String title, List<List<PantryItem>> batches) {
+      if (batches.isEmpty) return;
+      rows.add((heading: title, group: null));
+      for (final group in batches) {
+        rows.add((heading: null, group: group));
+      }
+    }
 
-    return ListView(
+    section(l10n.pastExpiry, expired);
+    section(l10n.pantrySectionNear, near);
+    section(
+      expired.isEmpty && near.isEmpty
+          ? l10n.pantrySectionAll
+          : l10n.pantrySectionRest,
+      rest,
+    );
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md),
-      children: [
-        if (near.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-            child: _PantrySectionBar(
-              title: l10n.pantrySectionNear,
-              hint: selectedIds.isEmpty ? 'Chạm icon để chọn' : null,
-            ),
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final row = rows[index];
+        if (row.group != null) return _group(context, ref, row.group!);
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+          child: _PantrySectionBar(
+            title: row.heading!,
+            hint: index == 0 && selectedIds.isEmpty
+                ? l10n.selectIngredientHint
+                : null,
           ),
-          for (final i in near) _group(context, ref, i),
-          Gap.gapMd,
-        ],
-        if (rest.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-            child: _PantrySectionBar(
-              title: near.isEmpty
-                  ? l10n.pantrySectionAll
-                  : l10n.pantrySectionRest,
-              hint: near.isEmpty && selectedIds.isEmpty
-                  ? 'Chạm icon để chọn'
-                  : null,
-            ),
-          ),
-          for (final i in rest) _group(context, ref, i),
-        ],
-      ],
+        );
+      },
     );
   }
 
@@ -624,17 +654,41 @@ class _PantryList extends ConsumerWidget {
     if (lots.length == 1) return _row(context, ref, lots.single);
     final first = lots.first;
     final total = lots.fold<double>(0, (sum, item) => sum + item.quantity);
-    final earliest =
-        lots.map((i) => i.daysUntilExpiry).whereType<int>().toList()..sort();
+    final earliest = lots
+        .map((i) => i.daysUntilExpiry)
+        .whereType<int>()
+        .fold<int?>(
+          null,
+          (best, day) => best == null || day < best ? day : best,
+        );
+    final locations = lots
+        .map((item) => item.storageTier.shortLabel(context.l10n))
+        .toSet();
     return ExpansionTile(
-      key: PageStorageKey((pantryIdentity(first), first.unit)),
+      key: PageStorageKey((
+        pantryIdentity(first),
+        first.unit,
+        (earliest ?? 0) < 0,
+      )),
+      tilePadding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+      childrenPadding: const EdgeInsetsDirectional.only(start: Gap.md),
+      leading: ExcludeSemantics(
+        child: CircleAvatar(
+          backgroundColor: context.sweep.subtleFill,
+          foregroundColor: context.colors.primary,
+          child: Icon(
+            AppIcons.forCategory(first.category, fallbackName: first.name),
+          ),
+        ),
+      ),
       initiallyExpanded: lots.any((i) => selectedIds.contains(i.id)),
       title: Text(first.name, style: context.text.titleSmall),
       subtitle: Text(
         [
-          formatQuantity(total, first.unit),
+          formatQuantity(total, first.unit, decimals: 3),
           '${lots.length} ${context.l10n.pantryLots}',
-          if (earliest.isNotEmpty) expiryText(earliest.first, context.l10n),
+          if (earliest != null) expiryText(earliest, context.l10n),
+          locations.join(' / '),
         ].join(' · '),
       ),
       children: [for (final lot in lots) _row(context, ref, lot)],
@@ -713,6 +767,7 @@ class _PantryList extends ConsumerWidget {
           try {
             final notifier = ref.read(pantryListControllerProvider.notifier);
             await notifier.consume(item.id, quantityUsed: item.quantity);
+            AppHaptics.success();
             if (context.mounted) {
               AppSnack.undoable(
                 context,
@@ -747,8 +802,8 @@ class _PantryList extends ConsumerWidget {
         child: PantryItemTile(
           item: item,
           selected: isSelected,
-          onSelectedChanged: (_) => onToggleSelect(item.id),
-          onTap: multiSelectActive
+          onSelectedChanged: item.source == PantrySource.cooked ? null : (_) => onToggleSelect(item.id),
+          onTap: multiSelectActive && item.source != PantrySource.cooked
               ? () => onToggleSelect(item.id)
               : () => context.push('${Routes.pantry}/item/${item.id}'),
         ),
@@ -772,8 +827,6 @@ class _PantrySectionBar extends StatelessWidget {
         Expanded(
           child: Text(
             title.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: context.text.labelSmall?.copyWith(
               letterSpacing: 0.7,
               fontWeight: FontWeight.w800,
@@ -783,12 +836,14 @@ class _PantrySectionBar extends StatelessWidget {
         ),
         if (hint != null) ...[
           const SizedBox(width: Gap.xs),
-          Text(
-            hint!,
-            style: context.text.labelSmall?.copyWith(
-              letterSpacing: 0,
-              color: cs.primary,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              hint!,
+              style: context.text.labelSmall?.copyWith(
+                letterSpacing: 0,
+                color: cs.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

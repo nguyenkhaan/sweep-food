@@ -3,6 +3,7 @@ name: Android release
 on:
   push:
     branches: [dev]
+    tags: ['android-v*']
     paths: ["src/frontend/**", ".github/workflows/android-release.yml"]
   pull_request:
     branches: [dev]
@@ -22,7 +23,7 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: src/frontend
@@ -30,6 +31,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: Check tag, release notes and master ancestry
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import sys; sys.path.insert(0, "tool"); import android_release as r; print(r.version())')"
+          test "$GITHUB_REF_NAME" = "android-v$version"
+          test -s "../../docs/releases/android-${version%+*}.md"
+          git merge-base --is-ancestor HEAD origin/master
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -46,13 +56,14 @@ jobs:
       - name: Run frontend tests
         run: flutter test --no-pub --concurrency=2
 
-  build-draft:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+  sign:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/android-v')
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.app.outputs.version }}
+      app_name: ${{ steps.app.outputs.name }}
     defaults:
       run:
         working-directory: src/frontend
@@ -104,21 +115,41 @@ jobs:
           path: src/frontend/build/github-release/${{ steps.app.outputs.version }}/
           if-no-files-found: error
           retention-days: 90
-      - name: Create draft official release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.app.outputs.tag }}
-          APP_VERSION: ${{ steps.app.outputs.version }}
-          APP_NAME: ${{ steps.app.outputs.name }}
-        run: |
-          gh release create "$RELEASE_TAG" build/github-release/"$APP_VERSION"/* \
-            --draft --target "$GITHUB_SHA" --title "SweepFood $APP_NAME" \
-            --notes-file ../../docs/releases/android-"$APP_NAME".md
-          gh release view "$RELEASE_TAG" --json url,isDraft,tagName
       - name: Remove signing material from runner
         if: always()
         shell: bash
         run: |
           rm -f -- android/key.properties android/app/google-services.json
           rm -f -- "$RUNNER_TEMP/sweepfood-release.jks"
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/releases
+      - name: Publish verified APK and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APP_VERSION: ${{ needs.sign.outputs.version }}
+          APP_NAME: ${{ needs.sign.outputs.app_name }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "android-v$APP_VERSION"
+          gh run download "$GITHUB_RUN_ID" -n "android-$APP_VERSION" -D package
+          cd package
+          sha256sum --check SHA256SUMS.txt
+          jq -e --arg sha "$(git rev-parse HEAD)" '.commit == $sha' build-metadata.json
+          apk="SweepFood-$APP_VERSION.apk"
+          sha256sum "$apk" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS.txt \
+            --verify-tag --title "SweepFood $APP_NAME" \
+            --notes-file "../docs/releases/android-$APP_NAME.md"
+          gh release view "$GITHUB_REF_NAME" --json url,isDraft,tagName,assets

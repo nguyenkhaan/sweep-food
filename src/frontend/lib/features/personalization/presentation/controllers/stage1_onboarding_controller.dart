@@ -58,15 +58,22 @@ class Stage1OnboardingState {
 }
 
 enum FoodProfileSection {
-  health(2), allergies(3), targets(5), ingredients(6);
+  health(2),
+  allergies(3),
+  targets(5),
+  ingredients(6),
+  schedule(7),
+  repeat(8);
+
   const FoodProfileSection(this.step);
   final int step;
 }
 
 final stage1OnboardingControllerProvider =
-    NotifierProvider.autoDispose<Stage1OnboardingController, Stage1OnboardingState>(
-      Stage1OnboardingController.new,
-    );
+    NotifierProvider.autoDispose<
+      Stage1OnboardingController,
+      Stage1OnboardingState
+    >(Stage1OnboardingController.new);
 
 class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
   SafetyEditBase? _base;
@@ -78,7 +85,8 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
     _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     final current = ref.read(personalizationControllerProvider);
     _initial = current;
-    final dietaryDone = _base != null &&
+    final dietaryDone =
+        _base != null &&
         NutritionProfile.hasConfirmedReview(_base!.preferences);
     _firstStep = dietaryDone && !current.mealPlan.completed ? 4 : 0;
     _skipWeekly = !dietaryDone && current.mealPlan.completed;
@@ -91,9 +99,8 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
     );
   }
 
-  void setSex(BiologicalSex sex) => state = state.copyWith(
-    biometrics: state.biometrics.copyWith(sex: sex),
-  );
+  void setSex(BiologicalSex sex) =>
+      state = state.copyWith(biometrics: state.biometrics.copyWith(sex: sex));
 
   void setAge(int age) => state = state.copyWith(
     biometrics: state.biometrics.copyWith(
@@ -154,7 +161,10 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
       final weekly = ref.read(stage2MealPlanWizardControllerProvider.notifier);
       weekly.updateBiometrics(state.biometrics, state.goal);
     }
-    state = state.copyWith(step: state.step + 1, direction: StepDirection.forward);
+    state = state.copyWith(
+      step: state.step + 1,
+      direction: StepDirection.forward,
+    );
   }
 
   void prevStep() {
@@ -169,7 +179,9 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
   bool get isLastStep => state.step == (_skipWeekly ? 3 : 8);
   bool get isFirstStep => state.step == _firstStep;
   int get displayedSteps => _skipWeekly ? 4 : Stage1OnboardingState.totalSteps;
-  bool get canEditSection => _initial.mealPlan.completed && _base != null &&
+  bool get canEditSection =>
+      _initial.mealPlan.completed &&
+      _base != null &&
       NutritionProfile.hasConfirmedReview(_base!.preferences);
 
   Future<bool> submit({bool skipped = false}) async {
@@ -191,18 +203,18 @@ class Stage1OnboardingController extends Notifier<Stage1OnboardingState> {
         dislikedIngredients: weekly.dislikedIngredients,
       );
       final mealPlan = _initial.mealPlan.copyWith(
-        biometrics: _skipWeekly
-            ? state.biometrics
-            : weekly.biometrics,
+        biometrics: _skipWeekly ? state.biometrics : weekly.biometrics,
         targets: weekly.targets,
         schedule: weekly.schedule,
       );
-      return await ref.read(personalizationControllerProvider.notifier).saveProfile(
-        base: _base,
-        personalization: personalization,
-        nutrition: nutrition,
-        mealPlan: mealPlan,
-      );
+      return await ref
+          .read(personalizationControllerProvider.notifier)
+          .saveProfile(
+            base: _base,
+            personalization: personalization,
+            nutrition: nutrition,
+            mealPlan: mealPlan,
+          );
     } finally {
       if (ref.mounted) state = state.copyWith(isSaving: false);
     }

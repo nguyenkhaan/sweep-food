@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MealPlanItemDto {
 
- String get id;@JsonKey(name: 'recipe_id') String get recipeId;@JsonKey(name: 'recipe_name') String? get recipeName;@JsonKey(name: 'planned_for') DateTime get plannedFor;@JsonKey(name: 'meal_slot') String get mealSlot; double get servings; String get status;
+ String get id;@JsonKey(name: 'recipe_id') String get recipeId;@JsonKey(name: 'recipe_name') String? get recipeName;@JsonKey(name: 'media_url') String? get mediaUrl;@JsonKey(name: 'planned_for') DateTime get plannedFor;@JsonKey(name: 'meal_slot') String get mealSlot; double get servings; String get status;
 /// Create a copy of MealPlanItemDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $MealPlanItemDtoCopyWith<MealPlanItemDto> get copyWith => _$MealPlanItemDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MealPlanItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.plannedFor, plannedFor) || other.plannedFor == plannedFor)&&(identical(other.mealSlot, mealSlot) || other.mealSlot == mealSlot)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.status, status) || other.status == status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MealPlanItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.plannedFor, plannedFor) || other.plannedFor == plannedFor)&&(identical(other.mealSlot, mealSlot) || other.mealSlot == mealSlot)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.status, status) || other.status == status));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,recipeId,recipeName,plannedFor,mealSlot,servings,status);
+int get hashCode => Object.hash(runtimeType,id,recipeId,recipeName,mediaUrl,plannedFor,mealSlot,servings,status);
 
 @override
 String toString() {
-  return 'MealPlanItemDto(id: $id, recipeId: $recipeId, recipeName: $recipeName, plannedFor: $plannedFor, mealSlot: $mealSlot, servings: $servings, status: $status)';
+  return 'MealPlanItemDto(id: $id, recipeId: $recipeId, recipeName: $recipeName, mediaUrl: $mediaUrl, plannedFor: $plannedFor, mealSlot: $mealSlot, servings: $servings, status: $status)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $MealPlanItemDtoCopyWith<$Res>  {
   factory $MealPlanItemDtoCopyWith(MealPlanItemDto value, $Res Function(MealPlanItemDto) _then) = _$MealPlanItemDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String? recipeName,@JsonKey(name: 'planned_for') DateTime plannedFor,@JsonKey(name: 'meal_slot') String mealSlot, double servings, String status
+ String id,@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String? recipeName,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'planned_for') DateTime plannedFor,@JsonKey(name: 'meal_slot') String mealSlot, double servings, String status
 });
 
 
@@ -65,11 +65,12 @@ class _$MealPlanItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of MealPlanItemDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? recipeId = null,Object? recipeName = freezed,Object? plannedFor = null,Object? mealSlot = null,Object? servings = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? recipeId = null,Object? recipeName = freezed,Object? mediaUrl = freezed,Object? plannedFor = null,Object? mealSlot = null,Object? servings = null,Object? status = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: freezed == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,plannedFor: null == plannedFor ? _self.plannedFor : plannedFor // ignore: cast_nullable_to_non_nullable
 as DateTime,mealSlot: null == mealSlot ? _self.mealSlot : mealSlot // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
@@ -159,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MealPlanItemDto() when $default != null:
-return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
+return $default(_that.id,_that.recipeId,_that.recipeName,_that.mediaUrl,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
   return orElse();
 
 }
@@ -180,10 +181,10 @@ return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)  $default,) {final _that = this;
 switch (_that) {
 case _MealPlanItemDto():
-return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
+return $default(_that.id,_that.recipeId,_that.recipeName,_that.mediaUrl,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +201,10 @@ return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'recipe_id')  String recipeId, @JsonKey(name: 'recipe_name')  String? recipeName, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'planned_for')  DateTime plannedFor, @JsonKey(name: 'meal_slot')  String mealSlot,  double servings,  String status)?  $default,) {final _that = this;
 switch (_that) {
 case _MealPlanItemDto() when $default != null:
-return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
+return $default(_that.id,_that.recipeId,_that.recipeName,_that.mediaUrl,_that.plannedFor,_that.mealSlot,_that.servings,_that.status);case _:
   return null;
 
 }
@@ -215,12 +216,13 @@ return $default(_that.id,_that.recipeId,_that.recipeName,_that.plannedFor,_that.
 @JsonSerializable()
 
 class _MealPlanItemDto extends MealPlanItemDto {
-  const _MealPlanItemDto({required this.id, @JsonKey(name: 'recipe_id') required this.recipeId, @JsonKey(name: 'recipe_name') this.recipeName, @JsonKey(name: 'planned_for') required this.plannedFor, @JsonKey(name: 'meal_slot') required this.mealSlot, required this.servings, this.status = 'PLANNED'}): super._();
+  const _MealPlanItemDto({required this.id, @JsonKey(name: 'recipe_id') required this.recipeId, @JsonKey(name: 'recipe_name') this.recipeName, @JsonKey(name: 'media_url') this.mediaUrl, @JsonKey(name: 'planned_for') required this.plannedFor, @JsonKey(name: 'meal_slot') required this.mealSlot, required this.servings, this.status = 'PLANNED'}): super._();
   factory _MealPlanItemDto.fromJson(Map<String, dynamic> json) => _$MealPlanItemDtoFromJson(json);
 
 @override final  String id;
 @override@JsonKey(name: 'recipe_id') final  String recipeId;
 @override@JsonKey(name: 'recipe_name') final  String? recipeName;
+@override@JsonKey(name: 'media_url') final  String? mediaUrl;
 @override@JsonKey(name: 'planned_for') final  DateTime plannedFor;
 @override@JsonKey(name: 'meal_slot') final  String mealSlot;
 @override final  double servings;
@@ -239,16 +241,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MealPlanItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.plannedFor, plannedFor) || other.plannedFor == plannedFor)&&(identical(other.mealSlot, mealSlot) || other.mealSlot == mealSlot)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.status, status) || other.status == status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MealPlanItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.recipeId, recipeId) || other.recipeId == recipeId)&&(identical(other.recipeName, recipeName) || other.recipeName == recipeName)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.plannedFor, plannedFor) || other.plannedFor == plannedFor)&&(identical(other.mealSlot, mealSlot) || other.mealSlot == mealSlot)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.status, status) || other.status == status));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,recipeId,recipeName,plannedFor,mealSlot,servings,status);
+int get hashCode => Object.hash(runtimeType,id,recipeId,recipeName,mediaUrl,plannedFor,mealSlot,servings,status);
 
 @override
 String toString() {
-  return 'MealPlanItemDto(id: $id, recipeId: $recipeId, recipeName: $recipeName, plannedFor: $plannedFor, mealSlot: $mealSlot, servings: $servings, status: $status)';
+  return 'MealPlanItemDto(id: $id, recipeId: $recipeId, recipeName: $recipeName, mediaUrl: $mediaUrl, plannedFor: $plannedFor, mealSlot: $mealSlot, servings: $servings, status: $status)';
 }
 
 
@@ -259,7 +261,7 @@ abstract mixin class _$MealPlanItemDtoCopyWith<$Res> implements $MealPlanItemDto
   factory _$MealPlanItemDtoCopyWith(_MealPlanItemDto value, $Res Function(_MealPlanItemDto) _then) = __$MealPlanItemDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String? recipeName,@JsonKey(name: 'planned_for') DateTime plannedFor,@JsonKey(name: 'meal_slot') String mealSlot, double servings, String status
+ String id,@JsonKey(name: 'recipe_id') String recipeId,@JsonKey(name: 'recipe_name') String? recipeName,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'planned_for') DateTime plannedFor,@JsonKey(name: 'meal_slot') String mealSlot, double servings, String status
 });
 
 
@@ -276,11 +278,12 @@ class __$MealPlanItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of MealPlanItemDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? recipeId = null,Object? recipeName = freezed,Object? plannedFor = null,Object? mealSlot = null,Object? servings = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? recipeId = null,Object? recipeName = freezed,Object? mediaUrl = freezed,Object? plannedFor = null,Object? mealSlot = null,Object? servings = null,Object? status = null,}) {
   return _then(_MealPlanItemDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as String,recipeName: freezed == recipeName ? _self.recipeName : recipeName // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,plannedFor: null == plannedFor ? _self.plannedFor : plannedFor // ignore: cast_nullable_to_non_nullable
 as DateTime,mealSlot: null == mealSlot ? _self.mealSlot : mealSlot // ignore: cast_nullable_to_non_nullable
 as String,servings: null == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable

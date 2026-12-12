@@ -1,4 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
@@ -32,13 +34,16 @@ class HomeDashboardData {
 Future<HomeDashboardData> homeDashboard(Ref ref) async {
   final items = await ref.watch(pantryListControllerProvider.future);
 
-  final groups = pantryHealthGroups(items);
+  if (!ref.mounted) throw StateError('Dashboard disposed');
+  final threshold = ref.watch(appConfigProvider).nearExpiryDays;
+  final groups = pantryHealthGroups(items, threshold: threshold);
   final health = <PantryHealth, int>{};
   for (final bucket in groups.values) {
     health.update(bucket, (old) => old + 1, ifAbsent: () => 1);
   }
-  final urgent = items.where(isRescueBatch).toList()
-    ..sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
+  final urgent =
+      items.where((item) => isRescueBatch(item, threshold: threshold)).toList()
+        ..sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
   final seen = <String>{};
   final nearExpiry = urgent.where((i) => seen.add(pantryIdentity(i))).toList();
 
@@ -46,17 +51,12 @@ Future<HomeDashboardData> homeDashboard(Ref ref) async {
   // request, and a slow recommendation must not hold the pantry behind it.
   final suggestions = health.isEmpty
       ? const AsyncData<List<DishSuggestion>>([])
-      : ref.watch(suggestionListControllerProvider);
+      : ref.watch(pantrySuggestionsProvider);
 
-  WasteReductionSummary? rescueSummary;
-  try {
-    final res = await ref
-        .watch(reportRepositoryProvider)
-        .wasteReduction(ReportPeriod.month);
-    rescueSummary = res.getOrElse((_) => throw StateError('unavailable'));
-  } catch (_) {
-    rescueSummary = null;
-  }
+  // The monthly report is optional. Never block pantry or suggestions on it.
+  final rescueSummary = health.isEmpty
+      ? null
+      : ref.watch(homeSavingsProvider).asData?.value;
 
   return HomeDashboardData(
     nearExpiryItems: nearExpiry,
@@ -65,3 +65,17 @@ Future<HomeDashboardData> homeDashboard(Ref ref) async {
     rescueSummary: rescueSummary,
   );
 }
+
+// Suggestion state changes must not trigger another monthly report request.
+final homeSavingsProvider = FutureProvider.autoDispose<WasteReductionSummary?>((
+  ref,
+) async {
+  final inventory = ref.watch(pantryListControllerProvider);
+  if (inventory.asData == null || inventory.isLoading || inventory.hasError) {
+    return null;
+  }
+  final result = await ref
+      .watch(reportRepositoryProvider)
+      .wasteReduction(ReportPeriod.month);
+  return result.fold((_) => null, (summary) => summary);
+});

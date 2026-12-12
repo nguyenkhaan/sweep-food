@@ -15,31 +15,30 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/freshness_bar.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
+import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/section_header.dart';
-import 'package:sweepfood/core/widgets/staggered_reveal.dart';
-import 'package:sweepfood/core/widgets/suggestion_card.dart';
-import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_suggestions_feedback.dart';
 import 'package:sweepfood/features/home/presentation/widgets/setup_reminder.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
+
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
-import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
-import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// H-01 — Home kitchen hub (Concept B · Format 1: Culinary Spotlight Home).
 ///
-/// Compact emerald hero with 3 live KPI pills brings the #1 dish photo card
-/// above the fold, followed by a 3-way quick-action dock, compact Pantry
-/// Tickets for near-expiry items, and the rest of today's recipe picks.
+/// A scheduled meal takes precedence over recommendations.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -51,12 +50,11 @@ class HomeScreen extends ConsumerWidget {
         ref.watch(safetyActionsAllowedProvider) &&
         !homeAsync.isLoading &&
         !homeAsync.hasError;
-    final userName = ref
-        .watch(sessionControllerProvider)
-        .asData
-        ?.value
-        ?.user
-        .name;
+    final userName = ref.watch(
+      sessionControllerProvider.select(
+        (value) => value.asData?.value?.user.name,
+      ),
+    );
     final cs = context.colors;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -74,13 +72,23 @@ class HomeScreen extends ConsumerWidget {
         backgroundColor: cs.surface,
         body: RefreshIndicator(
           color: context.sweep.ctaWarm,
-          onRefresh: () {
-            ref.invalidate(suggestionListControllerProvider);
-            return ref.refresh(homeDashboardProvider.future);
+          onRefresh: () async {
+            ref.invalidate(pantryListControllerProvider);
+            ref.invalidate(mealPlanControllerProvider);
+            ref.invalidate(pantrySuggestionsProvider);
+            try {
+              final refresh = ref.refresh(homeDashboardProvider.future);
+              await refresh;
+            } catch (_) {
+              // AsyncValueWidget displays the failed refresh and retry action.
+            }
           },
           child: AsyncValueWidget<HomeDashboardData>(
             value: homeAsync,
-            onRetry: () => ref.invalidate(homeDashboardProvider),
+            onRetry: () {
+              ref.invalidate(pantryListControllerProvider);
+              ref.invalidate(homeDashboardProvider);
+            },
             loading: _HomeLoadingView(unread: unread, userName: userName),
             data: (data) => _HomeContent(
               data: data,
@@ -88,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
               unread: unread,
               safetyAllowed: safetyAllowed,
               onRetrySuggestions: () =>
-                  ref.invalidate(suggestionListControllerProvider),
+                  ref.invalidate(pantrySuggestionsProvider),
             ),
           ),
         ),
@@ -116,7 +124,7 @@ class _HomeLoadingView extends StatelessWidget {
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerWidget {
   const _HomeContent({
     required this.data,
     required this.unread,
@@ -132,7 +140,7 @@ class _HomeContent extends StatelessWidget {
   final String? userName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
@@ -166,6 +174,7 @@ class _HomeContent extends StatelessWidget {
 
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final nearCount = data.nearExpiryItems.length;
+    final hasExpired = data.health.containsKey(PantryHealth.expired);
     final suggestions = data.suggestions.when(
       data: (items) => items,
       loading: () => const <DishSuggestion>[],
@@ -174,12 +183,19 @@ class _HomeContent extends StatelessWidget {
     final visibleSuggestions = safetyAllowed
         ? suggestions
         : const <DishSuggestion>[];
-    final firstSuggestion = visibleSuggestions.isNotEmpty
-        ? visibleSuggestions.first
+    final planned = safetyAllowed
+        ? _nextMeal(ref.watch(mealPlanControllerProvider))
+        : const <MealPlanEntry>[];
+    final firstSuggestion = planned.isEmpty
+        ? visibleSuggestions.firstOrNull
         : null;
-    final moreSuggestions = visibleSuggestions.length > 1
-        ? visibleSuggestions.sublist(1)
-        : const <DishSuggestion>[];
+    final moreSuggestions = visibleSuggestions
+        .where(
+          (s) =>
+              s != firstSuggestion &&
+              !planned.any((entry) => entry.dishId == s.id),
+        )
+        .toList();
     final wasteLabel = data.rescueSummary == null
         ? '—'
         : formatSavedMass(data.rescueSummary!.wasteAvoidedKg);
@@ -205,82 +221,50 @@ class _HomeContent extends StatelessWidget {
           sliver: SliverList.list(
             children: [
               const SetupReminder(),
-              if (safetyAllowed)
-                AllergyWarningBanner(warnings: suggestions.responseWarnings),
-              // 1. Featured #1 Dish Spotlight right above the fold
-              StaggeredReveal(
-                index: 0,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SectionHeader(
-                        title: l10n.suggestionsTitle,
-                        actionLabel: l10n.seeAll,
-                        onAction: () => context.go(Routes.suggestions),
-                      ),
-                    ),
-                  ],
+              if (hasExpired)
+                TextButton.icon(
+                  onPressed: () =>
+                      context.go('${Routes.pantry}?health=expired'),
+                  icon: const ExcludeSemantics(child: Icon(AppIcons.info)),
+                  label: Text(l10n.homeCheckExpired),
                 ),
-              ),
-              if (nearCount > 0 && firstSuggestion != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Gap.xs),
-                  child: Text(
-                    '${l10n.homeUseSoon} · ${data.nearExpiryItems.take(3).map((item) => item.name).join(', ')}',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+              if (safetyAllowed) ...[
+                SectionHeader(
+                  title: planned.isEmpty
+                      ? l10n.suggestionsTitle
+                      : '${l10n.planTodayLabel} · ${planned.first.slot.label(l10n)}',
+                  actionLabel: planned.isEmpty
+                      ? l10n.seeAll
+                      : l10n.homeFullWeekScheduleCta,
+                  onAction: () {
+                    if (planned.isEmpty) {
+                      context.go(Routes.suggestions);
+                    } else {
+                      context.push(Routes.mealPlan);
+                    }
+                  },
+                ),
+                Gap.gapXs,
+                if (planned.isNotEmpty)
+                  _Spotlight(meals: planned)
+                else if (firstSuggestion != null)
+                  _Spotlight(suggestion: firstSuggestion)
+                else
+                  HomeSuggestionsFeedback(
+                    value: data.suggestions,
+                    onRetry: onRetrySuggestions,
+                    onViewSuggestions: () => context.go(Routes.suggestions),
                   ),
-                ),
-              Gap.gapSm,
-              if (firstSuggestion != null) ...[
-                StaggeredReveal(
-                  index: 1,
-                  child: _HomeSuggestionCard(suggestion: firstSuggestion),
-                ),
-                if (nearCount > 0) ...[
-                  const SizedBox(height: Gap.sm),
-                  StaggeredReveal(
-                    index: 2,
-                    child: SizedBox(
-                      height: 48,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: sweep.ctaWarm,
-                          foregroundColor: sweep.onCtaWarm,
-                          elevation: 0,
-                          shadowColor: Colors.transparent,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: Radii.brLg,
-                          ),
-                        ),
-                        onPressed: () {
-                          AppHaptics.light();
-                          context.go(Routes.suggestions);
-                        },
-                        icon: const Icon(AppIcons.cook, size: 18),
-                        label: Text(
-                          l10n.homeNearExpiryCta(nearCount),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ] else if (safetyAllowed)
-                HomeSuggestionsFeedback(
-                  value: data.suggestions,
-                  onRetry: onRetrySuggestions,
-                  onViewSuggestions: () => context.go(Routes.suggestions),
-                ),
-
-              Gap.gapMd,
-
+                Gap.gapMd,
+              ],
               // 2. 3-Button Compact Quick Action Dock
-              StaggeredReveal(
-                index: 3,
+              Material(
+                color: cs.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: Radii.brLg,
+                  side: BorderSide(color: sweep.hairline),
+                ),
+                clipBehavior: Clip.antiAlias,
                 child: IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -295,7 +279,12 @@ class _HomeContent extends StatelessWidget {
                           onTap: () => showAddEntryChooser(context),
                         ),
                       ),
-                      const SizedBox(width: Gap.sm),
+                      VerticalDivider(
+                        width: 1,
+                        indent: Gap.sm,
+                        endIndent: Gap.sm,
+                        color: sweep.hairline,
+                      ),
                       Expanded(
                         child: _QuickDockButton(
                           icon: AppIcons.calendar,
@@ -306,7 +295,12 @@ class _HomeContent extends StatelessWidget {
                           onTap: () => context.push(Routes.mealPlan),
                         ),
                       ),
-                      const SizedBox(width: Gap.sm),
+                      VerticalDivider(
+                        width: 1,
+                        indent: Gap.sm,
+                        endIndent: Gap.sm,
+                        color: sweep.hairline,
+                      ),
                       Expanded(
                         child: _QuickDockButton(
                           icon: AppIcons.leaf,
@@ -324,49 +318,58 @@ class _HomeContent extends StatelessWidget {
 
               Gap.gapLg,
 
-              // 3. Near-Expiry Pantry Tickets (exact sibling of Pantry Format 1)
-              StaggeredReveal(
-                index: 4,
-                child: SectionHeader(
-                  title: l10n.homeUseSoon,
-                  actionLabel: l10n.seeAll,
-                  onAction: () => context.go(Routes.pantry),
-                ),
+              SectionHeader(
+                title: l10n.homeUseSoon,
+                actionLabel: l10n.navPantry,
+                onAction: () => context.go(Routes.pantry),
               ),
-              Gap.gapSm,
-              if (data.nearExpiryItems.isEmpty)
+              Gap.gapXs,
+              if (nearCount == 0 && !hasExpired)
                 const _AllFreshBanner()
-              else
-                Column(
-                  children: [
-                    for (final (idx, item)
-                        in data.nearExpiryItems.take(3).indexed) ...[
-                      _HomePantryTicket(item: item),
-                      if (idx < data.nearExpiryItems.take(3).length - 1)
-                        const SizedBox(height: Gap.sm),
-                    ],
-                  ],
-                ),
-
-              // 4. More Today's Suggestions (#2+)
+              else if (nearCount == 0)
+                Text(l10n.noUrgentStock)
+              else ...[
+                for (final item in data.nearExpiryItems.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Gap.xs),
+                    child: _HomePantryTicket(item: item),
+                  ),
+                if (safetyAllowed)
+                  TextButton.icon(
+                    onPressed: () =>
+                        context.go('${Routes.suggestions}?filter=nearExpiry'),
+                    icon: const Icon(AppIcons.arrowRight, size: 18),
+                    label: Text(l10n.rescueAction),
+                  ),
+              ],
               if (moreSuggestions.isNotEmpty) ...[
-                Gap.gapLg,
+                Gap.gapMd,
                 SectionHeader(
-                  title: isVi ? 'Thêm món hợp tủ bếp' : 'More pantry matches',
+                  title: l10n.homeBrowse,
                   actionLabel: l10n.seeAll,
                   onAction: () => context.go(Routes.suggestions),
                 ),
-                Gap.gapSm,
-                for (var i = 0; i < moreSuggestions.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Gap.md),
-                    child: StaggeredReveal(
-                      index: i + 5,
-                      child: _HomeSuggestionCard(
-                        suggestion: moreSuggestions[i],
-                      ),
-                    ),
+                Gap.gapXs,
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final item in moreSuggestions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: Gap.sm),
+                          child: SizedBox(
+                            width:
+                                MediaQuery.sizeOf(
+                                  context,
+                                ).width.clamp(260, 480) *
+                                .6,
+                            child: _Spotlight(suggestion: item, compact: true),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ],
           ),
@@ -497,10 +500,6 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
         ? baseGreeting
         : '$baseGreeting, $trimmedName';
 
-    final isVi = Localizations.localeOf(context).languageCode == 'vi';
-    final showKpis = pantryCount != null;
-    final urgent = (nearCount ?? 0) > 0;
-
     return DecoratedBox(
       decoration: BoxDecoration(color: sweep.heroSurface),
       child: Column(
@@ -513,8 +512,6 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
               children: [
                 Text(
                   greetingLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: context.text.labelLarge?.copyWith(
                     color: sweep.onHeroMuted,
                     fontWeight: FontWeight.w600,
@@ -528,47 +525,68 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (showKpis) ...[
-                  const SizedBox(height: Gap.sm + 4),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _HeroKpiPill(
-                            value: isVi
-                                ? '$pantryCount loại'
-                                : '$pantryCount ${pantryCount == 1 ? 'item' : 'items'}',
-                            label: isVi ? 'Trong kho' : 'In pantry',
-                            onTap: onPantryTap,
-                          ),
-                        ),
-                        const SizedBox(width: Gap.xs + 2),
-                        Expanded(
-                          child: _HeroKpiPill(
-                            value: urgent
-                                ? (isVi
-                                      ? '$nearCount cận hạn'
-                                      : '$nearCount urgent')
-                                : (isVi ? 'Tươi tốt' : 'All fresh'),
-                            label: l10n.homeUseSoon,
-                            highlightWarm: urgent,
-                            onTap: onPantryTap,
-                          ),
-                        ),
-                        const SizedBox(width: Gap.xs + 2),
-                        Expanded(
-                          child: _HeroKpiPill(
-                            value: suggestionCount == null
-                                ? '—'
-                                : isVi
-                                ? '$suggestionCount gợi ý'
-                                : '$suggestionCount ${suggestionCount == 1 ? 'dish' : 'dishes'}',
-                            label: l10n.suggestionsTitle,
-                            onTap: onSuggestionsTap,
-                          ),
-                        ),
-                      ],
+                if (pantryCount != null) ...[
+                  Gap.gapMd,
+                  Material(
+                    color: sweep.heroSurfaceElevated,
+                    borderRadius: Radii.brMd,
+                    clipBehavior: Clip.antiAlias,
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (value, label, tap) in [
+                            ('$pantryCount', l10n.homeInStock, onPantryTap),
+                            ('${nearCount ?? 0}', l10n.homeSoon, onPantryTap),
+                            (
+                              suggestionCount?.toString() ?? '—',
+                              l10n.homePicks,
+                              onSuggestionsTap,
+                            ),
+                          ]) ...[
+                            if (label != l10n.homeInStock)
+                              VerticalDivider(
+                                width: 1,
+                                indent: Gap.sm,
+                                endIndent: Gap.sm,
+                                color: sweep.onHeroSurface.withValues(
+                                  alpha: .22,
+                                ),
+                              ),
+                            Expanded(
+                              child: InkWell(
+                                onTap: tap,
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                  ),
+                                  padding: const EdgeInsets.all(Gap.xxs),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: context.text.bodySmall?.copyWith(
+                                        color: sweep.onHeroMuted,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: '$value ',
+                                          style: context.text.titleMedium
+                                              ?.copyWith(
+                                                color: sweep.onHeroSurface,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                        TextSpan(text: label),
+                                      ],
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -594,78 +612,6 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
     if (hour < 14) return l10n.greetingNoon;
     if (hour < 18) return l10n.greetingAfternoon;
     return l10n.greetingEvening;
-  }
-}
-
-class _HeroKpiPill extends StatelessWidget {
-  const _HeroKpiPill({
-    required this.value,
-    required this.label,
-    this.highlightWarm = false,
-    this.onTap,
-  });
-
-  final String value;
-  final String label;
-  final bool highlightWarm;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = context.sweep;
-    final valueColor = sweep.onHeroSurface;
-
-    return Material(
-      color: sweep.heroSurfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: Radii.brMd,
-        side: BorderSide(
-          color: highlightWarm
-              ? sweep.ctaWarm.withValues(alpha: 0.55)
-              : sweep.onHeroSurface.withValues(alpha: 0.14),
-        ),
-      ),
-      child: InkWell(
-        borderRadius: Radii.brMd,
-        onTap: onTap == null
-            ? null
-            : () {
-                AppHaptics.selection();
-                onTap!();
-              },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.tabular(
-                  context.text.labelLarge?.copyWith(
-                    color: valueColor,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelSmall?.copyWith(
-                  letterSpacing: 0,
-                  color: sweep.onHeroMuted,
-                  fontSize: 10.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -749,50 +695,50 @@ class _QuickDockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sweep = context.sweep;
-    return TactileCard(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-      color: context.colors.surfaceContainerLowest,
-      borderColor: sweep.hairline,
-      boxShadow: Shadows.e1,
+    return InkWell(
       onTap: () {
         AppHaptics.selection();
         onTap();
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: iconBg, borderRadius: Radii.brMd),
-            child: Icon(icon, size: 18, color: iconFg),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: context.text.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colors.onSurface,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.xxs,
+          vertical: Gap.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: Radii.brMd,
+              ),
+              child: Icon(icon, size: 18, color: iconFg),
             ),
-          ),
-          const SizedBox(height: 1),
-          Text(
-            sublabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: context.text.labelSmall?.copyWith(
-              letterSpacing: 0,
-              color: sweep.textTertiary,
-              fontSize: 10.5,
+            const SizedBox(height: 7),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: context.text.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colors.onSurface,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 1),
+            Text(
+              sublabel,
+              textAlign: TextAlign.center,
+              style: context.text.labelSmall?.copyWith(
+                letterSpacing: 0,
+                color: context.sweep.textTertiary,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1030,26 +976,133 @@ class _AllFreshBanner extends StatelessWidget {
   }
 }
 
-class _HomeSuggestionCard extends StatelessWidget {
-  const _HomeSuggestionCard({required this.suggestion});
+List<MealPlanEntry> _nextMeal(AsyncValue<MealPlan> plan) {
+  if (!plan.hasValue || plan.isLoading || plan.hasError) return const [];
+  final now = DateTime.now();
+  for (final slot in [
+    if (now.hour < 11) MealSlot.breakfast,
+    if (now.hour < 15) MealSlot.lunch,
+    if (now.hour < 18) MealSlot.snack,
+    MealSlot.dinner,
+  ]) {
+    final entries = plan.requireValue
+        .entriesAt(now, slot)
+        .where((e) => e.status == MealPlanItemStatus.planned)
+        .toList();
+    if (entries.isNotEmpty) return entries;
+  }
+  return const [];
+}
 
-  final DishSuggestion suggestion;
-
+class _Spotlight extends StatelessWidget {
+  const _Spotlight({
+    this.meals = const [],
+    this.suggestion,
+    this.compact = false,
+  });
+  final List<MealPlanEntry> meals;
+  final DishSuggestion? suggestion;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return SuggestionCard(
-      title: suggestion.dish.name,
-      score: suggestion.score,
-      rank: suggestion.rank,
-      meta: suggestion.dish.shortMeta(l10n),
-      chips: suggestion.cardChips(l10n),
-      fitReasons: suggestion.fitReasons.take(3).toList(),
-      imageUrl: suggestion.dish.imageUrl,
-      heroTag: 'dish-${suggestion.id}',
-      onTap: () => context.push(
-        '${Routes.suggestions}/dish/${suggestion.id}',
-        extra: suggestion,
+    final l = context.l10n;
+    final entry = meals.firstOrNull;
+    final dish = suggestion?.dish;
+    final title = entry?.dishName ?? dish?.name ?? l.homeMealSelectedFallback;
+    final id = entry?.dishId ?? dish!.id;
+    void open() => context.push(
+      '${Routes.suggestions}/dish/$id${entry == null ? '' : '?servings=${entry.servings.round()}'}',
+      extra: suggestion,
+    );
+    return Material(
+      color: context.colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(color: context.sweep.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: open,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: compact ? 1.85 : 2.2,
+                  child: RecipeImage(
+                    imageUrl: entry?.dishImageUrl ?? dish?.imageUrl,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(Gap.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: compact
+                            ? context.text.titleSmall
+                            : context.text.titleLarge,
+                        maxLines: compact ? 2 : null,
+                        overflow: compact ? TextOverflow.ellipsis : null,
+                      ),
+                      Gap.gapXxs,
+                      Text(
+                        entry != null
+                            ? '${l.homeMealServings(entry.servings.toStringAsFixed(entry.servings % 1 == 0 ? 0 : 1))} · ${l.mealStatusPlanned}'
+                            : dish!.shortMeta(l),
+                        style: context.text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!compact) ...[
+            for (final extra in meals.skip(1))
+              ListTile(
+                dense: true,
+                title: Text(extra.dishName ?? l.homeMealSelectedFallback),
+                trailing: const Icon(AppIcons.chevronRight),
+                onTap: () => context.push(
+                  '${Routes.suggestions}/dish/${extra.dishId}?servings=${extra.servings.round()}',
+                ),
+              ),
+            Divider(height: 1, color: context.sweep.hairline),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Gap.sm,
+                vertical: Gap.xs,
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Gap.xs,
+                children: [
+                  if (entry != null)
+                    TextButton(
+                      onPressed: () => context.push(Routes.mealPlan),
+                      child: Text(l.mealReplaceDish),
+                    )
+                  else if (suggestion!.toBuyCount > 0)
+                    TextButton(
+                      onPressed: open,
+                      child: Text(l.chipToBuy(suggestion!.toBuyCount)),
+                    )
+                  else
+                    TextButton(
+                      onPressed: open,
+                      child: Text(l.dishTabIngredients),
+                    ),
+                  FilledButton(onPressed: open, child: Text(l.homeRecipe)),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

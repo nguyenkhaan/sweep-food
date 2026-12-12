@@ -42,6 +42,7 @@ abstract class CookResult with _$CookResult {
     @Default('') String dishId,
     @Default('') String dishName,
     @Default('') String sessionId,
+    @Default(1.0) double servings,
     @Default(<PantryChange>[]) List<PantryChange> changes,
 
     /// Post-cook state of the touched pantry items, for the list to splice in.

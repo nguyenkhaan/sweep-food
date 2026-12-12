@@ -155,10 +155,18 @@ class AppL10nEn extends AppL10n {
   String get commonSkip => 'Skip';
 
   @override
-  String get tierEatSoon => 'Eat soon / cook today';
+  String get tierEatSoon => 'Room temperature';
 
   @override
-  String get tierEatSoonShort => 'Eat soon';
+  String get tierEatSoonShort => 'Room temperature';
+
+  @override
+  String leftoverLimit(String count) {
+    return 'Cooked $count servings. Save only what remains.';
+  }
+
+  @override
+  String get cookedOnly => 'Cooked';
 
   @override
   String get tierFridge => 'Fridge';
@@ -3612,4 +3620,167 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get filterClear => 'Clear filter';
+
+  @override
+  String get pastExpiry => 'Past expiry · review';
+
+  @override
+  String get selectIngredientHint => 'Tap an icon to select';
+
+  @override
+  String get rescueAction => 'Find recipes for food expiring soon';
+
+  @override
+  String get homeKitchenSoon => 'Use soon';
+
+  @override
+  String get homeCheckExpired => 'Review expired batches';
+
+  @override
+  String get stockRescue => 'Use first';
+
+  @override
+  String get stockShortage => 'Still needed';
+
+  @override
+  String get stockReady => 'On hand';
+
+  @override
+  String get weekHighlights => 'This week in your kitchen';
+
+  @override
+  String get monthHighlights => 'This month in your kitchen';
+
+  @override
+  String get noSavedWeight =>
+      'Your meals were recorded. No saved weight was recorded for this period.';
+
+  @override
+  String get mostSavedIngredient => 'Most saved by weight';
+
+  @override
+  String get restartTimer => 'Reset timer';
+
+  @override
+  String get cookedCount => 'Dishes cooked';
+
+  @override
+  String get pantrySelectItem => 'Select';
+
+  @override
+  String get pantryDeselectItem => 'Deselect';
+
+  @override
+  String get readyStockUnknown => 'Ingredients not yet confirmed';
+
+  @override
+  String get pantryExpiredCount => 'Expired';
+
+  @override
+  String get noUrgentStock => 'No batches to use soon';
+
+  @override
+  String get planTodayLabel => 'Today’s menu';
+
+  @override
+  String get timerChoose => 'Set a timer';
+
+  @override
+  String get homeBrowse => 'Explore more';
+
+  @override
+  String get homeRecipe => 'View recipe';
+
+  @override
+  String get homeSoon => 'due soon';
+
+  @override
+  String get homePicks => 'ideas';
+
+  @override
+  String get homeInStock => 'in stock';
+
+  @override
+  String get profileDaily => 'Daily targets';
+
+  @override
+  String get profileEnergy => 'Energy';
+
+  @override
+  String get profileProtein => 'Protein';
+
+  @override
+  String get profileBasis =>
+      'Targets are per person, regardless of how many servings you cook.';
+
+  @override
+  String get profileHealth => 'Health and allergies';
+
+  @override
+  String get profileTaste => 'Your preferences';
+
+  @override
+  String get profileStyle => 'Cooking styles';
+
+  @override
+  String get profileLoved => 'Favorite ingredients';
+
+  @override
+  String get profileHabits => 'Eating habits';
+
+  @override
+  String get profileSchedule => 'Weekly schedule';
+
+  @override
+  String get profileRepeat => 'Meal variety';
+
+  @override
+  String get profileAbout => 'Measurements and activity';
+
+  @override
+  String profileExtra(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get freshCompare => 'Compare';
+
+  @override
+  String get freshComparePhotos => 'Compare photos';
+
+  @override
+  String get freshHint =>
+      'Tap a photo to enlarge it or a description to select it.';
+
+  @override
+  String get freshFit => 'Fit';
+
+  @override
+  String get freshZoomIn => 'Zoom in';
+
+  @override
+  String get freshZoomOut => 'Zoom out';
+
+  @override
+  String get freshPick => 'Select this condition';
+
+  @override
+  String freshPickSide(String side) {
+    return 'Choose $side';
+  }
+
+  @override
+  String get freshReset => 'Reset';
+
+  @override
+  String get freshPairHint => 'Double tap or pinch each photo to zoom.';
+
+  @override
+  String get freshError => 'Could not load image.';
+
+  @override
+  String get freshView => 'View photo';
+
+  @override
+  String get allergyIngredientHint => 'Check ingredients on the label';
 }

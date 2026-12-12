@@ -110,7 +110,7 @@ void main() {
   for (final dark in [false, true]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        'red banner and scrollable details: dark=$dark, scale=$scale',
+        'inline notice and scrollable details: dark=$dark, scale=$scale',
         (tester) async {
           await tester.binding.setSurfaceSize(const Size(320, 700));
           addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -121,15 +121,13 @@ void main() {
             theme: theme,
             textScale: scale,
           );
-          final material = tester.widget<Material>(
-            find
-                .descendant(
-                  of: find.byType(AllergyWarningBanner),
-                  matching: find.byType(Material),
-                )
-                .first,
+          expect(
+            find.descendant(
+              of: find.byType(AllergyWarningBanner),
+              matching: find.byType(TextButton),
+            ),
+            findsOneWidget,
           );
-          expect(material.color, theme.colorScheme.errorContainer);
           expect(tester.takeException(), isNull);
           await tester.tap(find.byType(AllergyWarningBanner));
           await tester.pumpAndSettle();

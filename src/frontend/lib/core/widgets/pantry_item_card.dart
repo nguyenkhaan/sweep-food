@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
-import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
 import 'package:sweepfood/core/widgets/freshness_bar.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
@@ -57,6 +57,9 @@ class PantryItemCard extends StatelessWidget {
     final l10n = context.l10n;
     final level = Expiry.levelFromDays(daysUntilExpiry);
     final isSelected = selected ?? false;
+    final inlineExpiry =
+        MediaQuery.textScalerOf(context).scale(14) > 17 ||
+        MediaQuery.sizeOf(context).width < 360;
     final catColors = sweep.categoryForLabel(
       category ?? '',
       fallbackName: name,
@@ -122,6 +125,7 @@ class PantryItemCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     _CategorySelectTile(
+                      name: name,
                       icon: leadingIcon,
                       bg: catColors.bg,
                       fg: catColors.fg,
@@ -149,8 +153,6 @@ class PantryItemCard extends StatelessWidget {
                                   style: context.text.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               if (onMore != null)
@@ -172,6 +174,13 @@ class PantryItemCard extends StatelessWidget {
                             tier: compact ? null : tier,
                             tierLabel: tier?.shortLabel(l10n),
                           ),
+                          if (!compact && inlineExpiry)
+                            Text(
+                              expiryText(daysUntilExpiry, l10n),
+                              style: context.text.labelMedium?.copyWith(
+                                color: urgencyColor,
+                              ),
+                            ),
                           if (!compact && daysUntilExpiry != null) ...[
                             const SizedBox(height: 7),
                             FreshnessBar(
@@ -189,7 +198,7 @@ class PantryItemCard extends StatelessWidget {
             ),
 
             // 3. Dashed vertical ticket divider + right countdown stub
-            if (!compact) ...[
+            if (!compact && !inlineExpiry) ...[
               CustomPaint(
                 size: const Size(1, double.infinity),
                 painter: _DashedVerticalDividerPainter(color: sweep.hairline),
@@ -208,6 +217,7 @@ class PantryItemCard extends StatelessWidget {
 
 class _CategorySelectTile extends StatelessWidget {
   const _CategorySelectTile({
+    required this.name,
     required this.icon,
     required this.bg,
     required this.fg,
@@ -216,6 +226,7 @@ class _CategorySelectTile extends StatelessWidget {
     this.onToggle,
   });
 
+  final String name;
   final IconData icon;
   final Color bg;
   final Color fg;
@@ -245,8 +256,8 @@ class _CategorySelectTile extends StatelessWidget {
           alignment: Alignment.center,
           transform: matrix,
           child: Container(
-            width: 42,
-            height: 42,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: showBack ? cs.primary : bg,
               borderRadius: Radii.brMd,
@@ -267,17 +278,19 @@ class _CategorySelectTile extends StatelessWidget {
       },
     );
 
-    if (!selectable) return tile;
+    if (!selectable) return ExcludeSemantics(child: tile);
 
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
-      label: selected ? 'Bỏ chọn nguyên liệu' : 'Chọn nguyên liệu',
+      label:
+          '${selected ? context.l10n.pantryDeselectItem : context.l10n.pantrySelectItem} $name',
       child: GestureDetector(
         key: const ValueKey('pantry-select-toggle'),
         behavior: HitTestBehavior.opaque,
         onTap: onToggle,
-        child: tile,
+        child: ExcludeSemantics(child: tile),
       ),
     );
   }
@@ -295,39 +308,22 @@ class _InlineMetaRow extends StatelessWidget {
     final color = context.sweep.textSecondary;
     final style = context.text.bodySmall?.copyWith(color: color);
 
-    if (tier == null || tierLabel == null) {
-      return Text(
-        subtitle,
-        style: style,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
-
-    return Row(
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Gap.xs,
       children: [
-        Flexible(
-          child: Text(
-            subtitle,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        Text(subtitle, style: style),
+        if (tier != null && tierLabel != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: Icon(AppIcons.forTier(tier!), size: 14, color: color),
+              ),
+              const SizedBox(width: Gap.xxs),
+              Flexible(child: Text(tierLabel!, style: style)),
+            ],
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: Text('·', style: style),
-        ),
-        Icon(AppIcons.forTier(tier!), size: 12.5, color: color),
-        const SizedBox(width: 3),
-        Flexible(
-          child: Text(
-            tierLabel!,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
       ],
     );
   }
@@ -345,53 +341,19 @@ class _CountdownTicketStub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
-    final (String value, String unit, Color tint) = switch (daysUntilExpiry) {
-      null => ('—', 'CHƯA RÕ', sweep.textTertiary),
-      final d when d < 0 => ('$d', 'QUÁ HẠN', color),
-      0 => ('0', 'HÔM NAY', color),
-      final d => ('$d', 'NGÀY NỮA', color),
-    };
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 74, maxWidth: 86),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Gap.xs + 2,
-          vertical: Gap.sm,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: AppTypography.tabular(
-                  context.text.titleMedium?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: tint,
-                    height: 1.05,
-                  ),
-                ),
-              ),
+    return SizedBox(
+      width: 84,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Gap.xs),
+          child: Text(
+            expiryText(daysUntilExpiry, context.l10n),
+            textAlign: TextAlign.center,
+            style: context.text.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: daysUntilExpiry == null ? sweep.textSecondary : color,
             ),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                unit,
-                maxLines: 1,
-                style: context.text.labelSmall?.copyWith(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
-                  color: tint,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

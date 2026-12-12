@@ -5,6 +5,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// One checkable line inside a grouped shopping category card (B-01).
 class ShoppingItemRow extends StatelessWidget {
@@ -77,6 +78,7 @@ class ShoppingItemRow extends StatelessWidget {
                     ),
                     struckColor: sweep.textTertiary,
                   ),
+                  IngredientCues.forName(context,item.name),
                   if (item.alreadyInPantry) ...[
                     const SizedBox(height: 3),
                     const _HavePill(),

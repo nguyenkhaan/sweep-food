@@ -50,7 +50,7 @@ class CookableRecipesScreen extends ConsumerWidget {
                   ? 'Từ ${selectedItems.length} nguyên liệu đã chọn'
                   : null,
             ),
-            if (!allowed || suggestions.isLoading || results.blockedDiagnostic == null)
+            if (allowed && !suggestions.isLoading && results.blockedDiagnostic == null && results.responseWarnings.isNotEmpty)
               AllergyWarningBanner(warnings: results.responseWarnings),
             Expanded(
               child: !allowed
@@ -88,7 +88,6 @@ class _CookableRecipeList extends StatelessWidget {
       if (diagnostic != null) {
         return PantryAlternativeSearch(
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: pantry,
-          warnings: items.responseWarnings,
         );
       }
       return ListView(
@@ -145,13 +144,11 @@ class PantryAlternativeSearch extends ConsumerStatefulWidget {
   const PantryAlternativeSearch({
     required this.diagnostic,
     required this.pantry,
-    required this.warnings,
     super.key,
   });
 
   final SafetyDiagnostic diagnostic;
   final List<PantryItem> pantry;
-  final List<String> warnings;
 
   @override
   ConsumerState<PantryAlternativeSearch> createState() => _PantryAlternativeSearchState();
@@ -167,7 +164,6 @@ class _PantryAlternativeSearchState extends ConsumerState<PantryAlternativeSearc
       return ListView(
         padding: const EdgeInsets.all(Gap.lg),
         children: [
-          AllergyWarningBanner(warnings: widget.warnings),
           SafetyDiagnosticView(diagnostic: widget.diagnostic),
           Gap.gapMd,
           FilledButton(
@@ -184,7 +180,8 @@ class _PantryAlternativeSearchState extends ConsumerState<PantryAlternativeSearc
     final items = results.asData?.value;
     return Column(
       children: [
-        AllergyWarningBanner(warnings: items == null ? widget.warnings : items.responseWarnings),
+        if (!results.isLoading && items != null && items.responseWarnings.isNotEmpty)
+          AllergyWarningBanner(warnings: items.responseWarnings),
         Expanded(
           child: AsyncValueWidget<List<DishSuggestion>>(
             value: results.isLoading ? const AsyncLoading() : results,

@@ -153,10 +153,18 @@ class AppL10nVi extends AppL10n {
   String get commonSkip => 'Bỏ qua';
 
   @override
-  String get tierEatSoon => 'Ăn liền / Nấu trong ngày';
+  String get tierEatSoon => 'Nhiệt độ phòng';
 
   @override
-  String get tierEatSoonShort => 'Ăn liền';
+  String get tierEatSoonShort => 'Nhiệt độ phòng';
+
+  @override
+  String leftoverLimit(String count) {
+    return 'Đã nấu $count phần. Chỉ lưu số phần còn lại.';
+  }
+
+  @override
+  String get cookedOnly => 'Đã nấu';
 
   @override
   String get tierFridge => 'Ngăn mát';
@@ -3581,4 +3589,166 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get filterClear => 'Bỏ lọc';
+
+  @override
+  String get pastExpiry => 'Quá hạn · kiểm tra lại';
+
+  @override
+  String get selectIngredientHint => 'Chạm biểu tượng để chọn';
+
+  @override
+  String get rescueAction => 'Tìm món dùng đồ cận hạn';
+
+  @override
+  String get homeKitchenSoon => 'Dùng sớm';
+
+  @override
+  String get homeCheckExpired => 'Xem các lô đã quá hạn';
+
+  @override
+  String get stockRescue => 'Ưu tiên dùng';
+
+  @override
+  String get stockShortage => 'Còn thiếu';
+
+  @override
+  String get stockReady => 'Đã có';
+
+  @override
+  String get weekHighlights => 'Tuần này trong bếp';
+
+  @override
+  String get monthHighlights => 'Tháng này trong bếp';
+
+  @override
+  String get noSavedWeight =>
+      'Đã ghi nhận các món bạn nấu. Chưa có khối lượng thực phẩm cận hạn được tận dụng trong kỳ này.';
+
+  @override
+  String get mostSavedIngredient => 'Tận dụng nhiều nhất';
+
+  @override
+  String get restartTimer => 'Đặt lại đồng hồ';
+
+  @override
+  String get cookedCount => 'Số món đã nấu';
+
+  @override
+  String get pantrySelectItem => 'Chọn';
+
+  @override
+  String get pantryDeselectItem => 'Bỏ chọn';
+
+  @override
+  String get readyStockUnknown => 'Chưa xác nhận đủ nguyên liệu';
+
+  @override
+  String get pantryExpiredCount => 'Quá hạn';
+
+  @override
+  String get noUrgentStock => 'Không có lô cần dùng sớm';
+
+  @override
+  String get planTodayLabel => 'Thực đơn hôm nay';
+
+  @override
+  String get timerChoose => 'Chọn thời gian hẹn';
+
+  @override
+  String get homeBrowse => 'Khám phá thêm';
+
+  @override
+  String get homeRecipe => 'Xem công thức';
+
+  @override
+  String get homeSoon => 'cận hạn';
+
+  @override
+  String get homePicks => 'gợi ý';
+
+  @override
+  String get homeInStock => 'trong kho';
+
+  @override
+  String get profileDaily => 'Mục tiêu mỗi ngày';
+
+  @override
+  String get profileEnergy => 'Năng lượng';
+
+  @override
+  String get profileProtein => 'Chất đạm';
+
+  @override
+  String get profileBasis => 'Mục tiêu cho 1 người, dù bạn nấu bao nhiêu phần.';
+
+  @override
+  String get profileHealth => 'Sức khỏe và dị ứng';
+
+  @override
+  String get profileTaste => 'Khẩu vị của bạn';
+
+  @override
+  String get profileStyle => 'Phong cách nấu ăn';
+
+  @override
+  String get profileLoved => 'Nguyên liệu yêu thích';
+
+  @override
+  String get profileHabits => 'Thói quen ăn uống';
+
+  @override
+  String get profileSchedule => 'Lịch ăn trong tuần';
+
+  @override
+  String get profileRepeat => 'Tần suất lặp món';
+
+  @override
+  String get profileAbout => 'Thể trạng và vận động';
+
+  @override
+  String profileExtra(int count) {
+    return 'và $count loại khác';
+  }
+
+  @override
+  String get freshCompare => 'So sánh';
+
+  @override
+  String get freshComparePhotos => 'So sánh ảnh';
+
+  @override
+  String get freshHint => 'Chạm vào ảnh để xem lớn, chạm vào mô tả để chọn.';
+
+  @override
+  String get freshFit => 'Vừa khung';
+
+  @override
+  String get freshZoomIn => 'Phóng to';
+
+  @override
+  String get freshZoomOut => 'Thu nhỏ';
+
+  @override
+  String get freshPick => 'Chọn tình trạng này';
+
+  @override
+  String freshPickSide(String side) {
+    return 'Chọn $side';
+  }
+
+  @override
+  String get freshReset => 'Đặt lại';
+
+  @override
+  String get freshPairHint =>
+      'Chạm hai lần hoặc dùng hai ngón để zoom từng ảnh.';
+
+  @override
+  String get freshError => 'Không tải được ảnh.';
+
+  @override
+  String get freshView => 'Xem ảnh';
+
+  @override
+  String get allergyIngredientHint => 'Kiểm tra thành phần trên nhãn';
 }

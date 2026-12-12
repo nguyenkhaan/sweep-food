@@ -22,7 +22,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = this.message ?? failure!.localizedMessage(context.l10n);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(Gap.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
