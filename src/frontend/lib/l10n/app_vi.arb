@@ -841,12 +841,24 @@
   "healthCondKidneyStone": "Người sỏi thận",
   "healthCondKidneyStoneDesc": "Hạn chế oxalat cao, giảm mặn và nội tạng",
   "chipAdaptableDish": "Có thể điều chỉnh",
-  "adaptationCardTitle": "Hướng dẫn điều chỉnh món cho bạn",
-  "adaptationCardReadOnlyHint": "Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.",
+  "adaptationCardTitle": "Điều chỉnh khi nấu",
+  "adaptationCardCount": "{count} mục",
+  "@adaptationCardCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "adaptationCardExpand": "Xem chi tiết",
+  "adaptationCardCollapse": "Thu gọn",
+  "adaptationCardReadOnlyHint": "Chỉ áp dụng lúc nấu — định lượng tủ lạnh & danh sách mua sắm giữ nguyên.",
   "adaptationActionReduce": "Giảm",
   "adaptationActionSubstitute": "Thay thế",
   "adaptationActionOmit": "Bỏ",
   "adaptationActionNote": "Lưu ý",
+  "adaptationBadgeReduceStrong": "↓ Giảm 50–70%",
+  "adaptationBadgeReduceLight": "↓ Dùng ít hơn",
+  "adaptationBadgeOmit": "✕ Nên bỏ",
+  "adaptationBadgeSubstitute": "⇄ Thay chay",
 
   "allergyShellfish": "Hải sản có vỏ",
   "allergyShellfishExamples": "Tôm, cua, ghẹ, sò, nghêu, hến, ốc, mực",

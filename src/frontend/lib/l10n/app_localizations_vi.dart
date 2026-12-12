@@ -2318,6 +2318,58 @@ class AppL10nVi extends AppL10n {
   String get healthCondKetoLowCarbDesc => 'Tinh bột ≤ 20g / suất';
 
   @override
+  String get healthCondKidneyStone => 'Người sỏi thận';
+
+  @override
+  String get healthCondKidneyStoneDesc =>
+      'Hạn chế oxalat cao, giảm mặn và nội tạng';
+
+  @override
+  String get chipAdaptableDish => 'Có thể điều chỉnh';
+
+  @override
+  String get adaptationCardTitle => 'Điều chỉnh khi nấu';
+
+  @override
+  String adaptationCardCount(int count) {
+    return '$count mục';
+  }
+
+  @override
+  String get adaptationCardExpand => 'Xem chi tiết';
+
+  @override
+  String get adaptationCardCollapse => 'Thu gọn';
+
+  @override
+  String get adaptationCardReadOnlyHint =>
+      'Chỉ áp dụng lúc nấu — định lượng tủ lạnh & danh sách mua sắm giữ nguyên.';
+
+  @override
+  String get adaptationActionReduce => 'Giảm';
+
+  @override
+  String get adaptationActionSubstitute => 'Thay thế';
+
+  @override
+  String get adaptationActionOmit => 'Bỏ';
+
+  @override
+  String get adaptationActionNote => 'Lưu ý';
+
+  @override
+  String get adaptationBadgeReduceStrong => '↓ Giảm 50–70%';
+
+  @override
+  String get adaptationBadgeReduceLight => '↓ Dùng ít hơn';
+
+  @override
+  String get adaptationBadgeOmit => '✕ Nên bỏ';
+
+  @override
+  String get adaptationBadgeSubstitute => '⇄ Thay chay';
+
+  @override
   String get allergyShellfish => 'Hải sản có vỏ';
 
   @override
@@ -2646,7 +2698,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get allergyUnverifiedWarning =>
-      'Lưu ý dị ứng: Chưa thể đảm bảo an toàn. Kiểm tra nhãn, thành phần và nguy cơ tiếp xúc chéo.';
+      'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.';
 
   @override
   String get fridgeReviewTitle => 'Duyệt nguyên liệu';
@@ -2666,11 +2718,154 @@ class AppL10nVi extends AppL10n {
   String get fridgeReviewUseManual => 'Dùng tên nhập tay';
 
   @override
-  String get healthCondKidneyStone => 'Người sỏi thận';
+  String homeGreetingWithCount(String greeting, int count) {
+    return '$greeting · Kho có $count món';
+  }
 
   @override
-  String get healthCondKidneyStoneDesc =>
-      'Hạn chế oxalat cao, giảm mặn và nội tạng';
+  String homeNearExpiryTitle(int count) {
+    return '$count món đến hạn trong 2 ngày';
+  }
+
+  @override
+  String homeNearExpiryExtra(int count) {
+    return ' · +$count món';
+  }
+
+  @override
+  String get homeRescueNowCta => 'Cứu ngay';
+
+  @override
+  String get homeOpenPantryCta => 'Mở kho ›';
+
+  @override
+  String get homeFindFromPantryCta => 'Tìm món từ đồ sẵn có ›';
+
+  @override
+  String homeCookNowCountCta(int count) {
+    return 'Nấu ngay được $count món từ đồ sẵn có ›';
+  }
+
+  @override
+  String get homeUpcomingMealTitle => 'Bữa ăn sắp tới';
+
+  @override
+  String get homeFullWeekScheduleCta => 'Lịch cả tuần';
+
+  @override
+  String homeMealMinutes(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String homeMealServings(String servings) {
+    return '$servings phần';
+  }
+
+  @override
+  String get homeMealUnscheduled => 'Bữa này chưa lên lịch';
+
+  @override
+  String get homeMealSelectedFallback => 'Món đã chọn';
+
+  @override
+  String get homeMealUnscheduledHint => 'Chọn món từ nguyên liệu trong kho';
+
+  @override
+  String homeMealPickForSlotCta(String slot) {
+    return 'Chọn món cho bữa $slot';
+  }
+
+  @override
+  String get homeMealViewRecipeAgainCta => 'Xem lại công thức';
+
+  @override
+  String get homeMealViewCookGuideCta => 'Xem cách nấu';
+
+  @override
+  String get homeWeeklyPlanTitle => 'Kế hoạch tuần này';
+
+  @override
+  String get homeWeeklyPlanSetupTitle => 'Thiết lập thực đơn tuần';
+
+  @override
+  String homeWeeklyPlanTargetSummary(String kcal, int protein) {
+    return '$kcal kcal · ${protein}g đạm/ngày';
+  }
+
+  @override
+  String get homeWeeklyPlanSetupHint =>
+      'Cá nhân hóa calo & ưu tiên đồ sắp hết hạn';
+
+  @override
+  String get homeWeeklyPlanMealsUnit => 'bữa';
+
+  @override
+  String get homeWeekDayShortMon => 'T2';
+
+  @override
+  String get homeWeekDayShortTue => 'T3';
+
+  @override
+  String get homeWeekDayShortWed => 'T4';
+
+  @override
+  String get homeWeekDayShortThu => 'T5';
+
+  @override
+  String get homeWeekDayShortFri => 'T6';
+
+  @override
+  String get homeWeekDayShortSat => 'T7';
+
+  @override
+  String get homeWeekDayShortSun => 'CN';
+
+  @override
+  String homeWeekDotSemantic(String day, String todayPrefix, String status) {
+    return '$day, $todayPrefix$status';
+  }
+
+  @override
+  String get homeWeekDotTodayPrefix => 'hôm nay, ';
+
+  @override
+  String get homeWeekDotCooked => 'đã nấu';
+
+  @override
+  String get homeWeekDotNotCooked => 'chưa nấu';
+
+  @override
+  String get homeRescueLogTitle => 'Nhật ký giải cứu';
+
+  @override
+  String get homeDetailsCta => 'Chi tiết ›';
+
+  @override
+  String homeMonthLabel(int month) {
+    return 'Tháng $month';
+  }
+
+  @override
+  String get homeReportUnavailable => 'Không thể tải báo cáo lúc này.';
+
+  @override
+  String get homeReportEmptyHint =>
+      'Dùng nguyên liệu sắp hạn để bắt đầu ghi nhận thành tích tháng này.';
+
+  @override
+  String get homeRescueSavedLabel => 'Đã cứu';
+
+  @override
+  String get homeRescueOnTimeLabel => 'Kịp hạn';
+
+  @override
+  String get homeRescueItemsLabel => 'Món đã cứu';
+
+  @override
+  String homeRescueItemsValue(int count) {
+    return '$count món';
+  }
 
   @override
   String get persBackSemantics => 'Quay lại';
@@ -2978,42 +3173,6 @@ class AppL10nVi extends AppL10n {
       'Mục này chỉ điều chỉnh sở thích — không thay thế cài đặt Dị ứng an toàn.';
 
   @override
-  String get persIngredientScallion => 'Hành lá';
-
-  @override
-  String get persIngredientCilantro => 'Rau mùi';
-
-  @override
-  String get persIngredientMushroom => 'Nấm';
-
-  @override
-  String get persIngredientTofu => 'Đậu phụ';
-
-  @override
-  String get persIngredientChili => 'Ớt cay';
-
-  @override
-  String get persIngredientBitterMelon => 'Khổ qua';
-
-  @override
-  String get persIngredientChicken => 'Thịt gà';
-
-  @override
-  String get persIngredientBeef => 'Thịt bò';
-
-  @override
-  String get persIngredientPork => 'Thịt heo';
-
-  @override
-  String get persIngredientShrimp => 'Tôm';
-
-  @override
-  String get persIngredientEgg => 'Trứng';
-
-  @override
-  String get persIngredientSweetPotato => 'Khoai lang';
-
-  @override
   String get persScheduleTitle => 'Lên kế hoạch cho bữa nào và ngày nào?';
 
   @override
@@ -3088,21 +3247,38 @@ class AppL10nVi extends AppL10n {
   String get scoreSecondaryCoverage => 'Độ phủ nguyên liệu phụ';
 
   @override
-  String get adaptationCardTitle => 'Hướng dẫn điều chỉnh món cho bạn';
+  String get persIngredientScallion => 'Hành lá';
 
   @override
-  String get adaptationCardReadOnlyHint =>
-      'Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.';
+  String get persIngredientCilantro => 'Rau mùi';
 
   @override
-  String get adaptationActionReduce => 'Giảm';
+  String get persIngredientMushroom => 'Nấm';
 
   @override
-  String get adaptationActionSubstitute => 'Thay thế';
+  String get persIngredientTofu => 'Đậu phụ';
 
   @override
-  String get adaptationActionOmit => 'Bỏ';
+  String get persIngredientChili => 'Ớt cay';
 
   @override
-  String get adaptationActionNote => 'Lưu ý';
+  String get persIngredientBitterMelon => 'Khổ qua';
+
+  @override
+  String get persIngredientChicken => 'Thịt gà';
+
+  @override
+  String get persIngredientBeef => 'Thịt bò';
+
+  @override
+  String get persIngredientPork => 'Thịt heo';
+
+  @override
+  String get persIngredientShrimp => 'Tôm';
+
+  @override
+  String get persIngredientEgg => 'Trứng';
+
+  @override
+  String get persIngredientSweetPotato => 'Khoai lang';
 }

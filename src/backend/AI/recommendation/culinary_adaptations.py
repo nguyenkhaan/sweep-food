@@ -208,6 +208,85 @@ def _ing_code(ing: dict[str, Any]) -> str | None:
     return code if code else None
 
 
+_OIL_FAT_RE = re.compile(
+    r"\b(?:dầu ăn|dầu thực vật|dầu hướng dương|dầu đậu nành|dầu cải|dầu ô liu|dầu olive|mỡ heo|mỡ lợn|bơ lạt|bơ thực vật)\b",
+    re.IGNORECASE,
+)
+
+
+def _ing_identity_text(ing: dict[str, Any]) -> str:
+    """Identity text of a single split ingredient row (excludes combined raw_text when cleaned_name exists).
+
+    Prevents a sibling row from a combined source line like 'Nước mắm/ đường 1 ít'
+    (cleaned_name='nước mắm') from matching '_SWEET_CORE_RE' via 'đường' in raw_text.
+    """
+    primary = " ".join(
+        str(ing.get(k) or "").strip()
+        for k in ("cleaned_name", "master_ingredient_name", "name")
+        if str(ing.get(k) or "").strip()
+    )
+    if primary:
+        return normalize("NFC", primary.casefold())
+    return normalize("NFC", str(ing.get("raw_text") or "").strip().casefold())
+
+
+def adaptation_microcopy(
+    identity_text: str,
+    action: Literal["REDUCE", "SUBSTITUTE", "OMIT", "NOTE"],
+) -> tuple[str, str]:
+    """Return natural Vietnamese & English culinary guidance for an ingredient group."""
+    txt = normalize("NFC", identity_text.casefold())
+    if _CONDENSED_MILK_RE.search(txt):
+        return (
+            "Bỏ hẳn hoặc giảm tối đa khi ướp/pha sốt.",
+            "Omit or minimize in marinades and sauces.",
+        )
+    if _SWEET_CORE_RE.search(txt):
+        if action == "OMIT":
+            return (
+                "Bỏ hẳn hoặc thay bằng vị ngọt tự nhiên từ rau củ khi nấu.",
+                "Omit when cooking or rely on natural sweetness from vegetables.",
+            )
+        return (
+            "Giảm 50–70% hoặc bỏ hẳn khi nêm/pha sốt.",
+            "Reduce by 50–70% or omit when seasoning or making sauce.",
+        )
+    if _OIL_FAT_RE.search(txt):
+        return (
+            "Dùng ít dầu khi chiên/xào (ưu tiên chảo chống dính hoặc nồi chiên không dầu).",
+            "Use less oil when frying or stir-frying (prefer non-stick pan or air fryer).",
+        )
+    if _SPICY_RE.search(txt) and "ớt chuông" not in txt:
+        if action == "OMIT":
+            return (
+                "Bỏ hẳn khi nấu hoặc để riêng chấm ngoài.",
+                "Omit while cooking or serve on the side.",
+            )
+        return (
+            "Dùng ít hơn khi pha sốt hoặc để riêng chấm ngoài.",
+            "Use less in sauces or serve on the side.",
+        )
+    if _SALTY_SEASONING_RE.search(txt):
+        return (
+            "Giảm 50–70% lượng dùng khi nêm hoặc pha nước chấm/sốt.",
+            "Use 50–70% less when seasoning or mixing sauces.",
+        )
+    if _THICKENER_RE.search(txt):
+        return (
+            "Bỏ hoặc giảm bột tạo sánh để hạn chế tinh bột ẩn.",
+            "Omit or reduce starch thickeners to limit hidden carbs.",
+        )
+    if action == "OMIT":
+        return (
+            "Bỏ hoặc hạn chế khi chế biến cho phù hợp khẩu vị.",
+            "Omit or limit during cooking to suit your profile.",
+        )
+    return (
+        "Giảm lượng dùng khi chế biến cho phù hợp khẩu vị.",
+        "Use less during cooking to suit your profile.",
+    )
+
+
 def _ing_text(ing: dict[str, Any]) -> str:
     return normalize("NFC", " ".join(
         str(ing.get(k) or "").strip()
@@ -269,6 +348,7 @@ def _eval_diabetes(
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
         txt = _ing_text(ing)
+        id_txt = _ing_identity_text(ing)
         if not _SWEET_CORE_RE.search(txt):
             continue
         role = _ing_role(ing)
@@ -282,8 +362,11 @@ def _eval_diabetes(
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
             )
+        if not _SWEET_CORE_RE.search(id_txt):
+            continue
         name = _ing_name(ing)
-        if _CONDENSED_MILK_RE.search(txt):
+        if _CONDENSED_MILK_RE.search(id_txt):
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "OMIT")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -292,12 +375,13 @@ def _eval_diabetes(
                     ingredient_name=name,
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Bỏ sữa đặc hoặc giảm tối đa khi ướp/pha xốt",
-                    suggested_display_en="Omit condensed milk or use less in the marinade or sauce.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
                     reason="Bỏ sữa đặc sẽ bớt một nguồn đường thêm vào công thức.",
                 )
             )
         else:
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "REDUCE")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -306,8 +390,8 @@ def _eval_diabetes(
                     ingredient_name=name,
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Giảm 50–70% lượng đường/mật ong khi nêm (hoặc bỏ hẳn)",
-                    suggested_display_en="Use 50–70% less added sugar or honey, or omit it.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
                     reason="Thay đổi lượng đường thêm vào lúc nêm; đây không phải ước tính đường huyết sau ăn.",
                 )
             )
@@ -360,8 +444,9 @@ def _eval_hypertension(
         return _unknown_sodium("nguoi_cao_huyet_ap")
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
-        txt = _ing_text(ing)
-        if _SALTY_SEASONING_RE.search(txt) and (sodium > 500.0 or _ing_role(ing) == "seasoning"):
+        id_txt = _ing_identity_text(ing)
+        if _SALTY_SEASONING_RE.search(id_txt) and (sodium > 500.0 or _ing_role(ing) == "seasoning"):
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "REDUCE")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -370,8 +455,8 @@ def _eval_hypertension(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Giảm lượng gia vị mặn khi nêm",
-                    suggested_display_en="Use less salty seasoning when cooking.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
                     reason="Lượng natri sau khi điều chỉnh tùy lượng gia vị và sản phẩm thực dùng.",
                 )
             )
@@ -461,6 +546,10 @@ def _eval_gastritis(
                     conflict_field="cleaned_name",
                     conflict_text=_ing_display(ing),
                 )
+            id_txt = _ing_identity_text(ing)
+            if not (_SPICY_RE.search(id_txt) and "ớt chuông" not in id_txt):
+                continue
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "OMIT")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -469,9 +558,9 @@ def _eval_gastritis(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Bỏ ớt/tiêu/sa tế khi nấu",
-                    suggested_display_en="Omit chili, pepper or chili paste when cooking.",
-                    reason="Bỏ gia vị này sẽ giảm độ cay của món.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
+                    reason="Bỏ nguyên liệu cay sẽ giảm kích ứng dạ dày.",
                 )
             )
 
@@ -508,7 +597,9 @@ def _eval_keto(
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
             )
-        if _SWEET_CORE_RE.search(txt) or _THICKENER_RE.search(txt):
+        id_txt = _ing_identity_text(ing)
+        if _SWEET_CORE_RE.search(id_txt) or _THICKENER_RE.search(id_txt):
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "OMIT")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -517,8 +608,8 @@ def _eval_keto(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Bỏ đường nêm và bột tạo sánh để giảm tinh bột ẩn",
-                    suggested_display_en="Omit added sugar and starch thickeners.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
                     reason="Bỏ nguyên liệu này khi nấu; chưa tính lại carbohydrate của phần ăn sau khi bỏ.",
                 )
             )
@@ -590,8 +681,9 @@ def _eval_kidney_stone(
         return _unknown_sodium("nguoi_soi_than")
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
-        txt = _ing_text(ing)
-        if _SALTY_SEASONING_RE.search(txt) and (sodium > 500.0 or _ing_role(ing) == "seasoning"):
+        id_txt = _ing_identity_text(ing)
+        if _SALTY_SEASONING_RE.search(id_txt) and (sodium > 500.0 or _ing_role(ing) == "seasoning"):
+            vi_msg, en_msg = adaptation_microcopy(id_txt, "REDUCE")
             adaptations.append(
                 CulinaryAdaptation(
                     restriction_type="health_condition",
@@ -600,8 +692,8 @@ def _eval_kidney_stone(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Dùng ít gia vị này hơn khi nêm.",
-                    suggested_display_en="Use less of this seasoning.",
+                    suggested_display=vi_msg,
+                    suggested_display_en=en_msg,
                     reason="Điều chỉnh gia vị mặn của công thức; lượng natri sau khi nêm còn tùy lượng thực dùng.",
                 )
             )
