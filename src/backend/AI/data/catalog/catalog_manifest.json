@@ -2,7 +2,7 @@
   "selection_mode": "manual",
   "target": null,
   "count": 1075,
-  "revision": 1261,
+  "revision": 1262,
   "ingredient_weight_review": {
     "revision": 1260,
     "previous_revision": 1259,
@@ -66,10 +66,10 @@
   "selected_at": "2026-10-19T01:16:24+00:00",
   "corpus_fingerprint": "19756947727b3bb85afd1ed97c1a8b9e4db458b705f138a15d24576a716581be",
   "source_sha256": {
-    "recipes.csv": "1630f5c077075de7bf84971f5299744eab1a2e76b0f96c49a2e5487fc819ab93",
-    "recipes.json": "f3d363ceecd3084ae9a2a58d57ce4a3a8a6f26592491fefad716c6435ecba0f5",
-    "recipe_ingredients.csv": "e00a1148f183c2f7a7a137498c1fd9c58f45e93384208469b64bf5e0853d2fa2",
-    "recipe_ingredients.json": "f582cfbc0d0b5c62273da0048d3ea2c3c9c1a4805965ff21a55574d5c9e6e7e7",
+    "recipes.csv": "170455b09ac060b4bd9f31b3a0123a5bbcc304cb4f6b9273b210c6ec46513076",
+    "recipes.json": "86dfb7fed854b6d4b59ec0a33ae2fa678cc917131bf63205acbb7cc71e3cb764",
+    "recipe_ingredients.csv": "82ab3a004615e06068c497d399128c129583e07c39510abe61d66c1cbedad11d",
+    "recipe_ingredients.json": "4e446d2c0af2aa7bc40e853be75c216758611374558bcd22c456a078af09d1db",
     "recipe_canonical_mapping.csv": "ba9673a1125553205655220616bc5dd93e570b014110f38279fe6caa43c04c5a",
     "recipe_canonical_mapping.json": "a2d92d9fceb2cd839e538537b9384ba9088a68d94a3423b2df227135312baf3e"
   },
@@ -1164,5 +1164,13 @@
     "step_seasoning_rows_added": 1487,
     "total_recipe_ingredients": 11893,
     "recipes_recalculated": 1075
+  },
+  "ingredient_role_review": {
+    "revision": 1262,
+    "previous_revision": 1261,
+    "ingredient_line_id": "cecfad96-ef3b-40de-892f-79a05c51ae70",
+    "reason": "Bông hẹ is a required primary ingredient in Bông hẹ xào tỏi.",
+    "from": "garnish",
+    "to": "core"
   }
 }
