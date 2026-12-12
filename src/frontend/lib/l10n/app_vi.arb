@@ -969,7 +969,23 @@
   "findPantryAlternative": "Tìm món khác từ cùng tủ",
   "noPantryAlternative": "Chưa tìm thấy món khác đủ điều kiện",
   "noPantryAlternativeBody": "Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.",
-  "safetyDiagnosticIntro": "Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.",
+  "safetyDiagnosticIntro": "Chưa có món phù hợp từ tủ hiện tại",
+  "safetyEmptySubtitle": "Các món khớp với tủ lạnh đang xung đột với hồ sơ ăn uống của bạn.",
+  "safetyDiagnosticSummaryTitle": "Lý do lọc theo hồ sơ",
+  "safetyDiagnosticCount": "{count} hạn chế",
+  "@safetyDiagnosticCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "safetyDiagnosticAllergyPrefix": "Dị ứng {name}",
+  "@safetyDiagnosticAllergyPrefix": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "safetyDiagnosticInSteps": "Trong bước chế biến",
+  "safetyDiagnosticFooterNote": "Bộ lọc chỉ tham khảo dữ liệu công thức, không xác nhận an toàn tuyệt đối.",
   "safetyDiagnosticConstraint": "Hạn chế",
   "safetyDiagnosticConflict": "Một nguyên liệu trong công thức xung đột với hạn chế này.",
   "safetyDiagnosticUnknown": "Chưa đủ bằng chứng được duyệt để đánh giá hạn chế này.",

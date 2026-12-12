@@ -2709,7 +2709,31 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get safetyDiagnosticIntro =>
-      'An evaluated recipe was excluded for the following restriction. This does not establish the safety of any recipe.';
+      'No matching dishes from your current pantry';
+
+  @override
+  String get safetyEmptySubtitle =>
+      'Dishes matching your pantry conflict with your dietary profile.';
+
+  @override
+  String get safetyDiagnosticSummaryTitle => 'Profile filter summary';
+
+  @override
+  String safetyDiagnosticCount(int count) {
+    return '$count filters';
+  }
+
+  @override
+  String safetyDiagnosticAllergyPrefix(String name) {
+    return '$name allergy';
+  }
+
+  @override
+  String get safetyDiagnosticInSteps => 'Mentioned in steps';
+
+  @override
+  String get safetyDiagnosticFooterNote =>
+      'Automated filter based on recipe data; does not certify allergen safety.';
 
   @override
   String get safetyDiagnosticConstraint => 'Restriction';
