@@ -72,6 +72,7 @@ void main() {
       expect(find.text('Salad bơ ức gà'), findsOneWidget);
       expect(find.text('Canh chua cá lóc'), findsOneWidget);
       expect(find.textContaining('món hợp nhất'), findsOneWidget);
+      expect(find.text('Ước tính thiếu 2'), findsOneWidget);
       expect(
         find.text('Gợi ý tham khảo, không thay lời khuyên của bác sĩ'),
         findsOneWidget,
@@ -86,6 +87,7 @@ void main() {
       expect(find.text('Vì sao hợp với hồ sơ của bạn'), findsOneWidget);
       expect(find.text('Giải cứu: Rau ngổ'), findsOneWidget);
       expect(find.text('Đủ 40% nguyên liệu chính'), findsWidgets);
+      expect(find.text('Ước tính thiếu 2'), findsWidgets);
     },
   );
 
