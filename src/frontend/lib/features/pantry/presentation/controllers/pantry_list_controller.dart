@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/pantry/data/repositories/pantry_repository_impl.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
@@ -46,6 +48,10 @@ class PantryFilterController extends _$PantryFilterController {
 class PantryListController extends _$PantryListController {
   @override
   Future<List<PantryItem>> build() async {
+    final userId = ref.watch(
+      sessionControllerProvider.select((session) => session.asData?.value?.user.id),
+    );
+    if (userId == null) return [];
     final repo = ref.watch(pantryRepositoryProvider);
     var page = (await repo.list()).valueOrThrow;
     if (!page.hasMore) return page.items;

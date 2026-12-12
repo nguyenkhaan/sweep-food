@@ -173,6 +173,10 @@ class CookingHelper:
             request.consumptions,
             request.consumption_mode,
         )
+        # CUSTOM records actual use, not a promise to consume the full recipe.
+        # Batch identity, expiry, units and balances were validated above.
+        if request.consumption_mode is CookingConsumptionMode.CUSTOM:
+            return resolved
         scale = _serving_scale(cooking_session.servings, recipe.default_servings)
         batch_by_id = {batch.id: batch for batch in locked_batches}
         for line, ingredient in recipe_ingredients:

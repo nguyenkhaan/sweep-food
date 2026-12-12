@@ -433,6 +433,18 @@ class AppL10nVi extends AppL10n {
   String get customUsageTitle => 'Điều chỉnh lượng đã dùng';
 
   @override
+  String get cookPartialStockNotice =>
+      'Kho chưa đủ theo công thức. Chọn lượng thực tế đã dùng; nguyên liệu không có trong kho sẽ không bị trừ.';
+
+  @override
+  String get cookNoTrackedStock =>
+      'Không có lô nguyên liệu phù hợp trong kho. Xác nhận chỉ ghi nhận món đã nấu, không trừ kho.';
+
+  @override
+  String get cookPreviewUnavailable =>
+      'Không tải được nguyên liệu để cập nhật kho. Hãy thử lại.';
+
+  @override
   String get leftoverTitle => 'Còn dư món ăn?';
 
   @override

@@ -54,6 +54,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
       final usage = ref.read(customUsageControllerProvider(widget.preview));
       final consumptions = [
         for (final d in widget.preview.proposedDeductions)
+          if ((usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity) > 0)
           ConsumptionLine(
             recipeIngredientId: d.recipeIngredientId,
             batchId: d.batchId,
@@ -96,6 +97,14 @@ class _State extends ConsumerState<CustomUsageSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (preview.hasMissingIngredients) ...[
+            Text(context.l10n.cookPartialStockNotice),
+            Gap.gapSm,
+          ],
+          if (preview.proposedDeductions.isEmpty) ...[
+            Text(context.l10n.cookNoTrackedStock),
+            Gap.gapSm,
+          ],
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * 0.48,

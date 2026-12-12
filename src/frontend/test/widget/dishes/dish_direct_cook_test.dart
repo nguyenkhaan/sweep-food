@@ -9,6 +9,8 @@ import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
+import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/dishes/presentation/screens/dish_detail_screen.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -31,6 +33,25 @@ class _HouseholdSession extends SessionController {
 class _ConfirmedSafety extends SafetySyncController {
   @override
   Future<SafetySyncStatus> build() async => SafetySyncStatus.clear;
+}
+
+class _PartialCooking extends CookingController {
+  @override
+  Future<CookingPreview> previewForDish({
+    required String dishId, required double servings,
+  }) async => const CookingPreview(
+    mealPlanItemId: 'partial-meal', recipeId: 'd1', recipeName: 'Món trứng',
+    servings: 4,
+    scaledIngredients: [
+      ScaledPreviewIngredient(recipeIngredientId: 'egg', ingredientName: 'Trứng gà', quantity: 560, unit: MeasurementUnit.gram),
+    ],
+    proposedDeductions: [
+      ProposedDeduction(recipeIngredientId: 'egg', batchId: 'b3', quantity: 220, unit: MeasurementUnit.gram),
+    ],
+    missingIngredients: [
+      MissingIngredientPreview(recipeIngredientId: 'egg', ingredientName: 'Trứng gà', missingQuantity: 340, unit: MeasurementUnit.gram),
+    ],
+  );
 }
 
 void main() {
@@ -126,6 +147,39 @@ void main() {
       );
     },
   );
+  for (final theme in [AppTheme.light, AppTheme.dark]) {
+    testWidgets('incomplete stock opens editable actual use in ${theme.brightness.name}', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 2000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          ...confirmedSafetyOverrides(), ...apiOverrides(client),
+          cookingControllerProvider.overrideWith(_PartialCooking.new),
+        ],
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: theme,
+          home: const DishDetailScreen(dishId: 'd1', initialServings: 4),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đã nấu món này'));
+      // The cook button remains busy while its modal is open.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CustomUsageSheet), findsOneWidget);
+      expect(find.textContaining('Kho chưa đủ theo công thức.'), findsOneWidget);
+      expect(find.text('220 g / 220 g'), findsOneWidget);
+      final slider = find.byType(Slider);
+      await tester.tapAt(tester.getTopLeft(slider) + const Offset(1, 20));
+      await tester.pump();
+      expect(tester.widget<Slider>(slider).value, 0);
+      expect(find.text('0 g / 220 g'), findsOneWidget);
+      expect(find.textContaining('Không thể kiểm tra món này'), findsNothing);
+    });
+  }
   testWidgets('confirmation shows scaled stock quantities for five servings', (tester) async {
     const preview = CookingPreview(
       mealPlanItemId: 'meal',

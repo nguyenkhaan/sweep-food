@@ -168,8 +168,9 @@ class CompleteCookingSessionRequestDTO(BaseModel):
         default_factory=list,
         description=(
             "For EXACT and HALF, omit this field or pass [] to let the system "
-            "select inventory batches automatically using FEFO. CUSTOM and "
-            "USE_ALL_MATCHED require at least one matched batch."
+            "select inventory batches automatically using FEFO. CUSTOM accepts "
+            "an explicit empty list when no tracked stock was used; "
+            "USE_ALL_MATCHED requires at least one matched batch."
         ),
     )
 
@@ -180,10 +181,11 @@ class CompleteCookingSessionRequestDTO(BaseModel):
             CookingConsumptionMode.CUSTOM,
             CookingConsumptionMode.USE_ALL_MATCHED,
         }
-        if requires_matches and not self.consumptions:
-            raise ValueError(
-                "This consumption mode requires at least one matched batch"
-            )
+        if requires_matches and not self.consumptions and (
+            self.consumption_mode is not CookingConsumptionMode.CUSTOM
+            or "consumptions" not in self.model_fields_set
+        ):
+            raise ValueError("This consumption mode requires explicit batch selections")
         if not requires_matches and self.consumptions:
             raise ValueError("EXACT and HALF calculate FEFO allocations automatically")
         if self.consumption_mode is CookingConsumptionMode.CUSTOM and any(

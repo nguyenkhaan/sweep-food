@@ -439,6 +439,18 @@ class AppL10nEn extends AppL10n {
   String get customUsageTitle => 'Adjust amounts used';
 
   @override
+  String get cookPartialStockNotice =>
+      'The pantry does not cover the recipe. Select what you actually used; ingredients outside your pantry will not be deducted.';
+
+  @override
+  String get cookNoTrackedStock =>
+      'No matching pantry batches. Confirming records the cooked dish without deducting stock.';
+
+  @override
+  String get cookPreviewUnavailable =>
+      'Couldn\'t load ingredients to update your pantry. Please try again.';
+
+  @override
   String get leftoverTitle => 'Leftovers?';
 
   @override

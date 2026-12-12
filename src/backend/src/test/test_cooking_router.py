@@ -175,6 +175,7 @@ async def test_cooking_preview_rejects_recipe_and_servings_in_its_request(
     [
         (CookingConsumptionMode.EXACT, []),
         (CookingConsumptionMode.HALF, []),
+        (CookingConsumptionMode.CUSTOM, []),
         (
             CookingConsumptionMode.CUSTOM,
             [

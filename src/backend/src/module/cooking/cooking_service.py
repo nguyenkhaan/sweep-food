@@ -155,7 +155,7 @@ class CookingService:
                 meal_plan_item.servings,
             )
             if availability.state == "unknown" or any(
-                item.required_quantity is None and not item.is_optional
+                item.state == "unknown" and not item.is_optional
                 for item in availability.items
             ):
                 raise InsufficientInventoryError(
@@ -177,12 +177,6 @@ class CookingService:
                 batches,
                 meal_plan_item.servings,
             )
-            if preview.missing_ingredients:
-                raise InsufficientInventoryError(
-                    self.helper.insufficient_inventory_detail(
-                        preview.missing_ingredients,
-                    )
-                )
             nutrition_snapshot = preview.nutrition_estimate.model_dump()
             cooking_session = CookingSessionModel(
                 user_id=user_id,
@@ -254,7 +248,13 @@ class CookingService:
                     else 1
                 ),
             )
-            if availability.state != "sufficient":
+            if (
+                availability.state == "unknown"
+                or any(item.state == "unknown" and not item.is_optional
+                       for item in availability.items)
+                or (request.consumption_mode is not CookingConsumptionMode.CUSTOM
+                    and availability.state != "sufficient")
+            ):
                 raise InsufficientInventoryError()
             invalid_optional_ids = {
                 item.recipe_ingredient_id
