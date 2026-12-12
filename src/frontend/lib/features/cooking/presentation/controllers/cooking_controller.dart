@@ -105,7 +105,6 @@ class CookingController extends _$CookingController {
     // new hidden one on every tap; otherwise take a free slot (never overwrite
     // a meal the user planned themselves).
     MealPlanEntry? entry;
-    var created = false;
     for (final slot in _slotsFromNow()) {
       final existing = plan.entryAt(today, slot);
       if (existing != null &&
@@ -131,19 +130,11 @@ class CookingController extends _$CookingController {
         servings: servings,
       );
       entry = entryRes.valueOrThrow;
-      created = true;
     }
 
     _requireSafety(revision);
     final preview = await previewForItem(entry.id);
     _requireSafety(revision);
-    if (created && preview.hasMissingIngredients) {
-      // Not cookable: don't leave a phantom planned meal behind.
-      await mealPlanRepo.removeEntry(
-        weekStart: plan.weekStart,
-        itemId: entry.id,
-      );
-    }
     return preview;
   }
 
@@ -328,8 +319,10 @@ class CookingController extends _$CookingController {
     if (!identical(preview, _reviewedPreview) || _previewRevision != revision) {
       throw StateError('Cooking preview is stale');
     }
-    if (preview.hasMissingIngredients || _hasUnknownRequirements(preview)) {
-      throw StateError('Cooking preview has missing or unknown ingredients');
+    if (_hasUnknownRequirements(preview) ||
+        (preview.hasMissingIngredients && mode != CookMode.custom) ||
+        (mode == CookMode.custom && consumptions == null)) {
+      throw StateError('Cooking preview requires valid actual consumption');
     }
     _reviewedPreview = null;
     String sessionId;
@@ -455,9 +448,10 @@ class CookingController extends _$CookingController {
         CookMode.half => proposed / 2,
         CookMode.all => before,
         CookMode.custom => deductions.fold<double>(
-          0, (sum, d) => sum + (_customQuantity(consumptions, d) ?? d.quantity),
+          0, (sum, d) => sum + (_customQuantity(consumptions, d) ?? 0),
         ),
       };
+      if (used == 0) continue;
       final after = (before - used).clamp(0, double.infinity).toDouble();
       changes.add(PantryChange(
         name: item?.name ?? 'Nguyên liệu',

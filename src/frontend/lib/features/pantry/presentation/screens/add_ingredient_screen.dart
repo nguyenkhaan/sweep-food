@@ -251,7 +251,7 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
                             const SizedBox(width: Gap.sm),
                             _UnitDropdown(
                               value: draft.unit,
-                              onChanged: (u) => _ctrl.setUnit(u),
+                              onChanged: _isEditing ? null : _ctrl.setUnit,
                             ),
                           ],
                         ),
@@ -489,7 +489,7 @@ class _UnitDropdown extends StatelessWidget {
   const _UnitDropdown({required this.value, required this.onChanged});
 
   final MeasurementUnit value;
-  final ValueChanged<MeasurementUnit> onChanged;
+  final ValueChanged<MeasurementUnit>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -501,8 +501,8 @@ class _UnitDropdown extends StatelessWidget {
         size: 16,
         color: context.sweep.textSecondary,
       ),
-      onChanged: (u) {
-        if (u != null) onChanged(u);
+      onChanged: onChanged == null ? null : (u) {
+        if (u != null) onChanged!(u);
       },
       items: [
         for (final u in MeasurementUnit.values)

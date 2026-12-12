@@ -13,6 +13,7 @@ abstract class DishIngredient with _$DishIngredient {
 
   const factory DishIngredient({
     required String name,
+    String? recipeIngredientId,
     required double quantity,
     required MeasurementUnit unit,
     double? displayQuantity,
@@ -58,8 +59,10 @@ abstract class DishIngredient with _$DishIngredient {
     );
     return copyWith(
       quantity: scaled,
-      displayQuantity: factor == 1 ? displayQuantity : null,
-      displayUnit: factor == 1 ? displayUnit : null,
+      displayQuantity: displayUnit == 'quả'
+          ? (displayQuantity == null ? null : displayQuantity! * factor)
+          : factor == 1 ? displayQuantity : null,
+      displayUnit: factor == 1 || displayUnit == 'quả' ? displayUnit : null,
       missingQty: quantity > 0 ? scaled * (missingQty / quantity) : 0,
     );
   }

@@ -224,7 +224,7 @@ Kiểm tra nguyên liệu theo món và khẩu phần không tạo thực đơn.
 ```text
 POST /cooking/recipe-availability                      (auth) { recipe_id, servings } -> đối chiếu kho, KHÔNG ghi dữ liệu
 POST /cooking/preview                                  (auth) { meal_plan_item_id } -> xem trước, KHÔNG ghi dữ liệu
-POST /cooking/sessions                                  (auth) { meal_plan_item_id } -> tạo session PLANNED (201) hoặc 409 nếu thiếu nguyên liệu
+POST /cooking/sessions                                  (auth) { meal_plan_item_id } -> tạo session PLANNED (201), chưa trừ kho; thiếu kho không chặn tạo session
 POST /cooking/sessions/{id}/complete                    (auth, Idempotency-Key header) { consumption_mode, consumptions? } -> hoàn tất, trừ kho
 POST /cooking/sessions/{id}/leftovers                   (auth) { quantity, unit, storage_mode?, expires_at?, note? } -> tạo batch COOKED_FOOD (201)
 GET  /cooking/history                                   (auth) -> danh sách session đã hoàn tất
@@ -234,6 +234,8 @@ GET  /cooking/history/{id}                              (auth) -> chi tiết 1 s
 **`recipe-availability` response:** `recipe_id`, `servings`, `state`, `items` và `proposed_deductions`. Mỗi item gồm `recipe_ingredient_id`, `ingredient_name`, `required_quantity`, `unit`, `available_quantity`, `missing_quantity`, `state` và `is_optional`. Các lượng có thể là `null` nếu chưa xác định, không được hiểu là 0. `state` là `sufficient`, `shortage` hoặc `unknown`; trạng thái tổng chỉ xét nguyên liệu bắt buộc. `proposed_deductions` dùng cùng cấu trúc FEFO như `preview` và có thể chỉ là phân bổ một phần khi thiếu hoặc chưa xác định; không coi nó là xác nhận có thể nấu. Kết quả là ảnh chụp tại thời điểm gọi, phải kiểm lại sau khi thay khẩu phần hoặc kho và trước khi xác nhận nấu.
 
 `consumption_mode` ∈ `EXACT|HALF|USE_ALL_MATCHED|CUSTOM`. `EXACT`/`HALF` không cần `consumptions`; `USE_ALL_MATCHED`/`CUSTOM` bắt buộc mảng `consumptions: [{ recipe_ingredient_id, inventory_batch_id, quantity? }]` (`quantity` bắt buộc khi `CUSTOM`).
+
+`CUSTOM` ghi nhận lượng thực tế đã dùng, không bắt buộc đủ định lượng công thức. Chỉ trừ các lô thuộc người dùng, khớp nguyên liệu, còn hạn, tương thích đơn vị và không vượt tồn hiện tại; bỏ các dòng 0 khỏi request. Cho phép `consumptions: []` để ghi nhận đã nấu mà không trừ kho. `EXACT`, `HALF`, `USE_ALL_MATCHED` vẫn yêu cầu đủ lượng tương ứng. Kiểm tra hồ sơ an toàn và các nguyên liệu bắt buộc chưa xác định vẫn được giữ cho mọi chế độ.
 
 **`preview` response** (đọc, không ghi):
 ```json
@@ -347,6 +349,8 @@ GET    /inventory/ledger                           (auth, ?batch_id=&event_type=
 ```
 
 `GET /inventory/ledger` giữ nguyên định lượng từng lô và bổ sung các trường đọc tùy chọn: `ingredient_id`, `ingredient_name`, `recipe_id`, `recipe_name`, `shopping_session_id`. `cooking_session_id` nhận diện lần nấu; `inventory_batch_id` chỉ nhận diện lô, không phải lần thao tác. Chỉ tra cứu lô và phiên nấu thuộc tài khoản hiện tại.
+
+Khi tạo lô, `TABLESPOON` (15 ml), `TEASPOON` (5 ml), `FRUIT` (quả), `ROOT` (củ) là đơn vị nhập, không phải đơn vị lưu. Backend ưu tiên hệ số ước lượng theo mã nguyên liệu; khi chưa có hệ số thì lưu muỗng bằng `ML`, quả/củ bằng `PIECE`. Lô, sổ kho và các điều chỉnh dùng đơn vị chuẩn đã trả về; không suy ngược các lô `OTHER` cũ.
 
 **Tạo batch:**
 ```json

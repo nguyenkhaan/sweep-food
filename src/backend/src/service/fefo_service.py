@@ -4,12 +4,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
+from AI.kitchen_measures import gram_factor
 from src.model.enum_model import MeasurementUnit
 
-_MASS_UNITS_IN_GRAMS: dict[MeasurementUnit, float] = {
-    MeasurementUnit.GRAM: 1.0,
-    MeasurementUnit.KG: 1000.0,
-}
 _VOLUME_UNITS_IN_MILLILITERS: dict[MeasurementUnit, float] = {
     MeasurementUnit.ML: 1.0,
     MeasurementUnit.LITER: 1000.0,
@@ -26,6 +23,7 @@ class FEFOCandidate:
     unit: MeasurementUnit
     expires_at: datetime | None
     created_at: datetime
+    source_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,7 +108,7 @@ class FEFOService:
         compatible: list[FEFOCandidate] = []
         incompatible: list[FEFOCandidate] = []
         for candidate in candidates:
-            if are_units_compatible(candidate.unit, required_unit):
+            if are_units_compatible(candidate.unit, required_unit, candidate.source_code):
                 compatible.append(candidate)
             else:
                 incompatible.append(candidate)
@@ -131,6 +129,7 @@ class FEFOService:
                 candidate.current_quantity,
                 candidate.unit,
                 required_unit,
+                candidate.source_code,
             )
             allocated_recipe_quantity = min(
                 remaining_quantity,
@@ -147,6 +146,7 @@ class FEFOService:
                         allocated_recipe_quantity,
                         required_unit,
                         candidate.unit,
+                        candidate.source_code,
                     ),
                     batch_unit=candidate.unit,
                     expires_at=candidate.expires_at,
@@ -170,12 +170,14 @@ class FEFOService:
 def are_units_compatible(
     source_unit: MeasurementUnit,
     target_unit: MeasurementUnit,
+    source_code: str | None = None,
 ) -> bool:
-    """Return whether quantities convert without a custom ingredient factor."""
+    """Return whether the units share a dimension or a catalog conversion."""
     if source_unit == target_unit:
         return True
     return (
-        source_unit in _MASS_UNITS_IN_GRAMS and target_unit in _MASS_UNITS_IN_GRAMS
+        gram_factor(source_unit, source_code) is not None
+        and gram_factor(target_unit, source_code) is not None
     ) or (
         source_unit in _VOLUME_UNITS_IN_MILLILITERS
         and target_unit in _VOLUME_UNITS_IN_MILLILITERS
@@ -186,16 +188,15 @@ def convert_quantity(
     quantity: float,
     source_unit: MeasurementUnit,
     target_unit: MeasurementUnit,
+    source_code: str | None = None,
 ) -> float:
     """Convert mass or volume quantities and reject incompatible unit groups."""
     if source_unit == target_unit:
         return quantity
-    if source_unit in _MASS_UNITS_IN_GRAMS and target_unit in _MASS_UNITS_IN_GRAMS:
-        return (
-            quantity
-            * _MASS_UNITS_IN_GRAMS[source_unit]
-            / _MASS_UNITS_IN_GRAMS[target_unit]
-        )
+    source_g = gram_factor(source_unit, source_code)
+    target_g = gram_factor(target_unit, source_code)
+    if source_g is not None and target_g is not None:
+        return quantity * source_g / target_g
     if (
         source_unit in _VOLUME_UNITS_IN_MILLILITERS
         and target_unit in _VOLUME_UNITS_IN_MILLILITERS

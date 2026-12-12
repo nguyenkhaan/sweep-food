@@ -95,8 +95,9 @@ void main() {
             'id': 'new-1',
             'custom_name': body['custom_name'],
             'ingredient_name': body['custom_name'],
-            'current_quantity': body['quantity'],
-            'unit': body['unit'],
+            // The API converts ten eggs (FRUIT) to canonical catalog grams.
+            'current_quantity': 550,
+            'unit': 'GRAM',
             'storage_mode': body['storage_mode'],
             'status': 'ACTIVE',
             'source': 'MANUAL',
@@ -117,9 +118,8 @@ void main() {
         final item = res.fold((f) => fail('expected Right, got $f'), (r) => r);
         expect(item.id, 'new-1');
         expect(item.name, 'Trứng gà');
-        // The backend has no "quả" unit — it collapses to OTHER on write and
-        // is presented as the explicit frontend "phần" unit on read.
-        expect(item.unit, MeasurementUnit.other);
+        expect(item.quantity, 550);
+        expect(item.unit, MeasurementUnit.gram);
 
         final captured = verify(
           () => api.post(
@@ -131,7 +131,8 @@ void main() {
         final body = captured[0] as Map<String, dynamic>;
         final headers = captured[1] as Map<String, String>;
         expect(body['storage_mode'], 'REFRIGERATED');
-        expect(body['unit'], 'OTHER');
+        expect(body['quantity'], 10);
+        expect(body['unit'], 'FRUIT');
         expect(body['custom_name'], 'Trứng gà');
         expect(headers['Idempotency-Key'], isNotEmpty);
       },

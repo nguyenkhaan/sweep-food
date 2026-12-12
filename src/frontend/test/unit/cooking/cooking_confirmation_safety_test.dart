@@ -121,7 +121,7 @@ void main() {
   setUpAll(() => registerFallbackValue(<Map<String, dynamic>>[]));
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all modes reject an insufficient preview without side effects', () async {
+  test('automatic modes reject an insufficient preview without side effects', () async {
     final repo = _CookingRepository();
     final pantry = [_item('batch', 'Chicken', 40, MeasurementUnit.gram)];
     final preview = _preview(missing: const [
@@ -132,13 +132,50 @@ void main() {
     addTearDown(container.dispose);
     final controller = container.read(cookingControllerProvider.notifier);
     final reviewed = await controller.previewForItem('meal');
-    for (final mode in CookMode.values) {
+    for (final mode in CookMode.values.where((mode) => mode != CookMode.custom)) {
       await expectLater(controller.confirm(preview: reviewed, mode: mode, dishName: 'Dish'), throwsStateError);
     }
     expect(container.read(pantryListControllerProvider).requireValue, pantry);
     expect(container.read(cookingControllerProvider), isNull);
     verifyNever(() => repo.createSession('meal'));
   });
+
+  for (final actual in [0.0, 20.0]) {
+  test('custom actual use $actual is allowed with partial stock', () async {
+    final repo = _CookingRepository();
+    final pantry = [_item('batch', 'Chicken', 40, MeasurementUnit.gram)];
+    final preview = _preview(
+      missing: const [
+        MissingIngredientPreview(recipeIngredientId: 'ingredient', ingredientName: 'Chicken', missingQuantity: 60, unit: MeasurementUnit.gram),
+      ],
+      deductions: const [
+        ProposedDeduction(recipeIngredientId: 'ingredient', batchId: 'batch', quantity: 40, unit: MeasurementUnit.gram),
+      ],
+    );
+    when(() => repo.preview('meal')).thenAnswer((_) async => Right(preview));
+    when(() => repo.createSession('meal')).thenAnswer((_) async => const Right('session'));
+    when(() => repo.complete('session', CookMode.custom, consumptions: any(named: 'consumptions')))
+        .thenAnswer((_) async => const Right(null));
+    final container = await _container(repo, pantry);
+    addTearDown(container.dispose);
+    final controller = container.read(cookingControllerProvider.notifier);
+    await controller.previewForItem('meal');
+    final selections = [
+      if (actual > 0) ConsumptionLine(recipeIngredientId: 'ingredient', batchId: 'batch', quantity: actual),
+    ];
+    final result = await controller.confirm(
+      preview: preview, mode: CookMode.custom, dishName: 'Dish', consumptions: selections,
+    );
+    if (actual == 0) {
+      expect(result.changes, isEmpty);
+    } else {
+      expect(result.changes.single.before, 40);
+      expect(result.changes.single.after, 20);
+    }
+    expect(result.wasteAvoidedGrams, 0);
+    verify(() => repo.complete('session', CookMode.custom, consumptions: selections)).called(1);
+  });
+  }
 
   test('unknown incompatible stock cannot be reviewed or deducted', () async {
     final repo = _CookingRepository();

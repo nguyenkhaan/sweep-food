@@ -317,6 +317,53 @@ def test_availability_shared_batches_expiry_and_incompatible_units() -> None:
     assert unknown.items[0].missing_quantity is None
 
 
+@pytest.mark.parametrize(("code", "expected"), [("20002", "sufficient"), ("broth", "shortage")])
+def test_only_drinking_water_is_available_without_inventory(code, expected) -> None:
+    line, ingredient = build_recipe_ingredient()
+    ingredient.source_code = code
+    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    check = helper.build_availability(build_recipe(), [(line, ingredient)], [], 4)
+    assert check.state == check.items[0].state == expected
+    assert check.items[0].missing_quantity == (0 if code == "20002" else 1000)
+    assert not check.proposed_deductions
+
+
+@pytest.mark.parametrize(("stored", "stock", "required", "need", "expected", "deduct"), [
+    (MeasurementUnit.GRAM, 350, MeasurementUnit.PIECE, 3, "sufficient", 165),
+    (MeasurementUnit.KG, 0.11, MeasurementUnit.PIECE, 2, "sufficient", 0.11),
+    (MeasurementUnit.PIECE, 2, MeasurementUnit.GRAM, 165, "shortage", 2),
+    (MeasurementUnit.PIECE, 2, MeasurementUnit.KG, 0.055, "sufficient", 1),
+    (MeasurementUnit.PACK, 1, MeasurementUnit.GRAM, 55, "unknown", 0),
+])
+def test_egg_availability_preserves_batch_units(stored, stock, required, need, expected, deduct) -> None:
+    line, egg = build_recipe_ingredient()
+    egg.name, egg.source_code = "Trứng gà", "9001"
+    line.required_quantity, line.unit = need, required
+    batch = build_batch()
+    batch.unit, batch.current_quantity = stored, stock
+    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    result = helper.build_availability(build_recipe(), [(line, egg)], [batch], 2)
+    assert result.items[0].state == expected
+    assert sum(d.quantity for d in result.proposed_deductions) == pytest.approx(deduct)
+    if expected == "shortage":
+        assert result.items[0].missing_quantity == pytest.approx(55)
+
+
+def test_egg_availability_combines_piece_and_gram_batches_in_expiry_order() -> None:
+    line, egg = build_recipe_ingredient()
+    egg.name, egg.source_code = "Trứng gà", "9001"
+    line.required_quantity, line.unit = 165, MeasurementUnit.GRAM
+    first, second = build_batch(), build_batch()
+    first.current_quantity, first.unit = 2, MeasurementUnit.PIECE
+    second.id = UUID(int=2)
+    second.expires_at = first.expires_at + timedelta(days=1)
+    second.current_quantity, second.unit = 100, MeasurementUnit.GRAM
+    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    result = helper.build_availability(build_recipe(), [(line, egg)], [second, first], 2)
+    assert result.state == "sufficient"
+    assert [(d.batch_id, d.quantity) for d in result.proposed_deductions] == [(first.id, 2), (second.id, 55)]
+
+
 def test_availability_rejects_nonfinite_and_extra_input() -> None:
     from pydantic import ValidationError
 

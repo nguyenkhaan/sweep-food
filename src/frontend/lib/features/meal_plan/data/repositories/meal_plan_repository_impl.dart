@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/network/api_result.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/meal_plan/data/datasources/meal_plan_remote_data_source.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
@@ -11,9 +13,13 @@ import 'package:sweepfood/features/meal_plan/domain/repositories/meal_plan_repos
 part 'meal_plan_repository_impl.g.dart';
 
 @Riverpod(keepAlive: true)
-MealPlanRepository mealPlanRepository(Ref ref) => MealPlanRepositoryImpl(
-  MealPlanRemoteDataSource(ref.watch(apiClientProvider)),
-);
+MealPlanRepository mealPlanRepository(Ref ref) {
+  // A cached plan belongs to one account, never to the device.
+  ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+  return MealPlanRepositoryImpl(
+    MealPlanRemoteDataSource(ref.watch(apiClientProvider)),
+  );
+}
 
 /// The backend has no "current week" concept — a plan is just an id with a
 /// date range. This repository resolves each Monday-anchored week to a plan

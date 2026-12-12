@@ -151,8 +151,10 @@ void main() {
       expect(await client.get(ApiPaths.inventoryBatches), original);
       await expectLater(client.post('/mock/cooking/complete', body: {...request, 'consumptions': [...selections, selections.first]}), throwsA(isA<Exception>()));
       expect(await client.get(ApiPaths.inventoryBatches), original);
-      await expectLater(client.post('/mock/cooking/complete', body: {...request, 'consumptions': selections.skip(1).toList()}), throwsA(isA<Exception>()));
-      expect(await client.get(ApiPaths.inventoryBatches), original);
+      if (mode != 'CUSTOM') {
+        await expectLater(client.post('/mock/cooking/complete', body: {...request, 'consumptions': selections.skip(1).toList()}), throwsA(isA<Exception>()));
+        expect(await client.get(ApiPaths.inventoryBatches), original);
+      }
       await client.post(ApiPaths.inventoryBatchAdjustments('b3'), body: {'quantity_delta': -125});
       final staleStock = await client.get(ApiPaths.inventoryBatches);
       await expectLater(client.post('/mock/cooking/complete', body: {...request, 'consumptions': selections}), throwsA(isA<Exception>()));

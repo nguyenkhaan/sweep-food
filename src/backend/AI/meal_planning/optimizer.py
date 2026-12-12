@@ -8,7 +8,8 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
-from AI.scaling import is_excluded_scope, scale_canonical_quantity
+from AI.kitchen_measures import gram_factor
+from AI.scaling import DRINKING_WATER_CODE, is_excluded_scope, scale_canonical_quantity
 
 
 @dataclass(frozen=True)
@@ -19,14 +20,15 @@ class Stock:
     expires_on: date
 
 
-def _amount(value: object, unit: str, rounding: str) -> tuple[str, int] | None:
+def _amount(value: object, unit: str, rounding: str, code: str) -> tuple[str, int] | None:
     try:
         amount = Decimal(str(value))
         if not amount.is_finite() or amount <= 0:
             return None
         unit = unit.upper()
-        if unit == "KG":
-            unit, amount = "GRAM", amount * 1000
+        factor = gram_factor(unit, code)
+        if factor is not None:
+            unit, amount = "GRAM", amount * Decimal(str(factor))
         elif unit == "LITER":
             unit, amount = "ML", amount * 1000
         if unit not in {"GRAM", "ML", "PIECE", "PACK"}:
@@ -53,6 +55,8 @@ def requirements(
         if is_excluded_scope(row):
             continue
         code = str(row.get("master_ingredient_code") or "").strip().removesuffix(".0")
+        if code == DRINKING_WATER_CODE:
+            continue
         unit = str(row.get("unit") or "").upper()
         try:
             quantity = Decimal(str(row.get("required_quantity")))
@@ -68,7 +72,7 @@ def requirements(
             )
         except (InvalidOperation, ValueError, TypeError):
             return None
-        parsed = _amount(scaled, unit, ROUND_CEILING)
+        parsed = _amount(scaled, unit, ROUND_CEILING, code)
         if not code or parsed is None:
             return None
         totals[(code, parsed[0])] += parsed[1]
@@ -189,7 +193,7 @@ def solve(
         if not max_demand:
             continue
         relevant = [
-            (i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR))
+            (i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR, batch.code))
             for i, batch in enumerate(stock)
             if batch.code == key[0]
         ]
@@ -211,7 +215,7 @@ def solve(
             model.add(sum(parts) + purchase == demand)
             objective.append(-3 * purchase)
         for i, variables in allocations.items():
-            parsed = _amount(stock[i].quantity, stock[i].unit, ROUND_FLOOR)
+            parsed = _amount(stock[i].quantity, stock[i].unit, ROUND_FLOOR, stock[i].code)
             model.add(sum(variables) <= parsed[1])
     # Greedy warm-start hint for fast CDCL convergence
     if candidates and positions:

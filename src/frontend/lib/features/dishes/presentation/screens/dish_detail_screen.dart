@@ -7,6 +7,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
@@ -14,7 +15,7 @@ import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
-import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missing_sheet.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
@@ -318,6 +319,8 @@ class _DishDetailBody extends ConsumerWidget {
                       dish: dish,
                       servings: servings,
                       availability: availability,
+                      vegetarianConflict: !availabilityState.isLoading &&
+                          _vegetarianConflict(availabilityState.error, dishId),
                       adaptations: suggestion?.adaptations ?? const [],
                       isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
@@ -339,7 +342,6 @@ class _DishDetailBody extends ConsumerWidget {
         ),
         _CookBar(
           dish: dish,
-          onServingsChanged: onServingsChanged,
           onGuidedCook: dish.steps.isEmpty
               ? null
               : () => GuidedCookSheet.show(
@@ -347,7 +349,7 @@ class _DishDetailBody extends ConsumerWidget {
                   dishName: dish.name,
                   steps: dish.steps,
                   onFinishCooking: () => _previewCookDish(
-                    context, ref, dish, onServingsChanged,
+                    context, ref, dish,
                   ),
                 ),
         ),
@@ -513,6 +515,7 @@ class _IngredientsCard extends StatelessWidget {
     required this.dish,
     required this.servings,
     required this.availability,
+    required this.vegetarianConflict,
     required this.isDemo,
     required this.onServingsChanged,
     this.adaptations = const [],
@@ -521,6 +524,7 @@ class _IngredientsCard extends StatelessWidget {
   final Dish dish;
   final int servings;
   final RecipeAvailability? availability;
+  final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
   final bool isDemo;
   final ValueChanged<int> onServingsChanged;
@@ -617,6 +621,7 @@ class _IngredientsCard extends StatelessWidget {
               ingredients: dish.mainIngredients,
               seasonings: dish.seasonings,
               availability: availability,
+              vegetarianConflict: vegetarianConflict,
               adaptations: adaptations,
             ),
           ),
@@ -743,11 +748,15 @@ Dish _withRecommendationContext(Dish dish, DishSuggestion? suggestion) {
   );
 }
 
+// The safety API returns 409 with the first blocking decision after the ID.
+bool _vegetarianConflict(Object? error, String dishId) =>
+    error is ConflictFailure &&
+    error.message.startsWith('Recipe $dishId: vegetarian (CONFLICT):');
+
 Future<void> _previewCookDish(
   BuildContext context,
   WidgetRef ref,
   Dish dish,
-  ValueChanged<int> onServingsChanged,
 ) async {
   if (!ref.read(safetyActionsAllowedProvider)) {
     context.showSnack(context.l10n.safetySyncPending);
@@ -762,21 +771,10 @@ Future<void> _previewCookDish(
     );
     if (!context.mounted) return;
     if (preview.hasMissingIngredients) {
-      await PostCookMissingSheet.show(
+      await CustomUsageSheet.show(
         context,
+        preview: preview,
         dishName: dish.name,
-        servings: servings,
-        missingIngredients: preview.missingIngredients,
-        scaledIngredients: preview.scaledIngredients,
-        onRecheck: () => _previewCookDish(
-          context, ref, dish, onServingsChanged,
-        ),
-        onReduceServings: servings > 1
-            ? () {
-                final newServings = servings == 4 ? 2 : 1;
-                onServingsChanged(newServings);
-              }
-            : null,
       );
       return;
     }
@@ -785,9 +783,17 @@ Future<void> _previewCookDish(
       preview: preview,
       dishName: dish.name,
     );
-  } catch (_) {
+  } catch (error) {
     if (context.mounted) {
-      AppSnack.show(context, context.l10n.safetyCookUnavailable);
+      final message = _vegetarianConflict(error, dish.id)
+          ? context.l10n.dishVegetarianConflict
+          : error is ConflictFailure &&
+                error.message.startsWith('Recipe ${dish.id}:')
+          ? context.l10n.safetyCookUnavailable
+          : error is Failure && error is! ConflictFailure
+          ? error.localizedMessage(context.l10n)
+          : context.l10n.cookPreviewUnavailable;
+      AppSnack.show(context, message);
     }
   }
 }
@@ -795,12 +801,10 @@ Future<void> _previewCookDish(
 class _CookBar extends ConsumerStatefulWidget {
   const _CookBar({
     required this.dish,
-    required this.onServingsChanged,
     this.onGuidedCook,
   });
 
   final Dish dish;
-  final ValueChanged<int> onServingsChanged;
   final VoidCallback? onGuidedCook;
 
   @override
@@ -818,44 +822,9 @@ class _CookBarState extends ConsumerState<_CookBar> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final controller = ref.read(cookingControllerProvider.notifier);
-      final servings = widget.dish.servings.toDouble();
-      final preview = await controller.previewForDish(
-        dishId: widget.dish.id,
-        servings: servings,
+      await _previewCookDish(
+        context, ref, widget.dish,
       );
-      if (preview.hasMissingIngredients) {
-        if (mounted) {
-          await PostCookMissingSheet.show(
-            context,
-            dishName: widget.dish.name,
-            servings: servings,
-            missingIngredients: preview.missingIngredients,
-            scaledIngredients: preview.scaledIngredients,
-            onRecheck: () => _previewCookDish(
-              context, ref, widget.dish, widget.onServingsChanged,
-            ),
-            onReduceServings: servings > 1
-                ? () {
-                    final newServings = servings == 4 ? 2 : 1;
-                    widget.onServingsChanged(newServings);
-                  }
-                : null,
-          );
-        }
-        return;
-      }
-      if (mounted) {
-        await PostCookConfirmSheet.show(
-          context,
-          preview: preview,
-          dishName: widget.dish.name,
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        AppSnack.show(context, context.l10n.safetyCookUnavailable);
-      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

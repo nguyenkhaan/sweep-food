@@ -24,10 +24,8 @@ class CookingRemoteDataSource {
     return CookingPreviewResponseDto.fromJson(json as Map<String, dynamic>);
   }
 
-  /// Returns the created session id. The backend responds 409 (surfaced as a
-  /// generic [Failure] by `error_mapper.dart`) when the recipe's ingredients
-  /// no longer match — callers should check `preview.hasMissingIngredients`
-  /// beforehand to avoid relying on that.
+  /// Create a planned session without deducting stock. Completion revalidates
+  /// stock for automatic modes or validates each actual CUSTOM consumption.
   Future<String> createSession(String mealPlanItemId) async {
     final json = await _api.post(
       ApiPaths.cookingSessions,

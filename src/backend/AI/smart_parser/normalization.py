@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from AI.ingredient_names import normalize_text
+from AI.scaling import CHICKEN_EGG_GRAMS
 
 CLASSIFIER_PREFIX_REGEX = re.compile(
     r"^(?:bó|bo|quả|qua|trái|trai|củ|cu|con|miếng|mieng|lát|lat|đĩa|dia|khay|vỉ|vi|hộp|hop|túi|tui|bắp|bap|bìa|bia|gói|goi|nải|nai|chùm|chum|cây|cay)\s+",
@@ -63,12 +64,12 @@ DEFAULT_UNIT_WEIGHTS_G: dict[str, float] = {
 FOOD_UNIT_OVERRIDES_G: dict[str, dict[str, float]] = {
     "cà chua": {"quả": 75.0, "qua": 75.0, "trái": 75.0, "trai": 75.0},
     "ca chua": {"quả": 75.0, "qua": 75.0, "trái": 75.0, "trai": 75.0},
-    "trứng": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
-    "trung": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
-    "trứng gà": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
-    "trung ga": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
+    "trứng gà": dict.fromkeys(("quả", "qua", "trái", "trai"), CHICKEN_EGG_GRAMS),
+    "trung ga": dict.fromkeys(("quả", "qua", "trái", "trai"), CHICKEN_EGG_GRAMS),
     "trứng vịt": {"quả": 70.0, "qua": 70.0, "trái": 70.0, "trai": 70.0},
     "trung vit": {"quả": 70.0, "qua": 70.0, "trái": 70.0, "trai": 70.0},
+    "trứng": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
+    "trung": {"quả": 60.0, "qua": 60.0, "trái": 60.0, "trai": 60.0},
     "chanh": {"quả": 40.0, "qua": 40.0, "trái": 40.0, "trai": 40.0},
     "ớt": {"quả": 10.0, "qua": 10.0, "trái": 10.0, "trai": 10.0},
     "ot": {"quả": 10.0, "qua": 10.0, "trái": 10.0, "trai": 10.0},

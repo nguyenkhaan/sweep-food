@@ -112,7 +112,7 @@ class MealPlanProposalService:
             pantry.append({
                 "name": master.name,
                 "master_ingredient_code": str(master.source_code),
-                "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value),
+                "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value, master.source_code),
                 "hours_to_expire": hours_to_expire,
             })
         engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)

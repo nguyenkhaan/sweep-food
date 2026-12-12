@@ -199,6 +199,12 @@ abstract class AppL10n {
   /// **'Chưa xác định'**
   String get availabilityUnknown;
 
+  /// No description provided for @dishVegetarianConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món không phù hợp với chế độ ăn chay'**
+  String get dishVegetarianConflict;
+
   /// No description provided for @availabilitySufficient.
   ///
   /// In vi, this message translates to:
@@ -852,6 +858,24 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Điều chỉnh lượng đã dùng'**
   String get customUsageTitle;
+
+  /// No description provided for @cookPartialStockNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kho chưa đủ theo công thức. Chọn lượng thực tế đã dùng; nguyên liệu không có trong kho sẽ không bị trừ.'**
+  String get cookPartialStockNotice;
+
+  /// No description provided for @cookNoTrackedStock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lô nguyên liệu phù hợp trong kho. Xác nhận chỉ ghi nhận món đã nấu, không trừ kho.'**
+  String get cookNoTrackedStock;
+
+  /// No description provided for @cookPreviewUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được nguyên liệu để cập nhật kho. Hãy thử lại.'**
+  String get cookPreviewUnavailable;
 
   /// No description provided for @leftoverTitle.
   ///

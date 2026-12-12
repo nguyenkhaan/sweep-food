@@ -18,6 +18,7 @@ from AI.extraction.service import (
     AIExtractionService,
     get_ai_extraction_service,
 )
+from AI.kitchen_measures import KitchenUnit, canonical_measure, split_kitchen_measure
 from src.core.setting import (
     EXTRACTION_ALLOWED_AUDIO_TYPES,
     EXTRACTION_ALLOWED_IMAGE_TYPES,
@@ -369,11 +370,15 @@ class ExtractionService:
 
     async def extract_text(self, text: str) -> ExtractionResponse:
         """Match typed text to the catalog and map the first ingredient."""
-        result = await self._ai_service.process_text_input(text)
-        return await self._map_first_item(result.get("items", []), text)
+        measure = split_kitchen_measure(text)
+        result = await self._ai_service.process_text_input(measure[0] if measure else text)
+        return await self._map_first_item(
+            result.get("items", []), text, measure=measure[1:] if measure else None,
+        )
 
     async def _map_first_item(
-        self, items: list[dict[str, Any]], raw_text: str
+        self, items: list[dict[str, Any]], raw_text: str,
+        *, measure: tuple[float, KitchenUnit] | None = None,
     ) -> ExtractionResponse:
         """Map the first parsed ingredient and report any omitted items."""
         if not items:
@@ -400,6 +405,9 @@ class ExtractionService:
             if item.get("quantity_source") == "extracted"
             else None
         )
+        unit = "GRAM" if quantity is not None else None
+        if measure is not None:
+            quantity, unit = canonical_measure(*measure, normalize_catalog_code(item.get("code")))
         if quantity is None:
             warnings.append("QUANTITY_NOT_EXTRACTED")
         item_conf = item.get("confidence")
@@ -420,7 +428,7 @@ class ExtractionService:
                 master_ingredient_id=master_id,
                 category=category,
                 quantity=quantity,
-                unit="GRAM" if quantity is not None else None,
+                unit=unit,
             ),
             confidence=confidence,
             warnings=warnings,

@@ -509,8 +509,8 @@ async def test_create_session_supports_decimal_backed_recipe_values() -> None:
 
 
 @pytest.mark.anyio
-async def test_create_session_rejects_missing_inventory_without_writes() -> None:
-    """A planned session is not persisted when its recipe lacks eligible stock."""
+async def test_create_session_allows_missing_inventory_without_deduction() -> None:
+    """A planned session may be completed later with explicit actual use."""
     recipe_ingredient, ingredient = build_recipe_ingredient()
     database = FakeDatabaseSession(
         results=[
@@ -525,21 +525,13 @@ async def test_create_session_rejects_missing_inventory_without_writes() -> None
     )
     service = CookingService(cast(AsyncSession, database), FEFOService())
 
-    with pytest.raises(InsufficientInventoryError) as error:
-        await service.create_session(
-            USER_ID,
-            CreateCookingSessionRequestDTO(
-                meal_plan_item_id=MEAL_PLAN_ITEM_ID,
-            ),
-        )
-
-    assert error.value.status_code == 409
-    assert error.value.detail == (
-        "Insufficient inventory to create cooking session: Fresh milk: missing 500 ML"
+    response = await service.create_session(
+        USER_ID,
+        CreateCookingSessionRequestDTO(meal_plan_item_id=MEAL_PLAN_ITEM_ID),
     )
-    assert database.commit_count == 0
-    assert database.rollback_count == 1
-    assert not database.added
+    assert response.status is CookingSessionStatus.PLANNED
+    assert database.commit_count == 1
+    assert not any(isinstance(row, InventoryLedgerEntryModel) for row in database.added)
 
 
 @pytest.mark.anyio
@@ -713,8 +705,9 @@ async def test_complete_rejects_small_required_shortfall() -> None:
 
 
 @pytest.mark.anyio
-async def test_custom_completion_cannot_omit_required_quantity() -> None:
-    batch = build_batch()
+@pytest.mark.parametrize("quantity", [0.1, 0.3])
+async def test_custom_completion_uses_actual_quantity_with_incomplete_stock(quantity) -> None:
+    batch = build_batch(current_quantity=0.25)
     database = build_completion_database(batch)
     service = CookingService(cast(AsyncSession, database), FEFOService())
     request = CompleteCookingSessionRequestDTO(
@@ -723,14 +716,39 @@ async def test_custom_completion_cannot_omit_required_quantity() -> None:
             CookingConsumptionInputDTO(
                 recipe_ingredient_id=RECIPE_INGREDIENT_ID,
                 inventory_batch_id=BATCH_ID,
-                quantity=0.1,
+                quantity=quantity,
             )
         ],
     )
-    with pytest.raises(InsufficientInventoryError):
-        await service.complete_session(USER_ID, SESSION_ID, "custom-shortfall", request)
-    assert batch.current_quantity == 1.0
-    assert database.commit_count == 0
+    if quantity > 0.25:
+        with pytest.raises(InsufficientInventoryError):
+            await service.complete_session(USER_ID, SESSION_ID, "custom-shortfall", request)
+        assert batch.current_quantity == 0.25
+        assert database.commit_count == 0
+        assert not database.added
+    else:
+        result = await service.complete_session(USER_ID, SESSION_ID, "custom-shortfall", request)
+        assert batch.current_quantity == pytest.approx(0.15)
+        assert result.consumptions[0].quantity == 0.1
+        assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_custom_empty_selection_records_cooking_without_inventory_deduction() -> None:
+    batch = build_batch(current_quantity=0.25)
+    database = build_completion_database(batch)
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    result = await service.complete_session(
+        USER_ID, SESSION_ID, "custom-untracked",
+        CompleteCookingSessionRequestDTO(
+            consumption_mode=CookingConsumptionMode.CUSTOM, consumptions=[],
+        ),
+    )
+    assert result.session.status is CookingSessionStatus.COMPLETED
+    assert result.consumptions == []
+    assert result.updated_batches == []
+    assert batch.current_quantity == 0.25
+    assert not any(isinstance(row, InventoryLedgerEntryModel) for row in database.added)
 
 
 @pytest.mark.anyio

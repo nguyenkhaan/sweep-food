@@ -117,7 +117,7 @@ void main() {
       },
     );
 
-    test('uses paired culinary quantities only for matching servings', () {
+    test('rescales egg counts separately from stock weight', () {
       final json = _recipeJson()
         ..['ingredients'] = [
           {
@@ -132,7 +132,8 @@ void main() {
       expect(dish.ingredients.single.quantityLabel, '0,25 quả');
       expect(dish.ingredients.single.quantity, 100);
       expect(dish.ingredients.single.unit, MeasurementUnit.gram);
-      expect(dish.scaledTo(4).ingredients.single.quantityLabel, '200 g');
+      expect(dish.scaledTo(4).ingredients.single.quantityLabel, '0,5 quả');
+      expect(dish.scaledTo(4).ingredients.single.quantity, 200);
       expect(dish.scaledTo(2).ingredients.single.quantityLabel, '0,25 quả');
 
       json['servings'] = 2.5;

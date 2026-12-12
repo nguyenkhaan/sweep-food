@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from AI.scaling import DRINKING_WATER_CODE
 from src.model.enum_model import (
     ExpirationSource,
     InventoryBatchStatus,
@@ -135,6 +136,7 @@ class _Requirement:
     quantity: float
     unit: MeasurementUnit
     recipe_ids: list[str] = field(default_factory=list)
+    source_code: str | None = None
 
 
 class ShoppingService:
@@ -781,7 +783,7 @@ class ShoppingService:
         )
         requirements: list[_Requirement] = []
         for item, recipe, ingredient, master in result.tuples().all():
-            if is_optional_line(ingredient, master):
+            if master.source_code == DRINKING_WATER_CODE or is_optional_line(ingredient, master):
                 continue
             quantity = float(
                 scale_recipe_ingredient_quantity(
@@ -798,6 +800,7 @@ class ShoppingService:
                     quantity=quantity,
                     unit=ingredient.unit,
                     recipe_ids=[str(recipe.id)],
+                    source_code=master.source_code,
                 ),
             )
         return requirements
@@ -826,10 +829,10 @@ class ShoppingService:
         for requirement in requirements:
             key = (requirement.master_ingredient_id, requirement.unit)
             available[key] = sum(
-                convert_quantity(batch.current_quantity, batch.unit, requirement.unit)
+                convert_quantity(batch.current_quantity, batch.unit, requirement.unit, requirement.source_code)
                 for batch in batches
                 if batch.master_ingredient_id == requirement.master_ingredient_id
-                and are_units_compatible(batch.unit, requirement.unit)
+                and are_units_compatible(batch.unit, requirement.unit, requirement.source_code)
             )
         return available
 
@@ -879,10 +882,10 @@ class ShoppingService:
         for requirement in requirements:
             if (
                 requirement.master_ingredient_id == candidate.master_ingredient_id
-                and are_units_compatible(candidate.unit, requirement.unit)
+                and are_units_compatible(candidate.unit, requirement.unit, requirement.source_code)
             ):
                 requirement.quantity += convert_quantity(
-                    candidate.quantity, candidate.unit, requirement.unit
+                    candidate.quantity, candidate.unit, requirement.unit, requirement.source_code
                 )
                 requirement.recipe_ids.extend(candidate.recipe_ids)
                 return

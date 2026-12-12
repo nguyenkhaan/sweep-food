@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from AI.kitchen_measures import KitchenUnit
 from src.model.enum_model import (
     ExpirationSource,
     InventoryBatchStatus,
@@ -42,7 +43,7 @@ class CreateInventoryBatchRequestDTO(BaseModel):
     master_ingredient_id: UUID | None = None
     custom_name: str | None = Field(default=None, min_length=1, max_length=255)
     quantity: float = Field(gt=0)
-    unit: MeasurementUnit
+    unit: MeasurementUnit | KitchenUnit
     storage_mode: StorageMode
     purchased_at: datetime | None = None
     packaged_at: datetime | None = None

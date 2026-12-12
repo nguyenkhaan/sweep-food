@@ -470,8 +470,18 @@ async def test_text_route_rejects_blank_oversized_or_missing_text(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(("text", "name", "quantity", "unit"), [
+    ("thịt ba rọi 500g", "ba chỉ", 500, "GRAM"),
+    ("2 muỗng canh đường", "đường", 25.2, "GRAM"),
+    ("nước mắm 1/2 thìa cà phê", "nước mắm", 3, "GRAM"),
+    ("1,5 muỗng canh bột năng", "bột năng", 12, "GRAM"),
+    ("2 quả cà chua", "cà chua", 220, "GRAM"),
+    ("nửa củ hành tây", "hành tây", 75, "GRAM"),
+    ("1 muỗng cà phê cà chua", "cà chua", 5, "ML"),
+])
 async def test_text_route_runs_the_real_smart_parser(
     api_client: httpx.AsyncClient,
+    text: str, name: str, quantity: float, unit: str,
 ) -> None:
     """Typed text with a quantity resolves through the bundled catalog parser."""
     from AI.catalog.snapshot import load_snapshot_from_bundle
@@ -493,7 +503,7 @@ async def test_text_route_runs_the_real_smart_parser(
     )
     try:
         response = await api_client.post(
-            "/api/extractions/text", json={"text": "thịt ba rọi 500g"}
+            "/api/extractions/text", json={"text": text}
         )
     finally:
         app.dependency_overrides.pop(require_authentication, None)
@@ -501,10 +511,10 @@ async def test_text_route_runs_the_real_smart_parser(
 
     assert response.status_code == 200
     fields = response.json()["fields"]
-    assert "ba chỉ" in fields["ingredient_name"].lower()
+    assert name in fields["ingredient_name"].lower()
     assert fields["raw_name"]
-    assert fields["quantity"] == 500.0
-    assert fields["unit"] == "GRAM"
+    assert fields["quantity"] == pytest.approx(quantity)
+    assert fields["unit"] == unit
 
 
 @pytest.mark.anyio

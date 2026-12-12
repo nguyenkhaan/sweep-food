@@ -347,7 +347,7 @@ class MockApiClient implements ApiClient {
       throw const AppException('Unsupported mock consumption mode', statusCode: 422);
     }
     final selections = body['consumptions'];
-    if (explicit ? selections is! List || selections.isEmpty : selections != null && (selections is! List || selections.isNotEmpty)) {
+    if (explicit ? selections is! List || (mode != 'CUSTOM' && selections.isEmpty) : selections != null && (selections is! List || selections.isNotEmpty)) {
       throw const AppException('Invalid mock consumption selections', statusCode: 422);
     }
     final expected = body['expected_deductions'];
@@ -358,7 +358,9 @@ class MockApiClient implements ApiClient {
     final before = jsonEncode(await _inventoryItems());
     final request = {'recipe_id': body['recipe_id'], 'servings': body['servings']};
     final availability = await _recipeAvailability(request);
-    if (availability['state'] != 'sufficient') {
+    if (availability['state'] == 'unknown' ||
+        (availability['items'] as List).any((row) => row['is_optional'] != true && row['state'] == 'unknown') ||
+        (mode != 'CUSTOM' && availability['state'] != 'sufficient')) {
       throw const AppException('Mock inventory is insufficient or unknown', statusCode: 409);
     }
     final actual = (availability['proposed_deductions'] as List).cast<Map<String, dynamic>>();
@@ -387,7 +389,7 @@ class MockApiClient implements ApiClient {
     final selected = mode == 'HALF'
         ? await _recipeAvailability({'recipe_id': body['recipe_id'], 'servings': (body['servings'] as num) / 2})
         : availability;
-    if (selected['state'] != 'sufficient') {
+    if (mode != 'CUSTOM' && selected['state'] != 'sufficient') {
       throw const AppException('Mock inventory is insufficient or unknown', statusCode: 409);
     }
     final items = await _inventoryItems();
@@ -448,7 +450,7 @@ class MockApiClient implements ApiClient {
         });
       }
       for (final row in rows) {
-        if (row['is_optional'] == true) continue;
+        if (mode == 'CUSTOM' || row['is_optional'] == true) continue;
         final required = row['required_quantity'] as num?;
         if (required == null || (covered[row['recipe_ingredient_id']] ?? 0) + 1e-9 < required) {
           throw const AppException('Selected mock batches do not cover the recipe', statusCode: 409);
