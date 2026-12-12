@@ -1187,6 +1187,7 @@
   "persIngredientEgg": "Egg",
   "persIngredientSweetPotato": "Sweet potato",
   "nutritionDisclaimerCompact": "Suggestions do not replace medical advice.",
+  "freshcheckImagesUnavailable": "Illustrations are unavailable for this questionnaire. You can still answer using the descriptions.",
   "onbFoodProfileTitle": "Meals that suit you",
   "onbFoodProfileBody": "Tell SweepFood about your eating habits for meal ideas that suit you.",
   "onbFoodProfileEditHint": "You can change your answers later in Settings.",
@@ -1201,5 +1202,9 @@
   "persSunShort": "Sun",
   "persIngredientSearchUnavailable": "Suggestions could not load. Enter a name and tap +.",
   "persProfileCompleteTitle": "Your food profile is ready",
-  "persProfileCompleteBody": "Your choices have been saved. SweepFood will use your profile to suggest meals that suit you."
+  "persProfileCompleteBody": "Your choices have been saved. SweepFood will use your profile to suggest meals that suit you.",
+  "allergyNoticeTitle": "Allergy reminder",
+  "allergyCheckRequiredTitle": "Allergen check required",
+  "allergyBannerSummary": "Check labels and ingredients.",
+  "allergyNoticeDetails": "View details"
 }

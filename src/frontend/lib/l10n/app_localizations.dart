@@ -5983,6 +5983,12 @@ abstract class AppL10n {
   /// **'Gợi ý không thay thế tư vấn y khoa.'**
   String get nutritionDisclaimerCompact;
 
+  /// No description provided for @freshcheckImagesUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ câu hỏi này chưa có ảnh minh họa. Bạn vẫn có thể trả lời theo mô tả.'**
+  String get freshcheckImagesUnavailable;
+
   /// No description provided for @onbFoodProfileTitle.
   ///
   /// In vi, this message translates to:
@@ -6072,6 +6078,30 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Đã lưu lựa chọn của bạn. SweepFood sẽ dùng hồ sơ này để gợi ý món ăn phù hợp hơn.'**
   String get persProfileCompleteBody;
+
+  /// No description provided for @allergyNoticeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý dị ứng'**
+  String get allergyNoticeTitle;
+
+  /// No description provided for @allergyCheckRequiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần kiểm tra dị ứng'**
+  String get allergyCheckRequiredTitle;
+
+  /// No description provided for @allergyBannerSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra nhãn và thành phần.'**
+  String get allergyBannerSummary;
+
+  /// No description provided for @allergyNoticeDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chi tiết'**
+  String get allergyNoticeDetails;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

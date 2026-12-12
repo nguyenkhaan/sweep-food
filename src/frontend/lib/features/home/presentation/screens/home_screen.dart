@@ -20,6 +20,7 @@ import 'package:sweepfood/core/widgets/suggestion_card.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
+import 'package:sweepfood/features/home/presentation/widgets/home_suggestions_feedback.dart';
 import 'package:sweepfood/features/home/presentation/widgets/setup_reminder.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
@@ -27,6 +28,7 @@ import 'package:sweepfood/features/notifications/presentation/controllers/notifi
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
+import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
@@ -69,13 +71,22 @@ class HomeScreen extends ConsumerWidget {
         backgroundColor: cs.surface,
         body: RefreshIndicator(
           color: context.sweep.ctaWarm,
-          onRefresh: () => ref.refresh(homeDashboardProvider.future),
+          onRefresh: () {
+            ref.invalidate(suggestionListControllerProvider);
+            return ref.refresh(homeDashboardProvider.future);
+          },
           child: AsyncValueWidget<HomeDashboardData>(
             value: homeAsync,
             onRetry: () => ref.invalidate(homeDashboardProvider),
             loading: _HomeLoadingView(unread: unread, userName: userName),
-            data: (data) =>
-                _HomeContent(data: data, userName: userName, unread: unread, safetyAllowed: safetyAllowed),
+            data: (data) => _HomeContent(
+              data: data,
+              userName: userName,
+              unread: unread,
+              safetyAllowed: safetyAllowed,
+              onRetrySuggestions: () =>
+                  ref.invalidate(suggestionListControllerProvider),
+            ),
           ),
         ),
       ),
@@ -103,11 +114,18 @@ class _HomeLoadingView extends StatelessWidget {
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.data, required this.unread, required this.safetyAllowed, this.userName});
+  const _HomeContent({
+    required this.data,
+    required this.unread,
+    required this.safetyAllowed,
+    required this.onRetrySuggestions,
+    this.userName,
+  });
 
   final HomeDashboardData data;
   final int unread;
   final bool safetyAllowed;
+  final VoidCallback onRetrySuggestions;
   final String? userName;
 
   @override
@@ -145,7 +163,14 @@ class _HomeContent extends StatelessWidget {
 
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final nearCount = data.nearExpiryItems.length;
-    final visibleSuggestions = safetyAllowed ? data.suggestions : const <DishSuggestion>[];
+    final suggestions = data.suggestions.when(
+      data: (items) => items,
+      loading: () => const <DishSuggestion>[],
+      error: (_, _) => const <DishSuggestion>[],
+    );
+    final visibleSuggestions = safetyAllowed
+        ? suggestions
+        : const <DishSuggestion>[];
     final firstSuggestion = visibleSuggestions.isNotEmpty
         ? visibleSuggestions.first
         : null;
@@ -169,7 +194,9 @@ class _HomeContent extends StatelessWidget {
             userName: userName,
             pantryCount: data.ingredientCount,
             nearCount: nearCount,
-            suggestionCount: safetyAllowed ? visibleSuggestions.length : null,
+            suggestionCount: safetyAllowed && data.suggestions.hasValue
+                ? visibleSuggestions.length
+                : null,
             onPantryTap: () => context.go(Routes.pantry),
             onSuggestionsTap: () => context.go(Routes.suggestions),
           ),
@@ -180,7 +207,7 @@ class _HomeContent extends StatelessWidget {
             children: [
               const SetupReminder(),
               if (safetyAllowed)
-                AllergyWarningBanner(warnings: data.suggestions.responseWarnings),
+                AllergyWarningBanner(warnings: suggestions.responseWarnings),
               // 1. Featured #1 Dish Spotlight right above the fold
               StaggeredReveal(
                 index: 0,
@@ -258,16 +285,10 @@ class _HomeContent extends StatelessWidget {
                   ),
                 ],
               ] else if (safetyAllowed)
-                Container(
-                  padding: const EdgeInsets.all(Gap.md),
-                  decoration: BoxDecoration(
-                    color: sweep.subtleFill,
-                    borderRadius: Radii.brLg,
-                  ),
-                  child: Text(
-                    l10n.homeSuggestionsLoadFail,
-                    style: context.text.bodyMedium,
-                  ),
+                HomeSuggestionsFeedback(
+                  value: data.suggestions,
+                  onRetry: onRetrySuggestions,
+                  onViewSuggestions: () => context.go(Routes.suggestions),
                 ),
 
               Gap.gapMd,

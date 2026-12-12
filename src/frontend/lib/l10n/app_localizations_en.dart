@@ -3349,6 +3349,10 @@ class AppL10nEn extends AppL10n {
       'Suggestions do not replace medical advice.';
 
   @override
+  String get freshcheckImagesUnavailable =>
+      'Illustrations are unavailable for this questionnaire. You can still answer using the descriptions.';
+
+  @override
   String get onbFoodProfileTitle => 'Meals that suit you';
 
   @override
@@ -3396,4 +3400,16 @@ class AppL10nEn extends AppL10n {
   @override
   String get persProfileCompleteBody =>
       'Your choices have been saved. SweepFood will use your profile to suggest meals that suit you.';
+
+  @override
+  String get allergyNoticeTitle => 'Allergy reminder';
+
+  @override
+  String get allergyCheckRequiredTitle => 'Allergen check required';
+
+  @override
+  String get allergyBannerSummary => 'Check labels and ingredients.';
+
+  @override
+  String get allergyNoticeDetails => 'View details';
 }

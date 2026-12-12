@@ -3319,6 +3319,10 @@ class AppL10nVi extends AppL10n {
       'Gợi ý không thay thế tư vấn y khoa.';
 
   @override
+  String get freshcheckImagesUnavailable =>
+      'Bộ câu hỏi này chưa có ảnh minh họa. Bạn vẫn có thể trả lời theo mô tả.';
+
+  @override
   String get onbFoodProfileTitle => 'Món ăn hợp với bạn';
 
   @override
@@ -3366,4 +3370,16 @@ class AppL10nVi extends AppL10n {
   @override
   String get persProfileCompleteBody =>
       'Đã lưu lựa chọn của bạn. SweepFood sẽ dùng hồ sơ này để gợi ý món ăn phù hợp hơn.';
+
+  @override
+  String get allergyNoticeTitle => 'Lưu ý dị ứng';
+
+  @override
+  String get allergyCheckRequiredTitle => 'Cần kiểm tra dị ứng';
+
+  @override
+  String get allergyBannerSummary => 'Kiểm tra nhãn và thành phần.';
+
+  @override
+  String get allergyNoticeDetails => 'Xem chi tiết';
 }

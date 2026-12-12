@@ -11,12 +11,14 @@ Future<T?> showAppBottomSheet<T>(
   required WidgetBuilder builder,
   bool isScrollControlled = true,
   bool useRootNavigator = true,
+  AnimationStyle? sheetAnimationStyle,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     barrierLabel: 'Đóng bảng thao tác',
     isScrollControlled: isScrollControlled,
     useRootNavigator: useRootNavigator,
+    sheetAnimationStyle: sheetAnimationStyle,
     useSafeArea: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
