@@ -19,6 +19,10 @@ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc sử
 
 ## Trạng thái xác minh
 
+API kho Render tại lần kiểm tra ngày 12/12/2026 vẫn chỉ khai báo các đơn vị chuẩn.
+Các lựa chọn đơn vị mới như quả/củ/muỗng cần backend tương ứng được triển khai;
+trong lúc chờ, chọn đơn vị chuẩn như g, kg, ml hoặc lít khi nhập kho.
+
 Đây là bản nháp cho đến khi APK đính kèm được kiểm tra trên máy thật. Không coi
 việc build/test thành công là đã kiểm tra camera, microphone hoặc đường nâng cấp.
 

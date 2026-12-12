@@ -23,6 +23,11 @@ Google Play và không deploy backend.
 
 ## GitHub Actions Secrets
 
+Cấu hình này chỉ cần khi muốn build/ký tự động trên GitHub. Có thể giữ khóa ở
+máy local, build và kiểm tra bằng `tool/android_release.py`, rồi tải APK đã ký,
+symbol và checksum lên draft release. Không tải keystore hoặc `key.properties`
+lên release asset.
+
 Cấu hình tại Settings → Secrets and variables → Actions, sau khi người phụ trách
 đồng ý đưa các dữ liệu ký lên GitHub:
 

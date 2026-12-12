@@ -161,6 +161,18 @@ def prepare_secrets() -> None:
 
 def package(apk: Path, manifest: Path, apksigner: Path) -> None:
     check()
+    merged = ET.parse(manifest).getroot()
+    app = merged.find("application")
+    if merged.get("package") != "com.example.sweepfood" or app is None:
+        raise ValueError("APK manifest has an unexpected application identity")
+    if app.get(ANDROID_NS + "debuggable", "false") != "false":
+        raise ValueError("Debuggable APK must not be released")
+    full = version()
+    if (
+        merged.get(ANDROID_NS + "versionName") != full.split("+")[0]
+        or merged.get(ANDROID_NS + "versionCode") != full.split("+")[1]
+    ):
+        raise ValueError("Merged APK version differs from pubspec.yaml")
     actual_permissions = permissions(manifest)
     expected = json.loads(
         (APP / "android/release-permissions.json").read_text(encoding="utf-8")
