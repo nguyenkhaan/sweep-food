@@ -70,12 +70,12 @@ void main() {
   test('ingredient prompts do not filter dashboard suggestions', () async {
     final container = makeContainer(Future.value(const []));
     await container.read(homeDashboardProvider.future);
-    final sub = container.listen(suggestionFilterControllerProvider, (_, _) {});
-    addTearDown(sub.close);
     container
         .read(suggestionFilterControllerProvider.notifier)
         .setPrompt('tomato');
     await container.pump();
+    await container.pump();
+    expect(container.read(suggestionFilterControllerProvider).prompt, 'tomato');
     final dashboard = await container.read(homeDashboardProvider.future);
     expect(dashboard.suggestions.requireValue, isEmpty);
   });

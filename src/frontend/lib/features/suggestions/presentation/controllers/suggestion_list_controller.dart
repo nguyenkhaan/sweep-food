@@ -116,7 +116,17 @@ class SuggestionFilter {
 @riverpod
 class SuggestionFilterController extends _$SuggestionFilterController {
   @override
-  SuggestionFilter build() => const SuggestionFilter();
+  SuggestionFilter build() {
+    // Pantry sets the prompt before the Suggestions tab has its first listener.
+    // Retain it through that navigation gap, but reset it on account changes.
+    ref.keepAlive();
+    ref.watch(
+      sessionControllerProvider.select(
+        (session) => session.asData?.value?.user.id,
+      ),
+    );
+    return const SuggestionFilter();
+  }
 
   void setPrompt(String prompt) => state = state.copyWith(prompt: prompt);
 
