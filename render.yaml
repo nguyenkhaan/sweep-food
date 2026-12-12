@@ -87,7 +87,9 @@ projects:
       autoDeployTrigger: "off"
     - type: keyvalue
       name: sweep-food-redis-perf
-      plan: free
+      # Render chỉ cho 1 Key Value gói free mỗi workspace (đã dùng cho production),
+      # nên bản perf dùng gói starter (trả phí). Xóa service sau khi đo xong để ngừng tính phí.
+      plan: starter
       region: singapore
       maxmemoryPolicy: noeviction
       persistenceMode: "off"
