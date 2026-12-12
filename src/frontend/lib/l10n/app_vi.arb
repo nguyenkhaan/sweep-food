@@ -267,6 +267,8 @@
   "suggestionsEmptyBody": "Thêm vài nguyên liệu vào kho để nhận 3–5 gợi ý món.",
   "suggestionsCaption": "{count} món hợp nhất với tủ bếp hiện tại · ưu tiên đồ cận hạn",
   "@suggestionsCaption": { "placeholders": { "count": { "type": "int" } } },
+  "suggestionsFilteredCaption": "{visible}/{total} món {filter, select, readyToCook{đủ nấu ngay} nearExpiry{dùng đồ cận hạn} quick{nấu trong ≤ 20 phút} other{phù hợp}}",
+  "@suggestionsFilteredCaption": { "placeholders": { "visible": { "type": "int" }, "total": { "type": "int" }, "filter": { "type": "String" } } },
   "suggestionsWhyScore": "Vì sao điểm này?",
   "chipUseNearExpiry": "Dùng {count} đồ cận hạn",
   "@chipUseNearExpiry": { "placeholders": { "count": { "type": "int" } } },

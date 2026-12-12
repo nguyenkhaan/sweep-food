@@ -267,6 +267,8 @@
   "suggestionsEmptyBody": "Add a few ingredients to your pantry to get 3–5 dish suggestions.",
   "suggestionsCaption": "{count} best dishes for your current pantry · near-expiry first",
   "@suggestionsCaption": { "placeholders": { "count": { "type": "int" } } },
+  "suggestionsFilteredCaption": "{visible}/{total} {filter, select, readyToCook{ready to cook} nearExpiry{use near-expiry ingredients} quick{take 20 minutes or less} other{match}}",
+  "@suggestionsFilteredCaption": { "placeholders": { "visible": { "type": "int" }, "total": { "type": "int" }, "filter": { "type": "String" } } },
   "suggestionsWhyScore": "Why this score?",
   "chipUseNearExpiry": "Uses {count} near-expiry",
   "@chipUseNearExpiry": { "placeholders": { "count": { "type": "int" } } },

@@ -739,6 +739,17 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String suggestionsFilteredCaption(int visible, int total, String filter) {
+    String _temp0 = intl.Intl.selectLogic(filter, {
+      'readyToCook': 'ready to cook',
+      'nearExpiry': 'use near-expiry ingredients',
+      'quick': 'take 20 minutes or less',
+      'other': 'match',
+    });
+    return '$visible/$total $_temp0';
+  }
+
+  @override
   String get suggestionsWhyScore => 'Why this score?';
 
   @override

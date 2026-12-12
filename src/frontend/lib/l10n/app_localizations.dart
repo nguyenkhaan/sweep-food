@@ -1381,6 +1381,12 @@ abstract class AppL10n {
   /// **'{count} món hợp nhất với tủ bếp hiện tại · ưu tiên đồ cận hạn'**
   String suggestionsCaption(int count);
 
+  /// No description provided for @suggestionsFilteredCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'{visible}/{total} món {filter, select, readyToCook{đủ nấu ngay} nearExpiry{dùng đồ cận hạn} quick{nấu trong ≤ 20 phút} other{phù hợp}}'**
+  String suggestionsFilteredCaption(int visible, int total, String filter);
+
   /// No description provided for @suggestionsWhyScore.
   ///
   /// In vi, this message translates to:

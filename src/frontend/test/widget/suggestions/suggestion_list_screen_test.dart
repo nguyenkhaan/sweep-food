@@ -110,6 +110,50 @@ void main() {
     expect(find.text('Bò xào'), findsOneWidget);
   });
 
+  testWidgets('header counts the visible dishes and resets with the filter', (tester) async {
+    final repo = MockSuggestionRepository();
+    registerFallbackValue(const SuggestionRequest());
+    when(() => repo.fetch(any())).thenAnswer((_) async => Right([
+      for (var i = 0; i < 7; i++) DishSuggestion(
+        dish: getLocalDish('d1').copyWith(id: 'dish-$i', name: 'Món $i'),
+        breakdown: const ScoreBreakdown(),
+        toBuyCount: 1,
+      ),
+    ]));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ...confirmedSafetyOverrides(),
+        suggestionRepositoryProvider.overrideWithValue(repo),
+        pantryListControllerProvider.overrideWith(_ActivePantryListController.new),
+        aiServiceHealthProvider.overrideWith(
+          (_) async => AiServiceHealthDto.fromJson({'status': 'ready'}),
+        ),
+        suggestionStockProvider.overrideWith((_, portion) =>
+            (readyPercent: 40, rescueNames: portion.$1 == 'dish-0' ? ['Cà chua'] : <String>[])),
+      ],
+      child: MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: const SuggestionListScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7 món hợp nhất'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Đủ nấu ngay'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/7 món đủ nấu ngay'), findsOneWidget);
+    expect(find.text('Không có kết quả'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Cứu đồ cận hạn'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/7 món dùng đồ cận hạn'), findsOneWidget);
+    expect(find.text('Món 0'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Tất cả'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7 món hợp nhất'), findsOneWidget);
+  });
+
   testWidgets(
     'renders ranked cards with fit_reasons, disclaimer, and opens score-breakdown sheet',
     (tester) async {
