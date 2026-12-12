@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/food_3d_icon.dart';
 
 class QuickIngredientSuggestion {
-  const QuickIngredientSuggestion(this.label, this.foodIconKey, {required this.displayLabel});
+  const QuickIngredientSuggestion(
+    this.label,
+    this.foodIconKey, {
+    required this.displayLabel,
+  });
+
   /// Canonical value saved in the profile and matched against the catalog.
   final String label;
   final String foodIconKey;
+
   /// Localized text shown to the user; never persisted as the canonical value.
   final String displayLabel;
 }
@@ -25,9 +32,11 @@ class IngredientChipCloud extends ConsumerStatefulWidget {
     required this.quickSuggestions,
     required this.onAdd,
     required this.onRemove,
+    this.leadingIcon = AppIcons.leaf,
     super.key,
   });
 
+  final IconData leadingIcon;
   final String title;
   final String subtitle;
   final String hintText;
@@ -68,17 +77,16 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
     setState(() => _query = '');
   }
 
-  String _displayLabelFor(String item) {
-    for (final quick in widget.quickSuggestions) {
-      if (quick.label.toLowerCase() == item.toLowerCase()) return quick.displayLabel;
-    }
-    return item;
-  }
-
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
     final sweep = context.sweep;
+    final selectedByName = {
+      for (final item in widget.selectedItems) item.toLowerCase(): item,
+    };
+    final quickNames = widget.quickSuggestions
+        .map((q) => q.label.toLowerCase())
+        .toSet();
     final suggestionsAsync = _query.length >= 2
         ? ref.watch(ingredientSearchProvider(_query))
         : null;
@@ -103,9 +111,25 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.title,
-            style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  widget.leadingIcon,
+                  size: Gap.lg,
+                  color: cs.primary,
+                ),
+              ),
+              Gap.gapXs,
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: context.text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 2),
           Text(
@@ -113,34 +137,36 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
             style: context.text.bodySmall?.copyWith(color: sweep.textSecondary),
           ),
           const SizedBox(height: Gap.sm),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (v) => setState(() => _query = v.trim()),
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    hintText: widget.hintText,
-                    prefixIcon: const Icon(AppIcons.search, size: 18),
-                  ),
-                ),
+          TextField(
+            controller: _controller,
+            textInputAction: TextInputAction.done,
+            onChanged: (v) => setState(() => _query = v.trim()),
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              hintText: widget.hintText,
+              prefixIcon: const Icon(AppIcons.search, size: Gap.lg),
+              suffixIcon: IconButton(
+                tooltip: context.l10n.pantryAddIngredient,
+                onPressed: _query.isEmpty ? null : () => _submit(),
+                icon: const Icon(AppIcons.add, size: Gap.lg),
               ),
-              const SizedBox(width: Gap.xs),
-              SizedBox(
-                height: 48,
-                child: FilledButton.tonal(
-                  onPressed: () => _submit(),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(52, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
-                  ),
-                  child: const Icon(AppIcons.add, size: 20),
-                ),
-              ),
-            ],
+            ),
           ),
+          if (suggestionsAsync?.isLoading ?? false)
+            const Padding(
+              padding: EdgeInsets.only(top: Gap.xs),
+              child: LinearProgressIndicator(),
+            ),
+          if (suggestionsAsync?.hasError ?? false)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.xs),
+              child: Text(
+                context.l10n.persIngredientSearchUnavailable,
+                style: context.text.bodySmall?.copyWith(
+                  color: sweep.textSecondary,
+                ),
+              ),
+            ),
           if (matches.isNotEmpty) ...[
             const SizedBox(height: Gap.xs),
             Container(
@@ -157,7 +183,10 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
                       dense: true,
                       visualDensity: VisualDensity.compact,
                       leading: Icon(AppIcons.add, size: 18, color: cs.primary),
-                      title: Text(matches[i].name, style: context.text.bodyMedium),
+                      title: Text(
+                        matches[i].name,
+                        style: context.text.bodyMedium,
+                      ),
                       onTap: () => _submit(matches[i].name),
                     ),
                   ],
@@ -166,28 +195,135 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
             ),
           ],
           const SizedBox(height: Gap.sm),
-          Wrap(
-            spacing: Gap.xs,
-            runSpacing: Gap.xs,
-            children: [
-              for (final item in widget.selectedItems)
-                InputChip(
-                  label: Text(_displayLabelFor(item)),
-                  selected: true,
-                  onDeleted: () => widget.onRemove(item),
-                ),
-              for (final quick in widget.quickSuggestions)
-                if (!widget.selectedItems.any(
-                  (e) => e.toLowerCase() == quick.label.toLowerCase(),
-                ))
-                  ActionChip(
-                    avatar: Food3dIcon(quick.foodIconKey, size: 18),
-                    label: Text('${quick.displayLabel} +'),
-                    onPressed: () => widget.onAdd(quick.label),
-                  ),
-            ],
+          if (widget.selectedItems.any(
+            (item) => !quickNames.contains(item.toLowerCase()),
+          )) ...[
+            Wrap(
+              spacing: Gap.xs,
+              runSpacing: Gap.xxs,
+              children: [
+                for (final item in widget.selectedItems)
+                  if (!quickNames.contains(item.toLowerCase()))
+                    InputChip(
+                      label: Text(item),
+                      onDeleted: () => widget.onRemove(item),
+                      deleteButtonTooltipMessage: context.l10n.reviewRemoveItem,
+                    ),
+              ],
+            ),
+            Gap.gapXs,
+          ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns =
+                  constraints.maxWidth < 260 ||
+                      MediaQuery.textScalerOf(context).scale(13) > 18
+                  ? 1
+                  : 2;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * Gap.xs) / columns;
+              final suggestions = widget.quickSuggestions;
+              return Column(
+                children: [
+                  for (
+                    var start = 0;
+                    start < suggestions.length;
+                    start += columns
+                  ) ...[
+                    if (start > 0) Gap.gapXs,
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (
+                            var i = start;
+                            i < start + columns && i < suggestions.length;
+                            i++
+                          ) ...[
+                            if (i > start) Gap.gapXs,
+                            SizedBox(
+                              width: width,
+                              child: _QuickIngredientTile(
+                                key: ValueKey(suggestions[i].label),
+                                suggestion: suggestions[i],
+                                selected: selectedByName.containsKey(
+                                  suggestions[i].label.toLowerCase(),
+                                ),
+                                onSelected: (select) {
+                                  AppHaptics.selection();
+                                  if (select) {
+                                    widget.onAdd(suggestions[i].label);
+                                  } else {
+                                    widget.onRemove(
+                                      selectedByName[suggestions[i].label
+                                          .toLowerCase()]!,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickIngredientTile extends StatelessWidget {
+  const _QuickIngredientTile({
+    required this.suggestion,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final QuickIngredientSuggestion suggestion;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: () => onSelected(!selected),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.all(Gap.xs),
+          minimumSize: const Size(48, 64),
+          backgroundColor: selected
+              ? cs.primaryContainer
+              : cs.surfaceContainerLowest,
+          foregroundColor: selected ? cs.onPrimaryContainer : cs.onSurface,
+          side: BorderSide(
+            color: selected ? cs.primary : context.sweep.hairline,
+          ),
+          shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
+          animationDuration: AppMotion.resolve(context, AppMotion.stateSnap),
+        ),
+        child: Row(
+          children: [
+            Food3dIcon(suggestion.foodIconKey, size: Gap.xl),
+            Gap.gapXs,
+            Expanded(
+              child: Text(
+                suggestion.displayLabel,
+                style: context.text.labelMedium,
+                softWrap: true,
+              ),
+            ),
+            Gap.gapXxs,
+            Icon(selected ? AppIcons.check : AppIcons.add, size: Gap.md),
+          ],
+        ),
       ),
     );
   }

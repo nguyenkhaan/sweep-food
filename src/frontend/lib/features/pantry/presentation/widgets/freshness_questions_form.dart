@@ -160,6 +160,20 @@ class _FreshnessQuestionsFormState extends State<FreshnessQuestionsForm>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.questions.any(
+          (question) => question.options.any(
+            (option) => option.imageUrl?.trim().isNotEmpty ?? false,
+          ),
+        )) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              context.l10n.freshcheckImagesUnavailable,
+              style: context.text.bodySmall,
+            ),
+          ),
+          Gap.gapSm,
+        ],
         Text(
           'Bước ${_currentQuestion + 1}/${widget.questions.length}',
           style: context.text.labelMedium?.copyWith(

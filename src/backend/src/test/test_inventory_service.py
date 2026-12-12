@@ -17,11 +17,13 @@ from src.model.enum_model import (
     InventoryLedgerEventType,
     InventorySource,
     MeasurementUnit,
+    ShelfLifeRuleScope,
     StorageMode,
 )
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.inventory_ledger_entry_model import InventoryLedgerEntryModel
 from src.model.master_ingredient_model import MasterIngredientModel
+from src.model.shelf_life_rule_model import ShelfLifeRuleModel
 from src.module.inventory.inventory_dto import (
     ConsumeInventoryBatchRequestDTO,
     CreateInventoryBatchRequestDTO,
@@ -751,3 +753,73 @@ async def test_list_waste_queries_current_expired_stock_with_stable_order() -> N
         "ORDER BY inventory_batches.expires_at DESC, inventory_batches.id DESC"
         in statement
     )
+
+
+MASTER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b210")
+CATEGORY_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b211")
+
+
+def _catalog_batch(expiration_source: ExpirationSource) -> InventoryBatchModel:
+    """A catalog batch whose ingredient has a FROZEN shelf-life rule."""
+    batch = _custom_batch(expiration_source=expiration_source)
+    batch.custom_name = None
+    batch.master_ingredient_id = MASTER_ID
+    batch.stored_at = NOW
+    if expiration_source is ExpirationSource.ESTIMATED:
+        batch.expires_at = NOW + timedelta(days=4)
+    return batch
+
+
+def _move_queue(batch: InventoryBatchModel) -> FakeDatabaseSession:
+    master = MasterIngredientModel(id=MASTER_ID, name="Thịt bò", category_id=CATEGORY_ID)
+    frozen_rule = ShelfLifeRuleModel(
+        scope=ShelfLifeRuleScope.INGREDIENT,
+        master_ingredient_id=MASTER_ID,
+        storage_mode=StorageMode.FROZEN,
+        min_days=60,
+        max_days=120,
+        default_days=90,
+    )
+    return FakeDatabaseSession(
+        [
+            FakeResult(None),
+            FakeResult(batch),
+            FakeResult(master),
+            FakeResult([frozen_rule]),
+            FakeResult(master),
+        ]
+    )
+
+
+def _move_to_freezer() -> MoveInventoryBatchRequestDTO:
+    return MoveInventoryBatchRequestDTO(storage_mode=StorageMode.FROZEN, reason="Freeze")
+
+
+@pytest.mark.anyio
+async def test_move_keeps_unknown_expiration_unknown() -> None:
+    """Moving a batch without a known expiry must not invent one."""
+    batch = _catalog_batch(ExpirationSource.UNKNOWN)
+    database = _move_queue(batch)
+
+    result = await InventoryService(cast(AsyncSession, database)).move_batch(
+        USER_ID, BATCH_ID, _move_to_freezer(), "move-unknown"
+    )
+
+    assert result.storage_mode is StorageMode.FROZEN
+    assert result.expiration_source is ExpirationSource.UNKNOWN
+    assert result.expires_at is None
+    assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_move_still_reestimates_estimated_expiration() -> None:
+    """A rule-based estimate follows the new storage mode's shelf life."""
+    batch = _catalog_batch(ExpirationSource.ESTIMATED)
+    database = _move_queue(batch)
+
+    result = await InventoryService(cast(AsyncSession, database)).move_batch(
+        USER_ID, BATCH_ID, _move_to_freezer(), "move-estimated"
+    )
+
+    assert result.expiration_source is ExpirationSource.ESTIMATED
+    assert result.expires_at == NOW + timedelta(days=90)

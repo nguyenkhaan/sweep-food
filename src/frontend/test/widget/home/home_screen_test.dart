@@ -35,38 +35,37 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-    'renders the legacy dashboard and setup reminder',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('renders the legacy dashboard and setup reminder', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionControllerProvider.overrideWith(_Session.new),
-            safetySyncControllerProvider.overrideWith(_Safety.new),
-          ],
-          child: MaterialApp(
-            locale: const Locale('vi'),
-            supportedLocales: AppL10n.supportedLocales,
-            localizationsDelegates: AppL10n.localizationsDelegates,
-            theme: AppTheme.light,
-            home: const HomeScreen(),
-          ),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionControllerProvider.overrideWith(_Session.new),
+          safetySyncControllerProvider.overrideWith(_Safety.new),
+        ],
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.light,
+          home: const HomeScreen(),
         ),
-      );
-      await _settle(tester);
+      ),
+    );
+    await _settle(tester);
 
-      expect(find.textContaining('Chào buổi'), findsOneWidget);
-      expect(find.text('Hoàn thiện gợi ý cho căn bếp'), findsOneWidget);
-      await tester.tap(find.text('Để sau'));
-      await tester.pumpAndSettle();
-      expect(find.text('Hoàn thiện gợi ý cho căn bếp'), findsNothing);
-      expect(find.text('Hôm nay ăn gì?'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.textContaining('Chào buổi'), findsOneWidget);
+    expect(find.text('Hoàn thiện gợi ý cho căn bếp'), findsOneWidget);
+    await tester.tap(find.text('Để sau'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hoàn thiện gợi ý cho căn bếp'), findsNothing);
+    expect(find.text('Hôm nay ăn gì?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('shows recommendation allergy warnings on the dashboard', (
     tester,
@@ -76,14 +75,18 @@ void main() {
         overrides: [
           sessionControllerProvider.overrideWith(_Session.new),
           safetySyncControllerProvider.overrideWith(_Safety.new),
-          homeDashboardProvider.overrideWith((ref) async => HomeDashboardData(
-            nearExpiryItems: const [],
-            suggestions: SuggestionResults(
-              const [],
-              warnings: const ['ALLERGEN_CHECK_REQUIRED'],
+          homeDashboardProvider.overrideWith(
+            (ref) async => HomeDashboardData(
+              nearExpiryItems: const [],
+              suggestions: AsyncData(
+                SuggestionResults(
+                  const [],
+                  warnings: const ['ALLERGEN_CHECK_REQUIRED'],
+                ),
+              ),
+              health: const {PantryHealth.fresh: 1},
             ),
-            health: const {PantryHealth.fresh: 1},
-          )),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('vi'),
@@ -111,8 +114,10 @@ void main() {
           sessionControllerProvider.overrideWith(_Session.new),
           safetySyncControllerProvider.overrideWith(_Safety.new),
           homeDashboardProvider.overrideWith(
-            (ref) async =>
-                const HomeDashboardData(nearExpiryItems: [], suggestions: []),
+            (ref) async => const HomeDashboardData(
+              nearExpiryItems: [],
+              suggestions: AsyncData([]),
+            ),
           ),
         ],
         child: MaterialApp(

@@ -54,6 +54,8 @@ abstract final class AppIcons {
   static const coffee = LucideIcons.coffee;
 
   // Auth & form fields (same Lucide stroke family as rest of app)
+  static const male = LucideIcons.mars;
+  static const female = LucideIcons.venus;
   static const arrowLeft = LucideIcons.arrowLeft;
   static const arrowRight = LucideIcons.arrowRight;
   static const phone = LucideIcons.phone;

@@ -72,6 +72,9 @@ class CategoryColors {
 /// Semantic colours not covered by Material's [ColorScheme].
 @immutable
 class SweepColors extends ThemeExtension<SweepColors> {
+  /// Text and outlines over photography with a dark scrim in either theme.
+  Color get onImage => const Color(0xFFFFFFFF);
+
   const SweepColors({
     required this.expired,
     required this.critical,

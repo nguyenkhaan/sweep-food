@@ -688,10 +688,9 @@ class InventoryService:
             if previous_storage_mode is body.storage_mode:
                 return await self._to_batch_dto(batch)
             batch.storage_mode = body.storage_mode
-            if batch.expiration_source in {
-                ExpirationSource.ESTIMATED,
-                ExpirationSource.UNKNOWN,
-            }:
+            # Only rule-based estimates follow the storage mode; an UNKNOWN
+            # expiry stays unknown, matching batch creation.
+            if batch.expiration_source is ExpirationSource.ESTIMATED:
                 await self._recalculate_estimated_expiration(batch)
             self._add_zero_delta_audit(
                 batch,

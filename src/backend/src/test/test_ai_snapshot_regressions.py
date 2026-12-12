@@ -10,6 +10,7 @@ from uuid import UUID
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import TextClause
 
 from AI.catalog import snapshot as snapshot_module
 from AI.catalog.errors import CatalogNotLoadedError
@@ -24,8 +25,11 @@ from src.model.enum_model import MeasurementUnit
 
 
 class _Rows:
-    def __init__(self, rows: list[SimpleNamespace]) -> None:
+    def __init__(self, rows: list[Any]) -> None:
         self.rows = rows
+
+    def one(self) -> Any:
+        return self.rows[0]
 
     def scalars(self) -> "_Rows":
         return self
@@ -42,6 +46,10 @@ class _CatalogSession:
         self.queries: list[str] = []
 
     async def execute(self, statement: Any) -> _Rows:
+        if isinstance(statement, TextClause):
+            self.queries.append("fingerprint")
+            await asyncio.sleep(0)
+            return _Rows([(len(self.rows["RecipeModel"]), hash(repr(self.rows)))])
         entity = statement.column_descriptions[0]["entity"].__name__
         self.queries.append(entity)
         await asyncio.sleep(0)
@@ -343,20 +351,20 @@ async def test_cached_snapshot_refreshes_at_sixty_seconds(catalog_rows, clock) -
     clock[0] += 59.999
     assert await get_catalog_snapshot(session.as_async_session()) is before
     assert before.recipes[0]["name"] == "Canh rau"
-    assert len(session.queries) == 4
+    assert len(session.queries) == 5
 
     clock[0] = 1060.0
     after = await get_catalog_snapshot(session.as_async_session())
     assert after is not before
     assert after.recipes[0]["name"] == "Updated by another process"
     assert after.revision != before.revision
-    assert len(session.queries) == 8
+    assert len(session.queries) == 10
     assert await get_catalog_snapshot(session.as_async_session()) is after
-    assert len(session.queries) == 8
+    assert len(session.queries) == 10
 
     clock[0] += 600
     assert await get_catalog_snapshot() is after
-    assert len(session.queries) == 8
+    assert len(session.queries) == 10
 
 
 @pytest.mark.anyio
@@ -374,7 +382,7 @@ async def test_expired_concurrent_requests_share_one_refresh(
     assert snapshots[0] is not before
     assert snapshots[0].master_by_code["RAU001"]["protein_g"] == 9.0
     assert snapshots[0].revision != before.revision
-    assert len(session.queries) == 8
+    assert len(session.queries) == 10
 
 
 @pytest.mark.anyio
@@ -384,6 +392,7 @@ async def test_refresh_failure_propagates_without_renewing_age(
     session = _CatalogSession(catalog_rows).as_async_session()
     before = await get_catalog_snapshot(session)
     clock[0] += 60
+    catalog_rows["RecipeModel"][0].name = "Changed so a reload is required"
     failing_loader = AsyncMock(side_effect=RuntimeError("catalog refresh failed"))
     monkeypatch.setattr(snapshot_module, "load_snapshot", failing_loader)
     for _ in range(2):
@@ -410,16 +419,60 @@ async def test_warmup_sets_age_and_invalidation_clears_it(catalog_rows, clock) -
     warmed = await get_catalog_snapshot()
     clock[0] += 59
     assert await get_catalog_snapshot(session.as_async_session()) is warmed
-    assert len(session.queries) == 4
+    assert len(session.queries) == 5
     clock[0] += 1
-    assert await get_catalog_snapshot(session.as_async_session()) is not warmed
-    assert len(session.queries) == 8
+    assert await get_catalog_snapshot(session.as_async_session()) is warmed
+    assert len(session.queries) == 6
 
     invalidate_catalog_snapshot()
     with pytest.raises(CatalogNotLoadedError):
         await get_catalog_snapshot()
     assert await get_catalog_snapshot(session.as_async_session()) is not warmed
-    assert len(session.queries) == 12
+    assert len(session.queries) == 11
+
+
+@pytest.mark.anyio
+async def test_snapshot_refresh_skips_reload_when_fingerprint_unchanged(
+    catalog_rows, clock
+) -> None:
+    session = _CatalogSession(catalog_rows)
+    first = await get_catalog_snapshot(session.as_async_session())
+    clock[0] += 61
+    assert await get_catalog_snapshot(session.as_async_session()) is first
+    assert session.queries[5:] == ["fingerprint"]
+    clock[0] += 30
+    assert await get_catalog_snapshot(session.as_async_session()) is first
+    assert len(session.queries) == 6
+
+
+@pytest.mark.anyio
+async def test_snapshot_refresh_reloads_when_fingerprint_changes(
+    catalog_rows, clock
+) -> None:
+    session = _CatalogSession(catalog_rows)
+    first = await get_catalog_snapshot(session.as_async_session())
+    catalog_rows["IngredientAliasModel"][0].alias = "rau tươi"
+    clock[0] += 61
+    second = await get_catalog_snapshot(session.as_async_session())
+    assert second is not first
+    assert session.queries[5] == "fingerprint"
+    assert len(session.queries) == 10
+
+
+@pytest.mark.anyio
+async def test_fingerprint_failure_propagates_without_renewing_age(
+    catalog_rows, clock, monkeypatch
+) -> None:
+    session = _CatalogSession(catalog_rows).as_async_session()
+    before = await get_catalog_snapshot(session)
+    clock[0] += 60
+    failing = AsyncMock(side_effect=RuntimeError("fingerprint failed"))
+    monkeypatch.setattr(snapshot_module, "catalog_fingerprint", failing)
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            await get_catalog_snapshot(session)
+    assert failing.await_count == 2
+    assert await get_catalog_snapshot() is before
 
 
 @pytest.mark.anyio
@@ -442,3 +495,14 @@ async def test_missing_primary_nutrients_remain_unknown(catalog_rows) -> None:
     assert snapshot.master_by_code["RAU001"]["energy_kcal"] is None
     assert snapshot.master_by_code["RAU001"]["protein_g"] is None
     assert snapshot.master_by_code["RAU001"]["sodium_mg"] is None
+
+
+@pytest.mark.anyio
+async def test_warm_up_stays_lazy_when_catalog_is_empty(catalog_rows, clock) -> None:
+    catalog_rows["RecipeModel"].clear()
+    session = _CatalogSession(catalog_rows)
+    await warm_up(session.as_async_session())
+    assert snapshot_module._SNAPSHOT_CACHE is None
+    assert snapshot_module._SNAPSHOT_FINGERPRINT is None
+    with pytest.raises(CatalogNotLoadedError):
+        await get_catalog_snapshot()

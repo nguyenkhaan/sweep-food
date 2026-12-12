@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
+import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/ingredient_chip_cloud.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
@@ -120,10 +122,19 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Scallion +'));
+    final chip = find.widgetWithText(OutlinedButton, 'Scallion');
+    final initialBounds = tester.getRect(chip);
+    await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(selected, ['Hành lá']);
     expect(find.text('Scallion'), findsOneWidget);
+    expect(tester.getRect(chip), initialBounds);
+    expect(find.descendant(of: chip, matching: find.byIcon(AppIcons.check)), findsOneWidget);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(selected, isEmpty);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
 
     refresh(() => displayLabel = 'Hành lá');
     await tester.pumpAndSettle();
@@ -186,7 +197,57 @@ void main() {
     }
     await tester.tap(find.text('Lưu hồ sơ ăn uống'));
     await tester.pumpAndSettle();
+    expect(find.text('Hồ sơ ăn uống đã sẵn sàng'), findsOneWidget);
+    await tester.tap(find.text('Xong'));
+    await tester.pumpAndSettle();
     expect(find.text('Thiết lập ngay'), findsOneWidget);
+  });
+
+  testWidgets('schedule explains minimum selections and the date sheet updates the schedule', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: _wrap(const Stage1OnboardingFlowScreen(), theme: AppTheme.dark, textScale: 1.5),
+    ));
+    await tester.pumpAndSettle();
+    for (var step = 0; step < 7; step++) {
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+    }
+    await tester.scrollUntilVisible(find.text('Bữa trưa'), 150, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Bữa trưa'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Bữa tối'), 150, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Bữa tối'));
+    await tester.pumpAndSettle();
+    expect(container.read(stage2MealPlanWizardControllerProvider).schedule.mealSlots, ['DINNER']);
+    final wizardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Cần giữ ít nhất 1 bữa chính.'), 150, scrollable: wizardScroll);
+    expect(find.text('Cần giữ ít nhất 1 bữa chính.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('CN'), 200, scrollable: wizardScroll);
+    for (final label in ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(container.read(stage2MealPlanWizardControllerProvider).schedule.plannedWeekdays, [7]);
+    expect(find.text('Cần giữ ít nhất 1 ngày.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byIcon(AppIcons.calendar), 200, scrollable: wizardScroll);
+    await tester.tap(find.byIcon(AppIcons.calendar));
+    await tester.pumpAndSettle();
+    final today = find.byType(RadioListTile<int>).first;
+    await tester.ensureVisible(today);
+    await tester.tap(today);
+    await tester.pumpAndSettle();
+    expect(container.read(stage2MealPlanWizardControllerProvider).schedule.startOffsetDays, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('R12: Diet & Health step shows flexible vegetarian description and kidney stone tile', (tester) async {

@@ -42,6 +42,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
 
   static const Duration pressFeedback = Duration(milliseconds: 120);
   static const Duration stateSnap = Duration(milliseconds: 180);
+  static const Duration onboardingSteamCycle = Duration(milliseconds: 2400);
+  static const Duration profileCompletion = Duration(milliseconds: 1100);
   static const Duration stepExit = Duration(milliseconds: 180);
   static const Duration stepEnter = Duration(milliseconds: 240);
   static const Duration freshCheckExit = Duration(milliseconds: 70);

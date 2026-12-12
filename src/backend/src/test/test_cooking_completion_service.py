@@ -6,10 +6,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -129,12 +130,14 @@ class FakeDatabaseSession:
     rollback_count: int = 0
     raise_integrity_error_on_commit: bool = False
     raise_event_write_error: bool = False
+    statements: list[Any] = field(default_factory=list)
 
     async def execute(
         self,
-        _statement: object,
+        statement: Any,
     ) -> FakeScalarResult | FakeIngredientResult | FakeBatchResult:
-        """Return queued query results in their expected execution order."""
+        """Record the statement and return queued results in execution order."""
+        self.statements.append(statement)
         return self.results.pop(0)
 
     def add(self, record: object) -> None:
@@ -303,6 +306,7 @@ def build_completion_database(
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
             FakeBatchResult([batch]),
+            FakeBatchResult([batch]),
         ]
     )
 
@@ -445,6 +449,7 @@ async def test_create_session_derives_recipe_from_an_owned_meal_plan_item() -> N
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item(servings=4.0)),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -483,6 +488,7 @@ async def test_create_session_supports_decimal_backed_recipe_values() -> None:
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item(servings=4.0)),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(recipe),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -510,6 +516,7 @@ async def test_create_session_rejects_missing_inventory_without_writes() -> None
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -628,9 +635,10 @@ async def test_repeated_ingredient_uses_each_batch_only_once() -> None:
     later.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a042")
     later.expires_at = early.expires_at + timedelta(days=1)
     database = build_completion_database(early)
-    database.results[-2] = FakeIngredientResult(
+    database.results[-3] = FakeIngredientResult(
         [(first, ingredient), (second, ingredient)]
     )
+    database.results[-2] = FakeBatchResult([early, later])
     database.results[-1] = FakeBatchResult([early, later])
     service = CookingService(cast(AsyncSession, database), FEFOService())
 
@@ -663,7 +671,7 @@ async def test_repeated_ingredient_uses_each_batch_only_once() -> None:
 async def test_excluded_ingredient_cannot_be_explicitly_consumed(mode) -> None:
     batch = build_batch()
     database = build_completion_database(batch)
-    ingredient_result = cast(FakeIngredientResult, database.results[-2])
+    ingredient_result = cast(FakeIngredientResult, database.results[-3])
     ingredient_result.rows[0][0].ai_attributes = {"nutrition_scope": "excluded"}
     valid_line, valid_ingredient = build_recipe_ingredient()
     valid_line.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a043")
@@ -735,6 +743,7 @@ async def test_create_rejects_indeterminate_recipe_without_writes(quantity) -> N
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(line, ingredient)]),
@@ -762,7 +771,7 @@ async def test_existing_session_rejects_indeterminate_recipe_without_writes(
     batch = build_batch()
     session = build_session()
     database = build_completion_database(batch, cooking_session=session)
-    ingredient_result = cast(FakeIngredientResult, database.results[-2])
+    ingredient_result = cast(FakeIngredientResult, database.results[-3])
     ingredient_result.rows[0][0].required_quantity = quantity
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
@@ -784,6 +793,7 @@ async def test_empty_recipe_rejects_creation_and_existing_completion() -> None:
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([]),
@@ -800,7 +810,7 @@ async def test_empty_recipe_rejects_creation_and_existing_completion() -> None:
     batch = build_batch()
     session = build_session()
     database = build_completion_database(batch, cooking_session=session)
-    database.results[-2] = FakeIngredientResult([])
+    database.results[-3] = FakeIngredientResult([])
     service = CookingService(cast(AsyncSession, database), FEFOService())
     with pytest.raises(InsufficientInventoryError):
         await service.complete_session(
@@ -831,3 +841,99 @@ async def test_half_completion_accepts_stock_for_half_portion() -> None:
     assert response.session.status is CookingSessionStatus.COMPLETED
     assert batch.current_quantity == 0
     assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_create_session_returns_existing_planned_session() -> None:
+    """A retried create returns the item's planned session instead of a duplicate."""
+    existing = build_session()
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_meal_plan()),
+            FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(existing),
+        ]
+    )
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    response = await service.create_session(
+        USER_ID, CreateCookingSessionRequestDTO(meal_plan_item_id=MEAL_PLAN_ITEM_ID)
+    )
+
+    assert response.id == existing.id
+    assert response.status is CookingSessionStatus.PLANNED
+    assert not database.added
+    assert database.commit_count == 0
+    assert database.rollback_count == 1
+    lookup = str(database.statements[2].compile())
+    assert "cooking_sessions.meal_plan_item_id" in lookup
+    assert "cooking_sessions.status" in lookup
+    assert "LIMIT" in lookup
+
+
+def build_unrelated_batch() -> InventoryBatchModel:
+    """Build an active batch of an ingredient the recipe does not use."""
+    unrelated = build_batch()
+    unrelated.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a050")
+    unrelated.master_ingredient_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a051")
+    return unrelated
+
+
+def _locked_batch_statements(database: FakeDatabaseSession) -> list[Any]:
+    return [
+        statement
+        for statement in database.statements
+        if "FOR UPDATE OF inventory_batches"
+        in str(statement.compile(dialect=postgresql.dialect()))
+    ]
+
+
+@pytest.mark.anyio
+async def test_complete_session_locks_only_matching_batches() -> None:
+    """Completion locks the recipe's batches, not the user's whole pantry."""
+    batch = build_batch()
+    unrelated = build_unrelated_batch()
+    database = build_completion_database(batch)
+    database.results[-2] = FakeBatchResult([batch, unrelated])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    await service.complete_session(
+        USER_ID,
+        SESSION_ID,
+        "lock-matching",
+        CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
+    )
+
+    [lock] = _locked_batch_statements(database)
+    compiled = lock.compile(dialect=postgresql.dialect())
+    bound = [
+        value
+        for param in compiled.params.values()
+        for value in (param if isinstance(param, (list, tuple)) else [param])
+    ]
+    assert batch.id in bound
+    assert unrelated.id not in bound
+    assert "ORDER BY inventory_batches.id" in str(compiled)
+    assert lock.get_execution_options().get("populate_existing") is True
+    assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_complete_session_without_matching_batches_takes_no_batch_lock() -> None:
+    """Nothing is locked when no active batch can satisfy the recipe."""
+    database = build_completion_database(build_batch())
+    database.results[-2] = FakeBatchResult([build_unrelated_batch()])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    with pytest.raises(InsufficientInventoryError):
+        await service.complete_session(
+            USER_ID,
+            SESSION_ID,
+            "no-match",
+            CompleteCookingSessionRequestDTO(
+                consumption_mode=CookingConsumptionMode.EXACT
+            ),
+        )
+
+    assert _locked_batch_statements(database) == []
+    assert database.commit_count == 0

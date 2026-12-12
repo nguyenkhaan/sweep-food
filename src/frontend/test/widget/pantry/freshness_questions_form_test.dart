@@ -4,6 +4,7 @@ import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
+import 'package:sweepfood/l10n/app_localizations.dart';
 
 const _questions = [
   FreshnessQuestionDto(
@@ -48,6 +49,9 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('vi'),
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: AppL10n.localizationsDelegates,
       theme: AppTheme.light,
       home: Scaffold(
         body: SafeArea(
@@ -70,6 +74,22 @@ Future<ValueNotifier<FreshnessAnswerSet>> _pump(
 }
 
 void main() {
+  testWidgets(
+    'missing illustration URLs are explained without blocking answers',
+    (tester) async {
+      final answers = await _pump(tester);
+      expect(
+        find.text(
+          'Bộ câu hỏi này chưa có ảnh minh họa. Bạn vẫn có thể trả lời theo mô tả.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Vỏ nguyên'));
+      await tester.pump();
+      expect(answers.value.selected['surface'], 'normal');
+    },
+  );
+
   testWidgets(
     'navigation preserves answers and requires a current observation',
     (tester) async {

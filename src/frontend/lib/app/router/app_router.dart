@@ -31,6 +31,7 @@ import 'package:sweepfood/features/ingest/presentation/screens/voice_capture_scr
 import 'package:sweepfood/features/ingest/presentation/screens/voice_review_screen.dart';
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/notifications/presentation/screens/notification_center_screen.dart';
+import 'package:sweepfood/features/onboarding/presentation/screens/onboarding_intro_screen.dart';
 import 'package:sweepfood/features/onboarding/presentation/screens/onboarding_pantry_screen.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
@@ -105,6 +106,10 @@ GoRouter appRouter(Ref ref) {
         path: Routes.resetPassword,
         builder: (context, state) =>
             ResetPasswordScreen(args: state.extra as ResetPasswordArgs?),
+      ),
+      GoRoute(
+        path: Routes.onboardingIntro,
+        builder: (context, state) => const OnboardingIntroScreen(),
       ),
       GoRoute(
         path: Routes.onboardingDiet,

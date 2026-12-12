@@ -101,7 +101,7 @@ void main() {
       expect(find.text('Cân bằng'), findsOneWidget);
       expect(find.text('Ăn chay'), findsOneWidget);
       expect(
-        find.text('Gợi ý tham khảo, không thay lời khuyên của bác sĩ'),
+        find.text('Gợi ý không thay thế tư vấn y khoa.'),
         findsOneWidget,
       );
 

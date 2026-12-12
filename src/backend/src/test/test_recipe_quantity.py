@@ -140,3 +140,16 @@ def test_custom_named_batch_matches_by_name_and_unrelated_does_not() -> None:
     assert batch_matches_line(batch, line, ingredient)
     line, ingredient, batch = _line_and_batch("Thịt bò nạc", "thịt bò", "Cá basa")
     assert not batch_matches_line(batch, line, ingredient)
+
+
+def test_name_alias_expansion_is_cached() -> None:
+    """Repeated batch/line matching reuses each name's alias expansion."""
+    from src.service.ingredient_match import _name_aliases
+
+    _name_aliases.cache_clear()
+    first = _name_aliases("thịt bò")
+    second = _name_aliases("thịt bò")
+
+    assert first is second
+    assert isinstance(first, frozenset)
+    assert _name_aliases.cache_info().hits == 1

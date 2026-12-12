@@ -139,3 +139,38 @@ assessments retain their original KB/rule versions and must not be rewritten.
   assessment migration downgrade removes assessment history, so it is not the
   normal rollback path.
 - Never repair a failed migration with ad-hoc destructive SQL.
+
+## 7. Deploy questionnaire illustrations
+
+The image preview introduced in commit `1bfb1b4` used the former local Docker
+overlay `local-test/compose.freshcheck-images.yaml`, which mounted
+`data_freshness/freshcheck_images` read-only. The overlay has since been removed
+from the repository. The media directory is excluded from Git; checking out that
+commit or building the backend image does not restore the images.
+The local preview documentation also identifies those images as pending source
+and content review. Use an approved copy before enabling them on production.
+
+For Render, provide the media directory separately and set `FRESHCHECK_MEDIA_DIR`
+to its absolute path inside the service. Its expected layout is:
+
+```text
+<FRESHCHECK_MEDIA_DIR>/
+  webp_manifest.json
+  webp/
+    <filename>.webp
+```
+
+The manifest's `images` object maps the exact reviewed option key
+`<catalog-code>/<axis>/<option-value>` to a WebP filename. The API attaches URLs
+only to the corresponding `FOOD_<catalog-code>` rubric in the active database
+release. A legacy release such as `0.4.0` with generic rubrics such as `LEAFY_VEG`
+will not acquire illustrations merely by setting the media directory. Prepare and
+verify the reviewed KB/mapping release using sections 1–4 first; do not rewrite a
+legacy rubric ID or reuse images from another ingredient to force a match.
+
+After deployment, verify a reviewed ingredient through
+`GET /api/freshness/questions?master_ingredient_id=<uuid>` with authentication.
+Confirm the intended `kb_version`, `archetype_id`, and option image URLs, then
+fetch a returned URL without authentication and check for `200 image/webp`.
+Unlisted filenames must continue to return `404`. If a question has no matching
+image, its text and answer choices remain available in the frontend.

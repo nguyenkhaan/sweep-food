@@ -5,8 +5,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from AI.catalog.snapshot import load_snapshot
-from AI.recommendation.restriction_decisions import safety_detail
+from AI.catalog.snapshot import get_catalog_snapshot
+from AI.recommendation.restriction_decisions import RestrictionDecision, safety_detail
 from AI.recommendation.scenario_rules import candidate_is_safe
 from src.model.user_model import UserModel
 from src.module.user.nutrition_profile import (
@@ -43,23 +43,32 @@ async def load_plan_profile(
 
 
 async def ensure_plan_recipe_allowed(
-    session: AsyncSession, user_id: UUID, recipe_id: UUID
+    session: AsyncSession,
+    user_id: UUID,
+    recipe_id: UUID,
+    *,
+    lock_profile: bool = True,
 ) -> None:
-    profile = await load_plan_profile(session, user_id, lock=True)
+    """Reject a recipe that violates the user's saved restrictions.
+
+    Write paths keep ``lock_profile`` so the profile cannot change before
+    commit; read-only previews pass ``False`` to avoid locking the user row.
+    """
+    profile = await load_plan_profile(session, user_id, lock=lock_profile)
     if not (
         profile["scenario_types"]
         or profile["allergies"]
         or profile["disliked_ingredients"]
     ):
         return
-    snapshot = await load_snapshot(session)
+    snapshot = await get_catalog_snapshot(session)
     recipe = snapshot.recipes_by_id.get(str(recipe_id))
     rows = snapshot.ingredients_by_recipe.get(str(recipe_id), [])
     categories = {
         code: str(row.get("category_vi") or "")
         for code, row in snapshot.master_by_code.items()
     }
-    decisions = []
+    decisions: list[RestrictionDecision] = []
     if recipe is None or not candidate_is_safe(
         recipe, rows, categories, profile, decisions
     ):

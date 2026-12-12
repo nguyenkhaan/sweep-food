@@ -1,6 +1,6 @@
 {
   "FLAVOR": "prod",
-  "API_BASE_URL": "https://sweepfood.cloudian.io.vn/api",
+  "API_BASE_URL": "https://sweep-food-backend.onrender.com/api",
   "BACKEND": "live",
   "PREMIUM_ENABLED": false,
   "NEAR_EXPIRY_DAYS": 3,

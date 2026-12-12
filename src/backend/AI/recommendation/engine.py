@@ -222,7 +222,8 @@ class RecommendationEngine:
         seen_ids: set[str] = set()
         for phase in range(2):
             if phase:
-                if len(filtered_candidates) >= 7:
+                # The alternative path retrieved every candidate in phase 0.
+                if len(filtered_candidates) >= 7 or excluded_id is not None:
                     break
                 raw_candidates = self.candidate_generator.retrieve_candidates(
                     pantry_dict["items"], top_n=None,

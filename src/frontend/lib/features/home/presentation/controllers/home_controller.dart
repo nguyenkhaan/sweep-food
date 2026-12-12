@@ -1,5 +1,4 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
@@ -20,7 +19,7 @@ class HomeDashboardData {
   });
 
   final List<PantryItem> nearExpiryItems;
-  final List<DishSuggestion> suggestions;
+  final AsyncValue<List<DishSuggestion>> suggestions;
   final Map<PantryHealth, int> health;
   int get ingredientCount => health.values.fold(0, (sum, count) => sum + count);
   final WasteReductionSummary? rescueSummary;
@@ -43,15 +42,11 @@ Future<HomeDashboardData> homeDashboard(Ref ref) async {
   final seen = <String>{};
   final nearExpiry = urgent.where((i) => seen.add(pantryIdentity(i))).toList();
 
-  var suggestions = const <DishSuggestion>[];
-  if (health.isNotEmpty) {
-    try {
-      final ranked = await ref.watch(suggestionListControllerProvider.future);
-      suggestions = ranked;
-    } catch (_) {
-      suggestions = const [];
-    }
-  }
+  // Keep the recommendation state intact: an empty response is not a failed
+  // request, and a slow recommendation must not hold the pantry behind it.
+  final suggestions = health.isEmpty
+      ? const AsyncData<List<DishSuggestion>>([])
+      : ref.watch(suggestionListControllerProvider);
 
   WasteReductionSummary? rescueSummary;
   try {

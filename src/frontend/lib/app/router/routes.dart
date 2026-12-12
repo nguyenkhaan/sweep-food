@@ -9,6 +9,7 @@ abstract final class Routes {
   static const verifyOtp = '/verify-otp';
   static const forgotPassword = '/forgot-password';
   static const resetPassword = '/reset-password';
+  static const onboardingIntro = '/onboarding';
   static const onboardingDiet = '/onboarding/diet';
   static const onboardingPantry = '/onboarding/pantry';
 

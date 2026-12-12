@@ -497,6 +497,10 @@ class ShoppingService:
                     idempotency_key,
                 )
             elif body.checked is False:
+                if item.source_metadata.get("inventory_batch_id"):
+                    raise ShoppingListConflictError(
+                        "Purchased items already in inventory cannot be unchecked"
+                    )
                 item.is_checked = False
             result = self._to_item_dto(item, ingredient.name if ingredient else None)
             self._record_receipt(receipt_request, status.HTTP_200_OK, result)

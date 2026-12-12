@@ -122,13 +122,27 @@ class PersonalizationScaffold extends StatelessWidget {
                 child: AnimatedSwitcher(
                   duration: enterDuration,
                   reverseDuration: exitDuration,
-                  switchInCurve: AppMotion.easeOutEmil,
-                  switchOutCurve: AppMotion.easeOutEmil,
+                  switchInCurve: const Interval(
+                    .25,
+                    1,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  switchOutCurve: Curves.easeInCubic,
                   layoutBuilder: (currentChild, previousChildren) => Stack(
                     alignment: Alignment.topCenter,
                     children: [
-                      ...previousChildren,
-                      if (currentChild != null) currentChild,
+                      for (final page in [...previousChildren, ?currentChild])
+                        ExcludeFocus(
+                          key: page.key,
+                          excluding: page != currentChild,
+                          child: ExcludeSemantics(
+                            excluding: page != currentChild,
+                            child: IgnorePointer(
+                              ignoring: page != currentChild,
+                              child: page,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                   transitionBuilder: (child, animation) {
@@ -136,7 +150,9 @@ class PersonalizationScaffold extends StatelessWidget {
                       return FadeTransition(opacity: animation, child: child);
                     }
                     final isIncoming = child.key == stepKey;
-                    final sign = direction == StepDirection.forward ? 1.0 : -1.0;
+                    final sign = direction == StepDirection.forward
+                        ? 1.0
+                        : -1.0;
                     final beginOffset = isIncoming
                         ? Offset(0.06 * sign, 0)
                         : Offset(-0.06 * sign, 0);

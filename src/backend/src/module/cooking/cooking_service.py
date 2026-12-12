@@ -56,6 +56,8 @@ from src.module.cooking.cooking_helper import (
 from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
 from src.module.reports.report_service import stage_waste_reduction_events
 from src.service.fefo_service import FEFOService
+from src.service.ingredient_match import batch_matches_line
+from src.service.recipe_quantity import is_excluded_line
 
 
 class CookingService:
@@ -82,7 +84,7 @@ class CookingService:
         """Check safe recipe stock without flushing or changing the session."""
         with self.db_session.no_autoflush:
             await ensure_plan_recipe_allowed(
-                self.db_session, user_id, request.recipe_id
+                self.db_session, user_id, request.recipe_id, lock_profile=False
             )
             recipe = await self._find_recipe(request.recipe_id)
             ingredients = await self._find_recipe_ingredients(recipe.id)
@@ -103,7 +105,10 @@ class CookingService:
                 request.meal_plan_item_id,
             )
             await ensure_plan_recipe_allowed(
-                self.db_session, user_id, meal_plan_item.recipe_id
+                self.db_session,
+                user_id,
+                meal_plan_item.recipe_id,
+                lock_profile=False,
             )
             recipe = await self._find_recipe(meal_plan_item.recipe_id)
             recipe_ingredients = await self._find_recipe_ingredients(recipe.id)
@@ -130,6 +135,13 @@ class CookingService:
                 request.meal_plan_item_id,
             )
             self._ensure_meal_plan_item_is_planned(meal_plan_item)
+            existing_session = await self._find_planned_session_for_item(
+                meal_plan_item.id
+            )
+            if existing_session is not None:
+                # Idempotent retry: release the item locks, return the session.
+                await self.db_session.rollback()
+                return self.helper.to_session_dto(existing_session)
             await ensure_plan_recipe_allowed(
                 self.db_session, user_id, meal_plan_item.recipe_id
             )
@@ -298,12 +310,18 @@ class CookingService:
         session_id: UUID,
         request: CreateCookedLeftoverRequestDTO,
     ) -> CookedLeftoverResponseDTO:
-        """Create a COOKED_FOOD batch linked to a completed cooking session."""
+        """Create the single COOKED_FOOD batch linked to a completed cooking session."""
         try:
-            cooking_session = await self._find_session_by_id(user_id, session_id)
+            # Locking the session serializes concurrent requests, so the
+            # second one sees the first leftover and is rejected.
+            cooking_session = await self._find_locked_session(user_id, session_id)
             if cooking_session.status is not CookingSessionStatus.COMPLETED:
                 raise CookingCompletionConflictError(
                     "Leftovers can only be created for completed cooking sessions",
+                )
+            if await self._find_leftover_batch(cooking_session.id) is not None:
+                raise CookingCompletionConflictError(
+                    "Leftover already exists for this cooking session",
                 )
             recipe = await self._find_recipe(cooking_session.recipe_id)
 
@@ -430,13 +448,7 @@ class CookingService:
                 for c in consumptions_result.scalars().all()
             ]
 
-            leftover_result = await self.db_session.execute(
-                select(InventoryBatchModel).where(
-                    InventoryBatchModel.source_cooking_session_id == cooking_session.id,
-                    InventoryBatchModel.source == InventorySource.LEFTOVER,
-                ),
-            )
-            leftover_batch = leftover_result.scalar_one_or_none()
+            leftover_batch = await self._find_leftover_batch(cooking_session.id)
 
             return CookingHistoryDetailResponseDTO(
                 session=self.helper.to_session_dto(cooking_session),
@@ -449,6 +461,38 @@ class CookingService:
         except (CookingDomainError, SQLAlchemyError):
             await self.db_session.rollback()
             raise
+
+    async def _find_planned_session_for_item(
+        self,
+        meal_plan_item_id: UUID,
+    ) -> CookingSessionModel | None:
+        """Return the oldest PLANNED session already created for a plan item."""
+        result = await self.db_session.execute(
+            select(CookingSessionModel)
+            .where(
+                CookingSessionModel.meal_plan_item_id == meal_plan_item_id,
+                CookingSessionModel.status == CookingSessionStatus.PLANNED,
+            )
+            .order_by(CookingSessionModel.created_at, CookingSessionModel.id)
+            .limit(1),
+        )
+        return result.scalar_one_or_none()
+
+    async def _find_leftover_batch(
+        self,
+        session_id: UUID,
+    ) -> InventoryBatchModel | None:
+        """Return the oldest leftover of a session; legacy duplicates stay readable."""
+        result = await self.db_session.execute(
+            select(InventoryBatchModel)
+            .where(
+                InventoryBatchModel.source_cooking_session_id == session_id,
+                InventoryBatchModel.source == InventorySource.LEFTOVER,
+            )
+            .order_by(InventoryBatchModel.created_at, InventoryBatchModel.id)
+            .limit(1),
+        )
+        return result.scalar_one_or_none()
 
     async def _find_session_by_id(
         self,
@@ -601,17 +645,42 @@ class CookingService:
         user_id: UUID,
         recipe_ingredients: list[tuple[RecipeIngredientModel, MasterIngredientModel]],
     ) -> list[InventoryBatchModel]:
-        if not recipe_ingredients:
+        """Lock only the active batches that can satisfy a line of this recipe.
+
+        Matching uses name aliases, which SQL cannot express, so candidates are
+        read unlocked first and then the matching rows are locked and re-read.
+        """
+        candidates = await self._find_active_batches(user_id, recipe_ingredients)
+        lines = [
+            (line, ingredient)
+            for line, ingredient in recipe_ingredients
+            if not is_excluded_line(line)
+        ]
+        matching_ids = [
+            batch.id
+            for batch in candidates
+            if any(
+                batch_matches_line(batch, line, ingredient)
+                for line, ingredient in lines
+            )
+        ]
+        if not matching_ids:
             return []
         result = await self.db_session.execute(
             select(InventoryBatchModel)
             .options(joinedload(InventoryBatchModel.master_ingredient))
             .where(
+                InventoryBatchModel.id.in_(matching_ids),
                 InventoryBatchModel.user_id == user_id,
                 InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
                 InventoryBatchModel.current_quantity > 0,
             )
-            .with_for_update(of=InventoryBatchModel),
+            # Stable lock order between concurrent completions.
+            .order_by(InventoryBatchModel.id)
+            .with_for_update(of=InventoryBatchModel)
+            # The unlocked read put these rows in the identity map; refresh them
+            # with the locked values so deductions never use a stale quantity.
+            .execution_options(populate_existing=True),
         )
         return list(result.scalars().all())
 

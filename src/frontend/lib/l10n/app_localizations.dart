@@ -1381,6 +1381,12 @@ abstract class AppL10n {
   /// **'{count} món hợp nhất với tủ bếp hiện tại · ưu tiên đồ cận hạn'**
   String suggestionsCaption(int count);
 
+  /// No description provided for @suggestionsFilteredCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'{visible}/{total} món {filter, select, readyToCook{đủ nấu ngay} nearExpiry{dùng đồ cận hạn} quick{nấu trong ≤ 20 phút} other{phù hợp}}'**
+  String suggestionsFilteredCaption(int visible, int total, String filter);
+
   /// No description provided for @suggestionsWhyScore.
   ///
   /// In vi, this message translates to:
@@ -5728,7 +5734,7 @@ abstract class AppL10n {
   /// No description provided for @persAvoidIngredientsHint.
   ///
   /// In vi, this message translates to:
-  /// **'Tìm nguyên liệu (vd: hành lá, khổ qua...)'**
+  /// **'Tìm nguyên liệu'**
   String get persAvoidIngredientsHint;
 
   /// No description provided for @persLovedIngredientsTitle.
@@ -5746,7 +5752,7 @@ abstract class AppL10n {
   /// No description provided for @persLovedIngredientsHint.
   ///
   /// In vi, this message translates to:
-  /// **'Tìm nguyên liệu (vd: thịt gà, trứng...)'**
+  /// **'Tìm nguyên liệu'**
   String get persLovedIngredientsHint;
 
   /// No description provided for @persTasteNotAllergyNote.
@@ -5970,6 +5976,132 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Khoai lang'**
   String get persIngredientSweetPotato;
+
+  /// No description provided for @nutritionDisclaimerCompact.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý không thay thế tư vấn y khoa.'**
+  String get nutritionDisclaimerCompact;
+
+  /// No description provided for @freshcheckImagesUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ câu hỏi này chưa có ảnh minh họa. Bạn vẫn có thể trả lời theo mô tả.'**
+  String get freshcheckImagesUnavailable;
+
+  /// No description provided for @onbFoodProfileTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món ăn hợp với bạn'**
+  String get onbFoodProfileTitle;
+
+  /// No description provided for @onbFoodProfileBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho SweepFood biết thói quen ăn uống để gợi ý món phù hợp hơn.'**
+  String get onbFoodProfileBody;
+
+  /// No description provided for @onbFoodProfileEditHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể chỉnh sửa sau trong Cài đặt.'**
+  String get onbFoodProfileEditHint;
+
+  /// No description provided for @persKeepOneMeal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần giữ ít nhất 1 bữa chính.'**
+  String get persKeepOneMeal;
+
+  /// No description provided for @persKeepOneDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần giữ ít nhất 1 ngày.'**
+  String get persKeepOneDay;
+
+  /// No description provided for @persMonShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T2'**
+  String get persMonShort;
+
+  /// No description provided for @persTueShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T3'**
+  String get persTueShort;
+
+  /// No description provided for @persWedShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T4'**
+  String get persWedShort;
+
+  /// No description provided for @persThuShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T5'**
+  String get persThuShort;
+
+  /// No description provided for @persFriShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T6'**
+  String get persFriShort;
+
+  /// No description provided for @persSatShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'T7'**
+  String get persSatShort;
+
+  /// No description provided for @persSunShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'CN'**
+  String get persSunShort;
+
+  /// No description provided for @persIngredientSearchUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được gợi ý. Bạn có thể nhập tên rồi nhấn +.'**
+  String get persIngredientSearchUnavailable;
+
+  /// No description provided for @persProfileCompleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ ăn uống đã sẵn sàng'**
+  String get persProfileCompleteTitle;
+
+  /// No description provided for @persProfileCompleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu lựa chọn của bạn. SweepFood sẽ dùng hồ sơ này để gợi ý món ăn phù hợp hơn.'**
+  String get persProfileCompleteBody;
+
+  /// No description provided for @allergyNoticeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý dị ứng'**
+  String get allergyNoticeTitle;
+
+  /// No description provided for @allergyCheckRequiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần kiểm tra dị ứng'**
+  String get allergyCheckRequiredTitle;
+
+  /// No description provided for @allergyBannerSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra nhãn và thành phần.'**
+  String get allergyBannerSummary;
+
+  /// No description provided for @allergyNoticeDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chi tiết'**
+  String get allergyNoticeDetails;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

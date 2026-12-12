@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
@@ -239,6 +241,7 @@ class _StepStyleAndTaste extends StatelessWidget {
         const SizedBox(height: Gap.sm),
         IngredientChipCloud(
           title: l10n.persAvoidIngredientsTitle,
+          leadingIcon: AppIcons.exclude,
           subtitle: l10n.persAvoidIngredientsSubtitle,
           hintText: l10n.persAvoidIngredientsHint,
           selectedItems: state.dislikedIngredients,
@@ -256,6 +259,7 @@ class _StepStyleAndTaste extends StatelessWidget {
         const SizedBox(height: Gap.md),
         IngredientChipCloud(
           title: l10n.persLovedIngredientsTitle,
+          leadingIcon: AppIcons.heart,
           subtitle: l10n.persLovedIngredientsSubtitle,
           hintText: l10n.persLovedIngredientsHint,
           selectedItems: state.lovedIngredients,
@@ -283,10 +287,47 @@ class _StepStyleAndTaste extends StatelessWidget {
   }
 }
 
-class _StepSchedule extends StatelessWidget {
+class _StepSchedule extends StatefulWidget {
   const _StepSchedule({required this.state, required this.ctrl});
   final Stage2WizardState state;
   final Stage2MealPlanWizardController ctrl;
+  @override
+  State<_StepSchedule> createState() => _StepScheduleState();
+}
+
+class _StepScheduleState extends State<_StepSchedule> {
+  String? _mealHint;
+  String? _dayHint;
+  void _toggleMeal(String slot) {
+    final schedule = widget.state.schedule;
+    if (schedule.mealSlots.contains(slot) &&
+        schedule.activeMainSlotCount <= 1) {
+      setState(() => _mealHint = context.l10n.persKeepOneMeal);
+      return;
+    }
+    setState(() => _mealHint = null);
+    widget.ctrl.toggleMainMealSlot(slot);
+  }
+
+  void _toggleDay(int day) {
+    final days = widget.state.schedule.plannedWeekdays;
+    if (days.contains(day) && days.length <= 1) {
+      setState(() => _dayHint = context.l10n.persKeepOneDay);
+      return;
+    }
+    setState(() => _dayHint = null);
+    widget.ctrl.toggleWeekday(day);
+  }
+
+  String _dateLabel(BuildContext context, DateTime now, int offset) {
+    final date = DateTime(now.year, now.month, now.day + offset);
+    final formatted = MaterialLocalizations.of(context).formatMediumDate(date);
+    return switch (offset) {
+      0 => '${context.l10n.persToday}, $formatted',
+      1 => '${context.l10n.persTomorrow}, $formatted',
+      _ => formatted,
+    };
+  }
 
   static List<(int, String)> _weekdays(AppL10n l10n) => [
     (1, l10n.persWeekdayMon),
@@ -301,7 +342,8 @@ class _StepSchedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final s = state.schedule;
+    final s = widget.state.schedule;
+    final ctrl = widget.ctrl;
     final now = DateTime.now();
 
     return ListView(
@@ -315,7 +357,7 @@ class _StepSchedule extends StatelessWidget {
           title: l10n.persSlotBreakfast,
           imageAsset: 'assets/images/meal_slots/meal_breakfast.webp',
           enabled: s.hasBreakfast,
-          onToggle: () => ctrl.toggleMainMealSlot('BREAKFAST'),
+          onToggle: () => _toggleMeal('BREAKFAST'),
           showSegmentWhenEnabled: false,
           toggleLeftLabel: l10n.persBreakfastSkip,
           toggleRightLabel: l10n.persBreakfastSelfManaged,
@@ -330,14 +372,14 @@ class _StepSchedule extends StatelessWidget {
           title: l10n.persSlotLunch,
           imageAsset: 'assets/images/meal_slots/meal_lunch.webp',
           enabled: s.hasLunch,
-          onToggle: () => ctrl.toggleMainMealSlot('LUNCH'),
+          onToggle: () => _toggleMeal('LUNCH'),
         ),
         const SizedBox(height: Gap.sm),
         MealPhotoToggleCard(
           title: l10n.persSlotDinner,
           imageAsset: 'assets/images/meal_slots/meal_dinner.webp',
           enabled: s.hasDinner,
-          onToggle: () => ctrl.toggleMainMealSlot('DINNER'),
+          onToggle: () => _toggleMeal('DINNER'),
         ),
         const SizedBox(height: Gap.sm),
         Material(
@@ -364,22 +406,95 @@ class _StepSchedule extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Gap.lg),
+        if (_mealHint != null) Padding(
+          padding: const EdgeInsets.only(bottom: Gap.xs),
+          child: Semantics(liveRegion: true, child: Text(_mealHint!, style: context.text.bodySmall?.copyWith(color: context.colors.error))),
+        ),
         Text(
           l10n.persPlannedDaysSection,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),
-        Wrap(
-          spacing: Gap.xs,
-          runSpacing: Gap.xs,
-          children: [
-            for (final (dayNum, label) in _weekdays(l10n))
-              FilterChip(
-                label: Text(label),
-                selected: s.plannedWeekdays.contains(dayNum),
-                onSelected: (_) => ctrl.toggleWeekday(dayNum),
+        if (_dayHint != null)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: Gap.xs),
+              child: Text(
+                _dayHint!,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.error,
+                ),
               ),
-          ],
+            ),
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns =
+                constraints.maxWidth >= 360 &&
+                    MediaQuery.textScalerOf(context).scale(13) <= 16
+                ? 7
+                : 4;
+            final width =
+                (constraints.maxWidth - (columns - 1) * Gap.xxs) / columns;
+            final labels = _weekdays(l10n);
+            final short = [
+              l10n.persMonShort,
+              l10n.persTueShort,
+              l10n.persWedShort,
+              l10n.persThuShort,
+              l10n.persFriShort,
+              l10n.persSatShort,
+              l10n.persSunShort,
+            ];
+            return Wrap(
+              spacing: Gap.xxs,
+              runSpacing: Gap.xxs,
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  SizedBox(
+                    width: width,
+                    child: Semantics(
+                      label: labels[i].$2,
+                      selected: s.plannedWeekdays.contains(i + 1),
+                      button: true,
+                      child: ExcludeSemantics(
+                        child: OutlinedButton(
+                          onPressed: () => _toggleDay(i + 1),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(48, 64),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Gap.xs,
+                            ),
+                            foregroundColor: s.plannedWeekdays.contains(i + 1)
+                                ? context.colors.onPrimary
+                                : context.colors.onSurface,
+                            backgroundColor: s.plannedWeekdays.contains(i + 1)
+                                ? context.colors.primary
+                                : context.colors.surfaceContainerLowest,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.brMd,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(short[i]),
+                              Gap.gapXxs,
+                              Icon(
+                                s.plannedWeekdays.contains(i + 1)
+                                    ? AppIcons.check
+                                    : AppIcons.add,
+                                size: Gap.md,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: Gap.lg),
         Text(
@@ -387,23 +502,48 @@ class _StepSchedule extends StatelessWidget {
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),
-        Wrap(
-          spacing: Gap.xs,
-          runSpacing: Gap.xs,
-          children: [
-            for (var offset = 0; offset < 7; offset++)
-              ChoiceChip(
-                label: Text(
-                  offset == 0
-                      ? l10n.persToday
-                      : (offset == 1
-                            ? l10n.persTomorrow
-                            : '${now.add(Duration(days: offset)).day}/${now.add(Duration(days: offset)).month}'),
+        Material(
+          color: context.colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brMd,
+            side: BorderSide(color: context.sweep.hairline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(AppIcons.calendar),
+            title: Text(_dateLabel(context, now, s.startOffsetDays)),
+            trailing: const Icon(AppIcons.chevronDown),
+            onTap: () async {
+              final offset = await showAppBottomSheet<int>(
+                context,
+                builder: (sheetContext) => SheetBody(
+                  title: l10n.persStartDateSection,
+                  child: SingleChildScrollView(
+                    child: Material(
+                      color: context.colors.surface,
+                      child: RadioGroup<int>(
+                        groupValue: s.startOffsetDays,
+                        onChanged: (value) =>
+                            Navigator.of(sheetContext).pop(value),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var day = 0; day < 7; day++)
+                              RadioListTile<int>(
+                                title: Text(_dateLabel(context, now, day)),
+                                value: day,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                selected: s.startOffsetDays == offset,
-                onSelected: (_) => ctrl.setStartOffsetDays(offset),
-              ),
-          ],
+              );
+              if (!mounted || offset == null) return;
+              ctrl.setStartOffsetDays(offset);
+            },
+          ),
         ),
       ],
     );

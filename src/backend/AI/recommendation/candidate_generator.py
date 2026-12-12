@@ -53,12 +53,18 @@ class CandidateGenerator:
         self.code_to_recipes: dict[str, set[str]] = defaultdict(set)
         self.name_to_recipes: dict[str, set[str]] = defaultdict(set)
         self.recipe_non_staples_count: dict[str, int] = defaultdict(int)
+        # Per recipe: (code, name aliases, role) of each non-staple line. Catalog
+        # lines are static, so their alias expansion is computed once here.
+        self.recipe_non_staple_lines: dict[
+            str, list[tuple[str, frozenset[str], str]]
+        ] = {}
 
         self._build_index()
 
     def _build_index(self) -> None:
         for r_id, ing_list in self.recipe_ingredients.items():
             non_staple_count = 0
+            lines: list[tuple[str, frozenset[str], str]] = []
             for ing in ing_list:
                 code = (
                     str(ing.get("master_ingredient_code") or "")
@@ -70,12 +76,16 @@ class CandidateGenerator:
 
                 if role not in ("seasoning", "garnish", "accompaniment"):
                     non_staple_count += 1
+                    lines.append(
+                        (code, frozenset(extract_pantry_name_aliases(name)), role)
+                    )
                     if code:
                         self.code_to_recipes[code].add(r_id)
                     if name:
                         self.name_to_recipes[name].add(r_id)
 
             self.recipe_non_staples_count[r_id] = max(1, non_staple_count)
+            self.recipe_non_staple_lines[r_id] = lines
 
     def retrieve_candidates(
         self,
@@ -124,24 +134,12 @@ class CandidateGenerator:
             if not r:
                 continue
 
-            ings = self.recipe_ingredients.get(r_id, [])
             total_req = self.recipe_non_staples_count.get(r_id, 1)
 
             overlap = 0
             core_overlap = 0
             rescues = False
-            for ing in ings:
-                c = (
-                    str(ing.get("master_ingredient_code") or "")
-                    .strip()
-                    .replace(".0", "")
-                )
-                n = (ing.get("cleaned_name") or "").strip().lower()
-                role = (ing.get("ingredient_role") or "core").strip().lower()
-                if role in ("seasoning", "garnish", "accompaniment"):
-                    continue
-
-                ing_aliases = extract_pantry_name_aliases(n)
+            for c, ing_aliases, role in self.recipe_non_staple_lines.get(r_id, []):
                 matched = (bool(c) and c in pantry_codes) or bool(
                     ing_aliases & pantry_names
                 )
