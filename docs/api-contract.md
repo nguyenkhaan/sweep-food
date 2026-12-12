@@ -212,6 +212,8 @@ Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại tr�
 
 Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` trùng tên thành một nguyên liệu, rồi lấy tổng gam và hạn sớm nhất từ các lô còn dùng được của user. `rescued_items` không lặp tên. `rescued_details` chia lượng món cần (`required_g`, đã nhân theo `household_size`) cho các lô theo FEFO: `rescued_g` là phần lấy từ lô hết hạn trong 24h, `expiring_g` là tổng gam sắp hết hạn trong 24h, `expires_at` là hạn sớm nhất trong phần được giải cứu. Lô tính theo cái/gói không quy ra gam nên không có trong `rescued_g`.
 
+`ranking_features.rescue_weight_g` chỉ tính gam cận hạn đã biết, không dùng tổng tồn làm lượng cận hạn. Quy tắc áp dụng cho cả lô đã lưu và lô gửi trong `items`: 100 g còn 2 giờ + 200 g còn 200 giờ có thể đủ 280 g để nấu nhưng chỉ cứu được tối đa 100 g.
+
 Nguyên liệu đã hết hạn không được dùng để gợi ý; tên đồng nghĩa được đối chiếu với mã catalog khi xác định lô đã lưu. Nếu lượng theo cái/gói không quy đổi được sang gam, API không suy đoán `rescued_g`. `0` giờ là cận hạn, không phải hạn dùng chưa biết. Dầu hào/dầu hàu là dấu hiệu xung đột với hồ sơ dị ứng hải sản có vỏ; cảnh báo kiểm tra nhãn vẫn bắt buộc.
 ---
 

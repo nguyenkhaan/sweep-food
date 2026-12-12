@@ -403,6 +403,7 @@ def test_merge_pantry_items_combines_batches_of_one_ingredient() -> None:
     assert [item["name"] for item in merged] == ["Đùi gà", "Trứng"]
     assert merged[0]["quantity_g"] == 600
     assert merged[0]["hours_to_expire"] == 10
+    assert merged[0]["expiring_g"] == 200
     assert merged[0]["code"] == "7001"
     assert merged[0]["is_staple"] is False
 

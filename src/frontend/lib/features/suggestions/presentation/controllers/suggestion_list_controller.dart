@@ -137,21 +137,14 @@ class SuggestionListController extends _$SuggestionListController {
       throw StateError('Safety preferences are not confirmed');
     }
     final filter = ref.watch(suggestionFilterControllerProvider);
-    var drafts = const <RecommendationPantryItemDraft>[];
-    try {
-      final pantryAsync = ref.watch(pantryListControllerProvider);
-      final pantryItems = pantryAsync.asData?.value ?? const <PantryItem>[];
-      drafts = pantryItems
-          .where((item) => item.status == PantryItemStatus.active)
-          .map(_pantryItemToRecommendationDraft)
-          .toList();
-    } catch (_) {
-      // In tests or isolated scopes where PantryListController is not wired
-    }
-
-    final res = await ref
-        .watch(suggestionRepositoryProvider)
-        .fetch(filter.toRequest(pantryDrafts: drafts));
+    final repository = ref.watch(suggestionRepositoryProvider);
+    final pantryItems = await ref.watch(pantryListControllerProvider.future);
+    if (!ref.mounted) return const [];
+    final drafts = pantryItems
+        .where((item) => item.status == PantryItemStatus.active)
+        .map(_pantryItemToRecommendationDraft)
+        .toList();
+    final res = await repository.fetch(filter.toRequest(pantryDrafts: drafts));
     return res.fold((f) => throw f, (list) {
       final q = filter.prompt.trim().toLowerCase();
       if (q.isEmpty) return list;

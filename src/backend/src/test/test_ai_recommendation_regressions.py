@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 
+from AI.catalog.master_index import merge_pantry_items
 from AI.recommendation.contextual_features import extract_contextual_features
 from AI.recommendation.heuristic_baseline import compute_domain_heuristic_score
 from AI.recommendation.ingredient_roles import IngredientRole, classify_ingredient_role
@@ -183,7 +184,8 @@ def test_rescue_features_match_code_and_count_only_urgent_stock(hours: int) -> N
             "ingredient_role": "core",
         }
     ]
-    features = extract_contextual_features(pantry, {"default_servings": 4}, ingredients)
+    pantry["items"] = merge_pantry_items(pantry["items"])
+    features = extract_contextual_features(pantry, {"default_servings": 4}, ingredients * 2)
     assert features["core_coverage"] == 1.0
     assert features["rescue_weight_g"] == 50.0
 
