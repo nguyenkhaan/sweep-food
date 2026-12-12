@@ -20,6 +20,7 @@ from src.model.enum_model import (
     InventoryLedgerEventType,
     InventorySource,
     MealPlanItemStatus,
+    MeasurementUnit,
 )
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.inventory_ledger_entry_model import InventoryLedgerEntryModel
@@ -344,6 +345,12 @@ class CookingService:
                     return response
                 raise CookingCompletionConflictError(
                     "Leftover already exists with different values; review inventory",
+                )
+            # The mobile app records portions as PIECE. Mass and volume are
+            # not comparable with the session's serving count.
+            if request.unit == MeasurementUnit.PIECE and request.quantity > cooking_session.servings:
+                raise CookingCompletionConflictError(
+                    "Leftover portions cannot exceed cooked servings",
                 )
             recipe = await self._find_recipe(cooking_session.recipe_id)
 

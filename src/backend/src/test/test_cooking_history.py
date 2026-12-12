@@ -214,6 +214,33 @@ async def test_create_leftover_for_completed_session_creates_cooked_food_batch()
 
 
 @pytest.mark.anyio
+async def test_leftover_cannot_exceed_cooked_portions() -> None:
+    session = build_completed_session()
+    database = FakeDatabaseSession(results=[FakeScalarResult(session), FakeScalarResult(None)])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    with pytest.raises(CookingCompletionConflictError, match="cannot exceed"):
+        await service.create_leftover(
+            USER_ID, SESSION_ID,
+            CreateCookedLeftoverRequestDTO(quantity=3, unit=MeasurementUnit.PIECE),
+        )
+    assert not database.added
+    assert database.commit_count == 0
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("unit,amount", [(MeasurementUnit.PIECE, 2), (MeasurementUnit.GRAM, 250)])
+async def test_leftover_boundary_and_non_portion_units(unit: MeasurementUnit, amount: int) -> None:
+    database = FakeDatabaseSession(results=[
+        FakeScalarResult(build_completed_session()), FakeScalarResult(None), FakeScalarResult(build_recipe()),
+    ])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    response = await service.create_leftover(
+        USER_ID, SESSION_ID, CreateCookedLeftoverRequestDTO(quantity=amount, unit=unit),
+    )
+    assert response.quantity == amount
+
+
+@pytest.mark.anyio
 async def test_create_leftover_rejects_incomplete_session() -> None:
     """Creating a leftover for a PLANNED session raises an error."""
     session = build_completed_session()

@@ -233,7 +233,7 @@ class CreateCookedLeftoverRequestDTO(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    quantity: float = Field(gt=0)
+    quantity: float = Field(gt=0, allow_inf_nan=False)
     unit: MeasurementUnit
     storage_mode: StorageMode = StorageMode.REFRIGERATED
     expires_at: datetime | None = None

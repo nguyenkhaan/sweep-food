@@ -12,6 +12,8 @@ from src.app import app
 from src.db import get_db_session
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.model.enum_model import MealPlanItemStatus, MealSlot, UserRole
+from src.model.meal_plan_item_model import MealPlanItemModel
+from src.model.recipe_model import RecipeModel
 from src.module.meal_plans.meal_plan_dependency import get_meal_plan_service
 from src.module.meal_plans.meal_plan_dto import (
     CreateMealPlanItemRequestDTO,
@@ -20,6 +22,7 @@ from src.module.meal_plans.meal_plan_dto import (
     MealPlanItemDTO,
     UpdateMealPlanItemRequestDTO,
 )
+from src.module.meal_plans.meal_plan_service import MealPlanService
 
 USER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b101")
 PLAN_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b102")
@@ -38,6 +41,13 @@ def _item() -> MealPlanItemDTO:
         servings=2.0,
         status=MealPlanItemStatus.PLANNED,
     )
+
+
+@pytest.mark.parametrize("url", [None, "https://example.org/soup.webp"])
+def test_meal_plan_carries_recipe_media(url: str | None) -> None:
+    item = MealPlanItemModel(**_item().model_dump(exclude={"recipe_name", "media_url"}))
+    recipe = RecipeModel(id=RECIPE_ID, name="Spinach soup", media_url=url)
+    assert MealPlanService._to_item_dto(item, recipe).media_url == url
 
 
 def _plan() -> MealPlanDTO:

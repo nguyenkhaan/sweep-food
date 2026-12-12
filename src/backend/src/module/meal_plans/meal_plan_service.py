@@ -152,7 +152,7 @@ class MealPlanService:
                             or existing.recommendation_run_id != body.recommendation_run_id):
                         raise MealPlanConflictError("This request was already used for different values")
                     recipe = await self._find_recipe(existing.recipe_id)
-                    response = self._to_item_dto(existing, recipe.name)
+                    response = self._to_item_dto(existing, recipe)
                     await self.db_session.rollback()
                     return response
             self._ensure_date_in_plan(plan, body.planned_for)
@@ -172,7 +172,7 @@ class MealPlanService:
                 item.id = request_id
             self.db_session.add(item)
             await self.db_session.commit()
-            return self._to_item_dto(item, recipe.name)
+            return self._to_item_dto(item, recipe)
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -194,7 +194,6 @@ class MealPlanService:
             )
             recipe = await self._find_recipe(selected_recipe_id)
             await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
-            recipe_name = recipe.name
             if body.recipe_id is not None:
                 item.recipe_id = recipe.id
             if body.planned_for is not None:
@@ -207,7 +206,7 @@ class MealPlanService:
             if body.status is not None:
                 item.status = body.status
             await self.db_session.commit()
-            return self._to_item_dto(item, recipe_name)
+            return self._to_item_dto(item, recipe)
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
@@ -320,11 +319,12 @@ class MealPlanService:
             )
 
     @staticmethod
-    def _to_item_dto(item: MealPlanItemModel, recipe_name: str) -> MealPlanItemDTO:
+    def _to_item_dto(item: MealPlanItemModel, recipe: RecipeModel) -> MealPlanItemDTO:
         return MealPlanItemDTO(
             id=item.id,
             recipe_id=item.recipe_id,
-            recipe_name=recipe_name,
+            recipe_name=recipe.name,
+            media_url=recipe.media_url,
             recommendation_run_id=item.recommendation_run_id,
             planned_for=item.planned_for,
             meal_slot=item.meal_slot,
@@ -343,5 +343,5 @@ class MealPlanService:
             name=plan.name,
             starts_on=plan.starts_on,
             ends_on=plan.ends_on,
-            items=[cls._to_item_dto(item, recipe.name) for item, recipe in items],
+            items=[cls._to_item_dto(item, recipe) for item, recipe in items],
         )

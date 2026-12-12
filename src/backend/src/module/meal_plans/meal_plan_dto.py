@@ -81,6 +81,7 @@ class MealPlanItemDTO(BaseModel):
     id: UUID
     recipe_id: UUID
     recipe_name: str
+    media_url: str | None = None
     recommendation_run_id: UUID | None
     planned_for: date
     meal_slot: MealSlot
