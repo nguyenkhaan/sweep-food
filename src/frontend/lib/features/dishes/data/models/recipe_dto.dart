@@ -145,6 +145,7 @@ abstract class RecipeIngredientDto with _$RecipeIngredientDto {
   /// feature is wired. Optional ingredients render as seasoning chips.
   DishIngredient toDishIngredient({bool displayMatchesServings = true}) => DishIngredient(
     name: name,
+    recipeIngredientId: recipeIngredientId,
     quantity: requiredQuantity ?? 0,
     unit: MeasurementUnit.fromWire(unit),
     displayQuantity: displayMatchesServings ? displayQuantity : null,

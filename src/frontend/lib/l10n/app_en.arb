@@ -17,6 +17,7 @@
   "availabilityPantry": "In pantry",
   "availabilityMissing": "Missing",
   "availabilityUnknown": "Unknown",
+  "dishVegetarianConflict": "This dish is not suitable for a vegetarian diet",
   "availabilitySufficient": "Sufficient",
   "availabilityShortage": "Shortage",
   "availabilityDemo": "Demo data — not your real pantry",

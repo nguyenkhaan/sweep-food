@@ -236,7 +236,7 @@ def test_smart_parser_multiline_receipt_fallback() -> None:
     assert items[0]["quantity_g"] == 300.0
     assert items[1]["quantity_g"] == 700.0
     assert items[2]["quantity_g"] == 500.0
-    assert items[3]["quantity_g"] == 600.0
+    assert items[3]["quantity_g"] == 550.0
 
     for it in items:
         assert it["hours_to_expire"] > 0

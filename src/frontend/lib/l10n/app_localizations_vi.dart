@@ -66,6 +66,9 @@ class AppL10nVi extends AppL10n {
   String get availabilityUnknown => 'Chưa xác định';
 
   @override
+  String get dishVegetarianConflict => 'Món không phù hợp với chế độ ăn chay';
+
+  @override
   String get availabilitySufficient => 'Đủ';
 
   @override

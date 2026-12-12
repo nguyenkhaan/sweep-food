@@ -180,6 +180,10 @@ Never update quantity through a raw SQL shortcut that bypasses the inventory led
 3. Rank candidates with `AI.recommendation.engine.RecommendationEngine` in a worker thread, using the catalog snapshot loaded from Postgres.
 4. Map ranked recipe IDs to the backend catalog and report unknown IDs as warnings.
 
+Plain drinking water (catalog code `20002`) is assumed available without a pantry batch. It keeps its recipe quantity, but is not a shopping requirement, a stock deduction, or a rescued ingredient. Broth and sauces still require stock.
+
+Whole chicken eggs (`9001`) use a catalog estimate of 55 g per piece for mass/count comparisons. A weighed batch retains its actual mass; deductions stay in each batch's original unit. This conversion does not apply to packs or other ingredients.
+
 The catalog is rebuilt from the bundled data with `python -m AI.catalog.importer [--dry-run]`; until it has run, AI endpoints return HTTP 503 (`AI catalog is not loaded.`). The request path does not persist recommendation runs or training events.
 
 ### Process extracted input

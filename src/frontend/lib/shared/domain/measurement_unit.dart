@@ -7,13 +7,15 @@ enum MeasurementUnit {
   liter('l', 'lít'),
   piece('cai', 'cái'),
   fruit('qua', 'quả'),
+  root('cu', 'củ'),
   bunch('bo', 'bó'),
   box('hop', 'hộp'),
   pack('goi', 'gói'),
   bottle('chai', 'chai'),
   can('lon', 'lon'),
   slice('lat', 'lát'),
-  spoon('thia', 'thìa'),
+  tablespoon('tbsp', 'muỗng canh'),
+  teaspoon('tsp', 'muỗng cà phê'),
   other('other', 'phần');
 
   const MeasurementUnit(this.wire, this.label);
@@ -51,6 +53,15 @@ enum MeasurementUnit {
   /// Volume units combine numerically; count units don't.
   bool get isVolume =>
       this == MeasurementUnit.milliliter || this == MeasurementUnit.liter;
+
+  /// Inventory accepts explicit kitchen units and returns canonical stock.
+  String get inventoryWire => switch (this) {
+    MeasurementUnit.tablespoon => 'TABLESPOON',
+    MeasurementUnit.teaspoon => 'TEASPOON',
+    MeasurementUnit.fruit => 'FRUIT',
+    MeasurementUnit.root => 'ROOT',
+    _ => backendWire,
+  };
 
   /// The backend `MeasurementUnit` enum token to send on writes. Units the
   /// backend has no equivalent for (`qua`, `bo`, `hop`, …) collapse to `OTHER`

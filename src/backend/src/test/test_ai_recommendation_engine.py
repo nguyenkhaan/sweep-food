@@ -464,6 +464,23 @@ def test_badge_checks_pantry_quantity_not_just_presence() -> None:
     assert badge({"name": "Thịt heo", "quantity_g": None}) == "ready"
 
 
+def test_plain_water_is_a_staple_without_hiding_missing_broth() -> None:
+    recipe = {"id": "soup", "name": "Canh", "default_servings": 4}
+    rows = [
+        {"master_ingredient_name": name, "master_ingredient_code": code,
+         "estimated_weight_g": 200, "ingredient_role": "liquid_base"}
+        for name, code in [("Nước lọc", "20002"), ("Nước hầm gà", "broth")]
+    ]
+    result = format_candidate_recommendation(
+        recipe, recipe, score=1.0, feats={"core_coverage": 1.0},
+        r_ings=rows, pantry_dict={"items": []}, household_size=4,
+    )
+    assert [i["code"] for i in result["missing_ingredients"]] == ["broth"]
+    water, = result["staple_ingredients"]
+    assert water["code"] == "20002" and water["is_present"]
+    assert not result["matched_ingredients"]
+
+
 def test_tiering_rank_key() -> None:
     """Zero-waste heroes and ready dishes receive top ranking tiers."""
     ready_hero = {"status_badge": "ready", "is_zero_waste_hero": True, "score": 2.0}

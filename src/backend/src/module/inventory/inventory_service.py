@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.functions import count
 
+from AI.kitchen_measures import KitchenUnit, canonical_measure
 from src.model.cooking_session_model import CookingSessionModel
 from src.model.enum_model import (
     ExpirationSource,
@@ -299,7 +300,15 @@ class InventoryService:
             )
             if existing is not None:
                 return existing
-        await self._find_ingredient(body.master_ingredient_id)
+        ingredient = await self._find_ingredient(body.master_ingredient_id)
+        if isinstance(body.unit, KitchenUnit):
+            quantity, unit = canonical_measure(body.quantity, body.unit, ingredient.source_code if ingredient else None)
+            if not isfinite(quantity) or quantity <= 0:
+                raise HTTPException(status_code=422, detail="Converted quantity must be finite")
+            body = body.model_copy(update={
+                "quantity": quantity, "unit": MeasurementUnit(unit),
+                "unit_cost": None if body.unit_cost is None else body.unit_cost * (body.quantity / quantity),
+            })
         expires_at, expiration_source = resolve_expiration(
             manufacturer_expires_at=body.expires_at,
             stored_at=body.stored_at,

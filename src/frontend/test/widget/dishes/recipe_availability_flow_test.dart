@@ -12,6 +12,7 @@ import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/dishes/data/repositories/recipe_availability_repository.dart';
+import 'package:sweepfood/features/dishes/data/models/recipe_dto.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
@@ -61,8 +62,8 @@ RecipeAvailability availability(int servings) => RecipeAvailability(
   servings: servings.toDouble(),
   items: [
     RecipeAvailabilityItem(
-      id: 'ingredient', name: 'Rice', requiredQuantity: 100,
-      unit: 'GRAM', availableQuantity: 200, missingQuantity: 0,
+      id: 'egg', name: 'Trứng gà', requiredQuantity: 140.0 * servings,
+      unit: 'GRAM', availableQuantity: 900, missingQuantity: 0,
       state: AvailabilityState.sufficient, isOptional: false,
     ),
     RecipeAvailabilityItem(
@@ -84,7 +85,14 @@ void main() {
       pantryListControllerProvider.overrideWith(FakePantry.new),
       recipeAvailabilityRepositoryProvider.overrideWithValue(repository),
       dishByIdProvider(recipeId).overrideWith(
-        (ref) async => getLocalDish('d1').copyWith(id: recipeId),
+        (ref) async => getLocalDish('d1').copyWith(
+          id: recipeId, servings: 3, ingredients: [
+            const RecipeIngredientDto(
+              recipeIngredientId: 'egg', name: 'Trứng gà', requiredQuantity: 420,
+              unit: 'GRAM', displayQuantity: 6, displayUnit: 'quả',
+            ).toDishIngredient(),
+          ],
+        ),
       ),
     ]);
     addTearDown(container.dispose);
@@ -95,7 +103,7 @@ void main() {
         supportedLocales: AppL10n.supportedLocales,
         localizationsDelegates: AppL10n.localizationsDelegates,
         theme: AppTheme.light,
-        home: const DishDetailScreen(dishId: recipeId),
+        home: const DishDetailScreen(dishId: recipeId, initialServings: 3),
       ),
     ));
     await tester.pumpAndSettle();
@@ -106,6 +114,8 @@ void main() {
     firstUserRequest.complete(Right(availability(initial)));
     await tester.pumpAndSettle();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
+    expect(find.text('6 quả'), findsOneWidget);
+    expect(find.text('Có 900 g'), findsOneWidget);
     expect(find.text('Nước mắm'), findsNothing);
     await tester.tap(find.byType(ExpansionTile));
     await tester.pumpAndSettle();
@@ -114,12 +124,14 @@ void main() {
     await tester.pump();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('8 quả'), findsOneWidget);
     final next = initial + 1;
     expect(repository.requests.containsKey(next), isTrue);
     repository.requests[next]!.complete(const Left(NetworkFailure()));
     await tester.pumpAndSettle();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
     expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('Món không phù hợp với chế độ ăn chay'), findsNothing);
     (container.read(sessionControllerProvider.notifier) as FakeSession).change('second');
     await tester.pump();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
@@ -127,8 +139,14 @@ void main() {
     // Changing accounts resets the servings to the new user's default.
     final secondUserRequest = repository.requests[initial]!;
     expect(secondUserRequest, isNot(same(firstUserRequest)));
-    secondUserRequest.complete(Right(availability(initial)));
+    secondUserRequest.complete(const Left(ConflictFailure(
+      message: 'Recipe $recipeId: vegetarian (CONFLICT): animal ingredient',
+    )));
     await tester.pumpAndSettle();
-    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsOneWidget);
+    expect(find.text('Món không phù hợp với chế độ ăn chay'), findsOneWidget);
+    expect(find.text('Trứng gà'), findsOneWidget);
+    expect(find.text('6 quả'), findsOneWidget);
+    expect(find.textContaining('Chưa xác định'), findsNothing);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
   });
 }

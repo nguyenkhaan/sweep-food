@@ -10,6 +10,7 @@ from AI.catalog.master_index import get_effective_codes
 from AI.ingredient_names import extract_pantry_name_aliases
 from AI.recommendation.contextual_features import pantry_index
 from AI.scaling import (
+    DRINKING_WATER_CODE,
     NutritionLineInput,
     compute_nutrition_from_lines,
     is_excluded_scope,
@@ -215,8 +216,6 @@ def format_candidate_recommendation(
             or bool(n_aliases & pantry_names)
         )
 
-        roles = g.get("roles", [])
-        is_staple = any(r == "seasoning" for r in roles)
         available_g = max(
             [by_code_grams.get(c, 0.0) if c else 0.0]
             + [by_name_grams.get(a, 0.0) for a in n_aliases]
@@ -288,11 +287,11 @@ def format_candidate_recommendation(
             "required_g": tot_g,
             "weight_g": tot_g,
             "unit": "g",
-            "is_staple": is_staple,
-            "is_present": is_present,
+            "is_staple": is_staple or c == DRINKING_WATER_CODE,
+            "is_present": is_present or c == DRINKING_WATER_CODE,
         }
 
-        if is_staple and is_to_taste:
+        if c == DRINKING_WATER_CODE or (is_staple and is_to_taste):
             staple_ings.append(item_info)
         elif is_present:
             matched_ings.append(item_info)

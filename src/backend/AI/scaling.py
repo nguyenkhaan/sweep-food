@@ -7,6 +7,9 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+DRINKING_WATER_CODE = "20002"  # Plain cooking water, not stock or other liquids.
+CHICKEN_EGG_CODE = "9001"
+CHICKEN_EGG_GRAMS = 55  # Estimated mass of one whole chicken egg in the recipe catalog.
 SEASONING_CATEGORY_NAME = "Gia vị, nước chấm"
 SEASONING_EXPONENT = 0.7
 

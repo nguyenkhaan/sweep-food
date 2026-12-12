@@ -199,6 +199,12 @@ abstract class AppL10n {
   /// **'Chưa xác định'**
   String get availabilityUnknown;
 
+  /// No description provided for @dishVegetarianConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món không phù hợp với chế độ ăn chay'**
+  String get dishVegetarianConflict;
+
   /// No description provided for @availabilitySufficient.
   ///
   /// In vi, this message translates to:

@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider, ProviderContainer;
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/dishes/data/repositories/recipe_availability_repository.dart';
@@ -56,4 +57,6 @@ final recipeAvailabilityProvider = FutureProvider.autoDispose
         }
         return value;
       });
-    });
+    }, retry: (attempt, error) => error is ConflictFailure
+        ? null
+        : ProviderContainer.defaultRetry(attempt, error));

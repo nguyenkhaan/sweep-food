@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from AI.scaling import DRINKING_WATER_CODE
 from src.model.cooking_consumption_model import CookingConsumptionModel
 from src.model.cooking_session_model import CookingSessionModel
 from src.model.enum_model import (
@@ -175,12 +176,14 @@ class CookingHelper:
         scale = _serving_scale(cooking_session.servings, recipe.default_servings)
         batch_by_id = {batch.id: batch for batch in locked_batches}
         for line, ingredient in recipe_ingredients:
-            if is_excluded_line(line) or is_optional_line(line, ingredient):
+            if (ingredient.source_code == DRINKING_WATER_CODE
+                    or is_excluded_line(line) or is_optional_line(line, ingredient)):
                 continue
             required = float(scale_recipe_ingredient_quantity(line, ingredient, scale))
             consumed = sum(
                 convert_quantity(
-                    item.quantity, batch_by_id[item.inventory_batch_id].unit, line.unit
+                    item.quantity, batch_by_id[item.inventory_batch_id].unit, line.unit,
+                    ingredient.source_code,
                 )
                 for item in resolved
                 if item.recipe_ingredient_id == line.id
@@ -297,6 +300,7 @@ class CookingHelper:
         for line, ingredient in recipe_ingredients:
             if is_excluded_line(line):
                 continue
+            water = ingredient.source_code == DRINKING_WATER_CODE
             optional = is_optional_line(line, ingredient)
             try:
                 source_quantity = Decimal(str(line.required_quantity))
@@ -319,23 +323,32 @@ class CookingHelper:
                         unit=line.unit,
                         available_quantity=None,
                         missing_quantity=None,
-                        state="unknown",
-                        is_optional=optional,
+                        state="sufficient" if water else "unknown",
+                        is_optional=optional or water,
                     )
                 )
-                if not optional and overall != "shortage":
+                if water:
+                    has_evaluable_line = True
+                elif not optional and overall != "shortage":
                     overall = "unknown"
                 continue
             has_evaluable_line = True
+            if water:
+                items.append(RecipeAvailabilityItemDTO(
+                    recipe_ingredient_id=line.id, ingredient_name=ingredient.name,
+                    required_quantity=required, unit=line.unit, available_quantity=required,
+                    missing_quantity=0, state="sufficient", is_optional=optional,
+                ))
+                continue
             candidates = self._to_fefo_candidates(batches, line, ingredient, remaining)
             allocation = self.fefo_service.allocate(
                 required, line.unit, candidates, now
             )
             available = sum(
-                convert_quantity(candidate.current_quantity, candidate.unit, line.unit)
+                convert_quantity(candidate.current_quantity, candidate.unit, line.unit, candidate.source_code)
                 for candidate in candidates
                 if (candidate.expires_at is None or candidate.expires_at > now)
-                and are_units_compatible(candidate.unit, line.unit)
+                and are_units_compatible(candidate.unit, line.unit, candidate.source_code)
             )
             for deduction in allocation.allocations:
                 remaining[deduction.batch_id] -= deduction.batch_quantity
@@ -420,6 +433,8 @@ class CookingHelper:
                     display_unit=disp_unit,
                 )
             )
+            if ingredient.source_code == DRINKING_WATER_CODE:
+                continue
             allocation_result = self.fefo_service.allocate(
                 required_quantity,
                 recipe_ingredient.unit,
@@ -600,7 +615,7 @@ class CookingHelper:
             batch.id: batch.current_quantity for batch in locked_batches
         }
         for recipe_ingredient, ingredient in recipe_ingredients:
-            if is_excluded_line(recipe_ingredient):
+            if ingredient.source_code == DRINKING_WATER_CODE or is_excluded_line(recipe_ingredient):
                 continue
             seasoning = is_optional_line(recipe_ingredient, ingredient)
             allocation_result = self.fefo_service.allocate(
@@ -641,7 +656,7 @@ class CookingHelper:
         line_by_recipe_ingredient_id = {
             recipe_ingredient.id: (recipe_ingredient, ingredient)
             for recipe_ingredient, ingredient in recipe_ingredients
-            if not is_excluded_line(recipe_ingredient)
+            if ingredient.source_code != DRINKING_WATER_CODE and not is_excluded_line(recipe_ingredient)
         }
         batch_by_id = {batch.id: batch for batch in locked_batches}
         now = datetime.now(UTC)
@@ -704,7 +719,7 @@ class CookingHelper:
             raise InvalidCookingConsumptionError(
                 "Expired inventory batch cannot be consumed"
             )
-        if not are_units_compatible(batch.unit, recipe_ingredient.unit):
+        if not are_units_compatible(batch.unit, recipe_ingredient.unit, ingredient.source_code):
             raise InvalidCookingConsumptionError("Batch unit is incompatible")
         if quantity > batch.current_quantity + _QUANTITY_EPSILON:
             raise InsufficientInventoryError()
@@ -723,6 +738,7 @@ class CookingHelper:
                 unit=batch.unit,
                 expires_at=batch.expires_at,
                 created_at=batch.created_at,
+                source_code=ingredient.source_code,
             )
             for batch in batches
             if remaining_by_batch[batch.id] > _QUANTITY_EPSILON

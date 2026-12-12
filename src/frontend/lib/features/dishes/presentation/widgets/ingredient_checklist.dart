@@ -17,6 +17,7 @@ class IngredientChecklist extends StatelessWidget {
     required this.ingredients,
     this.seasonings = const [],
     this.availability,
+    this.vegetarianConflict = false,
     this.adaptations = const [],
     super.key,
   });
@@ -24,6 +25,7 @@ class IngredientChecklist extends StatelessWidget {
   final List<DishIngredient> ingredients;
   final List<DishIngredient> seasonings;
   final RecipeAvailability? availability;
+  final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
 
   @override
@@ -36,12 +38,21 @@ class IngredientChecklist extends StatelessWidget {
     final l10n = context.l10n;
     var total = 0;
     if (items != null) {
+      final counts = {
+        for (final row in ingredients.followedBy(seasonings))
+          if (row.recipeIngredientId != null && row.displayUnit == 'quả' &&
+              row.displayQuantity != null && row.displayQuantity! > 0 &&
+              row.displayQuantity!.isFinite)
+            row.recipeIngredientId!: row.quantityLabel,
+      };
+      String? cookingAmount(RecipeAvailabilityItem item) =>
+          counts[item.id] ?? _amount(item.requiredQuantity, item.unit);
       for (final item in items) {
         if (!item.isChecklistMain) {
           final stock = item.isOptional ? null : _stock(item);
           (item.isOptional ? spices : herbs).add((
             item.name,
-            _amount(item.requiredQuantity, item.unit),
+            cookingAmount(item),
             stock == null ? null : _stockDetail(context, item, stock),
             stock,
           ));
@@ -55,7 +66,7 @@ class IngredientChecklist extends StatelessWidget {
           mainRows.add(
             _IngredientRow(
               name: item.name,
-              amount: _amount(item.requiredQuantity, item.unit),
+              amount: cookingAmount(item),
               stock: stock,
               detail: _stockDetail(context, item, stock),
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
@@ -67,12 +78,13 @@ class IngredientChecklist extends StatelessWidget {
       for (final item in ingredients) {
         final amount = item.quantityKnown ? item.quantityLabel : null;
         if (isAromaticHerb(item.name)) {
-          herbs.add((item.name, amount, l10n.availabilityUnknown, _Stock.unknown));
+          herbs.add((item.name, amount, vegetarianConflict ? null : l10n.availabilityUnknown, _Stock.unknown));
         } else {
           mainRows.add(
             _IngredientRow(
               name: item.name,
               amount: amount,
+              detail: vegetarianConflict ? null : l10n.availabilityUnknown,
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
             ),
           );
@@ -94,6 +106,10 @@ class IngredientChecklist extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (vegetarianConflict) ...[
+          Text(l10n.dishVegetarianConflict, style: context.text.titleSmall),
+          Gap.gapSm,
+        ],
         if (total > 0) ...[
           Text(l10n.dishReadyCount(ready, total), style: secondaryStyle),
           Gap.gapXs,
@@ -161,7 +177,7 @@ class IngredientChecklist extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            if (amount != null || detail == null)
+                            if (amount != null || (detail == null && !vegetarianConflict))
                               Text(
                                 amount ?? l10n.availabilityUnknown,
                                 textAlign: TextAlign.end,
@@ -317,13 +333,14 @@ class _IngredientRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                Text(
-                  detail ?? context.l10n.availabilityUnknown,
-                  textAlign: TextAlign.end,
-                  style: AppTypography.tabular(
-                    context.text.bodySmall?.copyWith(color: color),
+                if (detail != null)
+                  Text(
+                    detail!,
+                    textAlign: TextAlign.end,
+                    style: AppTypography.tabular(
+                      context.text.bodySmall?.copyWith(color: color),
+                    ),
                   ),
-                ),
               ],
             ),
           ),

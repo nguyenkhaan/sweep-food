@@ -348,6 +348,8 @@ GET    /inventory/ledger                           (auth, ?batch_id=&event_type=
 
 `GET /inventory/ledger` giữ nguyên định lượng từng lô và bổ sung các trường đọc tùy chọn: `ingredient_id`, `ingredient_name`, `recipe_id`, `recipe_name`, `shopping_session_id`. `cooking_session_id` nhận diện lần nấu; `inventory_batch_id` chỉ nhận diện lô, không phải lần thao tác. Chỉ tra cứu lô và phiên nấu thuộc tài khoản hiện tại.
 
+Khi tạo lô, `TABLESPOON` (15 ml), `TEASPOON` (5 ml), `FRUIT` (quả), `ROOT` (củ) là đơn vị nhập, không phải đơn vị lưu. Backend ưu tiên hệ số ước lượng theo mã nguyên liệu; khi chưa có hệ số thì lưu muỗng bằng `ML`, quả/củ bằng `PIECE`. Lô, sổ kho và các điều chỉnh dùng đơn vị chuẩn đã trả về; không suy ngược các lô `OTHER` cũ.
+
 **Tạo batch:**
 ```json
 {

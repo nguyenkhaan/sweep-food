@@ -67,6 +67,10 @@ class AppL10nEn extends AppL10n {
   String get availabilityUnknown => 'Unknown';
 
   @override
+  String get dishVegetarianConflict =>
+      'This dish is not suitable for a vegetarian diet';
+
+  @override
   String get availabilitySufficient => 'Sufficient';
 
   @override

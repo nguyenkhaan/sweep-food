@@ -262,7 +262,7 @@ class RecommendationAIService:
                 _StockBatch(
                     batch_id=batch_id,
                     source_code=source_code,
-                    grams=_grams(quantity, unit),
+                    grams=_grams(quantity, unit, source_code),
                     expires_at=expires_at,
                     created_at=created_at,
                 )
@@ -458,9 +458,9 @@ def _hours_until(expires_at: datetime | None, now: datetime) -> float | None:
     return round(max(0.0, (expires_at - now).total_seconds() / 3600), 1)
 
 
-def _grams(quantity: float, unit: MeasurementUnit) -> float | None:
-    """Convert mass to grams and volume at water density; count units stay unknown."""
+def _grams(quantity: float, unit: MeasurementUnit, source_code: str | None = None) -> float | None:
+    """Return gram-equivalent stock only for supported units and catalog conversions."""
     for reference_unit in (MeasurementUnit.GRAM, MeasurementUnit.ML):
-        if are_units_compatible(unit, reference_unit):
-            return convert_quantity(quantity, unit, reference_unit)
+        if are_units_compatible(unit, reference_unit, source_code):
+            return convert_quantity(quantity, unit, reference_unit, source_code)
     return None

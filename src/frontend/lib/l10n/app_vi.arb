@@ -17,6 +17,7 @@
   "availabilityPantry": "Trong tủ",
   "availabilityMissing": "Thiếu",
   "availabilityUnknown": "Chưa xác định",
+  "dishVegetarianConflict": "Món không phù hợp với chế độ ăn chay",
   "availabilitySufficient": "Đủ",
   "availabilityShortage": "Thiếu nguyên liệu",
   "availabilityDemo": "Dữ liệu minh họa — không phải tủ thực tế",

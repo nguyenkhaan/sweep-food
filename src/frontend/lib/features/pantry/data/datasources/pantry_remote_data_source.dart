@@ -181,7 +181,7 @@ class PantryRemoteDataSource {
     else
       'custom_name': d.name.trim(),
     'quantity': d.quantity,
-    'unit': d.unit.backendWire,
+    'unit': d.unit.inventoryWire,
     'storage_mode': d.storageTier.backendWire,
     if (d.packedDate != null)
       'packaged_at': d.packedDate!.toUtc().toIso8601String(),

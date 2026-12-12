@@ -7,6 +7,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
@@ -318,6 +319,8 @@ class _DishDetailBody extends ConsumerWidget {
                       dish: dish,
                       servings: servings,
                       availability: availability,
+                      vegetarianConflict: !availabilityState.isLoading &&
+                          _vegetarianConflict(availabilityState.error, dishId),
                       adaptations: suggestion?.adaptations ?? const [],
                       isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
@@ -513,6 +516,7 @@ class _IngredientsCard extends StatelessWidget {
     required this.dish,
     required this.servings,
     required this.availability,
+    required this.vegetarianConflict,
     required this.isDemo,
     required this.onServingsChanged,
     this.adaptations = const [],
@@ -521,6 +525,7 @@ class _IngredientsCard extends StatelessWidget {
   final Dish dish;
   final int servings;
   final RecipeAvailability? availability;
+  final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
   final bool isDemo;
   final ValueChanged<int> onServingsChanged;
@@ -617,6 +622,7 @@ class _IngredientsCard extends StatelessWidget {
               ingredients: dish.mainIngredients,
               seasonings: dish.seasonings,
               availability: availability,
+              vegetarianConflict: vegetarianConflict,
               adaptations: adaptations,
             ),
           ),
@@ -743,6 +749,11 @@ Dish _withRecommendationContext(Dish dish, DishSuggestion? suggestion) {
   );
 }
 
+// The safety API returns 409 with the first blocking decision after the ID.
+bool _vegetarianConflict(Object? error, String dishId) =>
+    error is ConflictFailure &&
+    error.message.startsWith('Recipe $dishId: vegetarian (CONFLICT):');
+
 Future<void> _previewCookDish(
   BuildContext context,
   WidgetRef ref,
@@ -785,9 +796,11 @@ Future<void> _previewCookDish(
       preview: preview,
       dishName: dish.name,
     );
-  } catch (_) {
+  } catch (error) {
     if (context.mounted) {
-      AppSnack.show(context, context.l10n.safetyCookUnavailable);
+      AppSnack.show(context, _vegetarianConflict(error, dish.id)
+          ? context.l10n.dishVegetarianConflict
+          : context.l10n.safetyCookUnavailable);
     }
   }
 }

@@ -205,6 +205,29 @@ async def test_create_custom_batch_persists_initial_stock_atomically() -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(("code", "unit", "expected_qty", "expected_unit"), [
+    ("12014", "TABLESPOON", 25.2, MeasurementUnit.GRAM),
+    ("13017", "TEASPOON", 12, MeasurementUnit.GRAM),
+    ("13046", "TABLESPOON", 16, MeasurementUnit.GRAM),
+    (None, "TEASPOON", 10, MeasurementUnit.ML),
+    ("4005", "FRUIT", 220, MeasurementUnit.GRAM),
+    ("4039", "ROOT", 300, MeasurementUnit.GRAM),
+    ("99999", "ROOT", 2, MeasurementUnit.PIECE),
+])
+async def test_kitchen_unit_persists_canonical_stock_and_ledger(code, unit, expected_qty, expected_unit):
+    ingredient = MasterIngredientModel(id=USER_ID, name="Test", source_code=code)
+    database = FakeDatabaseSession([FakeResult(None), FakeResult(ingredient), FakeResult(ingredient)])
+    response = await InventoryService(cast(AsyncSession, database)).create_batch(
+        USER_ID, CreateInventoryBatchRequestDTO(master_ingredient_id=ingredient.id,
+        quantity=2, unit=unit, unit_cost=500, storage_mode=StorageMode.REFRIGERATED), "kitchen-unit",
+    )
+    ledger = next(i for i in database.added if isinstance(i, InventoryLedgerEntryModel))
+    assert response.current_quantity == ledger.quantity_delta == pytest.approx(expected_qty)
+    assert response.unit == ledger.unit == expected_unit
+    assert response.unit_cost * response.current_quantity == pytest.approx(1000)
+
+
+@pytest.mark.anyio
 async def test_create_catalog_batch_without_printed_expiry_is_not_estimated() -> None:
     """A missing package date stays unknown even when a seeded shelf-life rule exists."""
     ingredient_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b208")

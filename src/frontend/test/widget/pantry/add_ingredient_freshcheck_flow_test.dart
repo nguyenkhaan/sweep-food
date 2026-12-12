@@ -175,6 +175,16 @@ void main() {
       expect(find.text('Nhập hạn'), findsOneWidget);
       expect(find.text('Kiểm tra hạn nhanh'), findsOneWidget);
 
+      await tester.tap(find.text('g').hitTestable().first);
+      await tester.pumpAndSettle();
+      final tablespoon = find.text('muỗng canh').last;
+      await tester.ensureVisible(tablespoon);
+      await tester.tap(tablespoon);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), '2');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
       // FreshCheck: answer, preview, accept.
       await tester.tap(find.text('Kiểm tra hạn nhanh'));
       await tester.pumpAndSettle();
@@ -201,6 +211,8 @@ void main() {
               ).captured.single
               as Map<String, dynamic>;
       expect(created['master_ingredient_id'], 'ing-7');
+      expect(created['unit'], 'TABLESPOON');
+      expect(created['quantity'], 2);
       expect(created.containsKey('custom_name'), isFalse);
       // The FreshCheck estimate is never sent as a printed expiry date.
       expect(created.containsKey('expires_at'), isFalse);

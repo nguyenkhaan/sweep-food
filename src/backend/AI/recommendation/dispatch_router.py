@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
+from AI.kitchen_measures import gram_factor
+
 DispatchRoute = Literal[
     "SINGLE_MEAL_LTR",
     "RESIDUAL_SLOT_LTR",
@@ -23,9 +25,10 @@ _UNIT_TO_GRAMS: dict[str, float] = {
 }
 
 
-def normalize_stock_quantity_g(quantity: float, unit: str) -> float:
-    """Convert GRAM/KG/ML/LITER to gram-equivalent; keep count units as 0.0 for ranker."""
-    factor = _UNIT_TO_GRAMS.get(unit.strip().upper())
+def normalize_stock_quantity_g(quantity: float, unit: str, source_code: str | None = None) -> float:
+    """Convert supported inventory quantities to gram-equivalents for ranking."""
+    unit = unit.strip().upper()
+    factor = gram_factor(unit, source_code) or _UNIT_TO_GRAMS.get(unit)
     if factor is None:
         return 0.0
     return max(0.0, float(quantity) * factor)
