@@ -420,24 +420,24 @@ def invalidate_catalog_snapshot() -> None:
 
 async def warm_up(session: AsyncSession) -> None:
     """Lifespan warm-up: loads snapshot from DB if available, else stays lazy."""
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT, _SNAPSHOT_FINGERPRINT
     try:
         async with _SNAPSHOT_LOCK:
             fingerprint = await catalog_fingerprint(session)
             snapshot = await load_snapshot(session)
-            if snapshot.recipes:
-                global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT, _SNAPSHOT_FINGERPRINT
-                _SNAPSHOT_CACHE = snapshot
-                _SNAPSHOT_LOADED_AT = monotonic()
-                _SNAPSHOT_FINGERPRINT = fingerprint
-        if snapshot.recipes:
-            logger.info(
-                "Catalog snapshot warmed up from database (%d recipes, revision %s).",
-                len(snapshot.recipes),
-                snapshot.revision,
-            )
-        else:
-            logger.info("Catalog database empty on startup; staying lazy.")
+            _SNAPSHOT_CACHE = snapshot
+            _SNAPSHOT_LOADED_AT = monotonic()
+            _SNAPSHOT_FINGERPRINT = fingerprint
+    except CatalogNotLoadedError:
+        logger.info("Catalog database empty on startup; staying lazy.")
+        return
     except SQLAlchemyError as exc:
         logger.warning(
             "Catalog warm-up skipped (database query failed): %s", exc
         )
+        return
+    logger.info(
+        "Catalog snapshot warmed up from database (%d recipes, revision %s).",
+        len(snapshot.recipes),
+        snapshot.revision,
+    )

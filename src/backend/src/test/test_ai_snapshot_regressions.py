@@ -495,3 +495,14 @@ async def test_missing_primary_nutrients_remain_unknown(catalog_rows) -> None:
     assert snapshot.master_by_code["RAU001"]["energy_kcal"] is None
     assert snapshot.master_by_code["RAU001"]["protein_g"] is None
     assert snapshot.master_by_code["RAU001"]["sodium_mg"] is None
+
+
+@pytest.mark.anyio
+async def test_warm_up_stays_lazy_when_catalog_is_empty(catalog_rows, clock) -> None:
+    catalog_rows["RecipeModel"].clear()
+    session = _CatalogSession(catalog_rows)
+    await warm_up(session.as_async_session())
+    assert snapshot_module._SNAPSHOT_CACHE is None
+    assert snapshot_module._SNAPSHOT_FINGERPRINT is None
+    with pytest.raises(CatalogNotLoadedError):
+        await get_catalog_snapshot()

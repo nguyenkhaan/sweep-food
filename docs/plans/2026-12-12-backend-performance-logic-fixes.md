@@ -122,7 +122,7 @@ Lỗi: `warm_up` chỉ bắt `SQLAlchemyError` nhưng `load_snapshot` ném `Cata
 - Modify: `src/backend/src/app.py:49-73`
 - Test: `src/backend/src/test/test_ai_snapshot_regressions.py`
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_warm_up_stays_lazy_when_catalog_is_empty(monkeypatch) -> None:
@@ -132,13 +132,14 @@ async def test_warm_up_stays_lazy_when_catalog_is_empty(monkeypatch) -> None:
     assert snapshot_module._SNAPSHOT_CACHE is None
 ```
 
-- [ ] **Step 2: Chạy** → FAIL (CatalogNotLoadedError lọt ra).
+- [x] **Step 2: Chạy** → FAIL (CatalogNotLoadedError lọt ra).
 
-- [ ] **Step 3: Sửa** `warm_up`: bắt thêm `CatalogNotLoadedError` → `logger.info("Catalog database empty on startup; staying lazy.")`; xoá nhánh `else` chết. `lifespan`: đưa khối `async with db_session.session() as warm_session: await warm_up(...)` vào bên trong `try:` hiện có (trước `yield`) để `finally` luôn đóng Redis/DB.
+- [x] **Step 3: Sửa** `warm_up`: bắt thêm `CatalogNotLoadedError` → `logger.info("Catalog database empty on startup; staying lazy.")`; xoá nhánh `else` chết. `lifespan`: đưa khối `async with db_session.session() as warm_session: await warm_up(...)` vào bên trong `try:` hiện có (trước `yield`) để `finally` luôn đóng Redis/DB.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py src/test/test_health.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_ai_snapshot_regressions.py src/test/test_health.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `fix(catalog): stay lazy on empty catalog at startup`
+- [x] **Đã thực hiện (2026-12-12).** Thêm `src/test/test_app_lifespan.py` (pool DB/Redis được đóng khi warm-up lỗi); toàn bộ suite 1170 passed.
+- [x] **Step 5: Commit** `fix(catalog): stay lazy on empty catalog at startup`
 
 ---
 
