@@ -82,8 +82,10 @@ jobs:
           ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
         run: python3 tool/android_release.py prepare-secrets
       - name: Build production APK
+        # Let Flutter regenerate the release-only plugin registrant.
+        # --no-pub can retain integration_test from a preceding pub get.
         run: >-
-          flutter build apk --release --no-pub
+          flutter build apk --release
           --dart-define-from-file=config/prod.json
           --obfuscate --split-debug-info=build/symbols/${{ steps.app.outputs.version }}
       - name: Verify signing, merged permissions and package symbols
