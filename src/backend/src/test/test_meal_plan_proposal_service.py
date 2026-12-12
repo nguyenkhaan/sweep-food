@@ -204,7 +204,7 @@ async def test_confirmation_reports_changed_restriction_line(monkeypatch):
     snapshot.ingredients_by_recipe[str(recipe_id)] = [{"id": "sauce", "cleaned_name": "dầu mè"}]
     async def load_snapshot(_session):
         return snapshot
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
     assert error.value.status_code == 409
@@ -222,7 +222,7 @@ async def test_confirmation_does_not_save_a_partial_sodium_estimate(monkeypatch)
     async def load_snapshot(_session):
         return snapshot
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
     assert error.value.status_code == 409 and "UNKNOWN" in error.value.detail
@@ -242,7 +242,7 @@ async def test_confirmation_rechecks_avoided_ingredient_in_steps(monkeypatch):
     async def load_snapshot(_session):
         return snapshot
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
     assert error.value.status_code == 409
@@ -260,7 +260,7 @@ async def test_confirmation_rejects_changed_allergy_without_writes(monkeypatch):
         snapshot = _snapshot(recipe_id)
         snapshot.ingredients_by_recipe[str(recipe_id)] = [{"cleaned_name": "đậu phộng"}]
         return snapshot
-    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.load_snapshot', load_snapshot)
+    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot', load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
     assert error.value.status_code == 409
@@ -274,7 +274,7 @@ async def test_confirmation_rejects_occupied_slot_without_writes(monkeypatch):
     session = _Session([plan, {}, [(date(2026, 12, 7), MealSlot.LUNCH)]])
     async def load_snapshot(_session):
         return _snapshot(recipe_id)
-    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.load_snapshot', load_snapshot)
+    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot', load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
     assert error.value.status_code == 409
@@ -304,7 +304,7 @@ async def test_confirmation_commits_all_items_in_one_transaction(monkeypatch, pr
     async def load_snapshot(_session):
         return snapshot
 
-    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.load_snapshot', load_snapshot)
+    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot', load_snapshot)
     first_item = _request(first).items[0]
     second_item = _request(second).items[0]
     request = ConfirmProposalRequestDTO(items=[first_item, second_item])
@@ -331,7 +331,7 @@ async def test_proposal_confirmation_shopping_and_cooking_share_requirements(mon
         ends_on=date(2026, 12, 13)), {}, []])
     async def load_snapshot(_session):
         return snapshot
-    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.load_snapshot', load_snapshot)
+    monkeypatch.setattr('src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot', load_snapshot)
     await MealPlanProposalService(session).confirm(
         uuid4(), plan_id, ConfirmProposalRequestDTO(items=[{
             "recipe_id": proposed[0]["recipe_id"],

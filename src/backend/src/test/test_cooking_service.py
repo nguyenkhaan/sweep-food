@@ -235,6 +235,9 @@ async def test_preview_scales_recipe_and_does_not_write_inventory() -> None:
     assert response.nutrition_estimate.calories is None
     assert database.rollback_count == 0
     assert not database.write_method_called
+    profile_query = str(database.statements[1].compile())
+    assert "users.preferences" in profile_query
+    assert "FOR UPDATE" not in profile_query
 
 
 @pytest.mark.anyio
@@ -276,6 +279,9 @@ async def test_recipe_availability_is_read_only_and_scales_servings() -> None:
     assert result.items[0].missing_quantity == 500
     assert batch.current_quantity == 1
     assert not database.write_method_called
+    profile_query = str(database.statements[0].compile())
+    assert "users.preferences" in profile_query
+    assert "FOR UPDATE" not in profile_query
     batch_query = database.statements[-1].compile()
     assert USER_ID in batch_query.params.values()
     assert "inventory_batches.user_id" in str(batch_query)

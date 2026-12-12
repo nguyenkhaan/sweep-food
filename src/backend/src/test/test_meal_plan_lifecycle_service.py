@@ -23,6 +23,7 @@ from src.module.meal_plans.meal_plan_dto import (
     CreateMealPlanItemRequestDTO,
     UpdateMealPlanItemRequestDTO,
 )
+from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
 from src.module.meal_plans.meal_plan_service import (
     MealPlanConflictError,
     MealPlanService,
@@ -163,7 +164,7 @@ async def test_update_keeps_an_unused_planned_item_editable(monkeypatch) -> None
     async def load_snapshot(_session):
         return SimpleNamespace(recipes_by_id={}, ingredients_by_recipe={}, master_by_code={})
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.get_catalog_snapshot", load_snapshot)
     service = MealPlanService(cast(AsyncSession, database))
 
     response = await service.update_item(
@@ -216,7 +217,7 @@ async def test_manual_plan_write_rechecks_saved_restrictions(monkeypatch, operat
             snapshot.ingredients_by_recipe[str(RECIPE_ID)] = [{"cleaned_name": "dầu mè"}]
         return snapshot
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.get_catalog_snapshot", load_snapshot)
     service = MealPlanService(cast(AsyncSession, database))
     with pytest.raises(HTTPException) as error:
         if operation == "add":
@@ -258,7 +259,7 @@ async def test_swap_rejects_recipe_after_allergy_change_without_mutation(monkeyp
             master_by_code={},
         )
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.get_catalog_snapshot", load_snapshot)
     service = MealPlanService(cast(AsyncSession, database))
     with pytest.raises(HTTPException) as error:
         await service.update_item(
@@ -292,7 +293,7 @@ async def test_swap_rechecks_avoided_ingredient_in_steps(monkeypatch):
             master_by_code={},
         )
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.get_catalog_snapshot", load_snapshot)
     with pytest.raises(HTTPException) as error:
         await MealPlanService(cast(AsyncSession, database)).update_item(
             USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(recipe_id=replacement_id),
@@ -300,3 +301,82 @@ async def test_swap_rechecks_avoided_ingredient_in_steps(monkeypatch):
     assert error.value.status_code == 409
     assert "tương ớt" in error.value.detail
     assert item.recipe_id == RECIPE_ID and database.commit_count == 0
+
+
+@dataclass
+class _RecordingSession:
+    """Record executed statements and return a stored restriction profile."""
+
+    profile: dict[str, object]
+    executed: list[object] = field(default_factory=list)
+
+    async def execute(self, statement: object) -> _ScalarResult:
+        self.executed.append(statement)
+        return _ScalarResult(self.profile)
+
+
+@pytest.mark.anyio
+async def test_plan_recipe_check_uses_cached_snapshot(monkeypatch) -> None:
+    """The safety gate reads the process cache instead of reloading the catalog."""
+    database = _RecordingSession({"allergies": ["sesame"]})
+    snapshot_sessions: list[object] = []
+
+    async def get_catalog_snapshot(session):
+        snapshot_sessions.append(session)
+        return _safety_snapshot()
+
+    async def load_snapshot(_session):
+        raise AssertionError("the safety check must not reload the catalog")
+
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.get_catalog_snapshot",
+        get_catalog_snapshot,
+    )
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.load_snapshot",
+        load_snapshot,
+        raising=False,
+    )
+
+    await ensure_plan_recipe_allowed(cast(AsyncSession, database), USER_ID, RECIPE_ID)
+
+    assert snapshot_sessions == [database]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("lock_profile", "locked"), [(True, True), (False, False)])
+async def test_plan_recipe_check_locks_profile_only_when_requested(
+    monkeypatch, lock_profile, locked
+) -> None:
+    """Read-only callers can check safety without locking the user row."""
+    database = _RecordingSession({"allergies": ["sesame"]})
+
+    async def get_catalog_snapshot(_session):
+        return _safety_snapshot()
+
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.get_catalog_snapshot",
+        get_catalog_snapshot,
+    )
+
+    await ensure_plan_recipe_allowed(
+        cast(AsyncSession, database), USER_ID, RECIPE_ID, lock_profile=lock_profile
+    )
+
+    assert ("FOR UPDATE" in str(database.executed[0])) is locked
+
+
+@pytest.mark.anyio
+async def test_plan_recipe_check_skips_snapshot_without_restrictions(monkeypatch) -> None:
+    """Users without restrictions never touch the catalog snapshot."""
+    database = _RecordingSession({})
+
+    async def get_catalog_snapshot(_session):
+        raise AssertionError("snapshot must not be read without restrictions")
+
+    monkeypatch.setattr(
+        "src.module.meal_plans.meal_plan_safety.get_catalog_snapshot",
+        get_catalog_snapshot,
+    )
+
+    await ensure_plan_recipe_allowed(cast(AsyncSession, database), USER_ID, RECIPE_ID)

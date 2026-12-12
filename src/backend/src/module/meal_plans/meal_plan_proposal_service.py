@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.snapshot import get_catalog_snapshot, load_snapshot
+from AI.catalog.snapshot import get_catalog_snapshot
 from AI.meal_planning.optimizer import Stock, requirements, solve
 from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.dispatch_router import (
@@ -233,7 +233,7 @@ class MealPlanProposalService:
             if plan is None:
                 raise HTTPException(404, "Meal plan was not found")
             profile = await load_plan_profile(self.session, user_id, lock=True)
-            snapshot = await load_snapshot(self.session)
+            snapshot = await get_catalog_snapshot(self.session)
             categories = {code: str(row.get("category_vi") or "") for code, row in snapshot.master_by_code.items()}
             existing = (await self.session.execute(select(MealPlanItemModel.planned_for, MealPlanItemModel.meal_slot).where(MealPlanItemModel.meal_plan_id == plan_id))).all()
             occupied = set(existing)

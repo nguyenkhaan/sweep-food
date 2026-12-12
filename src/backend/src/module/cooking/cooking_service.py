@@ -82,7 +82,7 @@ class CookingService:
         """Check safe recipe stock without flushing or changing the session."""
         with self.db_session.no_autoflush:
             await ensure_plan_recipe_allowed(
-                self.db_session, user_id, request.recipe_id
+                self.db_session, user_id, request.recipe_id, lock_profile=False
             )
             recipe = await self._find_recipe(request.recipe_id)
             ingredients = await self._find_recipe_ingredients(recipe.id)
@@ -103,7 +103,10 @@ class CookingService:
                 request.meal_plan_item_id,
             )
             await ensure_plan_recipe_allowed(
-                self.db_session, user_id, meal_plan_item.recipe_id
+                self.db_session,
+                user_id,
+                meal_plan_item.recipe_id,
+                lock_profile=False,
             )
             recipe = await self._find_recipe(meal_plan_item.recipe_id)
             recipe_ingredients = await self._find_recipe_ingredients(recipe.id)
