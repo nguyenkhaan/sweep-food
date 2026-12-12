@@ -1,4 +1,29 @@
-# Exported from Render on 2026-12-12T09:05:41Z
+# Render Blueprint — bản CLONE của production dùng cho ĐO TẢI (K6).
+#
+# Đủ 4 service như production (API, worker, WireMock, Redis), cùng image, cùng gói,
+# cùng region. Tên có hậu tố "-perf" để Render tạo service MỚI; nếu dùng lại tên
+# production, Render sẽ cố chuyển service production sang project này và báo lỗi
+# "cannot move service out of environment with linked env groups".
+#
+# Biến môi trường: dùng CHUNG env group production (sweep-food-backend-prod), nên giống
+# production. Biến khai báo ở cấp service được ưu tiên hơn biến cùng tên trong group.
+# Chỉ ghi đè những biến bắt buộc phải khác:
+#
+#   DATABASE_URL  (API: Render hỏi khi sync; worker: tự copy từ API)
+#                 Connection string của Neon BRANCH test (pooled, giữ ?ssl=require).
+#                 KHÔNG dùng database production.
+#   REDIS_URL     (tự động) Trỏ vào sweep-food-redis-perf. Nếu dùng chung Redis
+#                 production, worker production và worker perf sẽ lấy job của nhau
+#                 trên cùng hàng đợi ARQ.
+#   FCM_PROVIDER  (worker, tự động = wiremock) Neon branch là bản sao dữ liệu production,
+#                 gồm cả thiết bị của người dùng thật. Để "firebase" thì cron quét hết hạn
+#                 của worker perf sẽ gửi push THẬT lần thứ hai tới người dùng thật.
+#
+# WIREMOCK_URL vẫn lấy từ group (trỏ vào WireMock production — chỉ là mock, vô hại).
+# Muốn API perf dùng WireMock perf: sau khi deploy, copy Internal Address của
+# sweep-food-wiremock-perf và đặt WIREMOCK_URL=http://<internal-address> ở cấp service.
+#
+# Xem hướng dẫn đo tải: src/backend/performance/README.md
 version: "1"
 projects:
 - name: sweep-food-load-perf
@@ -6,43 +31,62 @@ projects:
   - name: Production
     services:
     - type: web
-      name: sweep-food-backend
+      name: sweep-food-backend-perf
       runtime: image
       image:
         url: docker.io/cloudian17/sweep-food-backend:latest
       plan: 0.5c-512mb
       envVars:
       - fromGroup: sweep-food-backend-prod
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: sweep-food-redis-perf
+          property: connectionString
       region: singapore
       preDeployCommand: alembic upgrade head
       healthCheckPath: /api/health/liveness
       autoDeployTrigger: "off"
     - type: worker
-      name: sweep-food-worker
+      name: sweep-food-worker-perf
       runtime: image
       image:
         url: docker.io/cloudian17/sweep-food-backend:latest
       plan: 0.5c-512mb
       envVars:
       - fromGroup: sweep-food-backend-prod
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: sweep-food-backend-perf
+          envVarKey: DATABASE_URL
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: sweep-food-redis-perf
+          property: connectionString
+      - key: FCM_PROVIDER
+        value: wiremock
       region: singapore
       dockerCommand: arq src.module.notification.notification_worker.WorkerSettings
       autoDeployTrigger: "off"
     - type: pserv
-      name: sweep-food-wiremock
+      name: sweep-food-wiremock-perf
       runtime: image
       image:
         url: docker.io/cloudian17/sweep-food-wiremock:latest
       plan: 0.5c-512mb
       envVars:
       - key: JAVA_OPTS
-        sync: false
+        value: -Xmx256m
       - key: WIREMOCK_OPTIONS
-        sync: false
+        value: --port 8080 --no-request-journal --disable-banner
       region: singapore
       autoDeployTrigger: "off"
     - type: keyvalue
-      name: sweep-food-redis
+      name: sweep-food-redis-perf
       plan: free
       region: singapore
       maxmemoryPolicy: noeviction
