@@ -28,7 +28,7 @@
 # Xem hướng dẫn đo tải: src/backend/performance/README.md
 version: "1"
 projects:
-- name: sweep-food-load-perf
+- name: sweep-food-perf
   environments:
   - name: Production
     services:

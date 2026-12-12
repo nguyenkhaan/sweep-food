@@ -64,6 +64,8 @@ eggs/
 # scoped to the backend so they do NOT hide the Flutter app at src/frontend/lib/.
 /src/backend/**/lib/
 /src/backend/**/lib64/
+# Thư viện dùng chung của script đo tải K6 (không phải thư mục Python packaging).
+!/src/backend/performance/scripts/lib/
 parts/
 sdist/
 var/
