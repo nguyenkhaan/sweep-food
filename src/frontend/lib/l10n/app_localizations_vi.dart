@@ -747,7 +747,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String chipToBuy(int count) {
-    return 'Cần mua $count';
+    return 'Ước tính thiếu $count';
   }
 
   @override
@@ -3264,10 +3264,10 @@ class AppL10nVi extends AppL10n {
       'Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.';
 
   @override
-  String get scoreCoreCoverage => 'Độ phủ nguyên liệu chính';
+  String get scoreCoreCoverage => 'Nhóm cốt lõi theo khối lượng';
 
   @override
-  String get scoreSecondaryCoverage => 'Độ phủ nguyên liệu phụ';
+  String get scoreSecondaryCoverage => 'Nhóm phụ theo khối lượng';
 
   @override
   String get persIngredientScallion => 'Hành lá';

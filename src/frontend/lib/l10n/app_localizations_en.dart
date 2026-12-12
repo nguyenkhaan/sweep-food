@@ -753,7 +753,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String chipToBuy(int count) {
-    return 'Buy $count';
+    return 'Estimated missing: $count';
   }
 
   @override
@@ -3294,10 +3294,10 @@ class AppL10nEn extends AppL10n {
       'Cooking once for 2–3 meals saves time, while some prefer constant variety.';
 
   @override
-  String get scoreCoreCoverage => 'Main ingredient coverage';
+  String get scoreCoreCoverage => 'Core coverage by weight';
 
   @override
-  String get scoreSecondaryCoverage => 'Secondary ingredient coverage';
+  String get scoreSecondaryCoverage => 'Secondary coverage by weight';
 
   @override
   String get persIngredientScallion => 'Scallion';

@@ -1402,7 +1402,7 @@ abstract class AppL10n {
   /// No description provided for @chipToBuy.
   ///
   /// In vi, this message translates to:
-  /// **'Cần mua {count}'**
+  /// **'Ước tính thiếu {count}'**
   String chipToBuy(int count);
 
   /// No description provided for @chipNoBuy.
@@ -5890,13 +5890,13 @@ abstract class AppL10n {
   /// No description provided for @scoreCoreCoverage.
   ///
   /// In vi, this message translates to:
-  /// **'Độ phủ nguyên liệu chính'**
+  /// **'Nhóm cốt lõi theo khối lượng'**
   String get scoreCoreCoverage;
 
   /// No description provided for @scoreSecondaryCoverage.
   ///
   /// In vi, this message translates to:
-  /// **'Độ phủ nguyên liệu phụ'**
+  /// **'Nhóm phụ theo khối lượng'**
   String get scoreSecondaryCoverage;
 
   /// No description provided for @persIngredientScallion.
