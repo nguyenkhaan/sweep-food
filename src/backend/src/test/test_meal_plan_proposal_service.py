@@ -420,7 +420,7 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
             self.categories_map = {}
             self.ranker = Ranker()
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.datetime", FixedDateTime)
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
@@ -478,7 +478,7 @@ async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
             self.categories_map = {}
             self.ranker = Ranker()
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
     result = await MealPlanProposalService(session).propose(uuid4(), body)

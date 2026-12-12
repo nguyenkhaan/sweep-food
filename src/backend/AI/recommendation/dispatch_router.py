@@ -108,12 +108,12 @@ def build_stratified_solver_pool(
     urgent_codes = {
         str(it.get("master_ingredient_code") or it.get("code") or "").strip()
         for it in pantry_items
-        if float(it.get("hours_to_expire") or 999.0) <= 48.0
+        if it.get("hours_to_expire") is not None and 0 <= float(it["hours_to_expire"]) <= 48.0
     } - {""}
     horizon_codes = {
         str(it.get("master_ingredient_code") or it.get("code") or "").strip()
         for it in pantry_items
-        if float(it.get("hours_to_expire") or 999.0) > 48.0
+        if it.get("hours_to_expire") is None or float(it["hours_to_expire"]) > 48.0
     } - {""}
 
     # Bucket 1: Urgent 0-48h (quota 20, max 6 per primary code)

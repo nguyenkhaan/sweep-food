@@ -139,6 +139,7 @@ class SuggestionRepositoryImpl implements SuggestionRepository {
                 )
                 .toList(),
             fitReasons: item.fitReasons,
+            personalizationTier: item.personalizationTier,
             adaptations: item.adaptations
                 .map(
                   (a) => CulinaryAdaptation(

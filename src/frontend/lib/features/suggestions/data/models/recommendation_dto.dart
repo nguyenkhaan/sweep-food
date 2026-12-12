@@ -240,6 +240,9 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
     @Default(<RecommendationRescuedItemDto>[])
     List<RecommendationRescuedItemDto> rescuedDetails,
     @JsonKey(name: 'fit_reasons') @Default(<String>[]) List<String> fitReasons,
+    @JsonKey(name: 'personalization_tier')
+    @Default('FIT')
+    String personalizationTier,
     @Default(<CulinaryAdaptationDto>[])
     List<CulinaryAdaptationDto> adaptations,
     @Default('') String explanation,
@@ -329,6 +332,8 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
             .where((e) => e.isNotEmpty)
             .toList() ??
         const <String>[];
+    final personalizationTier =
+        (json['personalization_tier'] ?? 'FIT').toString().trim();
     final adaptations =
         (json['adaptations'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
@@ -354,6 +359,9 @@ abstract class RecommendationItemDto with _$RecommendationItemDto {
       nearExpiryIngredients: nearExpiry,
       rescuedDetails: rescuedDetails,
       fitReasons: fitReasons,
+      personalizationTier: personalizationTier.isEmpty
+          ? 'FIT'
+          : personalizationTier,
       adaptations: adaptations,
       explanation: explanation,
       provider: provider,
@@ -375,11 +383,13 @@ class CulinaryAdaptationDto {
 
   factory CulinaryAdaptationDto.fromJson(Map<String, dynamic> json) =>
       CulinaryAdaptationDto(
-        condition: json['restriction'] as String,
-        action: (json['action'] as String).toLowerCase(),
-        ingredientName: json['ingredient_name'] as String,
-        guidanceVi: json['suggested_display'] as String,
-        guidanceEn: json['suggested_display_en'] as String? ?? '',
+        condition: (json['restriction'] ?? json['condition'] ?? '').toString(),
+        action: (json['action'] ?? 'note').toString().toLowerCase(),
+        ingredientName: (json['ingredient_name'] ?? '').toString(),
+        guidanceVi: (json['suggested_display'] ?? json['guidance_vi'] ?? '')
+            .toString(),
+        guidanceEn: (json['suggested_display_en'] ?? json['guidance_en'] ?? '')
+            .toString(),
       );
 
   final String condition;

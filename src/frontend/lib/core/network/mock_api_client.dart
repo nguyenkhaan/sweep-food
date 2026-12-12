@@ -1614,6 +1614,103 @@ class MockApiClient implements ApiClient {
       // Demo fixtures have no reviewed alternative for a blocked recipe.
       return {'analysis': {'is_mock': true}, 'items': []};
     }
+    if (path == ApiPaths.recommendations) {
+      final data = _clone(await _loadKey('recommendations')) as Map<String, dynamic>;
+      final prefs = _mockProfile['preferences'] as Map<String, dynamic>? ?? const {};
+      final diet = (prefs['diet'] ?? prefs['dietary_preference'])?.toString().trim().toLowerCase();
+      final healthConditions = (prefs['health_conditions'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString().trim().toLowerCase())
+          .toSet();
+      if (diet == 'vegetarian' && data['items'] is List) {
+        final animalPattern = RegExp(
+          r'(thịt|gà|vịt|heo|lợn|bò|cá|tôm|cua|mực|trứng)',
+          caseSensitive: false,
+        );
+        data['items'] = (data['items'] as List).where((item) {
+          if (item is! Map) return false;
+          final text = [
+            item['recipe_name'],
+            item['explanation'],
+            ...(item['near_expiry_ingredients'] is List
+                ? (item['near_expiry_ingredients'] as List)
+                : const []),
+          ].whereType<Object>().join(' ');
+          return !animalPattern.hasMatch(text);
+        }).toList();
+      }
+      if (data['items'] is List) {
+        for (final raw in data['items'] as List) {
+          if (raw is! Map<String, dynamic>) continue;
+          final adaptations = <Map<String, dynamic>>[];
+          if (diet == 'vegetarian') {
+            adaptations.add({
+              'condition': 'an_chay',
+              'action': 'substitute',
+              'ingredient_name': 'nước mắm / dầu hào',
+              'guidance_vi': 'Thay nước mắm thường bằng nước mắm chay hoặc nước tương, dầu hào nấm.',
+              'guidance_en': 'Substitute fish/oyster sauce with vegan fish sauce or mushroom sauce.',
+            });
+          }
+          if (healthConditions.contains('nguoi_tieu_duong')) {
+            adaptations.add({
+              'condition': 'nguoi_tieu_duong',
+              'action': 'reduce',
+              'ingredient_name': 'đường',
+              'guidance_vi': 'Giảm 50% lượng đường và hạn chế sữa đặc khi nêm nếm.',
+              'guidance_en': 'Reduce added sugar by 50% and limit condensed milk.',
+            });
+          }
+          if (healthConditions.contains('nguoi_cao_huyet_ap')) {
+            adaptations.add({
+              'condition': 'nguoi_cao_huyet_ap',
+              'action': 'reduce',
+              'ingredient_name': 'muối / nước mắm',
+              'guidance_vi': 'Giảm 50% muối, nước mắm và hạt nêm để kiểm soát natri.',
+              'guidance_en': 'Cut salt, fish sauce, and seasoning powder by 50% to control sodium.',
+            });
+          }
+          if (healthConditions.contains('nguoi_soi_than')) {
+            adaptations.add({
+              'condition': 'nguoi_soi_than',
+              'action': 'reduce',
+              'ingredient_name': 'muối & thực phẩm giàu oxalat',
+              'guidance_vi': 'Nêm nhạt, giảm muối và uống đủ nước khi dùng món này.',
+              'guidance_en': 'Season lightly, reduce sodium, and stay well hydrated.',
+            });
+          }
+          if (healthConditions.contains('nguoi_dau_da_day')) {
+            adaptations.add({
+              'condition': 'nguoi_dau_da_day',
+              'action': 'omit',
+              'ingredient_name': 'ớt / tiêu / vị chua gắt',
+              'guidance_vi': 'Bỏ ớt, giảm tiêu và hạn chế giấm/chanh để êm dạ dày.',
+              'guidance_en': 'Omit chili, reduce pepper, and go easy on vinegar/lime.',
+            });
+          }
+          if (healthConditions.contains('nguoi_benh_gout')) {
+            adaptations.add({
+              'condition': 'nguoi_benh_gout',
+              'action': 'note',
+              'ingredient_name': 'đạm purin',
+              'guidance_vi': 'Giữ khẩu phần đạm vừa phải và bổ sung rau xanh, nước lọc.',
+              'guidance_en': 'Keep purine-rich protein moderate and pair with greens and water.',
+            });
+          }
+          if (healthConditions.contains('an_kieng_keto_lowcarb')) {
+            adaptations.add({
+              'condition': 'an_kieng_keto_lowcarb',
+              'action': 'reduce',
+              'ingredient_name': 'tinh bột / bột năng',
+              'guidance_vi': 'Giảm hoặc bỏ bột tạo sánh và ăn kèm rau xanh thay cơm trắng.',
+              'guidance_en': 'Reduce or omit starch thickeners and serve with greens instead of white rice.',
+            });
+          }
+          raw['personalization_tier'] = adaptations.isEmpty ? 'FIT' : 'ADAPTABLE';
+          raw['adaptations'] = adaptations;
+        }
+      }
+      return data;
+    }
     final fixture = _postFixtureKey(path);
     if (fixture != null) return _clone(await _loadKey(fixture));
     return _echo(body);

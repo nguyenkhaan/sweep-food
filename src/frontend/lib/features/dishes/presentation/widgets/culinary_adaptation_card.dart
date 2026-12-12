@@ -4,9 +4,13 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
-/// Read-only cooking guidance; pantry and shopping quantities remain unchanged.
+/// Read-only guidance card showing how to adapt a dish for the user's
+/// health conditions or flexible vegetarian diet without mutating pantry/shopping.
 class CulinaryAdaptationCard extends StatelessWidget {
-  const CulinaryAdaptationCard({required this.adaptations, super.key});
+  const CulinaryAdaptationCard({
+    required this.adaptations,
+    super.key,
+  });
 
   final List<CulinaryAdaptation> adaptations;
 
@@ -15,6 +19,13 @@ class CulinaryAdaptationCard extends StatelessWidget {
     'substitute' => l10n.adaptationActionSubstitute,
     'omit' => l10n.adaptationActionOmit,
     _ => l10n.adaptationActionNote,
+  };
+
+  IconData _actionIcon(String action) => switch (action) {
+    'reduce' => Icons.tune_rounded,
+    'substitute' => Icons.swap_horiz_rounded,
+    'omit' => Icons.remove_circle_outline_rounded,
+    _ => Icons.info_outline_rounded,
   };
 
   @override
@@ -38,7 +49,24 @@ class CulinaryAdaptationCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.adaptationCardTitle, style: theme.textTheme.titleSmall),
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                Gap.gapXs,
+                Expanded(
+                  child: Text(
+                    l10n.adaptationCardTitle,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
             Gap.gapXs,
             Text(
               l10n.adaptationCardReadOnlyHint,
@@ -47,15 +75,31 @@ class CulinaryAdaptationCard extends StatelessWidget {
               ),
             ),
             Gap.gapSm,
-            for (final item in adaptations)
+            for (final item in adaptations) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: Gap.xs),
-                child: Text(
-                  '${_actionLabel(item.action, l10n)} (${item.ingredientName}): '
-                  '${item.localizedGuidance(lang)}',
-                  style: theme.textTheme.bodySmall,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        _actionIcon(item.action),
+                        size: 16,
+                        color: theme.colorScheme.secondary,
+                      ),
+                    ),
+                    Gap.gapXs,
+                    Expanded(
+                      child: Text(
+                        '${_actionLabel(item.action, l10n)} (${item.ingredientName}): '
+                        '${item.localizedGuidance(lang)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+            ],
           ],
         ),
       ),

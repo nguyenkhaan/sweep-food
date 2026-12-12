@@ -97,7 +97,10 @@ class RecommendationAIService:
         if effective_request.allergies:
             warnings.append("ALLERGEN_CHECK_REQUIRED")
         if ai_response.status == "empty" and effective_request.items:
-            warnings.append("NO_MATCH_AFTER_FILTERS")
+            if ai_response.empty_reason == "filtered":
+                warnings.append("NO_MATCH_AFTER_FILTERS")
+            elif ai_response.empty_reason == "no_candidates":
+                warnings.append("NO_CANDIDATE_MATCH")
         if INVALID_STORED_SAFETY_VALUE in (
             *effective_request.scenario_types,
             *effective_request.allergies,
@@ -195,8 +198,9 @@ class RecommendationAIService:
         profile = parse_nutrition_profile(preferences)
         profile_ctx = parse_personalization_context(preferences)
         stock = await self._load_stock(user_id)
+        snapshot = getattr(self._engine, "snapshot", None)
         effective_request = _with_user_profile(
-            _with_saved_stock(body, stock, now),
+            _with_saved_stock(body, stock, now, snapshot),
             profile,
         )
         return stock, effective_request, profile_ctx
@@ -312,7 +316,12 @@ class RecommendationAIService:
                 (item.expires_at for item in urgent_allocations if item.expires_at),
                 default=None,
             )
-        elif pantry_item is not None and pantry_item.hours_to_expire is not None:
+        elif (
+            pantry_item is not None
+            and pantry_item.quantity_g is not None
+            and pantry_item.hours_to_expire is not None
+            and 0 <= pantry_item.hours_to_expire <= URGENT_HOURS
+        ):
             # Items without saved stock keep the client-supplied urgency.
             rescued_g = min(requirement.required_g, pantry_item.quantity_g)
             expiring_g = pantry_item.quantity_g
@@ -353,6 +362,7 @@ def _with_saved_stock(
     request: RecommendationRequestDTO,
     stock: _StockByName,
     now: datetime,
+    snapshot: object | None = None,
 ) -> RecommendationRequestDTO:
     """Merge per-batch pantry entries and apply server-authoritative stock."""
     if not request.items:
@@ -360,10 +370,30 @@ def _with_saved_stock(
     merged_items = merge_pantry_items(item.model_dump() for item in request.items)
     items = []
     for item in merged_items:
+        name_key = normalize_text(item["name"])
+        batches: list[_StockBatch] = []
+        if snapshot is not None:
+            alias_index = getattr(snapshot, "master_alias_index", {})
+            masters = getattr(snapshot, "master_by_code", {})
+            explicit = str(item.get("code") or "")
+            codes = {
+                code for code, master in masters.items()
+                if explicit and explicit in {code, str(master.get("id") or "")}
+            }
+            if not codes:
+                codes = set(alias_index.get(name_key, ()))
+            matching = [
+                batch for group in stock.values() for batch in group
+                if batch.source_code in codes
+            ]
+            if len({batch.source_code for batch in matching}) == 1:
+                batches = list({batch.batch_id: batch for batch in matching}.values())
+        if not batches:
+            batches = stock.get(name_key, [])
+        if batches:
+            stock[name_key] = batches
         enriched = _with_saved_batches(
-            RecommendationPantryItemDTO(**item),
-            stock.get(normalize_text(item["name"]), []),
-            now,
+            RecommendationPantryItemDTO(**item), batches, now,
         )
         if enriched is not None:
             items.append(enriched)
@@ -377,7 +407,7 @@ def _with_saved_batches(
 ) -> RecommendationPantryItemDTO | None:
     """Omit known exhausted stock; preserve manual items without saved batches."""
     if not batches:
-        return item
+        return None if item.hours_to_expire is not None and item.hours_to_expire < 0 else item
     usable = [
         batch for batch in batches if batch.expires_at is None or batch.expires_at > now
     ]
@@ -387,8 +417,7 @@ def _with_saved_batches(
         "hours_to_expire": _hours_until(_earliest_expiry(usable), now),
     }
     grams = sum(batch.grams for batch in usable if batch.grams is not None)
-    if grams > 0:
-        update["quantity_g"] = round(grams, 1)
+    update["quantity_g"] = round(grams, 1) if grams > 0 else None
     source_code = next(
         (batch.source_code for batch in usable if batch.source_code), None
     )

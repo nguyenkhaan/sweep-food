@@ -1,0 +1,64 @@
+# Read-only source overlay for recommendation-update on the local demo API.
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/culinary_adaptations.py
+        target: /app/AI/recommendation/culinary_adaptations.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/restriction_decisions.py
+        target: /app/AI/recommendation/restriction_decisions.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/scenario_rules.py
+        target: /app/AI/recommendation/scenario_rules.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/profile_reranker.py
+        target: /app/AI/recommendation/profile_reranker.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/dispatch_router.py
+        target: /app/AI/recommendation/dispatch_router.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/recommendation/engine.py
+        target: /app/AI/recommendation/engine.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/AI/meal_planning/optimizer.py
+        target: /app/AI/meal_planning/optimizer.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/safety_dto.py
+        target: /app/src/module/safety_dto.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/user/nutrition_profile.py
+        target: /app/src/module/user/nutrition_profile.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/recommendations/recommendation_dto.py
+        target: /app/src/module/recommendations/recommendation_dto.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/recommendations/recommendation_mapper.py
+        target: /app/src/module/recommendations/recommendation_mapper.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/recommendations/recommendation_ai_service.py
+        target: /app/src/module/recommendations/recommendation_ai_service.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/meal_plans/meal_plan_safety.py
+        target: /app/src/module/meal_plans/meal_plan_safety.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/meal_plans/meal_plan_dto.py
+        target: /app/src/module/meal_plans/meal_plan_dto.py
+        read_only: true
+      - type: bind
+        source: ${SWEEPFOOD_ROOT:?Set SWEEPFOOD_ROOT to the checkout}/src/backend/src/module/meal_plans/meal_plan_proposal_service.py
+        target: /app/src/module/meal_plans/meal_plan_proposal_service.py
+        read_only: true

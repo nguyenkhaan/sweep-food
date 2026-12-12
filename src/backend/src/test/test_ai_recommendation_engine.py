@@ -17,6 +17,7 @@ from AI.catalog.snapshot import (
     invalidate_catalog_snapshot,
     load_snapshot_from_bundle,
 )
+from AI.recommendation.allergy import known_allergens
 from AI.recommendation.contextual_features import FEATURE_COLS, _pantry_index
 from AI.recommendation.engine import RecommendationEngine
 from AI.recommendation.formatting import format_candidate_recommendation
@@ -25,7 +26,6 @@ from AI.recommendation.ranking import (
     feasibility_rank_key,
     select_urgent_round_robin,
 )
-from AI.recommendation.allergy import known_allergens
 from AI.recommendation.scenario_rules import candidate_is_safe
 
 
@@ -156,6 +156,7 @@ def test_blocked_retrieved_recipe_exposes_its_decision(engine, snapshot, monkeyp
     monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [recipe])
     result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
     assert result.status == "empty" and not result.recommendations
+    assert result.empty_reason == "filtered"
     assert result.safety_diagnostic["recipe_id"] == recipe_id
     decision = result.safety_diagnostic["decisions"][0]
     assert decision["status"] == "CONFLICT"
@@ -184,7 +185,9 @@ def test_pantry_alternative_outside_shortlist_still_checks_every_restriction(sna
         ingredients_by_recipe=ingredients,
     ))
     profile = {"items": [{"name": "trứng", "quantity_g": 200}], "disliked_ingredients": ["hành phi"]}
-    assert engine.recommend(profile).status == "empty"
+    assert {r.id for r in engine.recommend(profile).recommendations} == {
+        UUID(int=64), UUID(int=65),
+    }
     # Excluding an otherwise eligible dish must work independently of the profile.
     alternate = {**profile, "alternative_to_recipe_id": UUID(int=64)}
     assert [r.id for r in engine.recommend(alternate).recommendations] == [UUID(int=65)]
@@ -197,7 +200,47 @@ def test_no_retrieved_candidate_has_no_safety_diagnostic(engine, monkeypatch):
     monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", lambda *a, **kw: [])
     result = engine.recommend({"items": [{"name": "gà", "quantity_g": 100}], "allergies": ["sesame"]})
     assert result.status == "empty"
+    assert result.empty_reason == "no_candidates"
     assert result.safety_diagnostic is None
+
+
+def test_fish_species_do_not_match_as_pantry_equivalents(snapshot):
+    carp_id, snakehead_id = str(UUID(int=101)), str(UUID(int=102))
+    recipes = {
+        carp_id: {"id": carp_id, "name": "Cá chép", "default_servings": 4},
+        snakehead_id: {"id": snakehead_id, "name": "Cá quả", "default_servings": 4},
+    }
+    ingredients = {
+        carp_id: [{"recipe_id": carp_id, "cleaned_name": "cá chép",
+                   "master_ingredient_code": "8003", "ingredient_role": "core",
+                   "estimated_weight_g": 100}],
+        snakehead_id: [{"recipe_id": snakehead_id, "cleaned_name": "cá quả",
+                        "master_ingredient_code": "8022", "ingredient_role": "core",
+                        "estimated_weight_g": 100}],
+    }
+    engine = RecommendationEngine(replace(
+        snapshot, recipes=list(recipes.values()), recipes_by_id=recipes,
+        ingredients=[row for rows in ingredients.values() for row in rows],
+        ingredients_by_recipe=ingredients,
+    ))
+    result = engine.recommend({"items": [{"name": "cá lóc", "quantity_g": 300}]})
+    assert [item.id for item in result.recommendations] == [UUID(snakehead_id)]
+    assert result.recommendations[0].status_badge == "ready"
+
+
+def test_zero_hour_stock_is_rescued_but_expired_stock_is_not():
+    recipe = {"id": str(UUID(int=103)), "name": "Canh", "default_servings": 4}
+    ingredients = [{"cleaned_name": "cà chua", "master_ingredient_name": "cà chua",
+                    "ingredient_role": "core", "estimated_weight_g": 100}]
+    def rescued(hours):
+        return format_candidate_recommendation(
+            recipe, recipe, 1.0, {"core_coverage": 1.0}, ingredients,
+            {"items": [{"name": "cà chua", "quantity_g": 300, "hours_to_expire": hours}]},
+            4,
+        )["rescued_items"]
+    assert rescued(0) == ["cà chua"]
+    assert rescued(-1) == []
+
 
 def test_data_quality_safety_filters() -> None:
     """Nutrition anomaly flag and incomplete flag reject candidate recipes."""
@@ -215,7 +258,8 @@ def test_data_quality_safety_filters() -> None:
     ("name", "allergen"),
     [("dầu mè", "sesame"), ("vừng rang", "sesame"),
      ("nước tương", "soy"), ("đậu phụ", "soy"),
-     ("đậu phộng", "peanut"), ("lạc rang", "peanut")],
+     ("đậu phộng", "peanut"), ("lạc rang", "peanut"),
+     ("dầu hào", "shellfish"), ("dầu hàu", "shellfish")],
 )
 def test_allergen_positive_clues_and_unverified_absence(name: str, allergen: str) -> None:
     ingredient = {"cleaned_name": name}
@@ -545,6 +589,7 @@ async def test_snapshot_caching_and_invalidation() -> None:
 async def test_deterministic_revision_order_independence() -> None:
     """Same rows returned in different order produce identical revision string."""
     from decimal import Decimal
+
     from AI.catalog.snapshot import load_snapshot
 
     class _R:
@@ -588,6 +633,7 @@ async def test_deterministic_revision_order_independence() -> None:
 async def test_deterministic_revision_changes_on_feature_update() -> None:
     """Updating a recipe's ai_features produces a different revision string."""
     from decimal import Decimal
+
     from AI.catalog.snapshot import load_snapshot
 
     class _R:

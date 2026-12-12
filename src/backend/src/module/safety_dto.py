@@ -28,5 +28,5 @@ class CulinaryAdaptationDTO(BaseModel):
     ingredient_code: str | None = None
     original_display: str
     suggested_display: str
-    suggested_display_en: str
+    suggested_display_en: str = ""
     reason: str
