@@ -65,6 +65,7 @@ _StockByName = dict[str, list[_StockBatch]]
 
 class _RankerPantryItem(RecommendationPantryItemDTO):
     """Internal enrichment, never accepted from the HTTP client."""
+
     expiring_g: float
 
 
@@ -93,7 +94,9 @@ class RecommendationAIService:
     ) -> RecommendationListResponseDTO:
         """Return calibrated AI rankings backed by the backend recipe catalog."""
         now = self._clock()
-        stock, effective_request, profile_ctx = await self._prepare_request(_user_id, body, now)
+        stock, effective_request, profile_ctx = await self._prepare_request(
+            _user_id, body, now
+        )
         ai_response = await run_in_threadpool(
             lambda: self._engine.recommend(
                 effective_request,
@@ -396,7 +399,9 @@ def _with_saved_stock(
             if not codes:
                 codes = set(alias_index.get(name_key, ()))
             matching = [
-                batch for group in stock.values() for batch in group
+                batch
+                for group in stock.values()
+                for batch in group
                 if batch.source_code in codes
             ]
             if len({batch.source_code for batch in matching}) == 1:
@@ -406,7 +411,9 @@ def _with_saved_stock(
         if batches:
             stock[name_key] = batches
         enriched = _with_saved_batches(
-            _RankerPantryItem(**item), batches, now,
+            _RankerPantryItem(**item),
+            batches,
+            now,
         )
         if enriched is not None:
             items.append(enriched)
@@ -420,7 +427,11 @@ def _with_saved_batches(
 ) -> _RankerPantryItem | None:
     """Omit known exhausted stock; preserve manual items without saved batches."""
     if not batches:
-        return None if item.hours_to_expire is not None and item.hours_to_expire < 0 else item
+        return (
+            None
+            if item.hours_to_expire is not None and item.hours_to_expire < 0
+            else item
+        )
     usable = [
         batch for batch in batches if batch.expires_at is None or batch.expires_at > now
     ]
@@ -429,9 +440,12 @@ def _with_saved_batches(
     update: dict[str, object] = {
         "hours_to_expire": _hours_until(_earliest_expiry(usable), now),
         "expiring_g": sum(
-            batch.grams for batch in usable
-            if not item.is_staple and batch.grams is not None
-            and batch.expires_at is not None and batch.expires_at <= now + _RESCUE_WINDOW
+            batch.grams
+            for batch in usable
+            if not item.is_staple
+            and batch.grams is not None
+            and batch.expires_at is not None
+            and batch.expires_at <= now + _RESCUE_WINDOW
         ),
     }
     grams = sum(batch.grams for batch in usable if batch.grams is not None)
@@ -458,7 +472,9 @@ def _hours_until(expires_at: datetime | None, now: datetime) -> float | None:
     return round(max(0.0, (expires_at - now).total_seconds() / 3600), 1)
 
 
-def _grams(quantity: float, unit: MeasurementUnit, source_code: str | None = None) -> float | None:
+def _grams(
+    quantity: float, unit: MeasurementUnit, source_code: str | None = None
+) -> float | None:
     """Return gram-equivalent stock only for supported units and catalog conversions."""
     for reference_unit in (MeasurementUnit.GRAM, MeasurementUnit.ML):
         if are_units_compatible(unit, reference_unit, source_code):

@@ -623,6 +623,15 @@ def test_unscaled_measured_display_preserves_fraction(quantity: str, unit: str) 
     ) == (Decimal(quantity), unit)
 
 
+# Result of the owner-row lock that serializes shopping-list generation; unused.
+_LOCK_RESULT = SimpleNamespace()
+
+
+def _empty_scalars() -> SimpleNamespace:
+    """Execute result for reading the lines of a freshly created (empty) cart."""
+    return SimpleNamespace(scalars=lambda: SimpleNamespace(all=list))
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("servings", range(1, 7))
 async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) -> None:
@@ -655,7 +664,8 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     query_rows = [(item, recipe, line, master) for line, master in rows]
     result = SimpleNamespace(tuples=lambda: SimpleNamespace(all=lambda: query_rows))
     session = AsyncMock(spec=AsyncSession)
-    session.execute.return_value = result
+    # generate(): owner row lock → plan requirements → items of the new cart.
+    session.execute.side_effect = [_LOCK_RESULT, result, _empty_scalars()]
     added: list[object] = []
 
     def add(instance: object) -> None:
@@ -667,7 +677,8 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     shopping = ShoppingService(session, cast(InventoryService, object()))
     shopping._find_plan = AsyncMock(return_value=SimpleNamespace(id=plan_id))
     shopping._find_receipt = AsyncMock(return_value=None)
-    shopping._find_active_list = AsyncMock(return_value=None)
+    shopping._latest_active = AsyncMock(return_value=None)
+    shopping._find_list = AsyncMock()
     shopping._available_quantities = AsyncMock(return_value={})
     shopping._record_receipt = lambda *args: None
     await shopping.generate(
@@ -753,7 +764,10 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
         scalars=lambda: SimpleNamespace(all=lambda: batches),
     )
     session = AsyncMock(spec=AsyncSession)
-    session.execute.side_effect = [requirement_result, inventory_result]
+    # generate(): owner row lock → plan requirements → stock → items of the new cart.
+    session.execute.side_effect = [
+        _LOCK_RESULT, requirement_result, inventory_result, _empty_scalars(),
+    ]
     added: list[object] = []
 
     def add(instance: object) -> None:
@@ -765,7 +779,8 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
     shopping = ShoppingService(session, cast(InventoryService, object()))
     shopping._find_plan = AsyncMock(return_value=SimpleNamespace(id=plan_id))
     shopping._find_receipt = AsyncMock(return_value=None)
-    shopping._find_active_list = AsyncMock(return_value=None)
+    shopping._latest_active = AsyncMock(return_value=None)
+    shopping._find_list = AsyncMock()
     shopping._record_receipt = lambda *args: None
     await shopping.generate(
         user_id, GenerateShoppingListRequestDTO(meal_plan_id=plan_id), "partial-stock",

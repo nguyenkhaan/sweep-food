@@ -161,7 +161,8 @@ class ExpirationNotificationService:
                 select(InventoryBatchModel, MasterIngredientModel.name)
                 .outerjoin(
                     MasterIngredientModel,
-                    MasterIngredientModel.id == InventoryBatchModel.master_ingredient_id,
+                    MasterIngredientModel.id
+                    == InventoryBatchModel.master_ingredient_id,
                 )
                 .where(
                     InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
