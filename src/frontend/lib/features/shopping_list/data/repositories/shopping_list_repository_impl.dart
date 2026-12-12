@@ -6,6 +6,7 @@ import 'package:sweepfood/features/shopping_list/data/datasources/shopping_list_
 import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_plan_preview.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 import 'package:sweepfood/features/shopping_list/domain/repositories/shopping_list_repository.dart';
 
@@ -48,10 +49,23 @@ class ShoppingListRepositoryImpl implements ShoppingListRepository {
   );
 
   @override
-  Future<Result<ShoppingList>> generate({required String mealPlanId}) =>
-      runGuarded(
-        () async => (await _remote.generate(mealPlanId: mealPlanId)).toEntity(),
-      );
+  Future<Result<List<ShoppingPreviewLine>>> preview({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+  }) => runGuarded(() => _remote.preview(mealPlanId: mealPlanId, scope: scope));
+
+  @override
+  Future<Result<ShoppingList>> generate({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+    bool updateScope = false,
+  }) => runGuarded(
+    () async => (await _remote.generate(
+      mealPlanId: mealPlanId,
+      scope: scope,
+      updateScope: updateScope,
+    )).toEntity(),
+  );
 
   @override
   Future<Result<void>> setChecked({

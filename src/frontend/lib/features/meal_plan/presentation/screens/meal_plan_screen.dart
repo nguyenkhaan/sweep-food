@@ -22,11 +22,11 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dar
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
+import 'package:sweepfood/features/meal_plan/presentation/widgets/shopping_plan_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
-import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
@@ -60,7 +60,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final weekStart = ref.watch(mealPlanWeekStartProvider);
     final async = ref.watch(mealPlanControllerProvider);
     final currentPlan = async.asData?.value;
-    final hasMeals = currentPlan?.entries.isNotEmpty ?? false;
+    final hasMeals = currentPlan?.entries.any((entry) => entry.status == MealPlanItemStatus.planned) ?? false;
     final weekLabel =
         '${weekStart.ddMM} – '
         '${weekStart.add(const Duration(days: 6)).ddMM}';
@@ -337,21 +337,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
-    final planId = ref.read(mealPlanControllerProvider).asData?.value.id;
-    if (planId == null) return;
-    final res = await ref
-        .read(shoppingListControllerProvider.notifier)
-        .generateFromWeek(planId);
-    res.fold(
-      (f) => messenger.showSnackBar(
-        SnackBar(content: Text(f.localizedMessage(l10n))),
-      ),
-      (_) {
-        if (context.mounted) context.go(Routes.shopping);
-      },
-    );
+    final plan = ref.read(mealPlanControllerProvider).asData?.value;
+    if (plan?.id == null) return;
+    final updated = await showModalBottomSheet<bool>(context: context, isScrollControlled: true,
+      builder: (_) => ShoppingPlanSheet(plan: plan!));
+    if (updated == true && context.mounted) context.go(Routes.shopping);
   }
 }
 

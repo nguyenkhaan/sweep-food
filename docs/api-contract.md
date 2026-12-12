@@ -313,13 +313,16 @@ Thêm món trực tiếp và sửa món/khẩu phần trong kế hoạch đọc 
 ```text
 GET    /shopping-lists                          (auth) -> danh sách shopping list
 PUT    /shopping-lists/active                   (auth) -> ShoppingList (200)
-POST   /shopping-lists/generate                (auth, Idempotency-Key) { meal_plan_id } -> ShoppingList (201)
+POST   /shopping-lists/preview                 (auth) { meal_plan_id, meal_scope? } -> { items: [{ name, required_quantity, available_quantity, covered_by_cart, missing_quantity, unit }] }
+POST   /shopping-lists/generate                (auth, Idempotency-Key) { meal_plan_id, meal_scope? } -> metadata { id, meal_plan_id, status, generated_at } (201)
 GET    /shopping-lists/{list_id}                (auth) -> ShoppingList
 POST   /shopping-lists/{list_id}/items          (auth, Idempotency-Key) { master_ingredient_id?|custom_name?, quantity, unit, estimated_cost? } -> item (201)
 PATCH  /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) { checked?, quantity?, estimated_cost?, purchase? } -> item
 DELETE /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) -> 204
 PUT    /shopping-lists/{list_id}/selection      (auth) { action, item_ids, purchase?, amounts? } -> ShoppingList
 ```
+
+`meal_scope` là danh sách `{planned_for: "YYYY-MM-DD", meal_slot: "BREAKFAST|LUNCH|DINNER|SNACK"}`. Giá trị `null` chọn cả tuần; danh sách rỗng, bữa lặp và ngày ngoài tuần bị từ chối. Khi tự động làm mới cùng thực đơn, bỏ trường này để giữ phạm vi đã lưu. Preview chỉ đọc; generate cập nhật giỏ chung hiện tại, giữ các dòng thêm tay, đã chọn và đã mua. Các thay đổi này cần migration `de74b03a2c19` trước khi chạy backend mới.
 
 `pick` / `unpick` chỉ đổi lựa chọn trong giỏ. `transfer` nhận `purchases` theo ID từng dòng: mỗi dòng phải có đúng một bộ `storage_mode`, `expires_at` (nếu biết) và `expiry_origin` (`estimate`, `custom` hoặc `freshcheck_preview`). Ngày gợi ý và ngày từ bản xem trước FreshCheck là ước tính, không phải hạn của nhà sản xuất hay biên bản đánh giá lô. `amounts` nếu gửi phải bao phủ đúng các ID, tính bằng đơn vị gốc. Tạo lô và cập nhật giỏ trong một giao dịch; gửi lại không tạo lô mới. `remove` chỉ xóa dòng thủ công chưa mua. UI gộp theo nguyên liệu, đơn vị tương thích và trạng thái; các dòng nguồn vẫn tách riêng. `storage_days` trên mỗi dòng là số ngày gợi ý theo ngăn, ưu tiên quy tắc của nguyên liệu trước quy tắc của danh mục.
 

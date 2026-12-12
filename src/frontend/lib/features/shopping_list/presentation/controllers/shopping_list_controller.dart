@@ -5,6 +5,7 @@ import 'package:sweepfood/features/shopping_list/data/repositories/shopping_list
 import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_plan_preview.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 
 part 'shopping_list_controller.g.dart';
@@ -19,7 +20,9 @@ class ShoppingListController extends _$ShoppingListController {
     // A linked shopping list follows the current plan, including cooked/skipped dishes.
     // Fail visibly rather than presenting old quantities as current.
     if (list?.mealPlanId != null) {
-      final refreshed = await ref.read(shoppingListRepositoryProvider).generate(mealPlanId: list!.mealPlanId!);
+      final refreshed = await ref
+          .read(shoppingListRepositoryProvider)
+          .generate(mealPlanId: list!.mealPlanId!);
       return refreshed.valueOrThrow;
     }
     return list;
@@ -33,12 +36,31 @@ class ShoppingListController extends _$ShoppingListController {
   }
 
   /// M-01's "Tạo danh sách mua sắm" button.
-  Future<Result<ShoppingList>> generateFromWeek(String mealPlanId) async {
-    final res = await ref
-        .read(shoppingListRepositoryProvider)
-        .generate(mealPlanId: mealPlanId);
-    res.fold((_) {}, (list) => state = AsyncData(list));
-    return res;
+  Future<Result<ShoppingList>> generateFromWeek(
+    String mealPlanId, {
+    List<ShoppingMealSelection>? scope,
+    bool updateScope = false,
+  }) async {
+    final keepAlive = ref.keepAlive();
+    try {
+      // Finish any initial automatic refresh before changing the cart's plan.
+      try {
+        await future;
+      } catch (_) {
+        // A failed read must not prevent an explicit retry by the user.
+      }
+      final res = await ref
+          .read(shoppingListRepositoryProvider)
+          .generate(
+            mealPlanId: mealPlanId,
+            scope: scope,
+            updateScope: updateScope,
+          );
+      if (ref.mounted) res.fold((_) {}, (list) => state = AsyncData(list));
+      return res;
+    } finally {
+      keepAlive.close();
+    }
   }
 
   /// Checking an item requires [purchase] (the backend uses it to create the

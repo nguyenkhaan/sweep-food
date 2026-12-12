@@ -88,7 +88,7 @@ void main() {
   });
 
   group('generate()', () {
-    test('posts meal_plan_id and returns the generated list', () async {
+    test('loads generated items after the server returns list metadata', () async {
       when(
         () => api.post(
           ApiPaths.shoppingListsGenerate,
@@ -96,13 +96,20 @@ void main() {
           headers: any(named: 'headers'),
         ),
       ).thenAnswer(
-        (_) async => {'id': 'sl-new', 'status': 'ACTIVE', 'items': <dynamic>[]},
+        (_) async => {'id': 'sl-new', 'meal_plan_id': 'plan-1', 'status': 'ACTIVE'},
+      );
+      when(() => api.get(ApiPaths.shoppingList('sl-new'))).thenAnswer(
+        (_) async => {'id': 'sl-new', 'meal_plan_id': 'plan-1', 'status': 'ACTIVE',
+          'items': [_item(id: 'ingredient-1', name: 'Cà chua', missingQuantity: 120)]},
       );
 
       final res = await repo.generate(mealPlanId: 'plan-1');
 
       final list = res.fold((f) => fail('expected Right, got $f'), (r) => r);
       expect(list.id, 'sl-new');
+      expect(list.items.single.name, 'Cà chua');
+      expect(list.items.single.quantity, 120);
+      verify(() => api.get(ApiPaths.shoppingList('sl-new'))).called(1);
       final body =
           verify(
                 () => api.post(
@@ -113,6 +120,15 @@ void main() {
               ).captured.single
               as Map<String, dynamic>;
       expect(body['meal_plan_id'], 'plan-1');
+    });
+
+    test('does not report an empty list when loading its items fails', () async {
+      when(() => api.post(ApiPaths.shoppingListsGenerate,
+          body: any(named: 'body'), headers: any(named: 'headers')))
+          .thenAnswer((_) async => {'id': 'sl-new', 'meal_plan_id': 'plan-1', 'status': 'ACTIVE'});
+      when(() => api.get(ApiPaths.shoppingList('sl-new'))).thenThrow(StateError('network'));
+      final result = await repo.generate(mealPlanId: 'plan-1');
+      expect(result.isLeft(), isTrue);
     });
   });
 

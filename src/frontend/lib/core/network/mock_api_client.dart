@@ -681,8 +681,14 @@ class MockApiClient implements ApiClient {
   Future<Map<String, dynamic>> _generateShoppingList(
     Map<String, dynamic>? body,
   ) async {
-    final existing = _shoppingLists.where((list) => list['meal_plan_id'] == body?['meal_plan_id'] && list['status'] == 'ACTIVE').firstOrNull;
-    if (existing != null) return existing;
+    final existing = _shoppingLists.where((list) => list['status'] == 'ACTIVE').lastOrNull;
+    if (existing != null) {
+      existing['meal_plan_id'] = body?['meal_plan_id'];
+      existing['generated_at'] = DateTime.now().toIso8601String();
+      _shoppingLists.remove(existing);
+      _shoppingLists.add(existing);
+      return {for (final key in ['id', 'meal_plan_id', 'status', 'generated_at']) key: existing[key]};
+    }
     final seed = await _loadKey('shopping_list') as Map<String, dynamic>;
     final items = (seed['items'] as List)
         .map(
@@ -697,7 +703,7 @@ class MockApiClient implements ApiClient {
       'items': items,
     };
     _shoppingLists.add(list);
-    return list;
+    return {for (final key in ['id', 'meal_plan_id', 'status', 'generated_at']) key: list[key]};
   }
 
   Map<String, dynamic> _createShoppingListItem(
@@ -1507,6 +1513,17 @@ class MockApiClient implements ApiClient {
     }
     if (path == ApiPaths.shoppingListsGenerate) {
       return _generateShoppingList(body as Map<String, dynamic>?);
+    }
+    if (path == ApiPaths.shoppingListsPreview) {
+      final seed = await _loadKey('shopping_list') as Map<String, dynamic>;
+      return {'items': [for (final raw in seed['items'] as List) {
+        'name': (raw as Map<String, dynamic>)['name'],
+        'required_quantity': raw['required_quantity'],
+        'available_quantity': raw['available_quantity'],
+        'covered_by_cart': 0,
+        'missing_quantity': raw['missing_quantity'],
+        'unit': raw['unit'],
+      }]};
     }
     if (path.startsWith('/shopping-lists/') && path.endsWith('/items')) {
       final listId = path.split('/')[2];

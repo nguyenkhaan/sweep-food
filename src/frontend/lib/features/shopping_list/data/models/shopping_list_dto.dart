@@ -64,7 +64,7 @@ abstract class ShoppingListItemDto with _$ShoppingListItemDto {
   );
 }
 
-/// `POST /shopping-lists/generate` / `GET /shopping-lists/{list_id}` response.
+/// `GET /shopping-lists/{list_id}` response including persisted items.
 @freezed
 abstract class ShoppingListDto with _$ShoppingListDto {
   const ShoppingListDto._();

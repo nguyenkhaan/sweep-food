@@ -1239,5 +1239,17 @@
   "correctionFailed": "The change could not be confirmed. Retry the same amount or close and check history before editing again.",
   "correctionSaved": "Amount used corrected",
   "correctionLoadFailed": "Could not load the information needed to correct this amount.",
-  "correctionOriginalHint": "These are the original recorded amounts. Select edit to view or change the current actual amount."
+  "correctionOriginalHint": "These are the original recorded amounts. Select edit to view or change the current actual amount.",
+  "shoppingScopeTitle": "Choose meals to shop for",
+  "shoppingScopeAll": "Select the whole week",
+  "shoppingScopeHint": "Choose days or meals, then preview your ingredients.",
+  "shoppingScopePreserve": "Generated items will be updated. Manual, selected and purchased items will be kept.",
+  "shoppingPreviewButton": "Preview",
+  "shoppingConfirmButton": "Update shopping list",
+  "shoppingPreviewEmpty": "No ingredients are needed for the selected meals.",
+  "shoppingPreviewRequired": "Needed",
+  "shoppingPreviewStock": "In stock",
+  "shoppingPreviewCart": "Already in cart",
+  "shoppingPreviewMissing": "Still to buy",
+  "shoppingSelectMeal": "Select at least one meal to continue."
 }

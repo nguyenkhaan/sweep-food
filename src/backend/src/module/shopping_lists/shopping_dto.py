@@ -1,13 +1,13 @@
 """Request and response DTOs for shopping lists and purchase confirmation."""
 
-from datetime import datetime
+from datetime import date, datetime
 from math import isfinite
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from src.model.enum_model import MeasurementUnit, ShoppingListStatus, StorageMode
+from src.model.enum_model import MealSlot, MeasurementUnit, ShoppingListStatus, StorageMode
 
 
 def _require_timezone(value: datetime | None) -> datetime | None:
@@ -25,12 +25,39 @@ class CartTargetDTO(BaseModel):
     unit: MeasurementUnit
 
 
+class ShoppingMealScopeDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    planned_for: date
+    meal_slot: MealSlot
+
+
 class GenerateShoppingListRequestDTO(BaseModel):
     """Generate one shopping list from an owned meal plan."""
 
     model_config = ConfigDict(extra="forbid")
 
     meal_plan_id: UUID
+    meal_scope: list[ShoppingMealScopeDTO] | None = Field(default=None, min_length=1, max_length=28)
+
+    @field_validator("meal_scope")
+    @classmethod
+    def unique_meals(cls, value: list[ShoppingMealScopeDTO] | None) -> list[ShoppingMealScopeDTO] | None:
+        if value is not None and len({(item.planned_for, item.meal_slot) for item in value}) != len(value):
+            raise ValueError("meal_scope must not contain duplicate meals")
+        return value
+
+
+class ShoppingPreviewLineDTO(BaseModel):
+    name: str
+    required_quantity: float
+    available_quantity: float
+    covered_by_cart: float
+    missing_quantity: float
+    unit: MeasurementUnit
+
+
+class ShoppingPreviewDTO(BaseModel):
+    items: list[ShoppingPreviewLineDTO]
 
 
 class GenerateShoppingListResponseDTO(BaseModel):

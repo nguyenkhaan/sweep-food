@@ -4,6 +4,7 @@ import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/shopping_list/data/models/shopping_list_dto.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_plan_preview.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 
 /// Talks to `/shopping-lists`. Throws on failure — the repository maps.
@@ -48,12 +49,45 @@ class ShoppingListRemoteDataSource {
     return ShoppingListDto.fromJson(json as Map<String, dynamic>);
   }
 
-  Future<ShoppingListDto> generate({required String mealPlanId}) async {
-    final json = await _api.post(
-      ApiPaths.shoppingListsGenerate,
-      body: {'meal_plan_id': mealPlanId},
-      headers: _idempotencyHeaders(),
-    );
+  Future<List<ShoppingPreviewLine>> preview({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+  }) async {
+    final json =
+        await _api.post(
+              ApiPaths.shoppingListsPreview,
+              body: {
+                'meal_plan_id': mealPlanId,
+                'meal_scope': scope?.map((item) => item.toJson()).toList(),
+              },
+            )
+            as Map<String, dynamic>;
+    return (json['items'] as List)
+        .map(
+          (item) => ShoppingPreviewLine.fromJson(item as Map<String, dynamic>),
+        )
+        .toList();
+  }
+
+  Future<ShoppingListDto> generate({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+    bool updateScope = false,
+  }) async {
+    final result =
+        await _api.post(
+              ApiPaths.shoppingListsGenerate,
+              body: {
+                'meal_plan_id': mealPlanId,
+                if (updateScope)
+                  'meal_scope': scope?.map((item) => item.toJson()).toList(),
+              },
+              headers: _idempotencyHeaders(),
+            )
+            as Map<String, dynamic>;
+    // Generation returns metadata only; read the persisted lines separately.
+    final listId = result['id'] as String;
+    final json = await _api.get(ApiPaths.shoppingList(listId));
     return ShoppingListDto.fromJson(json as Map<String, dynamic>);
   }
 

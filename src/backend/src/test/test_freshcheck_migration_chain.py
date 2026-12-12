@@ -19,7 +19,8 @@ def test_freshcheck_assessment_revision_is_the_only_alembic_head() -> None:
     script = ScriptDirectory.from_config(config)
     heads = script.get_heads()
 
-    assert heads == ["c28d4e7f9021"]
+    assert heads == ["de74b03a2c19"]
+    assert script.get_revision("de74b03a2c19").down_revision == "c28d4e7f9021"
     assert script.get_revision("c28d4e7f9021").down_revision == "b83f21d9c604"
     meal_revision = script.get_revision("b83f21d9c604")
     assert meal_revision is not None

@@ -2,6 +2,7 @@ import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_plan_preview.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 
 abstract interface class ShoppingListRepository {
@@ -20,7 +21,15 @@ abstract interface class ShoppingListRepository {
   });
 
   /// Generate the shopping list for a weekly plan.
-  Future<Result<ShoppingList>> generate({required String mealPlanId});
+  Future<Result<List<ShoppingPreviewLine>>> preview({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+  });
+  Future<Result<ShoppingList>> generate({
+    required String mealPlanId,
+    List<ShoppingMealSelection>? scope,
+    bool updateScope = false,
+  });
 
   /// `PATCH /shopping-lists/{listId}/items/{itemId} {checked, purchase?}`.
   /// [purchase] is required by the backend when checking an item (creates the

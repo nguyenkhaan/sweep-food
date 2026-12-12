@@ -3494,4 +3494,43 @@ class AppL10nVi extends AppL10n {
   @override
   String get correctionOriginalHint =>
       'Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại.';
+
+  @override
+  String get shoppingScopeTitle => 'Chọn bữa cần mua sắm';
+
+  @override
+  String get shoppingScopeAll => 'Chọn cả tuần';
+
+  @override
+  String get shoppingScopeHint =>
+      'Chọn từng ngày hoặc bữa, rồi xem trước nguyên liệu cần mua.';
+
+  @override
+  String get shoppingScopePreserve =>
+      'Các mục tự tạo sẽ được cập nhật. Món thêm tay, đã chọn và đã mua vẫn được giữ lại.';
+
+  @override
+  String get shoppingPreviewButton => 'Xem trước';
+
+  @override
+  String get shoppingConfirmButton => 'Cập nhật danh sách';
+
+  @override
+  String get shoppingPreviewEmpty =>
+      'Không có nguyên liệu cần mua cho các bữa đã chọn.';
+
+  @override
+  String get shoppingPreviewRequired => 'Cần';
+
+  @override
+  String get shoppingPreviewStock => 'Trong kho';
+
+  @override
+  String get shoppingPreviewCart => 'Đã có trong giỏ';
+
+  @override
+  String get shoppingPreviewMissing => 'Cần mua thêm';
+
+  @override
+  String get shoppingSelectMeal => 'Chọn ít nhất một bữa để tiếp tục.';
 }

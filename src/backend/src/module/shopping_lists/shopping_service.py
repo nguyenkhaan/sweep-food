@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -48,6 +48,9 @@ from src.module.shopping_lists.shopping_dto import (
     ShoppingListQueryDTO,
     ShoppingListSummaryDTO,
     ShoppingPurchaseDTO,
+    ShoppingMealScopeDTO,
+    ShoppingPreviewDTO,
+    ShoppingPreviewLineDTO,
     UpdateShoppingListItemRequestDTO,
 )
 from src.service.fefo_service import are_units_compatible, convert_quantity
@@ -154,7 +157,10 @@ class ShoppingService:
         statement = (
             select(ShoppingListModel)
             .where(ShoppingListModel.user_id == user_id, ShoppingListModel.status == ShoppingListStatus.ACTIVE)
-            .order_by(ShoppingListModel.created_at.desc(), ShoppingListModel.id.desc())
+            .order_by(
+                func.coalesce(ShoppingListModel.generated_at, ShoppingListModel.created_at).desc(),
+                ShoppingListModel.id.desc(),
+            )
             .limit(1)
         )
         return await self.db_session.scalar(statement.with_for_update() if lock else statement)
@@ -298,51 +304,31 @@ class ShoppingService:
             body,
         )
         try:
+            await self.db_session.execute(
+                select(UserModel.id).where(UserModel.id == user_id).with_for_update()
+            )
             plan = await self._find_plan(user_id, body.meal_plan_id, lock=True)
+            self._validate_scope(plan, body.meal_scope)
             receipt = await self._find_receipt(receipt_request)
             if receipt is not None:
                 return self._replay_receipt(receipt, GenerateShoppingListResponseDTO)
-            existing = await self._find_active_list(user_id, plan.id)
-            if existing is not None:
-                shopping_list = existing
-                await self._refresh_generated(user_id, shopping_list)
-            else:
-                requirements = await self._requirements_for_plan(plan.id)
-                available = await self._available_quantities(user_id, requirements)
+            shopping_list = await self._latest_active(user_id, lock=True)
+            if shopping_list is None:
                 shopping_list = ShoppingListModel(
                     user_id=user_id,
-                    meal_plan_id=plan.id,
                     status=ShoppingListStatus.ACTIVE,
-                    generated_at=datetime.now(UTC),
                 )
                 self.db_session.add(shopping_list)
                 await self.db_session.flush()
-                for requirement in requirements:
-                    available_quantity = min(
-                        requirement.quantity,
-                        available.get(
-                            (requirement.master_ingredient_id, requirement.unit), 0.0
-                        ),
-                    )
-                    missing_quantity = requirement.quantity - available_quantity
-                    if missing_quantity > 0:
-                        self.db_session.add(
-                            ShoppingListItemModel(
-                                shopping_list_id=shopping_list.id,
-                                master_ingredient_id=requirement.master_ingredient_id,
-                                custom_name=None,
-                                required_quantity=requirement.quantity,
-                                available_quantity=available_quantity,
-                                missing_quantity=missing_quantity,
-                                unit=requirement.unit,
-                                estimated_cost=None,
-                                is_checked=False,
-                                source_metadata={
-                                    "generated": True,
-                                    "recipe_ids": requirement.recipe_ids,
-                                },
-                            )
-                        )
+            if "meal_scope" in body.model_fields_set:
+                shopping_list.plan_scope = (
+                    [entry.model_dump(mode="json") for entry in body.meal_scope]
+                    if body.meal_scope is not None else None
+                )
+            elif shopping_list.meal_plan_id != plan.id:
+                shopping_list.plan_scope = None
+            shopping_list.meal_plan_id = plan.id
+            await self._refresh_generated(user_id, shopping_list)
             result = GenerateShoppingListResponseDTO(
                 id=shopping_list.id,
                 meal_plan_id=shopping_list.meal_plan_id,
@@ -361,26 +347,54 @@ class ShoppingService:
             await self.db_session.rollback()
             raise
 
-    async def _refresh_generated(self, user_id: UUID, cart: ShoppingListModel) -> None:
-        # The plan lock serializes generation; the cart lock also serializes purchases.
-        await self._find_list(user_id, cart.id, lock=True)
-        requirements = await self._requirements_for_plan(cart.meal_plan_id)
+    @staticmethod
+    def _validate_scope(plan: MealPlanModel, scope: list[ShoppingMealScopeDTO] | None) -> None:
+        if scope and any(not plan.starts_on <= item.planned_for <= plan.ends_on for item in scope):
+            raise HTTPException(status_code=422, detail="Meal selection is outside the plan")
+
+    async def preview(self, user_id: UUID, body: GenerateShoppingListRequestDTO) -> ShoppingPreviewDTO:
+        plan = await self._find_plan(user_id, body.meal_plan_id, lock=False)
+        self._validate_scope(plan, body.meal_scope)
+        cart = await self._latest_active(user_id)
+        _, lines = await self._prepare_requirements(user_id, plan.id, body.meal_scope, cart)
+        return ShoppingPreviewDTO(items=[ShoppingPreviewLineDTO(
+            name=req.name, required_quantity=req.quantity, available_quantity=in_stock,
+            covered_by_cart=covered, missing_quantity=missing, unit=req.unit,
+        ) for req, in_stock, covered, missing in lines])
+
+    async def _prepare_requirements(self, user_id, plan_id, scope, cart, *, lock=False):
+        requirements = (await self._requirements_for_plan(plan_id, scope)
+                        if scope is not None else await self._requirements_for_plan(plan_id))
         available = await self._available_quantities(user_id, requirements)
-        rows = list((await self.db_session.execute(
-            select(ShoppingListItemModel).where(
-                ShoppingListItemModel.shopping_list_id == cart.id
-            ).with_for_update()
-        )).scalars().all())
+        rows = []
+        if cart is not None:
+            statement = select(ShoppingListItemModel).where(ShoppingListItemModel.shopping_list_id == cart.id)
+            rows = list((await self.db_session.execute(statement.with_for_update() if lock else statement)).scalars().all())
         editable = [row for row in rows if self._is_generated(row) and
                     not row.is_checked and not row.source_metadata.get("picked")]
         reserved = [row for row in rows if not row.is_checked and row not in editable]
-        used = set()
+        named = await self._named_ingredients(reserved)
+        lines = []
         for req in requirements:
             in_stock = min(req.quantity, available.get((req.master_ingredient_id, req.unit), 0.0))
             covered = sum(convert_quantity(row.missing_quantity, row.unit, req.unit, req.source_code)
-                          for row in reserved if row.master_ingredient_id == req.master_ingredient_id
+                          for row in reserved if (row.master_ingredient_id or
+                          (named[row.custom_name].id if row.custom_name in named else None)) == req.master_ingredient_id
                           and are_units_compatible(row.unit, req.unit, req.source_code))
-            missing = max(0.0, req.quantity - in_stock - covered)
+            covered = min(covered, req.quantity - in_stock)
+            lines.append((req, in_stock, covered, max(0.0, req.quantity - in_stock - covered)))
+        return rows, lines
+
+    async def _refresh_generated(self, user_id: UUID, cart: ShoppingListModel) -> None:
+        # The plan lock serializes generation; the cart lock also serializes purchases.
+        await self._find_list(user_id, cart.id, lock=True)
+        saved_scope = getattr(cart, "plan_scope", None)
+        scope = [ShoppingMealScopeDTO.model_validate(item) for item in saved_scope] if saved_scope else None
+        rows, lines = await self._prepare_requirements(user_id, cart.meal_plan_id, scope, cart, lock=True)
+        editable = [row for row in rows if self._is_generated(row) and
+                    not row.is_checked and not row.source_metadata.get("picked")]
+        used = set()
+        for req, in_stock, covered, missing in lines:
             if missing <= 1e-9:
                 continue
             row = next((row for row in editable if row.id not in used and
@@ -800,7 +814,7 @@ class ShoppingService:
             raise ShoppingIngredientNotFoundError()
         return ingredient
 
-    async def _requirements_for_plan(self, plan_id: UUID) -> list[_Requirement]:
+    async def _requirements_for_plan(self, plan_id: UUID, scope: list[ShoppingMealScopeDTO] | None = None) -> list[_Requirement]:
         result = await self.db_session.execute(
             select(
                 MealPlanItemModel,
@@ -821,6 +835,8 @@ class ShoppingService:
             .where(
                 MealPlanItemModel.meal_plan_id == plan_id,
                 MealPlanItemModel.status == MealPlanItemStatus.PLANNED,
+                *([or_(*(and_(MealPlanItemModel.planned_for == item.planned_for,
+                              MealPlanItemModel.meal_slot == item.meal_slot) for item in scope))] if scope else []),
             )
         )
         requirements: list[_Requirement] = []

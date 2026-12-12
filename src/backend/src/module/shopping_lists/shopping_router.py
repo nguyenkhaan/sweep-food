@@ -21,6 +21,7 @@ from src.module.shopping_lists.shopping_dto import (
     ShoppingListDTO,
     ShoppingListItemDTO,
     ShoppingListQueryDTO,
+    ShoppingPreviewDTO,
     UpdateShoppingListItemRequestDTO,
 )
 from src.module.shopping_lists.shopping_service import ShoppingService
@@ -53,6 +54,15 @@ async def ensure_active_shopping_list(
 ) -> ShoppingListDTO:
     """Ensure the basket covers the supplied totals, without reducing existing lines."""
     return await service.ensure_active(user.user_id, targets)
+
+
+@shopping_router.post("/preview", response_model=ShoppingPreviewDTO)
+async def preview_shopping_list(
+    body: GenerateShoppingListRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[ShoppingService, Depends(get_shopping_service)],
+) -> ShoppingPreviewDTO:
+    return await service.preview(user.user_id, body)
 
 
 @shopping_router.post(

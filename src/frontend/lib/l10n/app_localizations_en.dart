@@ -3525,4 +3525,43 @@ class AppL10nEn extends AppL10n {
   @override
   String get correctionOriginalHint =>
       'These are the original recorded amounts. Select edit to view or change the current actual amount.';
+
+  @override
+  String get shoppingScopeTitle => 'Choose meals to shop for';
+
+  @override
+  String get shoppingScopeAll => 'Select the whole week';
+
+  @override
+  String get shoppingScopeHint =>
+      'Choose days or meals, then preview your ingredients.';
+
+  @override
+  String get shoppingScopePreserve =>
+      'Generated items will be updated. Manual, selected and purchased items will be kept.';
+
+  @override
+  String get shoppingPreviewButton => 'Preview';
+
+  @override
+  String get shoppingConfirmButton => 'Update shopping list';
+
+  @override
+  String get shoppingPreviewEmpty =>
+      'No ingredients are needed for the selected meals.';
+
+  @override
+  String get shoppingPreviewRequired => 'Needed';
+
+  @override
+  String get shoppingPreviewStock => 'In stock';
+
+  @override
+  String get shoppingPreviewCart => 'Already in cart';
+
+  @override
+  String get shoppingPreviewMissing => 'Still to buy';
+
+  @override
+  String get shoppingSelectMeal => 'Select at least one meal to continue.';
 }

@@ -6300,6 +6300,78 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại.'**
   String get correctionOriginalHint;
+
+  /// No description provided for @shoppingScopeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn bữa cần mua sắm'**
+  String get shoppingScopeTitle;
+
+  /// No description provided for @shoppingScopeAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn cả tuần'**
+  String get shoppingScopeAll;
+
+  /// No description provided for @shoppingScopeHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn từng ngày hoặc bữa, rồi xem trước nguyên liệu cần mua.'**
+  String get shoppingScopeHint;
+
+  /// No description provided for @shoppingScopePreserve.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các mục tự tạo sẽ được cập nhật. Món thêm tay, đã chọn và đã mua vẫn được giữ lại.'**
+  String get shoppingScopePreserve;
+
+  /// No description provided for @shoppingPreviewButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước'**
+  String get shoppingPreviewButton;
+
+  /// No description provided for @shoppingConfirmButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật danh sách'**
+  String get shoppingConfirmButton;
+
+  /// No description provided for @shoppingPreviewEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nguyên liệu cần mua cho các bữa đã chọn.'**
+  String get shoppingPreviewEmpty;
+
+  /// No description provided for @shoppingPreviewRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần'**
+  String get shoppingPreviewRequired;
+
+  /// No description provided for @shoppingPreviewStock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong kho'**
+  String get shoppingPreviewStock;
+
+  /// No description provided for @shoppingPreviewCart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có trong giỏ'**
+  String get shoppingPreviewCart;
+
+  /// No description provided for @shoppingPreviewMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mua thêm'**
+  String get shoppingPreviewMissing;
+
+  /// No description provided for @shoppingSelectMeal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ít nhất một bữa để tiếp tục.'**
+  String get shoppingSelectMeal;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

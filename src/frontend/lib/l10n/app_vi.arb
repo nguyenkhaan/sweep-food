@@ -1239,5 +1239,17 @@
   "correctionFailed": "Chưa xác nhận được thay đổi. Thử lại cùng số lượng hoặc đóng và kiểm tra lịch sử trước khi sửa lại.",
   "correctionSaved": "Đã điều chỉnh lượng đã dùng",
   "correctionLoadFailed": "Không tải được thông tin để sửa lượng đã dùng.",
-  "correctionOriginalHint": "Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại."
+  "correctionOriginalHint": "Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại.",
+  "shoppingScopeTitle": "Chọn bữa cần mua sắm",
+  "shoppingScopeAll": "Chọn cả tuần",
+  "shoppingScopeHint": "Chọn từng ngày hoặc bữa, rồi xem trước nguyên liệu cần mua.",
+  "shoppingScopePreserve": "Các mục tự tạo sẽ được cập nhật. Món thêm tay, đã chọn và đã mua vẫn được giữ lại.",
+  "shoppingPreviewButton": "Xem trước",
+  "shoppingConfirmButton": "Cập nhật danh sách",
+  "shoppingPreviewEmpty": "Không có nguyên liệu cần mua cho các bữa đã chọn.",
+  "shoppingPreviewRequired": "Cần",
+  "shoppingPreviewStock": "Trong kho",
+  "shoppingPreviewCart": "Đã có trong giỏ",
+  "shoppingPreviewMissing": "Cần mua thêm",
+  "shoppingSelectMeal": "Chọn ít nhất một bữa để tiếp tục."
 }
