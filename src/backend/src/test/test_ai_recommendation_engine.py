@@ -685,3 +685,32 @@ async def test_deterministic_revision_changes_on_feature_update() -> None:
     assert snap_orig.revision != snap_updated.revision
     assert snap_orig.revision.startswith("catalog-db-1-")
     assert snap_updated.revision.startswith("catalog-db-1-")
+
+
+def test_engine_does_not_re_retrieve_when_alternative_requested(
+    engine: RecommendationEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The alternative path already retrieves every candidate in its first pass."""
+    original = engine.candidate_generator.retrieve_candidates
+    calls: list[int | None] = []
+
+    def counting(items, top_n=35):
+        calls.append(top_n)
+        return original(items, top_n=top_n)
+
+    monkeypatch.setattr(engine.candidate_generator, "retrieve_candidates", counting)
+    # Few candidates, so the excluded pass stays under 7 and would trigger phase 2.
+    pantry = [{"name": "rau đay"}]
+    first = engine.recommend({"items": pantry, "household_size": 2})
+    assert first.recommendations
+    calls.clear()
+
+    engine.recommend(
+        {
+            "items": pantry,
+            "household_size": 2,
+            "alternative_to_recipe_id": str(first.recommendations[0].id),
+        }
+    )
+
+    assert calls == [None]

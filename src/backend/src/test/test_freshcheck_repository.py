@@ -114,3 +114,16 @@ async def test_repository_rejects_missing_active_kb() -> None:
 
     with pytest.raises(FreshCheckKBUnavailableError):
         await repository.get_active()
+
+
+def test_cache_keeps_only_the_latest_kb_version() -> None:
+    """Superseded KB releases are dropped instead of accumulating forever."""
+    from src.service.freshcheck_engine import FreshCheckKnowledgeBase
+
+    cache = FreshCheckKnowledgeBaseCache()
+    v1 = cache.store(FreshCheckKnowledgeBase("v1", {}, {}))
+    assert cache.store(FreshCheckKnowledgeBase("v1", {}, {})) is v1
+    v2 = cache.store(FreshCheckKnowledgeBase("v2", {}, {}))
+
+    assert cache.get("v1") is None
+    assert cache.get("v2") is v2

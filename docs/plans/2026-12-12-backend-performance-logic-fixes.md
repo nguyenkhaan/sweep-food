@@ -443,7 +443,7 @@ Lỗi (mức thấp): `_with_saved_stock` quét ~1,4k master cho mỗi item; eng
 - Modify: `src/backend/src/service/freshcheck_repository.py:25-37`
 - Test: `src/backend/src/test/test_recommendation_ai_service.py`, `src/backend/src/test/test_ai_recommendation_engine.py`, `src/backend/src/test/test_freshcheck_repository.py`
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_freshcheck_cache_keeps_only_latest_version() -> None:
@@ -457,14 +457,15 @@ def test_engine_does_not_re_retrieve_when_alternative_requested(monkeypatch) -> 
 
 Phần `_with_saved_stock` và alias index của `CandidateGenerator` là refactor thuần: chốt bằng test hiện có (kết quả không đổi).
 
-- [ ] **Step 2: Chạy** → FAIL.
-- [ ] **Step 3: Sửa.**
+- [x] **Step 2: Chạy** → FAIL.
+- [x] **Step 3: Sửa.**
   - `FreshCheckKnowledgeBaseCache.store`: nếu `kb_version` đã có thì trả bản cũ; ngược lại thay toàn bộ dict bằng `{kb_version: snapshot}`.
   - `engine.recommend`: ở phase 1 `break` thêm khi `excluded_id is not None` (phase 0 đã lấy toàn bộ).
   - `_with_saved_stock`: trước vòng lặp item, dựng một lần `code_by_master_id = {str(m.get("id") or ""): code for code, m in masters.items()}`; trong vòng lặp: `codes = {explicit} if explicit in masters else ({code_by_master_id[explicit]} if explicit in code_by_master_id else set())` (chỉ khi `explicit` khác rỗng).
   - `CandidateGenerator._build_index`: lưu sẵn `self._ing_meta[r_id] = list[tuple[code, aliases: frozenset[str], role]]` cho dòng không phải staple; `retrieve_candidates` dùng bản lưu sẵn thay vì gọi `extract_pantry_name_aliases` trong vòng lặp.
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_recommendation_ai_service.py src/test/test_ai_recommendation_engine.py src/test/test_ai_recommendation_regressions.py src/test/test_freshcheck_repository.py -q` → PASS.
-- [ ] **Step 5: Commit** `perf(recommendation): drop redundant retrieval and alias recomputation`
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_recommendation_ai_service.py src/test/test_ai_recommendation_engine.py src/test/test_ai_recommendation_regressions.py src/test/test_freshcheck_repository.py -q` → PASS.
+- [x] **Đã thực hiện (2026-12-12).** So sánh trước/sau trên catalog bundle: 120 pantry ngẫu nhiên (retrieval top35 + toàn bộ, engine thường + alternative) cho kết quả giống hệt từng byte; `retrieve_candidates` giảm từ ~9,6 ms xuống ~1,1–1,3 ms. Toàn bộ suite 1195 passed.
+- [x] **Step 5: Commit** `perf(recommendation): drop redundant retrieval and alias recomputation`
 
 ---
 
