@@ -733,6 +733,17 @@ class AppL10nVi extends AppL10n {
   }
 
   @override
+  String suggestionsFilteredCaption(int visible, int total, String filter) {
+    String _temp0 = intl.Intl.selectLogic(filter, {
+      'readyToCook': 'đủ nấu ngay',
+      'nearExpiry': 'dùng đồ cận hạn',
+      'quick': 'nấu trong ≤ 20 phút',
+      'other': 'phù hợp',
+    });
+    return '$visible/$total món $_temp0';
+  }
+
+  @override
   String get suggestionsWhyScore => 'Vì sao điểm này?';
 
   @override

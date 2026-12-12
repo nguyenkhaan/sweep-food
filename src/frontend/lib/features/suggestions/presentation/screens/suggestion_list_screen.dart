@@ -31,12 +31,27 @@ import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// S-01 — Ranked dish suggestions (Concept B · Format 1: Emerald Split Hero,
 /// Featured #1 spotlight card + compact horizontal editorial cards for #2+).
-class SuggestionListScreen extends ConsumerWidget {
+class SuggestionListScreen extends ConsumerStatefulWidget {
   const SuggestionListScreen({this.initialFilter, super.key});
   final String? initialFilter;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SuggestionListScreen> createState() => _SuggestionListScreenState();
+}
+
+class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
+  late _QuickFilter _filter = _QuickFilter.fromName(widget.initialFilter);
+
+  @override
+  void didUpdateWidget(SuggestionListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialFilter != widget.initialFilter) {
+      _filter = _QuickFilter.fromName(widget.initialFilter);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
     final results = async.asData?.value;
@@ -45,14 +60,22 @@ class SuggestionListScreen extends ConsumerWidget {
     final pantry = pantryState.asData?.value ?? const <PantryItem>[];
     final cs = context.colors;
     final sweep = context.sweep;
-    final count = allowed && !async.isLoading ? async.asData?.value.length : null;
+    final items = allowed && !async.isLoading && !pantryState.hasError
+        ? results ?? const <DishSuggestion>[] : const <DishSuggestion>[];
+    final stock = {for (final s in items)
+      s.id: ref.watch(suggestionStockProvider((s.id, s.dish.servings)))};
+    final visible = _filter.apply(items, stock);
+    final l10n = context.l10n;
+    final caption = items.isEmpty ? null : _filter == _QuickFilter.all
+        ? l10n.suggestionsCaption(items.length)
+        : l10n.suggestionsFilteredCaption(visible.length, items.length, _filter.name);
 
     return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            _SuggestionsEmeraldHeader(count: count, health: aiHealth),
+            _SuggestionsEmeraldHeader(caption: caption, health: aiHealth),
             if (!allowed || async.isLoading || results.blockedDiagnostic == null)
               AllergyWarningBanner(warnings: results.responseWarnings),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
@@ -78,8 +101,10 @@ class SuggestionListScreen extends ConsumerWidget {
                   },
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
                   data: (items) => Column(children: [
-                    Expanded(child: _List(key: ValueKey(initialFilter),
-                        initialFilter: initialFilter, items: items, pantry: pantry)),
+                    Expanded(child: _List(
+                      items: items, pantry: pantry, filtered: visible, stock: stock,
+                      filter: _filter, onFilter: (value) => setState(() => _filter = value),
+                    )),
                     if (items.isNotEmpty ||
                         ((items is! SuggestionResults || items.safetyDiagnostic == null) &&
                          pantry.any((p) => p.status == PantryItemStatus.active)))
@@ -99,19 +124,17 @@ class SuggestionListScreen extends ConsumerWidget {
 }
 
 class _SuggestionsEmeraldHeader extends StatelessWidget {
-  const _SuggestionsEmeraldHeader({required this.health, this.count});
+  const _SuggestionsEmeraldHeader({required this.health, this.caption});
 
   final AsyncValue<AiServiceHealthDto> health;
-  final int? count;
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final subtitle = count != null && count! > 0
-        ? l10n.suggestionsCaption(count!)
-        : 'Ưu tiên nguyên liệu sẵn có và sắp hết hạn';
+    final subtitle = caption ?? 'Ưu tiên nguyên liệu sẵn có và sắp hết hạn';
 
     return DecoratedBox(
       decoration: BoxDecoration(color: sweep.heroSurface),
@@ -224,50 +247,48 @@ class _EngineStatusPill extends StatelessWidget {
   }
 }
 
-enum _QuickFilter { all, nearExpiry, readyToCook, quick }
+enum _QuickFilter {
+  all, nearExpiry, readyToCook, quick;
 
-class _List extends ConsumerStatefulWidget {
-  const _List({super.key, required this.initialFilter, required this.items, required this.pantry});
-  final String? initialFilter;
+  static _QuickFilter fromName(String? name) =>
+      values.firstWhere((f) => f.name == name, orElse: () => all);
+
+  List<DishSuggestion> apply(List<DishSuggestion> items, Map<String, SuggestionStock?> stock) =>
+      switch (this) {
+        all => items,
+        nearExpiry => items.where((s) => stock[s.id]?.rescueNames?.isNotEmpty == true).toList(),
+        readyToCook => items.where((s) => s.toBuyCount == 0).toList(),
+        quick => items.where((s) => s.dish.totalTimeMin <= 20).toList(),
+      };
+}
+
+class _List extends StatelessWidget {
+  const _List({required this.items, required this.pantry, required this.filter,
+    required this.filtered, required this.stock, required this.onFilter});
 
   final List<DishSuggestion> items;
   final List<PantryItem> pantry;
 
-  @override
-  ConsumerState<_List> createState() => _ListState();
-}
-
-class _ListState extends ConsumerState<_List> {
-  late _QuickFilter _filter = _QuickFilter.values.firstWhere((f) => f.name == widget.initialFilter, orElse: () => _QuickFilter.all);
-
-  List<DishSuggestion> _filtered(Map<String, SuggestionStock?> stock) {
-    return switch (_filter) {
-      _QuickFilter.all => widget.items,
-      _QuickFilter.nearExpiry =>
-        widget.items.where((s) => stock[s.id]?.rescueNames?.isNotEmpty == true).toList(),
-      _QuickFilter.readyToCook =>
-        widget.items.where((s) => s.toBuyCount == 0).toList(),
-      _QuickFilter.quick =>
-        widget.items.where((s) => s.dish.totalTimeMin <= 20).toList(),
-    };
-  }
+  final _QuickFilter filter;
+  final List<DishSuggestion> filtered;
+  final Map<String, SuggestionStock?> stock;
+  final ValueChanged<_QuickFilter> onFilter;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final items = widget.items;
 
     if (items.isEmpty) {
       final diagnostic = items.blockedDiagnostic;
       if (diagnostic != null) {
         return PantryAlternativeSearch(
-          key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: widget.pantry,
+          key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: pantry,
           warnings: items.responseWarnings,
         );
       }
-      if (widget.pantry.any((item) => item.status == PantryItemStatus.active)) {
+      if (pantry.any((item) => item.status == PantryItemStatus.active)) {
         return ListView(
           padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.xxl),
           children: [
@@ -296,9 +317,6 @@ class _ListState extends ConsumerState<_List> {
       );
     }
 
-    final stock = {for (final s in items)
-      s.id: ref.watch(suggestionStockProvider((s.id, s.dish.servings)))};
-    final filtered = _filtered(stock);
     final filterLabels = <(_QuickFilter, String)>[
       (_QuickFilter.all, l10n.suggestionsFilterAll),
       (_QuickFilter.nearExpiry, l10n.suggestionsFilterNearExpiry),
@@ -318,24 +336,24 @@ class _ListState extends ConsumerState<_List> {
                   padding: const EdgeInsets.only(right: Gap.xs),
                   child: ChoiceChip(
                     label: Text(label),
-                    selected: _filter == kind,
+                    selected: filter == kind,
                     showCheckmark: false,
                     onSelected: (_) {
                       AppHaptics.selection();
-                      setState(() => _filter = kind);
+                      onFilter(kind);
                     },
                     selectedColor: cs.primary,
                     backgroundColor: cs.surfaceContainerLowest,
                     labelStyle: context.text.labelMedium?.copyWith(
-                      color: _filter == kind
+                      color: filter == kind
                           ? cs.onPrimary
                           : sweep.textSecondary,
-                      fontWeight: _filter == kind
+                      fontWeight: filter == kind
                           ? FontWeight.w700
                           : FontWeight.w500,
                     ),
                     side: BorderSide(
-                      color: _filter == kind ? cs.primary : sweep.hairline,
+                      color: filter == kind ? cs.primary : sweep.hairline,
                     ),
                   ),
                 ),
@@ -347,13 +365,13 @@ class _ListState extends ConsumerState<_List> {
           Padding(
             padding: const EdgeInsets.only(top: Gap.lg),
             child: EmptyState(
-              title: _filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
+              title: filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
                   ? l10n.availabilityUnknown : l10n.pantryNoResults,
-              message: _filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
+              message: filter == _QuickFilter.nearExpiry && stock.values.any((s) => s?.rescueNames == null)
                   ? l10n.homeSuggestionsLoadFail : l10n.pantryNoResultsBody,
               icon: AppIcons.filter,
               actionLabel: l10n.suggestionsFilterAll,
-              onAction: () => setState(() => _filter = _QuickFilter.all),
+              onAction: () => onFilter(_QuickFilter.all),
             ),
           )
         else ...[
