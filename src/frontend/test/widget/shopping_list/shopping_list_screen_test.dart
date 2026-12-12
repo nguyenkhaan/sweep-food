@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/features/settings/domain/entities/app_preferences.dart';
+import 'package:sweepfood/features/settings/presentation/controllers/preferences_controller.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/screens/shopping_list_screen.dart';
+import 'package:sweepfood/features/shopping_list/presentation/widgets/add_shopping_item_sheet.dart';
 import 'package:sweepfood/features/shopping_list/presentation/widgets/shopping_item_row.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -61,7 +65,42 @@ class _FakeShoppingListController extends ShoppingListController {
   }
 }
 
+class _Prefs extends PreferencesController {
+  @override
+  AppPreferences build() => const AppPreferences();
+}
+
 void main() {
+  testWidgets('manual purchase requires name and positive decimal amount', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [preferencesControllerProvider.overrideWith(_Prefs.new)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          home: const Scaffold(body: AddShoppingItemSheet()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final inputs = find.byType(TextField);
+    SheetWarmButton button() =>
+        tester.widget<SheetWarmButton>(find.byType(SheetWarmButton));
+    expect(button().onPressed, isNull);
+    await tester.enterText(inputs.first, 'Sữa');
+    await tester.enterText(inputs.last, '0');
+    await tester.pump();
+    expect(find.text('Nhập số lớn hơn 0'), findsOneWidget);
+    expect(button().onPressed, isNull);
+    await tester.enterText(inputs.last, '0,5');
+    await tester.pump();
+    expect(button().onPressed, isNotNull);
+  });
+
   testWidgets('separates purchased history from shopping aisles', (
     tester,
   ) async {

@@ -23,6 +23,7 @@ import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
+import 'package:sweepfood/features/reports/presentation/controllers/reports_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -492,6 +493,8 @@ class CookingController extends _$CookingController {
     ref.invalidate(mealPlanControllerProvider);
     ref.invalidate(shoppingListControllerProvider);
     ref.invalidate(cookingHistoryControllerProvider);
+    ref.invalidate(reportsControllerProvider);
+    ref.invalidate(pantrySummaryProvider);
     state = result;
     return result;
   }

@@ -23,12 +23,12 @@ class LeftoverSaveSheet extends ConsumerStatefulWidget {
   final String dishName;
   final int initialServings;
 
-  static Future<void> show(
+  static Future<bool?> show(
     BuildContext context, {
     required String sessionId,
     required String dishName,
     required int initialServings,
-  }) => showAppBottomSheet(
+  }) => showAppBottomSheet<bool>(
     context,
     builder: (_) => LeftoverSaveSheet(
       sessionId: sessionId,
@@ -45,8 +45,10 @@ class _State extends ConsumerState<LeftoverSaveSheet> {
   late int _servings = widget.initialServings;
   int _reminderDays = 2;
   bool _busy = false;
+  final _savedAt = DateTime.now();
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await ref
@@ -56,12 +58,12 @@ class _State extends ConsumerState<LeftoverSaveSheet> {
               sessionId: widget.sessionId,
               dishName: widget.dishName,
               servings: _servings,
+              savedAt: _savedAt,
               reminderInDays: _reminderDays,
             ),
           );
       if (!mounted) return;
-      Navigator.of(context).pop();
-      AppSnack.show(context, context.l10n.leftoverSaved);
+      Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -75,194 +77,203 @@ class _State extends ConsumerState<LeftoverSaveSheet> {
     final cs = context.colors;
     final sweep = context.sweep;
 
-    return SheetBody(
-      icon: AppIcons.packagePlus,
-      warmIcon: true,
-      title: l10n.leftoverTitle,
-      subtitle: l10n.leftoverSubtitle,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetGroupCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Gap.md,
-                    vertical: Gap.sm + 4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.leftoverServingsLabel,
-                          style: context.text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+    return PopScope(
+      canPop: !_busy,
+      child: SheetBody(
+        showCloseButton: !_busy,
+        icon: AppIcons.packagePlus,
+        warmIcon: true,
+        title: l10n.leftoverTitle,
+        subtitle: l10n.leftoverSubtitle,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetGroupCard(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Gap.md,
+                        vertical: Gap.sm + 4,
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: sweep.subtleFill,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _RoundStepBtn(
-                              icon: AppIcons.minus,
-                              onTap: !_busy && _servings > 1
-                                  ? () => setState(() => _servings--)
-                                  : null,
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Gap.sm,
-                              ),
-                              child: Text(
-                                l10n.servingsCount(_servings),
-                                style: AppTypography.tabular(
-                                  context.text.labelLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            _RoundStepBtn(
-                              icon: AppIcons.add,
-                              onTap: !_busy && _servings < 12
-                                  ? () => setState(() => _servings++)
-                                  : null,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: sweep.hairline),
-                Padding(
-                  padding: const EdgeInsets.all(Gap.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.leftoverReminderLabel,
-                        style: context.text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: Gap.sm),
-                      Row(
+                      child: Row(
                         children: [
-                          for (final d in const [1, 2, 3]) ...[
-                            if (d > 1) const SizedBox(width: Gap.xs),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: _busy
-                                    ? null
-                                    : () {
-                                        AppHaptics.selection();
-                                        setState(() => _reminderDays = d);
-                                      },
-                                child: AnimatedContainer(
-                                  duration: AppMotion.resolve(
-                                    context,
-                                    context.motion.fast,
-                                  ),
+                          Expanded(
+                            child: Text(
+                              l10n.leftoverServingsLabel,
+                              style: context.text.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sweep.subtleFill,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _RoundStepBtn(
+                                  icon: AppIcons.minus,
+                                  onTap: !_busy && _servings > 1
+                                      ? () => setState(() => _servings--)
+                                      : null,
+                                ),
+                                Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 9,
-                                  ),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: _reminderDays == d
-                                        ? cs.primary
-                                        : sweep.subtleFill,
-                                    borderRadius: BorderRadius.circular(
-                                      Radii.pill,
-                                    ),
+                                    horizontal: Gap.sm,
                                   ),
                                   child: Text(
-                                    l10n.leftoverReminderInDays(d),
-                                    style: context.text.labelMedium?.copyWith(
-                                      color: _reminderDays == d
-                                          ? cs.onPrimary
-                                          : sweep.textSecondary,
-                                      fontWeight: FontWeight.w700,
+                                    l10n.servingsCount(_servings),
+                                    style: AppTypography.tabular(
+                                      context.text.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                                _RoundStepBtn(
+                                  icon: AppIcons.add,
+                                  onTap: !_busy && _servings < 12
+                                      ? () => setState(() => _servings++)
+                                      : null,
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Gap.gapSm,
-          Container(
-            padding: const EdgeInsets.all(Gap.sm + 4),
-            decoration: BoxDecoration(
-              color: sweep.expired.bg,
-              borderRadius: Radii.brLg,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Icon(
-                    AppIcons.info,
-                    size: 16,
-                    color: sweep.expired.fg,
-                  ),
-                ),
-                const SizedBox(width: Gap.xs + 2),
-                Expanded(
-                  child: Text(
-                    l10n.leftoverSafetyNote,
-                    style: context.text.bodySmall?.copyWith(
-                      color: sweep.expired.fg,
-                      fontWeight: FontWeight.w600,
-                      height: 1.4,
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Gap.gapMd,
-          Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: SheetCancelButton(
-                  label: l10n.commonSkip,
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                    Divider(height: 1, color: sweep.hairline),
+                    Padding(
+                      padding: const EdgeInsets.all(Gap.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.leftoverReminderLabel,
+                            style: context.text.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: Gap.sm),
+                          Row(
+                            children: [
+                              for (final d in const [1, 2]) ...[
+                                if (d > 1) const SizedBox(width: Gap.xs),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: _busy
+                                        ? null
+                                        : () {
+                                            AppHaptics.selection();
+                                            setState(() => _reminderDays = d);
+                                          },
+                                    child: AnimatedContainer(
+                                      duration: AppMotion.resolve(
+                                        context,
+                                        context.motion.fast,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 9,
+                                      ),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: _reminderDays == d
+                                            ? cs.primary
+                                            : sweep.subtleFill,
+                                        borderRadius: BorderRadius.circular(
+                                          Radii.pill,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        l10n.leftoverReminderInDays(d),
+                                        style: context.text.labelMedium
+                                            ?.copyWith(
+                                              color: _reminderDays == d
+                                                  ? cs.onPrimary
+                                                  : sweep.textSecondary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: Gap.sm),
-              Expanded(
-                flex: 6,
-                child: SheetWarmButton(
-                  label: l10n.leftoverSaveCta,
-                  icon: AppIcons.check,
-                  loading: _busy,
-                  onPressed: _busy ? null : _save,
+              Gap.gapSm,
+              Container(
+                padding: const EdgeInsets.all(Gap.sm + 4),
+                decoration: BoxDecoration(
+                  color: sweep.expired.bg,
+                  borderRadius: Radii.brLg,
                 ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        AppIcons.info,
+                        size: 16,
+                        color: sweep.expired.fg,
+                      ),
+                    ),
+                    const SizedBox(width: Gap.xs + 2),
+                    Expanded(
+                      child: Text(
+                        l10n.leftoverSafetyNote,
+                        style: context.text.bodySmall?.copyWith(
+                          color: sweep.expired.fg,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Gap.gapMd,
+              Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: SheetCancelButton(
+                      label: l10n.commonSkip,
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: Gap.sm),
+                  Expanded(
+                    flex: 6,
+                    child: SheetWarmButton(
+                      label: l10n.leftoverSaveCta,
+                      icon: AppIcons.check,
+                      loading: _busy,
+                      onPressed: _busy ? null : _save,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -289,8 +300,8 @@ class _RoundStepBtn extends StatelessWidget {
                 onTap!();
               },
         child: SizedBox(
-          width: 30,
-          height: 30,
+          width: kMinTapTarget,
+          height: kMinTapTarget,
           child: Icon(
             icon,
             size: 15,

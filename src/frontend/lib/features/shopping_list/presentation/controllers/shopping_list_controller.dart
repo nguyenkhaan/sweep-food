@@ -104,16 +104,23 @@ class ShoppingListController extends _$ShoppingListController {
     );
   }
 
-  Future<void> addManualItem(ShoppingListItemDraft draft) async {
+  Future<void> addManualItem(
+    ShoppingListItemDraft draft, {
+    String? idempotencyKey,
+  }) async {
     final list = _list;
-    if (list == null) return;
+    if (list == null) throw StateError('No active shopping list');
     final res = await ref
         .read(shoppingListRepositoryProvider)
-        .addItem(listId: list.id, draft: draft);
-    res.fold(
-      (_) => ref.invalidateSelf(),
-      (item) => state = AsyncData(list.copyWith(items: [...list.items, item])),
-    );
+        .addItem(listId: list.id, draft: draft, idempotencyKey: idempotencyKey);
+    if (!ref.mounted) return;
+    res.fold((failure) => throw failure, (item) {
+      final current = _list;
+      if (current == null || current.id != list.id) return;
+      if (!current.items.any((i) => i.id == item.id)) {
+        state = AsyncData(current.copyWith(items: [...current.items, item]));
+      }
+    });
   }
 
   Future<bool> removeItem(String itemId) async {

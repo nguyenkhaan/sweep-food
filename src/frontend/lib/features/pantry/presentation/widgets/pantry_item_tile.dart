@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/pantry_item_card.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -27,7 +28,7 @@ class PantryItemTile extends StatelessWidget {
     return PantryItemCard(
       name: item.name,
       subtitle: [
-        item.quantityLabel,
+        item.displayQuantity(context.l10n),
         if (item.category.trim().isNotEmpty) item.category.trim(),
       ].join(' · '),
       daysUntilExpiry: item.daysUntilExpiry,

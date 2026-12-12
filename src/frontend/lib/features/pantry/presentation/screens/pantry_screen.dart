@@ -7,12 +7,15 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_search_field.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
 import 'package:sweepfood/features/pantry/domain/repositories/pantry_repository.dart';
@@ -20,7 +23,6 @@ import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_c
 import 'package:sweepfood/features/pantry/presentation/widgets/adjust_quantity_sheet.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/pantry_item_tile.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/tier_segmented_control.dart';
-import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 
 /// K-01 — Kho thực phẩm (Concept B Split Hero).
 class PantryScreen extends ConsumerStatefulWidget {
@@ -75,40 +77,51 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final nearCount = allItems
         .where((i) => i.isNearExpiry(threshold: threshold))
         .length;
-    final subtitleText = nearCount > 0
-        ? '${l10n.ingredientCount(totalCount)} · $nearCount cần dùng sớm'
-        : l10n.ingredientCount(totalCount);
+    final types = pantryHealthGroups(allItems).length;
+    final subtitleText = [
+      '$types ${l10n.pantryKinds}',
+      '$totalCount ${l10n.pantryLots}',
+      if (nearCount > 0) '$nearCount ${l10n.homeUseSoon.toLowerCase()}',
+    ].join(' · ');
 
     return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
-        floatingActionButton: _selectedIds.isNotEmpty
-            ? null
-            : FloatingActionButton.extended(
-                // Unique tag — all 5 shell branches stay mounted in the
-                // StatefulShellRoute IndexedStack, so a default-tagged FAB here
-                // collides with the one on the Shopping tab during route transitions.
-                heroTag: 'pantry_fab',
-                backgroundColor: sweep.ctaWarm,
-                foregroundColor: sweep.onCtaWarm,
-                elevation: 2,
-                highlightElevation: 3,
-                shape: const RoundedRectangleBorder(borderRadius: Radii.brLg),
-                onPressed: () {
-                  AppHaptics.light();
-                  showAddEntryChooser(context);
-                },
-                icon: const Icon(AppIcons.add, size: 20),
-                label: Text(
-                  l10n.pantryAddIngredient,
-                  style: context.text.labelLarge?.copyWith(
-                    color: sweep.onCtaWarm,
-                    fontWeight: FontWeight.w700,
+        bottomNavigationBar: _selectedIds.isEmpty
+            ? SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Gap.lg,
+                    vertical: Gap.xs,
+                  ),
+                  child: FloatingActionButton.extended(
+                    // Unique tag — all 5 shell branches stay mounted in the
+                    // StatefulShellRoute IndexedStack, so a default-tagged FAB here
+                    // collides with the one on the Shopping tab during route transitions.
+                    heroTag: 'pantry_fab',
+                    backgroundColor: sweep.ctaWarm,
+                    foregroundColor: sweep.onCtaWarm,
+                    elevation: 2,
+                    highlightElevation: 3,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: Radii.brLg,
+                    ),
+                    onPressed: () {
+                      AppHaptics.light();
+                      showAddEntryChooser(context);
+                    },
+                    icon: const Icon(AppIcons.add, size: 20),
+                    label: Text(
+                      l10n.pantryAddIngredient,
+                      style: context.text.labelLarge?.copyWith(
+                        color: sweep.onCtaWarm,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-        bottomNavigationBar: _selectedIds.isEmpty
-            ? null
+              )
             : SafeArea(
                 top: false,
                 child: AnimatedContainer(
@@ -332,7 +345,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       subtitleText,
-                                      maxLines: 1,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: context.text.bodySmall?.copyWith(
                                         color: sweep.onHeroMuted,
@@ -396,8 +409,16 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
 
             // ── Tier Filters + Pantry List ────────────────────────────────
             if (widget.healthFilter != null)
-              InputChip(label: Text(PantryHealth.values.where((b) => b.name == widget.healthFilter).firstOrNull?.label ?? 'Tất cả'),
-                onDeleted: () => context.go(Routes.pantry)),
+              InputChip(
+                label: Text(
+                  PantryHealth.values
+                          .where((b) => b.name == widget.healthFilter)
+                          .firstOrNull
+                          ?.label ??
+                      'Tất cả',
+                ),
+                onDeleted: () => context.go(Routes.pantry),
+              ),
             TierSegmentedControl(
               selected: filter.tier,
               counts: counts,
@@ -508,7 +529,11 @@ class _HeroSortButton extends StatelessWidget {
 }
 
 class _PantryList extends ConsumerWidget {
-  const _PantryList({required this.selectedIds, required this.onToggleSelect, this.healthFilter});
+  const _PantryList({
+    required this.selectedIds,
+    required this.onToggleSelect,
+    this.healthFilter,
+  });
   final String? healthFilter;
 
   final Set<String> selectedIds;
@@ -518,10 +543,16 @@ class _PantryList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sorted = ref.watch(pantryListViewProvider);
-    final bucket = PantryHealth.values.where((b) => b.name == healthFilter).firstOrNull;
-    final all = ref.watch(pantryListControllerProvider).asData?.value ?? const <PantryItem>[];
+    final bucket = PantryHealth.values
+        .where((b) => b.name == healthFilter)
+        .firstOrNull;
+    final all =
+        ref.watch(pantryListControllerProvider).asData?.value ??
+        const <PantryItem>[];
     final groups = bucket == null ? null : pantryHealthGroups(all);
-    final items = groups == null ? sorted : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
+    final items = groups == null
+        ? sorted
+        : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
 
     if (items.isEmpty) {
@@ -543,17 +574,22 @@ class _PantryList extends ConsumerWidget {
       );
     }
 
+    // Group only compatible batches. Keep individual rows for selection and swipes.
+    final lots = <(String, String), List<PantryItem>>{};
+    for (final item in items) {
+      (lots[(pantryIdentity(item), item.unit.name)] ??= []).add(item);
+    }
     final near = [
-      for (final i in items)
-        if (i.isNearExpiry(threshold: threshold)) i,
+      for (final group in lots.values)
+        if (group.any((i) => i.isNearExpiry(threshold: threshold))) group,
     ];
     final rest = [
-      for (final i in items)
-        if (!i.isNearExpiry(threshold: threshold)) i,
+      for (final group in lots.values)
+        if (!group.any((i) => i.isNearExpiry(threshold: threshold))) group,
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, 96),
+      padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md),
       children: [
         if (near.isNotEmpty) ...[
           Padding(
@@ -563,7 +599,7 @@ class _PantryList extends ConsumerWidget {
               hint: selectedIds.isEmpty ? 'Chạm icon để chọn' : null,
             ),
           ),
-          for (final i in near) _row(context, ref, i),
+          for (final i in near) _group(context, ref, i),
           Gap.gapMd,
         ],
         if (rest.isNotEmpty) ...[
@@ -578,9 +614,30 @@ class _PantryList extends ConsumerWidget {
                   : null,
             ),
           ),
-          for (final i in rest) _row(context, ref, i),
+          for (final i in rest) _group(context, ref, i),
         ],
       ],
+    );
+  }
+
+  Widget _group(BuildContext context, WidgetRef ref, List<PantryItem> lots) {
+    if (lots.length == 1) return _row(context, ref, lots.single);
+    final first = lots.first;
+    final total = lots.fold<double>(0, (sum, item) => sum + item.quantity);
+    final earliest =
+        lots.map((i) => i.daysUntilExpiry).whereType<int>().toList()..sort();
+    return ExpansionTile(
+      key: PageStorageKey((pantryIdentity(first), first.unit)),
+      initiallyExpanded: lots.any((i) => selectedIds.contains(i.id)),
+      title: Text(first.name, style: context.text.titleSmall),
+      subtitle: Text(
+        [
+          formatQuantity(total, first.unit),
+          '${lots.length} ${context.l10n.pantryLots}',
+          if (earliest.isNotEmpty) expiryText(earliest.first, context.l10n),
+        ].join(' · '),
+      ),
+      children: [for (final lot in lots) _row(context, ref, lot)],
     );
   }
 

@@ -8,6 +8,7 @@ class CookedFood {
     required this.dishName,
     required this.servings,
     this.reminderInDays = 2,
+    this.savedAt,
   });
 
   final String sessionId;
@@ -22,7 +23,10 @@ class CookedFood {
   /// "Nhắc dùng sau N ngày" — cooked food keeps 1–2 days.
   final int reminderInDays;
 
-  DateTime get reminderAt => DateTime.now().add(Duration(days: reminderInDays));
+  final DateTime? savedAt;
+
+  DateTime get reminderAt =>
+      (savedAt ?? DateTime.now()).add(Duration(days: reminderInDays));
 
   Map<String, dynamic> toBody() => {
     'quantity': servings,

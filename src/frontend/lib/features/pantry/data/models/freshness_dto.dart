@@ -71,7 +71,11 @@ class FreshnessQuestionsResponseDto {
     freshcheckIngredientId,
     archetypeId,
     for (final q in questions)
-      [q.axis, q.questionVi, for (final o in q.options) [o.value, o.labelVi, o.guidanceVi]],
+      [
+        q.axis,
+        q.questionVi,
+        for (final o in q.options) [o.value, o.labelVi, o.guidanceVi],
+      ],
   ]);
 
   factory FreshnessQuestionsResponseDto.fromJson(
@@ -80,7 +84,8 @@ class FreshnessQuestionsResponseDto {
     kbVersion: json['kb_version'] as String? ?? '',
     freshcheckIngredientId: json['freshcheck_ingredient_id'] as String? ?? '',
     archetypeId: json['archetype_id'] as String? ?? '',
-    storageGuide: (json['storage_guide'] as Map?)?.cast<String, String>() ?? const {},
+    storageGuide:
+        (json['storage_guide'] as Map?)?.cast<String, String>() ?? const {},
     questions: (json['questions'] as List<dynamic>? ?? [])
         .map((e) => FreshnessQuestionDto.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -128,7 +133,7 @@ class FreshnessAssessmentResponseDto {
             .map((e) => e.toString())
             .toList(),
         expiresAt: json['expires_at'] != null
-            ? DateTime.tryParse(json['expires_at'].toString())
+            ? DateTime.tryParse(json['expires_at'].toString())?.toLocal()
             : null,
       );
 }
@@ -171,7 +176,7 @@ class FreshnessPreviewDto {
             .map((e) => e.toString())
             .toList(),
         expiresAt: json['expires_at'] != null
-            ? DateTime.tryParse(json['expires_at'].toString())
+            ? DateTime.tryParse(json['expires_at'].toString())?.toLocal()
             : null,
       );
 }

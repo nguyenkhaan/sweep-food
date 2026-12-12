@@ -24,8 +24,8 @@ abstract class PantryChange with _$PantryChange {
   /// After cooking there's a small amount left of a near-expiry ingredient.
   bool get lowAndUrgent => !depleted && nearExpiryUsed && after < before / 2;
 
-  String get beforeLabel => formatQuantity(before, unit);
-  String get afterLabel => formatQuantity(after, unit);
+  String get beforeLabel => formatQuantity(before, unit, decimals: 3);
+  String get afterLabel => formatQuantity(after, unit, decimals: 3);
 }
 
 /// Result of completing a cooking session (D-05 / D-07): what changed in the
@@ -61,8 +61,31 @@ abstract class CookResult with _$CookResult {
       if (c.depleted) c.name,
   ];
 
-  List<String> get lowStockNames => [
-    for (final c in changes)
-      if (c.lowAndUrgent) c.name,
-  ];
+  /// A low batch alone is insufficient when another usable lot remains.
+  List<String> lowStockIn(List<PantryItem> items) {
+    final byId = {for (final i in items) i.id: i};
+    final balances = {
+      for (final change in changes) change.pantryItemId: change.after,
+    };
+    final names = <String>{};
+    for (final change in changes.where((c) => c.lowAndUrgent)) {
+      final batch = byId[change.pantryItemId];
+      if (batch == null) continue;
+      final hasReserve = items.any(
+        (i) =>
+            i.id != batch.id &&
+            i.status == PantryItemStatus.active &&
+            (i.daysUntilExpiry ?? 0) >= 0 &&
+            (balances[i.id] ?? i.quantity) > 0 &&
+            (batch.ingredientId != null && i.ingredientId != null
+                ? i.ingredientId == batch.ingredientId
+                : i.name.trim().toLowerCase() ==
+                      batch.name.trim().toLowerCase()),
+      );
+      if (!hasReserve) names.add(change.name);
+    }
+    return names.toList();
+  }
+
+  List<String> get lowStockNames => lowStockIn(updatedPantryItems);
 }

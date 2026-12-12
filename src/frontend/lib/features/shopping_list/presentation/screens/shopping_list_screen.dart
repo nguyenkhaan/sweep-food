@@ -43,18 +43,31 @@ class ShoppingListScreen extends ConsumerWidget {
     return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
-        floatingActionButton: currentList == null ? null : FloatingActionButton.extended(
-          heroTag: 'shopping_fab',
-          backgroundColor: sweep.ctaWarm,
-          foregroundColor: sweep.onCtaWarm,
-          shape: const RoundedRectangleBorder(borderRadius: Radii.brLg),
-          onPressed: () {
-            AppHaptics.light();
-            AddShoppingItemSheet.show(context);
-          },
-          icon: const Icon(AppIcons.add, size: 20),
-          label: Text(l10n.shoppingAddItem),
-        ),
+        bottomNavigationBar: currentList == null
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Gap.lg,
+                    vertical: Gap.xs,
+                  ),
+                  child: FloatingActionButton.extended(
+                    heroTag: 'shopping_fab',
+                    backgroundColor: sweep.ctaWarm,
+                    foregroundColor: sweep.onCtaWarm,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: Radii.brLg,
+                    ),
+                    onPressed: () {
+                      AppHaptics.light();
+                      AddShoppingItemSheet.show(context);
+                    },
+                    icon: const Icon(AppIcons.add, size: 20),
+                    label: Text(l10n.shoppingAddItem),
+                  ),
+                ),
+              ),
         body: Column(
           children: [
             _ShoppingEmeraldHeader(
@@ -346,7 +359,12 @@ class _CartSection extends StatelessWidget {
 }
 
 class _ShoppingEmeraldHeader extends StatelessWidget {
-  const _ShoppingEmeraldHeader({required this.onOpenMealPlan, required this.bought, required this.total, this.list});
+  const _ShoppingEmeraldHeader({
+    required this.onOpenMealPlan,
+    required this.bought,
+    required this.total,
+    this.list,
+  });
 
   final int bought, total;
 

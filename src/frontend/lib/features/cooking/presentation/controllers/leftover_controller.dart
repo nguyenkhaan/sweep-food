@@ -7,7 +7,7 @@ import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_c
 
 part 'leftover_controller.g.dart';
 
-/// D-06 — saves leftover portions as a new "Ăn liền" batch and refreshes the
+/// D-06 — saves leftover portions as a refrigerated batch and refreshes the
 /// pantry list. Kept alive: the saving sheet only `read`s this.
 @Riverpod(keepAlive: true)
 class LeftoverController extends _$LeftoverController {
@@ -15,12 +15,16 @@ class LeftoverController extends _$LeftoverController {
   FutureOr<void> build() {}
 
   Future<void> save(CookedFood food) async {
-    if (state.isLoading) return;
+    if (state.isLoading) throw StateError('Save in progress');
     final owner = ref.read(sessionControllerProvider).asData?.value?.user.id;
     if (owner == null) throw StateError('Authentication required');
     state = const AsyncLoading();
     final res = await ref.read(cookingRepositoryProvider).saveLeftover(food);
-    if (!ref.mounted || ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return;
+    if (!ref.mounted) throw StateError('Session ended');
+    if (ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+      state = const AsyncData(null);
+      throw StateError('Account changed');
+    }
     res.fold(
       (f) {
         state = AsyncError(f, StackTrace.current);
@@ -28,6 +32,7 @@ class LeftoverController extends _$LeftoverController {
       },
       (item) {
         ref.invalidate(pantryListControllerProvider);
+        ref.invalidate(pantrySummaryProvider);
         ref.invalidate(cookingHistoryDetailProvider(food.sessionId));
         state = const AsyncData(null);
       },

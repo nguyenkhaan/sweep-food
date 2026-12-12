@@ -5,13 +5,71 @@ import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
+
 import '../../helpers/test_providers.dart';
 
+class _Batches extends PantryListController {
+  @override
+  Future<List<PantryItem>> build() async {
+    final first = PantryItem(
+      id: 'a',
+      ingredientId: 'tomato',
+      name: 'Cà chua',
+      category: '',
+      quantity: 13,
+      unit: MeasurementUnit.gram,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime.now(),
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+      expiryDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    return [first, first.copyWith(id: 'b', quantity: 659, expiryDate: null)];
+  }
+}
+
 void main() {
+  testWidgets('two lots share a total but expand to individual selections', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [pantryListControllerProvider.overrideWith(_Batches.new)],
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.dark,
+          home: const PantryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 loại · 2 lô'), findsOneWidget);
+    await tester.tap(find.textContaining('672 g · 2 lô'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pantry-row-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pantry-row-b')), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(ListView).last).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byType(FloatingActionButton)).dy,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'PantryScreen supports multi-selection and navigates to CookableRecipesScreen',
     (tester) async {

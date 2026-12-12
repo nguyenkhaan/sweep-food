@@ -174,7 +174,8 @@ def apply_quantity_change(
     if quantity_after < -_QUANTITY_EPSILON:
         raise InventoryConflictError("Inventory quantity cannot become negative")
 
-    batch.current_quantity = max(0.0, quantity_after)
+    # DEPLETED and DISCARDED require exactly zero in the database.
+    batch.current_quantity = 0.0 if quantity_after <= _QUANTITY_EPSILON else quantity_after
     if change.event_type is InventoryLedgerEventType.DISCARDED:
         if batch.current_quantity > _QUANTITY_EPSILON:
             raise InventoryConflictError("Discard must consume the full batch")
@@ -189,7 +190,7 @@ def apply_quantity_change(
         inventory_batch_id=batch.id,
         event_type=change.event_type,
         quantity_before=quantity_before,
-        quantity_delta=change.quantity_delta,
+        quantity_delta=-quantity_before if batch.current_quantity == 0 else change.quantity_delta,
         quantity_after=batch.current_quantity,
         unit=batch.unit,
         cooking_session_id=change.cooking_session_id,

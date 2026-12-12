@@ -230,6 +230,7 @@ async def test_report_service_queries_only_current_user_and_metric_version(
             ),
             FakeScalarResult(datetime(2026, 9, 1, 1, tzinfo=UTC)),
             FakeScalarResult(3),
+            FakeScalarResult(6),
             FakeEventResult([]),
             FakeEventResult([]),
         ]
@@ -251,6 +252,9 @@ async def test_report_service_queries_only_current_user_and_metric_version(
     assert METRIC_VERSION in first_query_parameters.values()
     assert response.total_saved_kg == Decimal("0.5")
     assert response.coverage.missing_evidence_count == 3
+    assert response.dishes_cooked == 6
+    params = cast(ClauseElement, database.statements[3]).compile().params.values()
+    assert USER_ID in params and bounds.start_utc in params and bounds.end_utc in params
 
 
 def test_correction_adjusts_original_period_using_snapshot():

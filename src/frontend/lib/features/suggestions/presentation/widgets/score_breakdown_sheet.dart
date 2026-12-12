@@ -137,7 +137,11 @@ class ScoreBreakdownSheet extends ConsumerWidget {
                 _FitReasonsSection(reasons: suggestion.fitReasons),
               ],
 
-              if (explanationText != null && explanationText.isNotEmpty) ...[
+              if (explanationText != null &&
+                  explanationText.isNotEmpty &&
+                  !explanationText.split('·').every(
+                    (reason) => suggestion.fitReasons.contains(reason.trim()),
+                  )) ...[
                 Gap.gapSm,
                 Container(
                   padding: const EdgeInsets.all(Gap.sm + 4),

@@ -251,7 +251,8 @@ class _LedgerTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (entry.ingredientName != null && entry.ingredientName!.isNotEmpty)
+                if (entry.ingredientName != null &&
+                    entry.ingredientName!.isNotEmpty)
                   Text(entry.ingredientName!, style: context.text.bodySmall),
                 const SizedBox(height: 2),
                 Text(
@@ -306,6 +307,9 @@ class _LedgerTile extends StatelessWidget {
       'freshcheck assessment' => 'Đánh giá độ tươi FreshCheck',
       'manual batch creation' => 'Thêm thủ công vào kho',
       'user deleted from inventory' => 'Người dùng xóa khỏi kho',
+      'cooking consumption correction' => context.l10n.ledgerCorrectionReason,
+      'cooking session completion' => context.l10n.ledgerCookReason,
+      'shopping item purchase' => context.l10n.ledgerShoppingReason,
       'manual consumption' => 'Người dùng ghi nhận đã dùng',
       _ => raw,
     };

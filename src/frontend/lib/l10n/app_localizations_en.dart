@@ -291,7 +291,7 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get scoreBadgeLabel => 'SCORE';
+  String get scoreBadgeLabel => 'MATCH';
 
   @override
   String get confidenceNeedsReview => 'Check this';
@@ -455,7 +455,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get leftoverSubtitle =>
-      'Save what\'s left to the pantry (Eat soon tier) and set a use-soon reminder.';
+      'Save cooked food in the fridge and choose a use-by date.';
 
   @override
   String get leftoverServingsLabel => 'Servings left';
@@ -466,7 +466,7 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get leftoverReminderLabel => 'Remind me';
+  String get leftoverReminderLabel => 'Use by';
 
   @override
   String leftoverReminderInDays(int days) {
@@ -497,7 +497,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String cookResultWasteKgSuffix(String kg) {
-    return ' · ~$kg kg of food kept from waste';
+    return ' · $kg of food used in time';
   }
 
   @override
@@ -2066,7 +2066,7 @@ class AppL10nEn extends AppL10n {
   String get subInterestRegistered => 'Premium interest registered';
 
   @override
-  String get subInterestCta => 'Interested in Premium — notify me at launch';
+  String get subInterestCta => 'Notify me at launch';
 
   @override
   String get subDisclaimer =>
@@ -2563,7 +2563,7 @@ class AppL10nEn extends AppL10n {
   String get dishNextStep => 'Next step';
 
   @override
-  String get dishPrevStep => 'Previous';
+  String get dishPrevStep => 'Back';
 
   @override
   String get dishFinishCooking => 'Finish & update pantry';
@@ -3564,4 +3564,52 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shoppingSelectMeal => 'Select at least one meal to continue.';
+
+  @override
+  String get ledgerCorrectionReason => 'Cooking consumption correction';
+
+  @override
+  String get ledgerCookReason => 'Cooking session completion';
+
+  @override
+  String get ledgerShoppingReason => 'Shopping item purchase';
+
+  @override
+  String get dishNoDeduction => 'Meal recorded without deducting ingredients.';
+
+  @override
+  String get usageFull => 'Use suggested amount';
+
+  @override
+  String get usageEdit => 'Enter amount used';
+
+  @override
+  String get usageRange => 'Enter 0 up to the suggested amount';
+
+  @override
+  String get itemNameMissing => 'Enter an item name';
+
+  @override
+  String get itemAmountMissing => 'Enter a positive number';
+
+  @override
+  String get itemSaveFailed => 'Could not save. Please retry.';
+
+  @override
+  String get pantryKinds => 'types';
+
+  @override
+  String get pantryLots => 'batches';
+
+  @override
+  String get weeklySavedMass => 'Weekly weight';
+
+  @override
+  String get savedFoods => 'Ingredients used in time';
+
+  @override
+  String get mealPortions => 'servings';
+
+  @override
+  String get filterClear => 'Clear filter';
 }

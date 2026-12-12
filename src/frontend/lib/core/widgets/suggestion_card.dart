@@ -48,7 +48,7 @@ class SuggestionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 158,
+            height: imageUrl == null || imageUrl!.trim().isEmpty ? 118 : 158,
             child: Stack(
               children: [
                 Positioned.fill(
@@ -56,25 +56,6 @@ class SuggestionCard extends StatelessWidget {
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
                     heroTag: heroTag,
-                  ),
-                ),
-                // Bottom gradient scrim for image depth & badge legibility
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.14),
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.36),
-                          ],
-                          stops: const [0.0, 0.45, 1.0],
-                        ),
-                      ),
-                    ),
                   ),
                 ),
                 if (rank != null)

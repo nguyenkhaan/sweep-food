@@ -1,4 +1,5 @@
-﻿import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -84,12 +85,14 @@ abstract class PantryItem with _$PantryItem {
   }
 
   /// "500 g" / "1 bó" / "3 quả".
-  String get quantityLabel {
-    final n = quantity == quantity.roundToDouble()
-        ? quantity.round().toString()
-        : quantity.toStringAsFixed(1).replaceAll('.', ',');
-    return '$n ${unit.label}';
-  }
+  String get quantityLabel => formatQuantity(quantity, unit, decimals: 3);
+
+  String displayQuantity(AppL10n l10n) =>
+      source == PantrySource.cooked &&
+          unit == MeasurementUnit.piece &&
+          quantity % 1 == 0
+      ? l10n.servingsCount(quantity.toInt())
+      : quantityLabel;
 
   /// "500 g · Rau củ" — the pantry-card subtitle.
   String get subtitle => '$quantityLabel · $category';

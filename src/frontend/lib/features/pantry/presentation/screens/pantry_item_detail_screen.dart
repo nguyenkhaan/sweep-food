@@ -280,7 +280,7 @@ class _RadialRingHero extends StatelessWidget {
     };
 
     final metaParts = <String>[
-      item.quantityLabel,
+      item.displayQuantity(l10n),
       item.storageTier.shortLabel(l10n),
       if (item.expiryDate != null) 'HSD ${item.expiryDate!.ddMM}',
     ];
@@ -538,7 +538,12 @@ class _StorageInfoGroup extends StatelessWidget {
     };
 
     final rows = <(IconData, String, String, Color?)>[
-      (AppIcons.scale, l10n.pantryStatQuantity, item.quantityLabel, null),
+      (
+        AppIcons.scale,
+        l10n.pantryStatQuantity,
+        item.displayQuantity(l10n),
+        null,
+      ),
       (
         AppIcons.calendar,
         l10n.pantryStatExpiry,

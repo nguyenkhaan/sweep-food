@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
 
 /// R-01 weekly saved mass. Values are stored in grams.
@@ -30,7 +31,7 @@ class ReportBarChart extends StatelessWidget {
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final b = bars[groupIndex];
                 return BarTooltipItem(
-                  '${b.label}: ${(b.value / 1000).toStringAsFixed(3)} kg',
+                  '${b.label}: ${formatSavedMass(b.value / 1000)}',
                   context.text.labelMedium!.copyWith(
                     color: context.colors.onSurface,
                     fontWeight: FontWeight.w700,
@@ -58,6 +59,8 @@ class ReportBarChart extends StatelessWidget {
                 getTitlesWidget: (value, meta) {
                   final i = value.toInt();
                   if (i < 0 || i >= bars.length) return const SizedBox.shrink();
+                  final interval = (bars.length / 5).ceil();
+                  if (i % interval != 0) return const SizedBox.shrink();
                   return Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
@@ -79,7 +82,7 @@ class ReportBarChart extends StatelessWidget {
                 barRods: [
                   BarChartRodData(
                     toY: bars[i].value.toDouble(),
-                    width: 24,
+                    width: bars.length > 12 ? 3 : 20,
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,

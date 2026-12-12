@@ -289,7 +289,7 @@ class AppL10nVi extends AppL10n {
   }
 
   @override
-  String get scoreBadgeLabel => 'ĐIỂM';
+  String get scoreBadgeLabel => 'ĐIỂM GỢI Ý';
 
   @override
   String get confidenceNeedsReview => 'Cần kiểm tra';
@@ -449,7 +449,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get leftoverSubtitle =>
-      'Lưu phần còn lại vào kho (tầng Ăn liền) và đặt nhắc dùng sớm.';
+      'Lưu món đã nấu vào ngăn mát và chọn hạn dùng.';
 
   @override
   String get leftoverServingsLabel => 'Số khẩu phần còn';
@@ -460,7 +460,7 @@ class AppL10nVi extends AppL10n {
   }
 
   @override
-  String get leftoverReminderLabel => 'Nhắc dùng';
+  String get leftoverReminderLabel => 'Hạn dùng dự kiến';
 
   @override
   String leftoverReminderInDays(int days) {
@@ -491,7 +491,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String cookResultWasteKgSuffix(String kg) {
-    return ' · tránh bỏ phí ~$kg kg thực phẩm';
+    return ' · $kg thực phẩm';
   }
 
   @override
@@ -2036,7 +2036,7 @@ class AppL10nVi extends AppL10n {
   String get subInterestRegistered => 'Đã đăng ký quan tâm Premium';
 
   @override
-  String get subInterestCta => 'Quan tâm Premium — báo tôi khi ra mắt';
+  String get subInterestCta => 'Báo tôi khi ra mắt';
 
   @override
   String get subDisclaimer =>
@@ -2533,7 +2533,7 @@ class AppL10nVi extends AppL10n {
   String get dishNextStep => 'Bước tiếp';
 
   @override
-  String get dishPrevStep => 'Bước trước';
+  String get dishPrevStep => 'Trước';
 
   @override
   String get dishFinishCooking => 'Hoàn tất và Trừ kho';
@@ -3533,4 +3533,52 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get shoppingSelectMeal => 'Chọn ít nhất một bữa để tiếp tục.';
+
+  @override
+  String get ledgerCorrectionReason => 'Sửa lượng đã dùng khi nấu';
+
+  @override
+  String get ledgerCookReason => 'Hoàn tất nấu ăn';
+
+  @override
+  String get ledgerShoppingReason => 'Nhập từ danh sách mua sắm';
+
+  @override
+  String get dishNoDeduction => 'Đã ghi nhận món nấu, không trừ nguyên liệu.';
+
+  @override
+  String get usageFull => 'Dùng đủ lượng đề xuất';
+
+  @override
+  String get usageEdit => 'Nhập lượng đã dùng';
+
+  @override
+  String get usageRange => 'Nhập từ 0 đến lượng đề xuất';
+
+  @override
+  String get itemNameMissing => 'Nhập tên món cần mua';
+
+  @override
+  String get itemAmountMissing => 'Nhập số lớn hơn 0';
+
+  @override
+  String get itemSaveFailed => 'Chưa lưu được. Vui lòng thử lại.';
+
+  @override
+  String get pantryKinds => 'loại';
+
+  @override
+  String get pantryLots => 'lô';
+
+  @override
+  String get weeklySavedMass => 'Khối lượng theo tuần';
+
+  @override
+  String get savedFoods => 'Nguyên liệu đã tận dụng';
+
+  @override
+  String get mealPortions => 'phần';
+
+  @override
+  String get filterClear => 'Bỏ lọc';
 }

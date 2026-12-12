@@ -36,7 +36,9 @@ from src.module.inventory.inventory_service import (
     IngredientNotSupportedError,
     InventoryBatchNotFoundError,
     InventoryConflictError,
+    InventoryQuantityChange,
     InventoryService,
+    apply_quantity_change,
 )
 
 USER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b201")
@@ -70,6 +72,29 @@ def _custom_batch(
         created_at=NOW,
         updated_at=NOW,
     )
+
+
+@pytest.mark.parametrize("remainder", [1e-12, -1e-12, 0.001])
+def test_depletion_normalizes_only_roundoff(remainder: float) -> None:
+    batch = _custom_batch()
+    ledger = apply_quantity_change(
+        FakeDatabaseSession([]),
+        batch,
+        InventoryQuantityChange(
+            user_id=USER_ID,
+            quantity_delta=-2.0 + remainder,
+            event_type=InventoryLedgerEventType.COOKING_CONSUMPTION,
+            idempotency_key=None,
+            reason=None,
+        ),
+    )
+    if remainder == 0.001:
+        assert batch.current_quantity == pytest.approx(remainder)
+        assert batch.status == InventoryBatchStatus.ACTIVE
+    else:
+        assert batch.current_quantity == ledger.quantity_after == 0
+        assert ledger.quantity_delta == -2.0
+        assert batch.status == InventoryBatchStatus.DEPLETED
 
 
 class FakeResult:

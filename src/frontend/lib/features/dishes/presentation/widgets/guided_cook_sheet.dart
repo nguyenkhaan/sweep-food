@@ -79,12 +79,13 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
       _syncTimerToStep();
     }
     setState(() => _running = true);
+    final startSeconds = _remainingSeconds!;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
         t.cancel();
         return;
       }
-      if ((_remainingSeconds ?? 0) <= 1) {
+      if (t.tick >= startSeconds) {
         t.cancel();
         AppHaptics.success();
         setState(() {
@@ -92,7 +93,7 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
           _running = false;
         });
       } else {
-        setState(() => _remainingSeconds = _remainingSeconds! - 1);
+        setState(() => _remainingSeconds = startSeconds - t.tick);
       }
     });
   }
@@ -120,145 +121,148 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
       warmIcon: true,
       title: widget.dishName,
       subtitle: l10n.dishStepOf(_index + 1, total),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.pill),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: progress),
-              duration: AppMotion.resolve(context, context.motion.medium),
-              curve: AppMotion.resolveCurve(context, context.motion.enterCurve),
-              builder: (_, val, __) => LinearProgressIndicator(
-                value: val,
-                minHeight: 6,
-                backgroundColor: sweep.subtleFill,
-                valueColor: AlwaysStoppedAnimation(context.colors.primary),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: progress),
+                duration: AppMotion.resolve(context, context.motion.medium),
+                curve: AppMotion.resolveCurve(
+                  context,
+                  context.motion.enterCurve,
+                ),
+                builder: (_, val, __) => LinearProgressIndicator(
+                  value: val,
+                  minHeight: 6,
+                  backgroundColor: sweep.subtleFill,
+                  valueColor: AlwaysStoppedAnimation(context.colors.primary),
+                ),
               ),
             ),
-          ),
-          Gap.gapMd,
-          SheetGroupCard(
-            padding: const EdgeInsets.all(Gap.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Gap.sm + 2,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: sweep.heroSurface,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                  ),
-                  child: Text(
-                    l10n.dishStepOf(_index + 1, total),
-                    style: context.text.labelSmall?.copyWith(
-                      letterSpacing: 0,
-                      color: sweep.onHeroSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                Gap.gapSm,
-                Text(
-                  _current.text,
-                  style: context.text.bodyLarge?.copyWith(height: 1.5),
-                ),
-                if (mins != null && mins > 0 && rem != null) ...[
-                  Gap.gapMd,
+            Gap.gapMd,
+            SheetGroupCard(
+              padding: const EdgeInsets.all(Gap.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.sm + 4,
-                      vertical: Gap.sm,
+                      horizontal: Gap.sm + 2,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: rem == 0 ? sweep.successBg : sweep.subtleFill,
-                      borderRadius: Radii.brLg,
-                      border: Border.all(
-                        color: rem == 0 ? sweep.successFg : sweep.hairline,
+                      color: sweep.heroSurface,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    child: Text(
+                      l10n.dishStepOf(_index + 1, total),
+                      style: context.text.labelSmall?.copyWith(
+                        letterSpacing: 0,
+                        color: sweep.onHeroSurface,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          rem == 0 ? AppIcons.checkCircle : AppIcons.timer,
-                          size: 18,
-                          color: rem == 0
-                              ? sweep.successFg
-                              : sweep.ctaWarm,
+                  ),
+                  Gap.gapSm,
+                  Text(
+                    _current.text,
+                    style: context.text.titleMedium?.copyWith(height: 1.55),
+                  ),
+                  if (mins != null && mins > 0 && rem != null) ...[
+                    Gap.gapMd,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Gap.sm + 4,
+                        vertical: Gap.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: rem == 0 ? sweep.successBg : sweep.subtleFill,
+                        borderRadius: Radii.brLg,
+                        border: Border.all(
+                          color: rem == 0 ? sweep.successFg : sweep.hairline,
                         ),
-                        const SizedBox(width: Gap.xs + 2),
-                        Expanded(
-                          child: Text(
-                            rem == 0 ? l10n.dishTimerDone : _formatClock(rem),
-                            style: AppTypography.tabular(
-                              context.text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: rem == 0
-                                    ? sweep.successFg
-                                    : context.colors.onSurface,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            rem == 0 ? AppIcons.checkCircle : AppIcons.timer,
+                            size: 18,
+                            color: rem == 0 ? sweep.successFg : sweep.ctaWarm,
+                          ),
+                          const SizedBox(width: Gap.xs + 2),
+                          Expanded(
+                            child: Text(
+                              rem == 0 ? l10n.dishTimerDone : _formatClock(rem),
+                              style: AppTypography.tabular(
+                                context.text.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: rem == 0
+                                      ? sweep.successFg
+                                      : context.colors.onSurface,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        FilledButton.tonal(
-                          onPressed: _toggleTimer,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(80, 38),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Gap.md,
+                          FilledButton.tonal(
+                            onPressed: _toggleTimer,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(80, 38),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.md,
+                              ),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: Radii.brMd,
+                              ),
                             ),
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: Radii.brMd,
+                            child: Text(
+                              _running
+                                  ? l10n.dishTimerPause
+                                  : (rem < mins * 60 && rem > 0
+                                        ? l10n.dishTimerResume
+                                        : l10n.dishTimerStart(mins)),
                             ),
                           ),
-                          child: Text(
-                            _running
-                                ? l10n.dishTimerPause
-                                : (rem < mins * 60 && rem > 0
-                                      ? l10n.dishTimerResume
-                                      : l10n.dishTimerStart(mins)),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
+              ),
+            ),
+            Gap.gapMd,
+            Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: SheetCancelButton(
+                    icon: AppIcons.chevronLeft,
+                    label: l10n.dishPrevStep,
+                    onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
+                  ),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  flex: 6,
+                  child: SheetWarmButton(
+                    icon: isLast ? AppIcons.check : AppIcons.chevronRight,
+                    label: isLast ? l10n.dishFinishCooking : l10n.dishNextStep,
+                    onPressed: isLast
+                        ? () {
+                            AppHaptics.medium();
+                            Navigator.of(context).pop();
+                            widget.onFinishCooking?.call();
+                          }
+                        : () => _goTo(_index + 1),
+                  ),
+                ),
               ],
             ),
-          ),
-          Gap.gapMd,
-          Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: SheetCancelButton(
-                  icon: AppIcons.chevronLeft,
-                  label: l10n.dishPrevStep,
-                  onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
-                ),
-              ),
-              const SizedBox(width: Gap.sm),
-              Expanded(
-                flex: 6,
-                child: SheetWarmButton(
-                  icon: isLast ? AppIcons.check : AppIcons.chevronRight,
-                  label: isLast ? l10n.dishFinishCooking : l10n.dishNextStep,
-                  onPressed: isLast
-                      ? () {
-                          AppHaptics.medium();
-                          Navigator.of(context).pop();
-                          widget.onFinishCooking?.call();
-                        }
-                      : () => _goTo(_index + 1),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

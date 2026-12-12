@@ -628,7 +628,7 @@ abstract class AppL10n {
   /// No description provided for @scoreBadgeLabel.
   ///
   /// In vi, this message translates to:
-  /// **'ĐIỂM'**
+  /// **'ĐIỂM GỢI Ý'**
   String get scoreBadgeLabel;
 
   /// No description provided for @confidenceNeedsReview.
@@ -886,7 +886,7 @@ abstract class AppL10n {
   /// No description provided for @leftoverSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Lưu phần còn lại vào kho (tầng Ăn liền) và đặt nhắc dùng sớm.'**
+  /// **'Lưu món đã nấu vào ngăn mát và chọn hạn dùng.'**
   String get leftoverSubtitle;
 
   /// No description provided for @leftoverServingsLabel.
@@ -904,7 +904,7 @@ abstract class AppL10n {
   /// No description provided for @leftoverReminderLabel.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc dùng'**
+  /// **'Hạn dùng dự kiến'**
   String get leftoverReminderLabel;
 
   /// No description provided for @leftoverReminderInDays.
@@ -958,7 +958,7 @@ abstract class AppL10n {
   /// No description provided for @cookResultWasteKgSuffix.
   ///
   /// In vi, this message translates to:
-  /// **' · tránh bỏ phí ~{kg} kg thực phẩm'**
+  /// **' · {kg} thực phẩm'**
   String cookResultWasteKgSuffix(String kg);
 
   /// No description provided for @cookResultUsedNearExpiryPrefix.
@@ -3712,7 +3712,7 @@ abstract class AppL10n {
   /// No description provided for @subInterestCta.
   ///
   /// In vi, this message translates to:
-  /// **'Quan tâm Premium — báo tôi khi ra mắt'**
+  /// **'Báo tôi khi ra mắt'**
   String get subInterestCta;
 
   /// No description provided for @subDisclaimer.
@@ -4612,7 +4612,7 @@ abstract class AppL10n {
   /// No description provided for @dishPrevStep.
   ///
   /// In vi, this message translates to:
-  /// **'Bước trước'**
+  /// **'Trước'**
   String get dishPrevStep;
 
   /// No description provided for @dishFinishCooking.
@@ -6372,6 +6372,102 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Chọn ít nhất một bữa để tiếp tục.'**
   String get shoppingSelectMeal;
+
+  /// No description provided for @ledgerCorrectionReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa lượng đã dùng khi nấu'**
+  String get ledgerCorrectionReason;
+
+  /// No description provided for @ledgerCookReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tất nấu ăn'**
+  String get ledgerCookReason;
+
+  /// No description provided for @ledgerShoppingReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ danh sách mua sắm'**
+  String get ledgerShoppingReason;
+
+  /// No description provided for @dishNoDeduction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận món nấu, không trừ nguyên liệu.'**
+  String get dishNoDeduction;
+
+  /// No description provided for @usageFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng đủ lượng đề xuất'**
+  String get usageFull;
+
+  /// No description provided for @usageEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lượng đã dùng'**
+  String get usageEdit;
+
+  /// No description provided for @usageRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ 0 đến lượng đề xuất'**
+  String get usageRange;
+
+  /// No description provided for @itemNameMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên món cần mua'**
+  String get itemNameMissing;
+
+  /// No description provided for @itemAmountMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số lớn hơn 0'**
+  String get itemAmountMissing;
+
+  /// No description provided for @itemSaveFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được. Vui lòng thử lại.'**
+  String get itemSaveFailed;
+
+  /// No description provided for @pantryKinds.
+  ///
+  /// In vi, this message translates to:
+  /// **'loại'**
+  String get pantryKinds;
+
+  /// No description provided for @pantryLots.
+  ///
+  /// In vi, this message translates to:
+  /// **'lô'**
+  String get pantryLots;
+
+  /// No description provided for @weeklySavedMass.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khối lượng theo tuần'**
+  String get weeklySavedMass;
+
+  /// No description provided for @savedFoods.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguyên liệu đã tận dụng'**
+  String get savedFoods;
+
+  /// No description provided for @mealPortions.
+  ///
+  /// In vi, this message translates to:
+  /// **'phần'**
+  String get mealPortions;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lọc'**
+  String get filterClear;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

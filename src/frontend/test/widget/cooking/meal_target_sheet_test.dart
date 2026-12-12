@@ -50,6 +50,8 @@ void registerMealTargetTests({bool simulateNarrowScreen = true}) {
     if (simulateNarrowScreen) {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 45);
+      addTearDown(tester.view.resetPadding);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
     }
@@ -84,10 +86,16 @@ void registerMealTargetTests({bool simulateNarrowScreen = true}) {
     await tester.tap(find.text('Trưa'));
     await tester.pumpAndSettle();
     expect(find.text('Thêm món vào bữa này'), findsOneWidget);
-    expect(find.text('Thay món: Đã nấu'), findsNothing);
-    await tester.tap(find.text('Thay món: Chưa nấu'));
+    expect(find.textContaining('Thay món: Đã nấu'), findsNothing);
+    await tester.tap(find.textContaining('Thay món: Chưa nấu'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Tiếp tục'));
+    if (simulateNarrowScreen) {
+      expect(
+        tester.getBottomLeft(find.byType(FilledButton)).dy,
+        lessThanOrEqualTo(735),
+      );
+    }
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(selected?.slot, MealSlot.lunch);

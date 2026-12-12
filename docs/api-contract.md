@@ -319,7 +319,7 @@ GET    /shopping-lists/{list_id}                (auth) -> ShoppingList
 POST   /shopping-lists/{list_id}/items          (auth, Idempotency-Key) { master_ingredient_id?|custom_name?, quantity, unit, estimated_cost? } -> item (201)
 PATCH  /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) { checked?, quantity?, estimated_cost?, purchase? } -> item
 DELETE /shopping-lists/{list_id}/items/{item_id} (auth, Idempotency-Key) -> 204
-PUT    /shopping-lists/{list_id}/selection      (auth) { action, item_ids, purchase?, amounts? } -> ShoppingList
+PUT    /shopping-lists/{list_id}/selection      (auth) { action, item_ids, purchases?, amounts? } -> ShoppingList
 ```
 
 `meal_scope` là danh sách `{planned_for: "YYYY-MM-DD", meal_slot: "BREAKFAST|LUNCH|DINNER|SNACK"}`. Giá trị `null` chọn cả tuần; danh sách rỗng, bữa lặp và ngày ngoài tuần bị từ chối. Khi tự động làm mới cùng thực đơn, bỏ trường này để giữ phạm vi đã lưu. Preview chỉ đọc; generate cập nhật giỏ chung hiện tại, giữ các dòng thêm tay, đã chọn và đã mua. Các thay đổi này cần migration `de74b03a2c19` trước khi chạy backend mới.
@@ -670,6 +670,8 @@ Notification chỉ được BE tạo tự động bởi job quét hạn hàng ng
 ## 10. Reports — `/reports`
 
 `GET /reports/waste-reduction?period=week|month|year` yêu cầu Bearer token. `period` mặc định là `month`; giá trị khác trả 422 error envelope chung. Endpoint trả số liệu thật từ evidence snapshot, không dùng mock hoặc suy ngược hạn dùng hiện tại từ inventory batch.
+
+`dishes_cooked` đếm các phiên COMPLETED của người dùng theo thời điểm hoàn tất trong kỳ, kể cả khi không trừ kho. Nếu server cũ thiếu trường này, ứng dụng ẩn số món.
 
 Metric `near-expiry-v1` là **ước tính khối lượng nguyên liệu thô đã được dùng khi sắp hết hạn**. Một event chỉ được cộng khi là `COOKING_CONSUMPTION` đã snapshot lúc completion, batch là `RAW_INGREDIENT`, hạn dùng đã biết, chưa qua ngày hết hạn theo `Asia/Ho_Chi_Minh`, nằm trong warning window và unit là `GRAM` hoặc `KG`. `GRAM` chia 1000; `KG` giữ nguyên. Không quy đổi `ML`, `LITER`, `PIECE`, `PACK` hoặc `OTHER` khi chưa có density/mass. Không cộng leftover cooked food, manual consumption, discard hoặc ledger event khác.
 

@@ -13,6 +13,9 @@ import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_history.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_history_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/cooking_correction_sheet.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/inventory_ledger_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 
 final _dateFmt = DateFormat('dd/MM/yyyy · HH:mm');
 
@@ -29,6 +32,35 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
     final sweep = context.sweep;
     final async = ref.watch(cookingHistoryDetailProvider(sessionId));
     final detail = async.asData?.value;
+    final pantry = ref.watch(pantryListControllerProvider);
+    final names = <String, String>{
+      for (final item in pantry.asData?.value ?? const <PantryItem>[])
+        item.id: item.name,
+    };
+    if (!pantry.isLoading &&
+        detail != null &&
+        detail.consumptions.any(
+          (c) => !names.containsKey(c.inventoryBatchId),
+        )) {
+      // Depleted batches are absent from the active pantry. Scope the lookup
+      // to the missing batch so old meals work beyond the first ledger page.
+      for (final line in detail.consumptions) {
+        final id = line.inventoryBatchId;
+        if (names.containsKey(id)) continue;
+        final entries = ref
+            .watch(inventoryLedgerControllerProvider(id))
+            .asData
+            ?.value
+            .items;
+        final name = entries
+            ?.where((row) => row.inventoryBatchId == id)
+            .map((row) => row.ingredientName)
+            .whereType<String>()
+            .where((value) => value.trim().isNotEmpty)
+            .firstOrNull;
+        if (name != null) names[id] = name;
+      }
+    }
 
     return EmeraldSystemOverlay(
       child: Scaffold(
@@ -92,7 +124,10 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: Gap.sm),
-                      child: Text(l10n.correctionOriginalHint, style: context.text.bodySmall),
+                      child: Text(
+                        l10n.correctionOriginalHint,
+                        style: context.text.bodySmall,
+                      ),
                     ),
                     if (d.consumptions.isEmpty)
                       Container(
@@ -138,9 +173,10 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        l10n.cookingHistoryBatchPrefix(
-                                          _shortId(c.inventoryBatchId),
-                                        ),
+                                        names[c.inventoryBatchId] ??
+                                            l10n.cookingHistoryBatchPrefix(
+                                              _shortId(c.inventoryBatchId),
+                                            ),
                                         style: context.text.bodyMedium,
                                       ),
                                     ),

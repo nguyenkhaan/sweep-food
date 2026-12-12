@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sweepfood/app/theme/app_colors.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
@@ -39,29 +40,23 @@ class RecipeImage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final bg = backgroundColor ?? sweep?.subtleFill ?? colors.surfaceContainer;
     final fg = iconColor ?? sweep?.textTertiary ?? colors.onSurfaceVariant;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(
-        gradient: backgroundColor == null
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  bg,
-                  Color.alphaBlend(
-                    colors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
-                    bg,
-                  ),
-                ],
-              )
-            : null,
-        color: backgroundColor,
-      ),
+      color: bg,
       alignment: Alignment.center,
-      child: Icon(AppIcons.utensils, size: iconSize ?? 32, color: fg),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          if (bounds.maxWidth < 100 || bounds.maxHeight < 70) {
+            return Icon(AppIcons.utensils, size: iconSize ?? 32, color: fg);
+          }
+          return SvgPicture.asset(
+            'assets/illustrations/welcome_ingredients.svg',
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          );
+        },
+      ),
     );
   }
 

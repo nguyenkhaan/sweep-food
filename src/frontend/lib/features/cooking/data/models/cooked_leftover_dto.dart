@@ -36,9 +36,9 @@ abstract class CookedLeftoverDto with _$CookedLeftoverDto {
     quantity: quantity,
     unit: MeasurementUnit.fromWire(unit),
     storageTier: StorageTier.fromBackendWire(storageMode),
-    addedAt: createdAt,
+    addedAt: createdAt.toLocal(),
     source: PantrySource.cooked,
     status: PantryItemStatus.active,
-    expiryDate: expiresAt,
+    expiryDate: expiresAt?.toLocal(),
   );
 }

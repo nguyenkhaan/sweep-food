@@ -344,6 +344,15 @@ class ReportService:
             missing_count_result = await self.db_session.execute(
                 _missing_evidence_statement(user_id, bounds),
             )
+            # Sessions, not ledger rows: one dish may use several batches or none.
+            cooked = await self.db_session.execute(
+                select(func.count(CookingSessionModel.id)).where(
+                    CookingSessionModel.user_id == user_id,
+                    CookingSessionModel.status == CookingSessionStatus.COMPLETED,
+                    CookingSessionModel.completed_at >= bounds.start_utc,
+                    CookingSessionModel.completed_at < bounds.end_utc,
+                )
+            )
             ledger = InventoryLedgerEntryModel
             later = aliased(InventoryLedgerEntryModel)
             # Manual movements lack an immutable expiry snapshot. A later
@@ -403,7 +412,7 @@ class ReportService:
                 ) > 0 for event in events
             ),
         )
-        return aggregate_waste_reduction_events(
+        report = aggregate_waste_reduction_events(
             events,
             correction_factors=factors,
             period=period,
@@ -415,6 +424,7 @@ class ReportService:
             ],
             coverage=coverage,
         )
+        return report.model_copy(update={"dishes_cooked": int(cooked.scalar_one())})
 
 
 def _missing_evidence_statement(

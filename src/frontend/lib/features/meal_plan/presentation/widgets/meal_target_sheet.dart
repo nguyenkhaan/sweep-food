@@ -85,7 +85,9 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
         24,
         16,
         24,
-        24 + MediaQuery.viewInsetsOf(context).bottom,
+        24 +
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -163,7 +165,7 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                     (
                       id: 'replace:${entry.id}',
                       label:
-                          '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId}',
+                          '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId} · ${entry.servings % 1 == 0 ? entry.servings.toInt() : entry.servings} ${l10n.mealPortions} · #${entries.indexOf(entry) + 1}',
                     ),
                 ];
                 return Column(

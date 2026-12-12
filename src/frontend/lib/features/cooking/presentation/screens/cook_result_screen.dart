@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
@@ -7,10 +8,12 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/leftover_save_sheet.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 
 /// D-05 / D-07 — "Đã cập nhật kho" (Concept B · Format 1: Emerald Celebration
 /// Hero with spring checkmark, near-expiry rescue badge, cascaded stock diff
@@ -27,6 +30,7 @@ class CookResultScreen extends StatefulWidget {
 class _CookResultScreenState extends State<CookResultScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _badgeSpring;
+  bool _leftoverSaved = false;
 
   @override
   void initState() {
@@ -68,10 +72,7 @@ class _CookResultScreenState extends State<CookResultScreen>
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            _CookResultEmeraldHero(
-              result: result,
-              badgeScale: _badgeSpring,
-            ),
+            _CookResultEmeraldHero(result: result, badgeScale: _badgeSpring),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -81,7 +82,13 @@ class _CookResultScreenState extends State<CookResultScreen>
                   Gap.xxl,
                 ),
                 children: [
-                  StaggeredReveal(index: 0, child: _ChangesCard(result: result)),
+                  if (result.changes.isEmpty)
+                    Text(l10n.dishNoDeduction)
+                  else
+                    StaggeredReveal(
+                      index: 0,
+                      child: _ChangesCard(result: result),
+                    ),
                   Gap.gapMd,
                   StaggeredReveal(
                     index: 1,
@@ -95,15 +102,20 @@ class _CookResultScreenState extends State<CookResultScreen>
                       ),
                       child: InkWell(
                         borderRadius: Radii.brLg,
-                        onTap: () {
-                          AppHaptics.selection();
-                          LeftoverSaveSheet.show(
-                            context,
-                            sessionId: result.sessionId,
-                            dishName: result.dishName,
-                            initialServings: 1,
-                          );
-                        },
+                        onTap: _leftoverSaved
+                            ? null
+                            : () async {
+                                AppHaptics.selection();
+                                final saved = await LeftoverSaveSheet.show(
+                                  context,
+                                  sessionId: result.sessionId,
+                                  dishName: result.dishName,
+                                  initialServings: 1,
+                                );
+                                if (mounted && saved == true) {
+                                  setState(() => _leftoverSaved = true);
+                                }
+                              },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: Gap.md,
@@ -113,14 +125,18 @@ class _CookResultScreenState extends State<CookResultScreen>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                AppIcons.packagePlus,
+                                _leftoverSaved
+                                    ? Icons.check
+                                    : AppIcons.packagePlus,
                                 size: 18,
                                 color: cs.primary,
                               ),
                               const SizedBox(width: Gap.sm),
                               Flexible(
                                 child: Text(
-                                  l10n.cookResultSaveLeftovers,
+                                  _leftoverSaved
+                                      ? l10n.leftoverSaved
+                                      : l10n.cookResultSaveLeftovers,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.text.labelLarge?.copyWith(
@@ -215,9 +231,7 @@ class _CookResultEmeraldHero extends StatelessWidget {
     final cs = context.colors;
     final kg = result.wasteAvoidedKg;
     final kgText = kg > 0
-        ? l10n.cookResultWasteKgSuffix(
-            kg.toStringAsFixed(1).replaceAll('.', ','),
-          )
+        ? l10n.cookResultWasteKgSuffix(formatSavedMass(kg))
         : '';
 
     return DecoratedBox(
@@ -262,7 +276,9 @@ class _CookResultEmeraldHero extends StatelessWidget {
                   ),
                   const SizedBox(height: Gap.sm + 2),
                   Text(
-                    l10n.cookResultTitle,
+                    result.changes.isEmpty
+                        ? l10n.dishCookedThis
+                        : l10n.cookResultTitle,
                     textAlign: TextAlign.center,
                     style: context.text.headlineSmall?.copyWith(
                       color: sweep.onHeroSurface,
@@ -337,13 +353,16 @@ class _CookResultEmeraldHero extends StatelessWidget {
   }
 }
 
-class _ChangesCard extends StatelessWidget {
+class _ChangesCard extends ConsumerWidget {
   const _ChangesCard({required this.result});
 
   final CookResult result;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lowStock = result.lowStockIn(
+      ref.watch(pantryListControllerProvider).asData?.value ?? const [],
+    );
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
@@ -423,7 +442,7 @@ class _ChangesCard extends StatelessWidget {
             if (i < result.changes.length - 1)
               Divider(height: 1, indent: Gap.md, color: sweep.hairline),
           ],
-          if (result.lowStockNames.isNotEmpty)
+          if (lowStock.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Gap.md,
@@ -449,9 +468,7 @@ class _ChangesCard extends StatelessWidget {
                     const SizedBox(width: Gap.xs + 2),
                     Expanded(
                       child: Text(
-                        l10n.cookResultLowStock(
-                          result.lowStockNames.join(', '),
-                        ),
+                        l10n.cookResultLowStock(lowStock.join(', ')),
                         style: context.text.labelMedium?.copyWith(
                           color: sweep.soon.fg,
                           fontWeight: FontWeight.w700,

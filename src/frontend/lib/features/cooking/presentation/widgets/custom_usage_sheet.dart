@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
@@ -48,6 +49,58 @@ class _State extends ConsumerState<CustomUsageSheet> {
   bool _busy = false;
   bool _failed = false;
 
+  Future<void> _edit(ProposedDeduction deduction, double current) async {
+    final l10n = context.l10n;
+    final form = GlobalKey<FormState>();
+    var amount = current;
+    final value = await showDialog<double>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.usageEdit),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            autofocus: true,
+            initialValue: current.toString(),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              suffixText:
+                  '/ ${formatQuantity(deduction.quantity, deduction.unit, decimals: 3)}',
+              errorMaxLines: 2,
+            ),
+            validator: (raw) {
+              final v = double.tryParse(
+                (raw ?? '').trim().replaceAll(',', '.'),
+              );
+              if (v == null || !v.isFinite || v < 0 || v > deduction.quantity) {
+                return l10n.usageRange;
+              }
+              amount = v;
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialog, amount);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    if (mounted && value != null) {
+      ref
+          .read(customUsageControllerProvider(widget.preview).notifier)
+          .setUsage(deduction, value);
+    }
+  }
+
   Future<void> _confirm() async {
     if (_busy || _failed) return;
     setState(() => _busy = true);
@@ -56,18 +109,19 @@ class _State extends ConsumerState<CustomUsageSheet> {
       final lines = [
         for (final d in widget.preview.proposedDeductions)
           if ((usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity) > 0)
-          ConsumptionLine(
-            recipeIngredientId: d.recipeIngredientId,
-            batchId: d.batchId,
-            quantity:
-                usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity,
-          ),
+            ConsumptionLine(
+              recipeIngredientId: d.recipeIngredientId,
+              batchId: d.batchId,
+              quantity:
+                  usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity,
+            ),
       ];
       final byBatch = <String, ConsumptionLine>{};
       for (final line in lines) {
         final previous = byBatch[line.batchId];
         byBatch[line.batchId] = ConsumptionLine(
-          recipeIngredientId: previous?.recipeIngredientId ?? line.recipeIngredientId,
+          recipeIngredientId:
+              previous?.recipeIngredientId ?? line.recipeIngredientId,
           batchId: line.batchId,
           quantity: (previous?.quantity ?? 0) + (line.quantity ?? 0),
         );
@@ -84,7 +138,10 @@ class _State extends ConsumerState<CustomUsageSheet> {
       if (mounted) Navigator.of(context).pop(result);
     } catch (_) {
       if (!mounted) return;
-      setState(() { _busy = false; _failed = true; });
+      setState(() {
+        _busy = false;
+        _failed = true;
+      });
     }
   }
 
@@ -115,10 +172,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
             Text(context.l10n.cookNoTrackedStock),
             Gap.gapSm,
           ],
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.48,
-            ),
+          Flexible(
             child: SingleChildScrollView(
               child: SheetGroupCard(
                 child: Column(
@@ -161,8 +215,8 @@ class _State extends ConsumerState<CustomUsageSheet> {
                                       ),
                                     ),
                                     Text(
-                                      '${formatQuantity(value, d.unit)}'
-                                      ' / ${formatQuantity(d.quantity, d.unit)}',
+                                      '${formatQuantity(value, d.unit, decimals: 3)}'
+                                      ' / ${formatQuantity(d.quantity, d.unit, decimals: 3)}',
                                       style: AppTypography.tabular(
                                         context.text.labelMedium?.copyWith(
                                           color: cs.primary,
@@ -172,20 +226,52 @@ class _State extends ConsumerState<CustomUsageSheet> {
                                     ),
                                   ],
                                 ),
-                                SliderTheme(
-                                  data: SliderTheme.of(context).copyWith(
-                                    activeTrackColor: cs.primary,
-                                    inactiveTrackColor: sweep.subtleFill,
-                                    thumbColor: cs.primary,
-                                    trackHeight: 5,
+                                if (item != null)
+                                  Text(
+                                    [
+                                      item.storageTier.label(context.l10n),
+                                      if (item.expiryDate != null)
+                                        item.expiryDate!.ddMMyyyy,
+                                    ].join(' · '),
+                                    style: context.text.bodySmall,
                                   ),
-                                  child: Slider(
-                                    value: value,
-                                    max: d.quantity == 0 ? 1 : d.quantity,
-                                    onChanged: _busy || _failed
-                                        ? null
-                                        : (v) => notifier.setUsage(d, v),
-                                  ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      tooltip: context.l10n.usageEdit,
+                                      onPressed: _busy || _failed
+                                          ? null
+                                          : () => _edit(d, value),
+                                      icon: const Icon(Icons.edit_outlined),
+                                    ),
+                                    Expanded(
+                                      child: SliderTheme(
+                                        data: SliderTheme.of(context).copyWith(
+                                          activeTrackColor: cs.primary,
+                                          inactiveTrackColor: sweep.subtleFill,
+                                          thumbColor: cs.primary,
+                                          trackHeight: 5,
+                                        ),
+                                        child: Slider(
+                                          value: value,
+                                          max: d.quantity == 0 ? 1 : d.quantity,
+                                          onChanged: _busy || _failed
+                                              ? null
+                                              : (v) => notifier.slide(d, v),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: context.l10n.usageFull,
+                                      onPressed: _busy || _failed
+                                          ? null
+                                          : () => notifier.setUsage(
+                                              d,
+                                              d.quantity,
+                                            ),
+                                      icon: const Icon(AppIcons.check),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

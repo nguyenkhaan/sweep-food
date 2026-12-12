@@ -19,6 +19,19 @@ class CustomUsageController extends _$CustomUsageController {
 
   double usageFor(ProposedDeduction d) => state[_key(d)] ?? d.quantity;
 
-  void setUsage(ProposedDeduction d, double quantity) =>
-      state = {...state, _key(d): quantity < 0 ? 0 : quantity};
+  void setUsage(ProposedDeduction d, double quantity) {
+    if (!quantity.isFinite) throw ArgumentError.value(quantity);
+    state = {...state, _key(d): quantity.clamp(0.0, d.quantity).toDouble()};
+  }
+
+  // A continuous slider can land just inside the end stop. Preserve the
+  // exact proposed amount there instead of leaving an invisible balance.
+  void slide(ProposedDeduction d, double value) {
+    final amount = value >= d.quantity * .995
+        ? d.quantity
+        : value <= d.quantity * .005
+        ? 0.0
+        : double.parse(value.toStringAsFixed(3));
+    setUsage(d, amount);
+  }
 }

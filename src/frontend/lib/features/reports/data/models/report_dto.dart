@@ -64,10 +64,7 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
           final name = item['name']?.toString() ?? '';
           final savedKg =
               double.tryParse(item['saved_kg']?.toString() ?? '0') ?? 0.0;
-          byCategory.add({
-            'category': name,
-            'count': (savedKg * 1000).round(),
-          });
+          byCategory.add({'category': name, 'count': (savedKg * 1000).round()});
         }
       }
 
@@ -79,8 +76,11 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
         final label = i < weeklyLabels.length
             ? weeklyLabels[i].toString()
             : 'T${i + 1}';
+        final week = DateTime.tryParse(label);
         weeklyBars.add({
-          'label': label.length > 5 ? label.substring(label.length - 5) : label,
+          'label': week == null
+              ? label
+              : '${week.day.toString().padLeft(2, '0')}/${week.month.toString().padLeft(2, '0')}',
           'value': (val * 1000).round(),
         });
       }
@@ -92,7 +92,7 @@ abstract class WasteReductionSummaryDto with _$WasteReductionSummaryDto {
         'on_time_percent': json['on_time_percent'],
         'saved_ingredient_count': json['saved_ingredient_count'],
         'waste_avoided_kg': wasteKg,
-        'dishes_cooked': 0,
+        'dishes_cooked': json['dishes_cooked'] ?? 0,
         'weekly_bars': weeklyBars,
         'by_category': byCategory,
       };

@@ -52,6 +52,7 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final prompt = ref.watch(suggestionFilterControllerProvider).prompt.trim();
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final async = ref.watch(suggestionListControllerProvider);
     final results = async.asData?.value;
@@ -79,6 +80,27 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
             if (!allowed || async.isLoading || results.blockedDiagnostic == null)
               AllergyWarningBanner(warnings: results.responseWarnings),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
+            if (allowed && prompt.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: Insets.screenH,
+                  child: InputChip(
+                    label: Text(
+                      prompt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    deleteButtonTooltipMessage: l10n.filterClear,
+                    onDeleted: () {
+                      ref
+                          .read(suggestionFilterControllerProvider.notifier)
+                          .clearPrompt();
+                      setState(() => _filter = _QuickFilter.all);
+                    },
+                  ),
+                ),
+              ),
             Expanded(
               child: !allowed
                   ? Center(child: Text(context.l10n.safetySyncPending))

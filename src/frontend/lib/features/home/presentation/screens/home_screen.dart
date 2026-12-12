@@ -9,6 +9,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_logo.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
@@ -22,17 +23,17 @@ import 'package:sweepfood/features/auth/presentation/controllers/session_control
 import 'package:sweepfood/features/home/presentation/controllers/home_controller.dart';
 import 'package:sweepfood/features/home/presentation/widgets/home_suggestions_feedback.dart';
 import 'package:sweepfood/features/home/presentation/widgets/setup_reminder.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
-import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 /// H-01 — Home kitchen hub (Concept B · Format 1: Culinary Spotlight Home).
 ///
@@ -46,8 +47,10 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final homeAsync = ref.watch(homeDashboardProvider);
     final unread = ref.watch(unreadNotificationCountProvider);
-    final safetyAllowed = ref.watch(safetyActionsAllowedProvider) &&
-        !homeAsync.isLoading && !homeAsync.hasError;
+    final safetyAllowed =
+        ref.watch(safetyActionsAllowedProvider) &&
+        !homeAsync.isLoading &&
+        !homeAsync.hasError;
     final userName = ref
         .watch(sessionControllerProvider)
         .asData
@@ -179,11 +182,7 @@ class _HomeContent extends StatelessWidget {
         : const <DishSuggestion>[];
     final wasteLabel = data.rescueSummary == null
         ? '—'
-        : data.rescueSummary!.wasteAvoidedKg > 0
-            ? '${data.rescueSummary!.wasteAvoidedKg.toStringAsFixed(1).replaceAll('.', ',')} kg'
-            : isVi
-                ? '${data.rescueSummary!.itemsUsedBeforeExpiry} món'
-                : '${data.rescueSummary!.itemsUsedBeforeExpiry} saved';
+        : formatSavedMass(data.rescueSummary!.wasteAvoidedKg);
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -223,30 +222,16 @@ class _HomeContent extends StatelessWidget {
                   ],
                 ),
               ),
-              if (visibleSuggestions.length > 0) ...[
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.sm,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                    child: Text(
-                      l10n.homeSuggestionCount(visibleSuggestions.length),
-                      style: context.text.labelSmall?.copyWith(
-                        letterSpacing: 0,
-                        color: cs.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
+              if (nearCount > 0 && firstSuggestion != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.xs),
+                  child: Text(
+                    '${l10n.homeUseSoon} · ${data.nearExpiryItems.take(3).map((item) => item.name).join(', ')}',
+                    style: context.text.bodyMedium?.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
                 ),
-              ],
               Gap.gapSm,
               if (firstSuggestion != null) ...[
                 StaggeredReveal(
@@ -552,7 +537,7 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
                         Expanded(
                           child: _HeroKpiPill(
                             value: isVi
-                                ? '$pantryCount món'
+                                ? '$pantryCount loại'
                                 : '$pantryCount ${pantryCount == 1 ? 'item' : 'items'}',
                             label: isVi ? 'Trong kho' : 'In pantry',
                             onTap: onPantryTap,
@@ -562,7 +547,9 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
                         Expanded(
                           child: _HeroKpiPill(
                             value: urgent
-                                ? (isVi ? '$nearCount cận hạn' : '$nearCount urgent')
+                                ? (isVi
+                                      ? '$nearCount cận hạn'
+                                      : '$nearCount urgent')
                                 : (isVi ? 'Tươi tốt' : 'All fresh'),
                             label: l10n.homeUseSoon,
                             highlightWarm: urgent,
@@ -575,8 +562,8 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
                             value: suggestionCount == null
                                 ? '—'
                                 : isVi
-                                    ? '$suggestionCount gợi ý'
-                                    : '$suggestionCount ${suggestionCount == 1 ? 'dish' : 'dishes'}',
+                                ? '$suggestionCount gợi ý'
+                                : '$suggestionCount ${suggestionCount == 1 ? 'dish' : 'dishes'}',
                             label: l10n.suggestionsTitle,
                             onTap: onSuggestionsTap,
                           ),
@@ -626,9 +613,7 @@ class _HeroKpiPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
-    final valueColor = highlightWarm
-        ? sweep.culinaryAccentBg
-        : sweep.onHeroSurface;
+    final valueColor = sweep.onHeroSurface;
 
     return Material(
       color: sweep.heroSurfaceElevated,

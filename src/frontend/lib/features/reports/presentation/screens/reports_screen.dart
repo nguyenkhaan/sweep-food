@@ -5,6 +5,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/animated_counter.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
@@ -38,7 +39,7 @@ class ReportsScreen extends ConsumerWidget {
             _ReportsEmeraldHero(
               title: l10n.reportsTitle,
               period: period,
-              summary: summary == null || summary.isEmpty ? null : summary,
+              summary: summary,
               onPeriodChanged: (p) {
                 AppHaptics.selection();
                 ref.read(reportPeriodControllerProvider.notifier).set(p);
@@ -59,7 +60,8 @@ class ReportsScreen extends ConsumerWidget {
                       ),
                       children: [
                         EmptyState(
-                          illustrationAsset: 'assets/illustrations/welcome_zero_waste.svg',
+                          illustrationAsset:
+                              'assets/illustrations/welcome_zero_waste.svg',
                           title: l10n.reportsEmptyTitle,
                           message: l10n.reportsEmptyBody,
                         ),
@@ -83,7 +85,7 @@ class ReportsScreen extends ConsumerWidget {
                       StaggeredReveal(
                         index: 0,
                         child: _ReportSectionCard(
-                          title: 'Khối lượng giải cứu theo tuần (kg)',
+                          title: l10n.weeklySavedMass,
                           child: ReportBarChart(bars: r.weeklyBars),
                         ),
                       ),
@@ -92,7 +94,7 @@ class ReportsScreen extends ConsumerWidget {
                         StaggeredReveal(
                           index: 1,
                           child: _ReportSectionCard(
-                            title: 'Nguyên liệu được giải cứu (kg)',
+                            title: l10n.savedFoods,
                             child: Column(
                               children: [
                                 for (final c in r.byCategory)
@@ -123,7 +125,7 @@ class ReportsScreen extends ConsumerWidget {
                                               ),
                                             ),
                                             Text(
-                                              '${(c.count / 1000).toStringAsFixed(3)} kg',
+                                              formatSavedMass(c.count / 1000),
                                               style: AppTypography.tabular(
                                                 context.text.bodyMedium
                                                     ?.copyWith(
@@ -299,8 +301,7 @@ class _ReportsEmeraldHero extends StatelessWidget {
                     const SizedBox(height: 6),
                     AnimatedCounter(
                       value: summary!.wasteAvoidedKg,
-                      formatter: (v) =>
-                          '${v.toStringAsFixed(3).replaceAll('.', ',')} kg',
+                      formatter: formatSavedMass,
                       style: context.text.displayMedium?.copyWith(
                         color: sweep.onHeroSurface,
                         fontWeight: FontWeight.w800,
@@ -308,10 +309,16 @@ class _ReportsEmeraldHero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: Gap.xs),
-                    Text(
-                      l10n.reportsHeroDetail(summary!.wasteAvoidedLabel, summary!.dishesCooked),
-                      style: context.text.bodySmall?.copyWith(color: sweep.onHeroMuted),
-                    ),
+                    if (summary!.dishesCooked > 0)
+                      Text(
+                        l10n.reportsHeroDetail(
+                          formatSavedMass(summary!.wasteAvoidedKg),
+                          summary!.dishesCooked,
+                        ),
+                        style: context.text.bodySmall?.copyWith(
+                          color: sweep.onHeroMuted,
+                        ),
+                      ),
                   ],
                 ],
               ),
