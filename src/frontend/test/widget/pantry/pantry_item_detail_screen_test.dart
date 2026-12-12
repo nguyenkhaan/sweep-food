@@ -5,7 +5,10 @@ import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_item_detail_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
+import '../../helpers/test_providers.dart';
+
 Widget _app(String id) => ProviderScope(
+  overrides: confirmedSafetyOverrides(),
   child: MaterialApp(
     locale: const Locale('vi'),
     supportedLocales: AppL10n.supportedLocales,

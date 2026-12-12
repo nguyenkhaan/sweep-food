@@ -9,6 +9,8 @@ import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
+import '../../helpers/test_providers.dart';
+
 void main() {
   testWidgets(
     'PantryScreen supports multi-selection and navigates to CookableRecipesScreen',
@@ -50,6 +52,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: confirmedSafetyOverrides(),
           child: MaterialApp.router(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
