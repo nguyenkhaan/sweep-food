@@ -2,12 +2,12 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +21,7 @@ from src.model.enum_model import (
     NotificationType,
 )
 from src.model.inventory_batch_model import InventoryBatchModel
+from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.notification_model import NotificationModel
 from src.model.user_notification_preference_model import (
     UserNotificationPreferenceModel,
@@ -102,8 +103,14 @@ class ExpirationNotificationService:
         batches: list[InventoryBatchModel],
         preferences: dict[UUID, UserNotificationPreferenceModel],
         now: datetime,
+        names: dict[UUID, str] | None = None,
     ) -> list[ExpirationNotificationCandidate]:
-        """Map active batches to enabled notification types using local dates."""
+        """Map active batches to enabled notification types using local dates.
+
+        ``names`` maps batch IDs to catalog ingredient names, used when the batch
+        has no custom name (catalog-mapped batches never store one).
+        """
+        catalog_names = names or {}
         local_now = now.astimezone(PRODUCT_TIMEZONE)
         today = local_now.date()
         candidates: list[ExpirationNotificationCandidate] = []
@@ -130,6 +137,7 @@ class ExpirationNotificationService:
             candidates.append(
                 self._build_candidate(
                     batch,
+                    batch.custom_name or catalog_names.get(batch.id) or "Food batch",
                     notification_type,
                     days_remaining,
                     expires_on,
@@ -141,14 +149,33 @@ class ExpirationNotificationService:
         """Persist each effective batch/window notification at most once."""
         scan_time = now or datetime.now(UTC)
         try:
+            widest_user_window = (
+                await self.db_session.execute(
+                    select(func.max(UserNotificationPreferenceModel.warning_days)),
+                )
+            ).scalar_one_or_none()
+            horizon_days = max(self.default_warning_days, widest_user_window or 0)
+            # One extra day covers the gap between UTC instants and local dates.
+            horizon = scan_time + timedelta(days=horizon_days + 1)
             batch_result = await self.db_session.execute(
-                select(InventoryBatchModel).where(
+                select(InventoryBatchModel, MasterIngredientModel.name)
+                .outerjoin(
+                    MasterIngredientModel,
+                    MasterIngredientModel.id == InventoryBatchModel.master_ingredient_id,
+                )
+                .where(
                     InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
                     InventoryBatchModel.current_quantity > 0,
                     InventoryBatchModel.expires_at.is_not(None),
+                    InventoryBatchModel.expires_at <= horizon,
                 ),
             )
-            batches = list(batch_result.scalars().all())
+            batches: list[InventoryBatchModel] = []
+            names: dict[UUID, str] = {}
+            for batch, ingredient_name in batch_result.all():
+                batches.append(batch)
+                if ingredient_name:
+                    names[batch.id] = ingredient_name
             user_ids = {batch.user_id for batch in batches}
             preferences: dict[UUID, UserNotificationPreferenceModel] = {}
             if user_ids:
@@ -161,31 +188,32 @@ class ExpirationNotificationService:
                     preference.user_id: preference
                     for preference in preference_result.scalars().all()
                 }
-            candidates = self.build_candidates(batches, preferences, scan_time)
+            candidates = self.build_candidates(batches, preferences, scan_time, names)
             created_ids: list[UUID] = []
-            for candidate in candidates:
-                statement = (
+            if candidates:
+                scheduled_at = scan_time.astimezone(UTC)
+                inserted_result = await self.db_session.execute(
                     insert(NotificationModel)
-                    .values(
-                        user_id=candidate.user_id,
-                        inventory_batch_id=candidate.inventory_batch_id,
-                        type=candidate.type,
-                        title=candidate.title,
-                        body=candidate.body,
-                        payload=candidate.payload,
-                        deduplication_key=candidate.deduplication_key,
-                        status=NotificationStatus.UNREAD,
-                        delivery_status=NotificationDeliveryStatus.PENDING,
-                        scheduled_at=scan_time.astimezone(UTC),
-                        retry_count=0,
-                    )
                     .on_conflict_do_nothing(index_elements=["deduplication_key"])
-                    .returning(NotificationModel.id)
+                    .returning(NotificationModel.id),
+                    [
+                        {
+                            "user_id": candidate.user_id,
+                            "inventory_batch_id": candidate.inventory_batch_id,
+                            "type": candidate.type,
+                            "title": candidate.title,
+                            "body": candidate.body,
+                            "payload": candidate.payload,
+                            "deduplication_key": candidate.deduplication_key,
+                            "status": NotificationStatus.UNREAD,
+                            "delivery_status": NotificationDeliveryStatus.PENDING,
+                            "scheduled_at": scheduled_at,
+                            "retry_count": 0,
+                        }
+                        for candidate in candidates
+                    ],
                 )
-                inserted_result = await self.db_session.execute(statement)
-                inserted_id: UUID | None = inserted_result.scalar_one_or_none()
-                if inserted_id is not None:
-                    created_ids.append(inserted_id)
+                created_ids = list(inserted_result.scalars().all())
             await self.db_session.commit()
             return ExpirationScanResult(
                 selected_count=len(batches),
@@ -225,12 +253,12 @@ class ExpirationNotificationService:
     def _build_candidate(
         cls,
         batch: InventoryBatchModel,
+        batch_name: str,
         notification_type: NotificationType,
         days_remaining: int,
         expires_on: date,
     ) -> ExpirationNotificationCandidate:
         """Create one stable persistence candidate from a classified batch."""
-        batch_name = batch.custom_name or "Food batch"
         title, body = cls._content(notification_type, batch_name, days_remaining)
         expires_at = batch.expires_at
         if expires_at is None:

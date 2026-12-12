@@ -1,7 +1,7 @@
 """Tests for expiry scanning and bounded FCM delivery jobs."""
 
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
@@ -69,11 +69,15 @@ class FakeDatabaseSession:
 
     def __init__(self, query_values: list[object]) -> None:
         self.query_values = query_values
+        self.statements: list[Any] = []
+        self.params: list[object] = []
         self.commits = 0
         self.rollbacks = 0
 
-    async def execute(self, _statement: object) -> FakeScalarResult:
-        """Return the next configured result."""
+    async def execute(self, statement: Any, params: object = None) -> FakeScalarResult:
+        """Record the statement and return the next configured result."""
+        self.statements.append(statement)
+        self.params.append(params)
         return FakeScalarResult(self.query_values.pop(0))
 
     async def commit(self) -> None:
@@ -239,7 +243,7 @@ async def test_expiry_scan_returns_only_new_notification_ids() -> None:
     """Database conflict-safe inserts return IDs only for newly created notices."""
     batch = build_batch(expires_at=NOW + timedelta(days=1))
     database = FakeDatabaseSession(
-        [[batch], [build_preference()], NOTIFICATION_ID],
+        [3, [(batch, None)], [build_preference()], [NOTIFICATION_ID]],
     )
     service = ExpirationNotificationService(
         cast(AsyncSession, database),
@@ -262,12 +266,14 @@ async def test_freshcheck_expiry_scan_does_not_duplicate_notifications() -> None
     )
     database = FakeDatabaseSession(
         [
-            [batch],
+            3,
+            [(batch, None)],
             [build_preference()],
-            NOTIFICATION_ID,
-            [batch],
+            [NOTIFICATION_ID],
+            3,
+            [(batch, None)],
             [build_preference()],
-            None,
+            [],
         ]
     )
     service = ExpirationNotificationService(
@@ -393,3 +399,84 @@ async def test_successful_fcm_delivery_marks_notification_sent() -> None:
     assert notification.delivery_status is NotificationDeliveryStatus.SENT
     assert notification.sent_at == NOW
     assert fcm_service.tokens == ["android-token-123456789"]
+
+
+MASTER_ID = UUID("018f0f90-26e6-7ce7-8f61-8769b9e5aaff")
+
+
+def build_catalog_batch(expires_at: datetime) -> InventoryBatchModel:
+    """Build a catalog-mapped batch, which never stores a custom name."""
+    batch = build_batch(expires_at=expires_at)
+    batch.custom_name = None
+    batch.master_ingredient_id = MASTER_ID
+    return batch
+
+
+def test_candidate_uses_master_ingredient_name() -> None:
+    """Catalog-mapped batches are named after their master ingredient."""
+    batch = build_catalog_batch(NOW + timedelta(days=2))
+    service = ExpirationNotificationService(
+        cast(AsyncSession, FakeDatabaseSession([])), default_warning_days=3
+    )
+
+    [candidate] = service.build_candidates([batch], {}, NOW, names={batch.id: "Cà chua"})
+
+    assert candidate.body == "Cà chua expires in 2 day(s)."
+
+
+def test_candidate_falls_back_to_food_batch_without_any_name() -> None:
+    """A batch with neither custom nor catalog name keeps the generic label."""
+    batch = build_catalog_batch(NOW + timedelta(days=2))
+    service = ExpirationNotificationService(
+        cast(AsyncSession, FakeDatabaseSession([])), default_warning_days=3
+    )
+
+    [candidate] = service.build_candidates([batch], {}, NOW)
+
+    assert candidate.body == "Food batch expires in 2 day(s)."
+
+
+@pytest.mark.anyio
+async def test_scan_bounds_batches_by_widest_warning_window_and_names_them() -> None:
+    """The scan reads only batches inside the widest warning window, by name."""
+    first = build_catalog_batch(NOW + timedelta(days=2))
+    second = build_batch(
+        batch_id=UUID("018f0f90-26e6-7ce7-8f61-8769b9e5ab09"),
+        expires_at=NOW - timedelta(days=1),
+    )
+    database = FakeDatabaseSession(
+        [7, [(first, "Cà chua"), (second, None)], [build_preference()], [NOTIFICATION_ID]]
+    )
+    service = ExpirationNotificationService(
+        cast(AsyncSession, database), default_warning_days=3
+    )
+
+    result = await service.scan(NOW)
+
+    batch_query = database.statements[1].compile()
+    assert "inventory_batches.expires_at <=" in str(batch_query)
+    assert "LEFT OUTER JOIN master_ingredients" in str(batch_query)
+    assert NOW + timedelta(days=8) in batch_query.params.values()
+    inserted = cast(list[dict[str, object]], database.params[3])
+    assert [row["body"] for row in inserted] == [
+        "Cà chua expires in 2 day(s).",
+        "Milk has expired.",
+    ]
+    assert result.created_notification_ids == [NOTIFICATION_ID]
+    assert len(database.statements) == 4
+
+
+@pytest.mark.anyio
+async def test_scan_without_candidates_skips_insert() -> None:
+    """No insert round-trip runs when nothing is inside a warning window."""
+    batch = build_batch(expires_at=NOW + timedelta(days=3, hours=20))
+    database = FakeDatabaseSession([None, [(batch, None)], [build_preference()]])
+    service = ExpirationNotificationService(
+        cast(AsyncSession, database), default_warning_days=3
+    )
+
+    result = await service.scan(NOW)
+
+    assert result.created_notification_ids == []
+    assert len(database.statements) == 3
+    assert database.commits == 1

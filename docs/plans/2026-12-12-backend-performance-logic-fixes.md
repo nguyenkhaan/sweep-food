@@ -272,7 +272,7 @@ Lỗi: tên lấy từ `custom_name` (luôn `None` với batch đã map catalog)
 **Interfaces:**
 - `ExpirationNotificationService.build_candidates(batches: list[InventoryBatchModel], preferences: dict[UUID, UserNotificationPreferenceModel], now: datetime, names: dict[UUID, str] | None = None) -> list[ExpirationNotificationCandidate]` (`names`: batch_id → tên master)
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 def test_candidate_uses_master_ingredient_name() -> None:
@@ -288,16 +288,17 @@ async def test_scan_bounds_query_by_max_warning_window() -> None:
     assert "expires_at <=" in str(database.executed[1])  # sau query max(warning_days)
 ```
 
-- [ ] **Step 2: Chạy** `uv run pytest src/test/test_notification_jobs.py -q` → FAIL.
+- [x] **Step 2: Chạy** `uv run pytest src/test/test_notification_jobs.py -q` → FAIL.
 
-- [ ] **Step 3: Sửa.**
+- [x] **Step 3: Sửa.**
   - Ưu tiên tên: `batch.custom_name or names.get(batch.id) or "Food batch"`.
   - `scan`: (1) `select(func.max(UserNotificationPreferenceModel.warning_days))` → `horizon_days = max(self.default_warning_days, result or 0)`; (2) query batch `outerjoin(MasterIngredientModel)` lấy `(InventoryBatchModel, MasterIngredientModel.name)` với thêm điều kiện `expires_at <= scan_time + timedelta(days=horizon_days + 1)` (+1 bù lệch ngày địa phương); (3) `await session.execute(insert(NotificationModel).on_conflict_do_nothing(index_elements=["deduplication_key"]).returning(NotificationModel.id), rows)` với `rows` là list dict (executemany/insertmanyvalues tự chia trang, tránh giới hạn 32767 tham số của asyncpg), đọc `.scalars().all()`; bỏ qua khi rỗng. Không thêm cận dưới cho `expires_at` (batch đã hết hạn còn ACTIVE vẫn cần thông báo EXPIRED; dedup key chặn lặp).
   - Cập nhật fake trong `test_notification_jobs.py`: `execute(stmt, params=None)`, ghi lại statement, query max trả qua `.scalar_one_or_none()`, query batch trả tuple qua `.all()`, insert trả `[NOTIFICATION_ID]`/`[]`.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_notification_jobs.py src/test/test_notification_worker.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_notification_jobs.py src/test/test_notification_worker.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `fix(notification): name expiring batches and bound expiration scan`
+- [x] **Đã thực hiện (2026-12-12).** `scan` chạy thật trên PostgreSQL 17 tạm: batch 60 ngày bị loại, tên master được dùng, lần quét 2 tạo 0 thông báo (dedup + RETURNING đúng); toàn bộ suite 1182 passed.
+- [x] **Step 5: Commit** `fix(notification): name expiring batches and bound expiration scan`
 
 ---
 
