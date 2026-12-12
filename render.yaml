@@ -9,7 +9,7 @@
 # production. Biến khai báo ở cấp service được ưu tiên hơn biến cùng tên trong group.
 # Chỉ ghi đè những biến bắt buộc phải khác:
 #
-#   DATABASE_URL  (API: Render hỏi khi sync; worker: tự copy từ API)
+#   DATABASE_URL  (Render hỏi 2 lần: cho API và cho worker — điền CÙNG một giá trị)
 #                 Connection string của Neon BRANCH test (pooled, giữ ?ssl=require).
 #                 KHÔNG dùng database production.
 #   REDIS_URL     (tự động) Trỏ vào sweep-food-redis-perf. Nếu dùng chung Redis
@@ -57,11 +57,11 @@ projects:
       plan: 0.5c-512mb
       envVars:
       - fromGroup: sweep-food-backend-prod
+      # Nhập CÙNG giá trị với DATABASE_URL của sweep-food-backend-perf.
+      # (Không dùng fromService/envVarKey: biến sync:false chưa có giá trị lúc Render
+      # tạo worker nên thao tác tạo worker bị hủy.)
       - key: DATABASE_URL
-        fromService:
-          type: web
-          name: sweep-food-backend-perf
-          envVarKey: DATABASE_URL
+        sync: false
       - key: REDIS_URL
         fromService:
           type: keyvalue
