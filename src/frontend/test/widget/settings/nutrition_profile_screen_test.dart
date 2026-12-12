@@ -16,6 +16,7 @@ import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/settings/presentation/screens/nutrition_profile_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
@@ -47,8 +48,47 @@ class _SafetySync extends SafetySyncController {
   }
 }
 
+class _ConflictingSafetySync extends _SafetySync {
+  final comparison = SafetySyncConflict(
+    {'allergies': ['PEANUT']},
+    {'allergies': []},
+  );
+
+  @override
+  Future<SafetySyncStatus> build() async => SafetySyncStatus.conflict;
+
+  @override
+  SafetySyncConflict get conflict => comparison;
+}
 
 void main() {
+  testWidgets('profile keeps conflict review available without bypassing safety', (tester) async {
+    const session = Session(accessToken: 'a', refreshToken: 'r',
+      user: User(id: 'demo', phone: '1'));
+    final container = ProviderContainer(overrides: [
+      sessionControllerProvider.overrideWith(() => _FakeSessionController(session)),
+      safetySyncControllerProvider.overrideWith(_ConflictingSafetySync.new),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: AppTheme.light, locale: const Locale('en'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        home: const NutritionProfileScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(container.read(safetyActionsAllowedProvider), isFalse);
+    await tester.tap(find.text('Review differences'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use server values'), findsOneWidget);
+    expect(find.text('Keep device values'), findsOneWidget);
+    expect(container.read(safetySyncControllerProvider).asData?.value,
+      SafetySyncStatus.conflict);
+    expect(container.read(safetyActionsAllowedProvider), isFalse);
+  });
   testWidgets('food profile and meal-plan review follow the same saved daily targets', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));

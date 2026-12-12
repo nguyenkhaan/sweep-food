@@ -5,6 +5,7 @@ Bản phát hành Android đầu tiên, kết nối backend SweepFood trên Rend
 - Thiết lập hồ sơ ăn uống sau lần đăng nhập/đăng ký đầu tiên, có thể chỉnh lại sau.
 - Cải thiện lựa chọn nguyên liệu, lịch ăn, icon và hiệu ứng hoàn tất hồ sơ.
 - Banner dị ứng gọn hơn, có bảng xem nội dung lưu ý đầy đủ.
+- Chuyển thông báo xung đột đồng bộ vào Hồ sơ ăn uống, không chiếm đầu các màn hình khác.
 - Hiển thị riêng trạng thái đang tải, lỗi và không có món phù hợp trên Trang chủ.
 - Giữ các cập nhật gợi ý món, điều chỉnh khi nấu và định lượng nguyên liệu của team.
 
