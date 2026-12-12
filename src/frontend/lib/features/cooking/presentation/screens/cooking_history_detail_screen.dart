@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:sweepfood/app/router/routes.dart';
+import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
@@ -9,6 +12,7 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_history.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_history_controller.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/cooking_correction_sheet.dart';
 
 final _dateFmt = DateFormat('dd/MM/yyyy · HH:mm');
 
@@ -73,7 +77,10 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
                     ),
                     Gap.gapLg,
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: Gap.xs + 2),
+                      padding: const EdgeInsets.only(
+                        left: 4,
+                        bottom: Gap.xs + 2,
+                      ),
                       child: Text(
                         l10n.cookingHistoryDeductedIngredients.toUpperCase(),
                         style: context.text.labelSmall?.copyWith(
@@ -82,6 +89,10 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
                           color: sweep.textTertiary,
                         ),
                       ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: Gap.sm),
+                      child: Text(l10n.correctionOriginalHint, style: context.text.bodySmall),
                     ),
                     if (d.consumptions.isEmpty)
                       Container(
@@ -140,6 +151,36 @@ class CookingHistoryDetailScreen extends ConsumerWidget {
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.cookingHistoryTitle,
+                                      onPressed: () => context.push(
+                                        '${Routes.inventoryLedger}?batchId=${Uri.encodeComponent(c.inventoryBatchId)}',
+                                      ),
+                                      icon: const Icon(AppIcons.history),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.correctionTitle,
+                                      onPressed: () async {
+                                        final saved =
+                                            await CookingCorrectionSheet.show(
+                                              context,
+                                              sessionId,
+                                              c.inventoryBatchId,
+                                            );
+                                        if (saved == true && context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                l10n.correctionSaved,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(Icons.edit_outlined),
                                     ),
                                   ],
                                 ),

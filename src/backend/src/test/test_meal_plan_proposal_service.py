@@ -399,7 +399,7 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
         expires_at=now + timedelta(hours=2),
     )
     master = SimpleNamespace(source_code="x", name="carrot")
-    session = _Session([{}, [(batch, master)]])
+    session = _Session([{}, [(batch, master)], []])
 
     async def load_snapshot(_session):
         return snapshot
@@ -464,7 +464,7 @@ async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
         (SimpleNamespace(unit=MeasurementUnit.KG, current_quantity=1, expires_at=None), SimpleNamespace(source_code="1001", name="thịt gà")),
         (SimpleNamespace(unit=MeasurementUnit.LITER, current_quantity=1, expires_at=now + timedelta(days=3)), SimpleNamespace(source_code="1002", name="nước dùng")),
     ]
-    session = _Session([{}, batches])
+    session = _Session([{}, batches, []])
 
     async def load_snapshot(_session):
         return snapshot

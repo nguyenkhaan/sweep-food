@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ShoppingList {
 
- String get id;/// "Từ thực đơn tuần 09/09 – 15/09 · 8 món · đối chiếu với tủ bếp"
+ String get id; String? get mealPlanId;/// "Từ thực đơn tuần 09/09 – 15/09 · 8 món · đối chiếu với tủ bếp"
  String? get sourceLabel; List<ShoppingListItem> get items;
 /// Create a copy of ShoppingList
 /// with the given fields replaced by the non-null parameter values.
@@ -26,16 +26,16 @@ $ShoppingListCopyWith<ShoppingList> get copyWith => _$ShoppingListCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingList&&(identical(other.id, id) || other.id == id)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel)&&const DeepCollectionEquality().equals(other.items, items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingList&&(identical(other.id, id) || other.id == id)&&(identical(other.mealPlanId, mealPlanId) || other.mealPlanId == mealPlanId)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel)&&const DeepCollectionEquality().equals(other.items, items));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,sourceLabel,const DeepCollectionEquality().hash(items));
+int get hashCode => Object.hash(runtimeType,id,mealPlanId,sourceLabel,const DeepCollectionEquality().hash(items));
 
 @override
 String toString() {
-  return 'ShoppingList(id: $id, sourceLabel: $sourceLabel, items: $items)';
+  return 'ShoppingList(id: $id, mealPlanId: $mealPlanId, sourceLabel: $sourceLabel, items: $items)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $ShoppingListCopyWith<$Res>  {
   factory $ShoppingListCopyWith(ShoppingList value, $Res Function(ShoppingList) _then) = _$ShoppingListCopyWithImpl;
 @useResult
 $Res call({
- String id, String? sourceLabel, List<ShoppingListItem> items
+ String id, String? mealPlanId, String? sourceLabel, List<ShoppingListItem> items
 });
 
 
@@ -63,10 +63,11 @@ class _$ShoppingListCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingList
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? sourceLabel = freezed,Object? items = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? mealPlanId = freezed,Object? sourceLabel = freezed,Object? items = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
+as String,mealPlanId: freezed == mealPlanId ? _self.mealPlanId : mealPlanId // ignore: cast_nullable_to_non_nullable
+as String?,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<ShoppingListItem>,
   ));
@@ -153,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? sourceLabel,  List<ShoppingListItem> items)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? mealPlanId,  String? sourceLabel,  List<ShoppingListItem> items)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShoppingList() when $default != null:
-return $default(_that.id,_that.sourceLabel,_that.items);case _:
+return $default(_that.id,_that.mealPlanId,_that.sourceLabel,_that.items);case _:
   return orElse();
 
 }
@@ -174,10 +175,10 @@ return $default(_that.id,_that.sourceLabel,_that.items);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? sourceLabel,  List<ShoppingListItem> items)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? mealPlanId,  String? sourceLabel,  List<ShoppingListItem> items)  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingList():
-return $default(_that.id,_that.sourceLabel,_that.items);case _:
+return $default(_that.id,_that.mealPlanId,_that.sourceLabel,_that.items);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +195,10 @@ return $default(_that.id,_that.sourceLabel,_that.items);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? sourceLabel,  List<ShoppingListItem> items)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? mealPlanId,  String? sourceLabel,  List<ShoppingListItem> items)?  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingList() when $default != null:
-return $default(_that.id,_that.sourceLabel,_that.items);case _:
+return $default(_that.id,_that.mealPlanId,_that.sourceLabel,_that.items);case _:
   return null;
 
 }
@@ -209,10 +210,11 @@ return $default(_that.id,_that.sourceLabel,_that.items);case _:
 
 
 class _ShoppingList extends ShoppingList {
-  const _ShoppingList({required this.id, this.sourceLabel, final  List<ShoppingListItem> items = const <ShoppingListItem>[]}): _items = items,super._();
+  const _ShoppingList({required this.id, this.mealPlanId, this.sourceLabel, final  List<ShoppingListItem> items = const <ShoppingListItem>[]}): _items = items,super._();
   
 
 @override final  String id;
+@override final  String? mealPlanId;
 /// "Từ thực đơn tuần 09/09 – 15/09 · 8 món · đối chiếu với tủ bếp"
 @override final  String? sourceLabel;
  final  List<ShoppingListItem> _items;
@@ -233,16 +235,16 @@ _$ShoppingListCopyWith<_ShoppingList> get copyWith => __$ShoppingListCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingList&&(identical(other.id, id) || other.id == id)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel)&&const DeepCollectionEquality().equals(other._items, _items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingList&&(identical(other.id, id) || other.id == id)&&(identical(other.mealPlanId, mealPlanId) || other.mealPlanId == mealPlanId)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel)&&const DeepCollectionEquality().equals(other._items, _items));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,sourceLabel,const DeepCollectionEquality().hash(_items));
+int get hashCode => Object.hash(runtimeType,id,mealPlanId,sourceLabel,const DeepCollectionEquality().hash(_items));
 
 @override
 String toString() {
-  return 'ShoppingList(id: $id, sourceLabel: $sourceLabel, items: $items)';
+  return 'ShoppingList(id: $id, mealPlanId: $mealPlanId, sourceLabel: $sourceLabel, items: $items)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$ShoppingListCopyWith<$Res> implements $ShoppingListCopyWi
   factory _$ShoppingListCopyWith(_ShoppingList value, $Res Function(_ShoppingList) _then) = __$ShoppingListCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? sourceLabel, List<ShoppingListItem> items
+ String id, String? mealPlanId, String? sourceLabel, List<ShoppingListItem> items
 });
 
 
@@ -270,10 +272,11 @@ class __$ShoppingListCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingList
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? sourceLabel = freezed,Object? items = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? mealPlanId = freezed,Object? sourceLabel = freezed,Object? items = null,}) {
   return _then(_ShoppingList(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
+as String,mealPlanId: freezed == mealPlanId ? _self.mealPlanId : mealPlanId // ignore: cast_nullable_to_non_nullable
+as String?,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<ShoppingListItem>,
   ));

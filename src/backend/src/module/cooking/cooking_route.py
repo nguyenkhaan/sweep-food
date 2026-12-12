@@ -6,11 +6,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, status
 
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
+from src.module.cooking.cooking_correction_service import CookingCorrectionService
 from src.module.cooking.cooking_dependency import get_cooking_service
 from src.module.cooking.cooking_dto import (
     CompleteCookingSessionRequestDTO,
     CookedLeftoverResponseDTO,
     CookingCompletionResponseDTO,
+    CookingCorrectionRequestDTO,
+    CookingCorrectionStateDTO,
     CookingHistoryDetailResponseDTO,
     CookingHistoryListResponseDTO,
     CookingPreviewRequestDTO,
@@ -24,6 +27,28 @@ from src.module.cooking.cooking_dto import (
 from src.module.cooking.cooking_service import CookingService
 
 cooking_router = APIRouter(prefix="/cooking", tags=["cooking"])
+
+
+@cooking_router.get("/sessions/{session_id}/corrections/{batch_id}", response_model=CookingCorrectionStateDTO)
+async def get_cooking_correction(
+    session_id: UUID, batch_id: UUID,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[CookingService, Depends(get_cooking_service)],
+) -> CookingCorrectionStateDTO:
+    return await CookingCorrectionService(service.db_session).get(user.user_id, session_id, batch_id)
+
+
+@cooking_router.post("/sessions/{session_id}/corrections/{batch_id}")
+async def post_cooking_correction(
+    session_id: UUID, batch_id: UUID, body: CookingCorrectionRequestDTO,
+    user: Annotated[AuthenticatedUser, Depends(require_authentication)],
+    service: Annotated[CookingService, Depends(get_cooking_service)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+) -> dict[str, float]:
+    quantity = await CookingCorrectionService(service.db_session).correct(
+        user.user_id, session_id, batch_id, idempotency_key, body,
+    )
+    return {"corrected_quantity": quantity}
 
 
 @cooking_router.post(

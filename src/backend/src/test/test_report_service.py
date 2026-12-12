@@ -231,6 +231,7 @@ async def test_report_service_queries_only_current_user_and_metric_version(
             FakeScalarResult(datetime(2026, 9, 1, 1, tzinfo=UTC)),
             FakeScalarResult(3),
             FakeEventResult([]),
+            FakeEventResult([]),
         ]
     )
     monkeypatch.setattr(
@@ -250,6 +251,19 @@ async def test_report_service_queries_only_current_user_and_metric_version(
     assert METRIC_VERSION in first_query_parameters.values()
     assert response.total_saved_kg == Decimal("0.5")
     assert response.coverage.missing_evidence_count == 3
+
+
+def test_correction_adjusts_original_period_using_snapshot():
+    now = datetime(2026, 9, 3, 5, tzinfo=UTC)
+    event = build_event(event_id=22, consumed_at=datetime(2026, 9, 1, 1, tzinfo=UTC),
+                        name="Tomato", ingredient_id=INGREDIENT_A_ID,
+                        mass_kg=Decimal("1"), is_eligible=True)
+    args = dict(period=WasteReductionPeriod.MONTH, bounds=current_period_bounds(WasteReductionPeriod.MONTH, now),
+                coverage=WasteReductionCoverage(None, 0, 0))
+    key = (event.cooking_session_id, event.inventory_batch_id)
+    assert aggregate_waste_reduction_events([event], correction_factors={key: Decimal("0.25")}, **args).total_saved_kg == Decimal("0.250")
+    zero = aggregate_waste_reduction_events([event], correction_factors={key: Decimal(0)}, **args)
+    assert zero.total_saved_kg == 0 and zero.saved_ingredient_count == 0
 
 
 def test_on_time_rate_weights_mass_not_number_of_movements() -> None:

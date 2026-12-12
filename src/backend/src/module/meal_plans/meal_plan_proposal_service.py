@@ -1,5 +1,5 @@
 """Read-only meal proposals and atomic, revalidated confirmation."""
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import isfinite
 from uuid import UUID
 
@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from AI.catalog.snapshot import get_catalog_snapshot
-from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.meal_planning.optimizer import Stock, requirements, reserve_stock, solve
 from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.dispatch_router import (
     build_stratified_solver_pool,
@@ -115,11 +115,46 @@ class MealPlanProposalService:
                 "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value, master.source_code),
                 "hours_to_expire": hours_to_expire,
             })
+        existing = list((await self.session.execute(
+            select(MealPlanItemModel).join(MealPlanModel,
+                MealPlanModel.id == MealPlanItemModel.meal_plan_id).where(
+                MealPlanModel.user_id == user_id,
+                MealPlanItemModel.planned_for >= min(body.starts_on, now.date()),
+                MealPlanItemModel.planned_for <= body.starts_on + timedelta(days=body.days - 1),
+            ).order_by(MealPlanItemModel.planned_for, MealPlanItemModel.id)
+        )).scalars().all())
         engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)
-        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings)
+        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings, existing)
 
     @staticmethod
-    def _solve(engine, snapshot, profile, stock, pantry, body, warnings):
+    def _solve(engine, snapshot, profile, stock, pantry, body, warnings, existing=()):
+        occupied = set()
+        nutrition = {}
+        demands = []
+        for item in existing:
+            occupied.add((item.planned_for, item.meal_slot.value))
+            recipe = snapshot.recipes_by_id.get(str(item.recipe_id))
+            rows = snapshot.ingredients_by_recipe.get(str(item.recipe_id), [])
+            if item.status == MealPlanItemStatus.PLANNED:
+                req = requirements(recipe, rows, item.servings) if recipe else None
+                if req is None:
+                    stock = []  # Existing demand cannot be quantified safely.
+                    warnings.append("UNKNOWN_RESERVED_STOCK")
+                else:
+                    demands.append((item.planned_for, req))
+            if item.status != MealPlanItemStatus.SKIPPED:
+                value = _nutrition(recipe) if recipe else None
+                previous = nutrition.get(item.planned_for, (0, 0))
+                nutrition[item.planned_for] = ((previous[0] + value[0], previous[1] + value[1])
+                    if previous is not None and value is not None else None)
+        dates = body.planned_dates or [body.starts_on + timedelta(days=i) for i in range(body.days)]
+        if all((day, slot.value) in occupied for day in dates for slot in body.slots):
+            return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["NO_EMPTY_MEAL_SLOTS"])
+        if any(value is None for value in nutrition.values()):
+            warnings.append("PARTIAL_NUTRITION_DATA")
+        stock = reserve_stock(stock, demands)
+        if existing:
+            warnings.append("EXISTING_MEALS_PRESERVED")
         if profile.get("allergies"):
             warnings = [*warnings, "ALLERGEN_CHECK_REQUIRED"]
         if any(s in SUPPORTED_HEALTH_CONDITIONS for s in (profile.get("scenario_types") or [])):
@@ -213,6 +248,8 @@ class MealPlanProposalService:
             target_daily_protein_g=round(body.target_daily_protein_g * (0.8 if body.breakfast_self_managed else 1)) if body.target_daily_protein_g is not None else None,
             recipe_nutrition=recipe_nutrition,
             lunch_scores=[lunch_scores[i] for i in ordered],
+            occupied_positions=occupied,
+            existing_nutrition=nutrition,
         )
         idx_by_recipe_id = {str(candidates[i]["id"]): i for i in ordered}
         for item in items:

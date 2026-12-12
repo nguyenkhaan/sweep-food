@@ -159,6 +159,18 @@ def prepare_secrets() -> None:
     print("Release signing and Firebase files prepared (values not logged)")
 
 
+def signer_certificate_digests(output: str) -> set[str]:
+    # SDK 37 labels each signing scheme as "V2 Signer:"; older SDKs use "Signer #1".
+    return {
+        digest.lower()
+        for digest in re.findall(
+            r"^(?:Signer #\d+ |V\d(?:\.\d+)? Signer: )certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$",
+            output,
+            flags=re.M,
+        )
+    }
+
+
 def package(apk: Path, manifest: Path, apksigner: Path) -> None:
     check()
     merged = ET.parse(manifest).getroot()
@@ -187,20 +199,14 @@ def package(apk: Path, manifest: Path, apksigner: Path) -> None:
         text=True,
         check=True,
     )
-    digest = re.search(
-        r"Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)", result.stdout
-    )
+    digests = signer_certificate_digests(result.stdout)
     expected_cert = (
         (APP / "android/release-certificate.sha256")
         .read_text(encoding="utf-8")
         .strip()
         .lower()
     )
-    if (
-        not digest
-        or digest[1].lower() != expected_cert
-        or "CN=Android Debug" in result.stdout
-    ):
+    if digests != {expected_cert} or "CN=Android Debug" in result.stdout:
         raise ValueError(
             "APK is not signed by SweepFood's registered release certificate"
         )
@@ -225,7 +231,7 @@ def package(apk: Path, manifest: Path, apksigner: Path) -> None:
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
             ).strip(),
             "application_id": "com.example.sweepfood",
-            "certificate_sha256": digest[1].lower(),
+            "certificate_sha256": expected_cert,
             "apk_size_bytes": target.stat().st_size,
             "merged_permissions": actual_permissions,
             "api_base_url": "https://sweep-food-backend.onrender.com/api",

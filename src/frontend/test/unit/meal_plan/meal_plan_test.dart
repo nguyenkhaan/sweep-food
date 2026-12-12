@@ -17,6 +17,19 @@ void main() {
     expect(plan.days, hasLength(7));
   });
 
+  test('multiple dishes in a meal are updated and removed by ID only', () {
+    final day = DateTime(2026, 12, 12);
+    final first = MealPlanEntry(id: 'one', date: day, slot: MealSlot.lunch, dishId: 'd1', servings: 1);
+    final second = first.copyWith(id: 'two', dishId: 'd2');
+    var plan = MealPlan(weekStart: MealPlan.weekStartOf(day)).withEntry(first).withEntry(second);
+    expect(plan.entriesAt(day, MealSlot.lunch), hasLength(2));
+    plan = plan.withEntry(second.copyWith(dishId: 'd3'));
+    expect(plan.entries.first.dishId, 'd1');
+    expect(plan.entries.last.dishId, 'd3');
+    expect(() => plan.withoutEntry(day, MealSlot.lunch), throwsStateError);
+    expect(plan.withoutEntry(day, MealSlot.lunch, itemId: 'two').entries, [first]);
+  });
+
   test('withEntry replaces the cell, withoutEntry clears it', () {
     final monday = DateTime(2026, 8, 31);
     var plan = MealPlan(weekStart: monday);

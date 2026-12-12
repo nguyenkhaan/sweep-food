@@ -6126,6 +6126,180 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Xem chi tiết'**
   String get allergyNoticeDetails;
+
+  /// No description provided for @cookAllReviewTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng hết các lô nguyên liệu này?'**
+  String get cookAllReviewTitle;
+
+  /// No description provided for @cookAllReviewBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Toàn bộ lượng còn lại dưới đây sẽ được trừ khỏi kho, kể cả phần nhiều hơn công thức cần. Chỉ xác nhận nếu bạn đã thực sự dùng hết.'**
+  String get cookAllReviewBody;
+
+  /// No description provided for @cookReviewAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận được việc cập nhật kho. Đóng bảng này, kiểm tra kho và lịch sử nấu trước khi thử lại.'**
+  String get cookReviewAgain;
+
+  /// No description provided for @mealChooseDestination.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày và bữa ăn'**
+  String get mealChooseDestination;
+
+  /// No description provided for @mealDestinationHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể thêm món hoặc thay một món chưa nấu.'**
+  String get mealDestinationHint;
+
+  /// No description provided for @mealUsePlannedDish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng món đã có trong thực đơn'**
+  String get mealUsePlannedDish;
+
+  /// No description provided for @mealAddDish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm món vào bữa này'**
+  String get mealAddDish;
+
+  /// No description provided for @mealReplaceDish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay món'**
+  String get mealReplaceDish;
+
+  /// No description provided for @mealCompletedPreserved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món đã nấu được giữ lại trong lịch sử.'**
+  String get mealCompletedPreserved;
+
+  /// No description provided for @mealAddToPlan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào thực đơn'**
+  String get mealAddToPlan;
+
+  /// No description provided for @mealSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cập nhật thực đơn'**
+  String get mealSaved;
+
+  /// No description provided for @mealStatusPlanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nấu'**
+  String get mealStatusPlanned;
+
+  /// No description provided for @mealStatusCompleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nấu'**
+  String get mealStatusCompleted;
+
+  /// No description provided for @mealStatusSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ qua'**
+  String get mealStatusSkipped;
+
+  /// No description provided for @mealSkip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua món này'**
+  String get mealSkip;
+
+  /// No description provided for @mealRestore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch lại'**
+  String get mealRestore;
+
+  /// No description provided for @mealMove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi ngày / bữa'**
+  String get mealMove;
+
+  /// No description provided for @mealNutritionBasis.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dinh dưỡng cho 1 người; nguyên liệu theo số khẩu phần nấu.'**
+  String get mealNutritionBasis;
+
+  /// No description provided for @mealAlreadyPlanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các bữa đã có trong thực đơn. Bạn có thể thêm hoặc đổi từng món tại màn Thực đơn.'**
+  String get mealAlreadyPlanned;
+
+  /// No description provided for @correctionTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa lượng đã dùng'**
+  String get correctionTitle;
+
+  /// No description provided for @correctionHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tổng lượng thực tế đã dùng từ lô này. Kho và thống kê sẽ được điều chỉnh; lịch sử gốc được giữ lại.'**
+  String get correctionHint;
+
+  /// No description provided for @correctionCurrent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượng đã ghi nhận'**
+  String get correctionCurrent;
+
+  /// No description provided for @correctionStock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượng hiện còn trong kho'**
+  String get correctionStock;
+
+  /// No description provided for @correctionActual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượng thực tế đã dùng'**
+  String get correctionActual;
+
+  /// No description provided for @correctionInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số không âm, khác lượng hiện tại và không vượt lượng có thể dùng.'**
+  String get correctionInvalid;
+
+  /// No description provided for @correctionFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận được thay đổi. Thử lại cùng số lượng hoặc đóng và kiểm tra lịch sử trước khi sửa lại.'**
+  String get correctionFailed;
+
+  /// No description provided for @correctionSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã điều chỉnh lượng đã dùng'**
+  String get correctionSaved;
+
+  /// No description provided for @correctionLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được thông tin để sửa lượng đã dùng.'**
+  String get correctionLoadFailed;
+
+  /// No description provided for @correctionOriginalHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại.'**
+  String get correctionOriginalHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

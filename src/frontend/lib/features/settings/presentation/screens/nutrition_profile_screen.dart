@@ -11,6 +11,7 @@ import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/food_profile_controls.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -55,6 +56,11 @@ class NutritionProfileScreen extends ConsumerWidget {
       body: Column(children: [
         EmeraldSplitHeader(title: l10n.nutritionProfileTitle, sheetColor: context.homeCanvas),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), children: [
+          MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: const SafetySyncBanner(),
+          ),
           heading(l10n.foodOverviewHeading),
           panel(Padding(padding: const EdgeInsets.all(16), child: IntrinsicHeight(child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [

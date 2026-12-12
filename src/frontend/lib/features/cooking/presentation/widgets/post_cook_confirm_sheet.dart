@@ -8,12 +8,12 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
-import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 
 /// D-03 — "Bạn đã nấu …?" (Concept B · Format 1 Crisp Sheet + Grouped Options).
 class PostCookConfirmSheet extends ConsumerStatefulWidget {
@@ -68,10 +68,58 @@ class _Cooked extends _Outcome {
 
 class _State extends ConsumerState<PostCookConfirmSheet> {
   bool _busy = false;
+  bool _failed = false;
+  bool _reviewing = false;
+
+  Future<bool> _reviewAll() async {
+    final pantry = ref.read(pantryListControllerProvider).asData?.value;
+    final ids = widget.preview.proposedDeductions.map((d) => d.batchId).toSet();
+    final items = pantry?.where((item) => ids.contains(item.id)).toList();
+    if (items == null || ids.isEmpty || items.length != ids.length ||
+        items.any((item) => !item.quantity.isFinite || item.quantity <= 0)) {
+      setState(() => _failed = true);
+      return false;
+    }
+    final l10n = context.l10n;
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.cookAllReviewTitle),
+        content: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.cookAllReviewBody),
+            Gap.gapSm,
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+                child: Text('${item.name}: ${formatQuantity(item.quantity, item.unit)}'),
+              ),
+          ],
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonConfirm)),
+        ],
+      ),
+    );
+    return accepted == true;
+  }
 
   Future<void> _confirm(CookMode mode) async {
-    setState(() => _busy = true);
+    if (_busy || _failed) return;
+    setState(() {
+      _busy = true;
+      _reviewing = mode == CookMode.all;
+    });
     try {
+      if (mode == CookMode.all && !await _reviewAll()) return;
+      if (!mounted) return;
+      setState(() => _reviewing = false);
       final result = await ref
           .read(cookingControllerProvider.notifier)
           .confirm(
@@ -82,8 +130,14 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
       if (mounted) Navigator.of(context).pop(_Cooked(result));
     } catch (_) {
       if (!mounted) return;
-      setState(() => _busy = false);
-      AppSnack.show(context, context.l10n.cookUpdateFailed);
+      setState(() => _failed = true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _reviewing = false;
+        });
+      }
     }
   }
 
@@ -134,7 +188,7 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                     widget.preview.servings.round(),
                   ),
                   recommended: true,
-                  enabled: !_busy,
+                  enabled: !_busy && !_failed,
                   onTap: () => _confirm(CookMode.exact),
                 ),
                 Divider(height: 1, color: sweep.hairline),
@@ -144,7 +198,7 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                   iconFg: sweep.ctaWarm,
                   label: CookMode.all.label(l10n),
                   description: CookMode.all.description(l10n),
-                  enabled: !_busy,
+                  enabled: !_busy && !_failed,
                   onTap: () => _confirm(CookMode.all),
                 ),
                 Divider(height: 1, color: sweep.hairline),
@@ -154,13 +208,24 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                   iconFg: sweep.textSecondary,
                   label: CookMode.custom.label(l10n),
                   description: CookMode.custom.description(l10n),
-                  enabled: !_busy,
+                  enabled: !_busy && !_failed,
                   onTap: () => Navigator.of(context).pop(const _WantCustom()),
                 ),
               ],
             ),
           ),
-          if (_busy) ...[
+          if (_failed) ...[
+            Gap.gapSm,
+            Semantics(liveRegion: true, child: Text(l10n.cookReviewAgain)),
+            TextButton(onPressed: () {
+              final router = GoRouter.of(context);
+              Navigator.of(context).pop();
+              router.push(Routes.cookHistory);
+            }, child: Text(l10n.cookingHistoryTitle)),
+            TextButton(onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.commonClose)),
+          ],
+          if (_busy && !_reviewing) ...[
             Gap.gapSm,
             ClipRRect(
               borderRadius: BorderRadius.circular(Radii.pill),
@@ -180,8 +245,7 @@ class _OptionRow extends StatelessWidget {
     required this.iconBg,
     required this.iconFg,
     required this.onTap,
-    this.icon,
-    this.iconText,
+    required this.icon,
     this.recommended = false,
     this.enabled = true,
   });
@@ -191,8 +255,7 @@ class _OptionRow extends StatelessWidget {
   final Color iconBg;
   final Color iconFg;
   final VoidCallback onTap;
-  final IconData? icon;
-  final String? iconText;
+  final IconData icon;
   final bool recommended;
   final bool enabled;
 
@@ -231,15 +294,7 @@ class _OptionRow extends StatelessWidget {
                   color: iconBg,
                   borderRadius: Radii.brMd,
                 ),
-                child: iconText != null
-                    ? Text(
-                        iconText!,
-                        style: context.text.titleSmall?.copyWith(
-                          color: iconFg,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      )
-                    : Icon(icon, size: 17, color: iconFg),
+                child: Icon(icon, size: 17, color: iconFg),
               ),
               const SizedBox(width: Gap.sm + 2),
               Expanded(

@@ -35,9 +35,9 @@ enum CookMode {
 }
 
 /// One line of `POST /cooking/sessions/{id}/complete`'s `consumptions` array —
-/// only sent for [CookMode.custom] (quantity required there) and
-/// [CookMode.all] doesn't need it at all; `EXACT`/`HALF` let the backend
-/// compute from its own proposed deductions.
+/// sent for [CookMode.custom] with a quantity, and [CookMode.all] with
+/// unique matched batches and no quantity. `EXACT`/`HALF` let the backend
+/// compute its own allocations.
 class ConsumptionLine {
   const ConsumptionLine({
     required this.recipeIngredientId,

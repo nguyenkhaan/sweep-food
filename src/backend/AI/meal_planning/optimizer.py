@@ -79,6 +79,28 @@ def requirements(
     return dict(totals) if totals else None
 
 
+def reserve_stock(stock: list[Stock], demands: list[tuple[date, dict[tuple[str, str], int]]]) -> list[Stock]:
+    """Allocate existing planned dishes first, in date/FEFO order, without writes."""
+    balances = []
+    for batch in sorted(stock, key=lambda item: item.expires_on):
+        parsed = _amount(batch.quantity, batch.unit, ROUND_FLOOR, batch.code)
+        if parsed is not None:
+            balances.append([batch, parsed[0], parsed[1]])
+    for day, needs in sorted(demands, key=lambda item: item[0]):
+        for (code, unit), amount in needs.items():
+            for balance in balances:
+                batch, base_unit, remaining = balance
+                if batch.code != code or base_unit != unit or batch.expires_on <= day:
+                    continue
+                used = min(amount, remaining)
+                balance[2] -= used
+                amount -= used
+                if amount <= 0:
+                    break
+    return [Stock(batch.code, unit, amount / 1000, batch.expires_on)
+            for batch, unit, amount in balances if amount > 0]
+
+
 def solve(
     candidates: list[dict[str, Any]],
     needs: list[dict[tuple[str, str], int]],
@@ -95,6 +117,8 @@ def solve(
     target_daily_protein_g: int | None = None,
     recipe_nutrition: list[tuple[int, int] | None] | None = None,
     lunch_scores: list[int] | None = None,
+    occupied_positions: set[tuple[date, str]] | None = None,
+    existing_nutrition: dict[date, tuple[int, int] | None] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     model = cp_model.CpModel()
     active_dates = (
@@ -102,7 +126,12 @@ def solve(
         if planned_dates
         else [starts_on + timedelta(days=d) for d in range(days)]
     )
-    positions = [(day, slot) for day in active_dates for slot in slots]
+    occupied_positions = occupied_positions or set()
+    existing_nutrition = existing_nutrition or {}
+    positions = [(day, slot) for day in active_dates for slot in slots
+                 if (day, slot) not in occupied_positions]
+    if not positions:
+        return "OPTIMAL", []
     x = {
         (p, r): model.new_bool_var(f"x_{p}_{r}")
         for p in range(len(positions))
@@ -144,7 +173,10 @@ def solve(
         pos_by_day: dict[date, list[int]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             pos_by_day[day].append(p)
-        for day_idx, (_, day_positions) in enumerate(pos_by_day.items()):
+        for day_idx, (day, day_positions) in enumerate(pos_by_day.items()):
+            fixed = existing_nutrition.get(day, (0, 0))
+            if fixed is None:
+                continue
             # Unknown selected nutrition is not zero: omit the day's nutrition
             # penalties unless every selected recipe has usable evidence.
             unknown = sum(
@@ -157,7 +189,7 @@ def solve(
             model.add(unknown == 0).only_enforce_if(complete)
             model.add(unknown >= 1).only_enforce_if(complete.Not())
             if target_daily_kcal is not None:
-                day_kcal = sum(
+                day_kcal = fixed[0] + sum(
                     recipe_nutrition[r][0] * x[p, r]
                     for p in day_positions
                     for r in range(len(candidates))
@@ -166,7 +198,16 @@ def solve(
                 low_band = int(target_daily_kcal * 0.88)
                 high_band = int(target_daily_kcal * 1.12)
                 under_kcal = model.new_int_var(0, 6000, f"under_kcal_{day_idx}")
-                over_kcal = model.new_int_var(0, 6000, f"over_kcal_{day_idx}")
+                # Existing meals can already exceed the target by more than a
+                # fixed allowance; the nutrition target must remain soft.
+                max_added_kcal = len(day_positions) * sum(sorted(
+                    (value[0] for value in recipe_nutrition if value is not None),
+                    reverse=True,
+                )[:2])
+                over_kcal = model.new_int_var(
+                    0, max(0, fixed[0] + max_added_kcal - high_band),
+                    f"over_kcal_{day_idx}",
+                )
                 model.add(day_kcal + under_kcal >= low_band).only_enforce_if(complete)
                 model.add(day_kcal - over_kcal <= high_band).only_enforce_if(complete)
                 model.add(under_kcal == 0).only_enforce_if(complete.Not())
@@ -175,7 +216,7 @@ def solve(
                 objective.append(-800 * under_kcal)
                 objective.append(-800 * over_kcal)
             if target_daily_protein_g is not None:
-                day_prot = sum(
+                day_prot = fixed[1] + sum(
                     recipe_nutrition[r][1] * x[p, r]
                     for p in day_positions
                     for r in range(len(candidates))
@@ -187,6 +228,30 @@ def solve(
                 ).only_enforce_if(complete)
                 model.add(under_prot == 0).only_enforce_if(complete.Not())
                 objective.append(-3_000 * under_prot)
+    # Soft meal budgets keep the daily target from accumulating in one meal.
+    # Product defaults, normalized over the selected schedule; never hard limits.
+    weights = {"BREAKFAST": 25, "LUNCH": 35, "DINNER": 30, "SNACK": 10}
+    denominator = sum(weights.get(slot, 25) for slot in slots) or 1
+    if recipe_nutrition is not None:
+        for p, (_, slot) in enumerate(positions):
+            known = model.new_bool_var(f"meal_nutrition_known_{p}")
+            unknown = sum(x[p, r] for r in range(len(candidates)) if recipe_nutrition[r] is None)
+            model.add(unknown == 0).only_enforce_if(known)
+            model.add(unknown >= 1).only_enforce_if(known.Not())
+            for nutrient, target, penalty in ((0, target_daily_kcal, 400),
+                                               (1, target_daily_protein_g, 1500)):
+                if target is None:
+                    continue
+                budget = round(target * weights.get(slot, 25) / denominator)
+                actual = sum(value[nutrient] * x[p, r]
+                             for r, value in enumerate(recipe_nutrition) if value is not None)
+                bound = max(target, sum(sorted((value[nutrient] for value in recipe_nutrition
+                                                if value is not None), reverse=True)[:2]))
+                deviation = model.new_int_var(0, bound, f"meal_gap_{p}_{nutrient}")
+                model.add(deviation >= actual - budget).only_enforce_if(known)
+                model.add(deviation >= budget - actual).only_enforce_if(known)
+                model.add(deviation == 0).only_enforce_if(known.Not())
+                objective.append(-penalty * deviation)
     keys = {k for req in needs for k in req}
     for key in keys:
         max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])

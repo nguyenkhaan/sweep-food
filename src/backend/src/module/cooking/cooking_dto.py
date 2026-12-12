@@ -279,3 +279,17 @@ class CookingHistoryDetailResponseDTO(BaseModel):
     consumptions: list[CookingConsumptionDTO]
     leftover_batch_id: UUID | None
     completed_at: datetime | None
+
+
+class CookingCorrectionRequestDTO(BaseModel):
+    """Replace the reviewed total used from a batch with an actual quantity."""
+    model_config = ConfigDict(extra="forbid")
+    expected_quantity: float = Field(ge=0, allow_inf_nan=False)
+    corrected_quantity: float = Field(ge=0, allow_inf_nan=False)
+
+
+class CookingCorrectionStateDTO(BaseModel):
+    original_quantity: float
+    corrected_quantity: float
+    current_stock: float
+    unit: MeasurementUnit

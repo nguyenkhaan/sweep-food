@@ -57,6 +57,7 @@ class UpdateMealPlanItemRequestDTO(BaseModel):
     planned_for: date | None = None
     meal_slot: MealSlot | None = None
     servings: float | None = Field(default=None, gt=0)
+    status: Literal[MealPlanItemStatus.PLANNED, MealPlanItemStatus.SKIPPED] | None = None
 
     @field_validator("servings")
     @classmethod

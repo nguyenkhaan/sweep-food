@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
-import 'package:sweepfood/core/network/mock_api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/network/mock_api_client.dart';
 import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
-import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/screens/dish_detail_screen.dart';
-import 'package:sweepfood/shared/domain/nutrition_profile.dart';
-import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
 import '../../helpers/test_providers.dart';
 class _HouseholdSession extends SessionController {
@@ -38,7 +39,7 @@ class _ConfirmedSafety extends SafetySyncController {
 class _PartialCooking extends CookingController {
   @override
   Future<CookingPreview> previewForDish({
-    required String dishId, required double servings,
+    required String dishId, required double servings, MealTarget? target,
   }) async => const CookingPreview(
     mealPlanItemId: 'partial-meal', recipeId: 'd1', recipeName: 'Món trứng',
     servings: 4,
@@ -136,6 +137,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
       }
 
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
       // Must show PostCookConfirmSheet
       expect(find.byType(PostCookConfirmSheet), findsOneWidget);
       expect(
@@ -167,6 +172,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Đã nấu món này'));
       // The cook button remains busy while its modal is open.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Tiếp tục'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(CustomUsageSheet), findsOneWidget);

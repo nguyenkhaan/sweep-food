@@ -1,5 +1,6 @@
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/meal_plan/data/models/meal_plan_dto.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 
@@ -9,6 +10,7 @@ class MealPlanRemoteDataSource {
   MealPlanRemoteDataSource(this._api);
 
   final ApiClient _api;
+  final Map<String, String> _pendingAdds = {};
 
   static String dateOnly(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
@@ -19,8 +21,8 @@ class MealPlanRemoteDataSource {
   /// this — fetched at the backend's max page size so a returning user's
   /// current week is very likely on the first page (see repository for the
   /// caveat).
-  Future<List<MealPlanDto>> listPlans() async {
-    final json = await _api.get(ApiPaths.mealPlansList, query: {'limit': 100});
+  Future<List<MealPlanDto>> listPlans({int offset = 0}) async {
+    final json = await _api.get(ApiPaths.mealPlansList, query: {'limit': 100, if (offset > 0) 'offset': offset});
     final items = (json is Map ? json['items'] : json) as List<dynamic>;
     return items
         .map((e) => MealPlanDto.fromJson(e as Map<String, dynamic>))
@@ -50,8 +52,11 @@ class MealPlanRemoteDataSource {
     required MealSlot slot,
     required double servings,
   }) async {
+    final fingerprint = '$planId:${dateOnly(plannedFor)}:${slot.wire}:$recipeId:$servings';
+    final key = _pendingAdds.putIfAbsent(fingerprint, Idempotency.newKey);
     final json = await _api.post(
       ApiPaths.mealPlanItems(planId),
+      headers: {'Idempotency-Key': key},
       body: {
         'recipe_id': recipeId,
         'planned_for': dateOnly(plannedFor),
@@ -59,18 +64,27 @@ class MealPlanRemoteDataSource {
         'servings': servings,
       },
     );
-    return MealPlanItemDto.fromJson(json as Map<String, dynamic>);
+    final result = MealPlanItemDto.fromJson(json as Map<String, dynamic>);
+    _pendingAdds.remove(fingerprint);
+    return result;
   }
 
   Future<MealPlanItemDto> updateItem(
     String planId,
     String itemId, {
     required String recipeId,
+    DateTime? date,
+    MealSlot? slot,
+    MealPlanItemStatus? status,
     required double servings,
   }) async {
     final json = await _api.patch(
       ApiPaths.mealPlanItem(planId, itemId),
-      body: {'recipe_id': recipeId, 'servings': servings},
+      body: {'recipe_id': recipeId, 'servings': servings,
+        if (date != null) 'planned_for': dateOnly(date),
+        if (slot != null) 'meal_slot': slot.wire,
+        if (status != null) 'status': status.wire,
+      },
     );
     return MealPlanItemDto.fromJson(json as Map<String, dynamic>);
   }

@@ -35,21 +35,26 @@ abstract class MealPlan with _$MealPlan {
     return null;
   }
 
+  List<MealPlanEntry> entriesAt(DateTime day, MealSlot slot) =>
+      entries.where((entry) => entry.isAt(day, slot)).toList();
+
   int get filledCount => entries.length;
 
-  /// Add / replace the entry in a cell.
+  /// Add a dish, or replace only the same persisted item.
   MealPlan withEntry(MealPlanEntry entry) => copyWith(
     entries: [
       for (final e in entries)
-        if (!e.isAt(entry.date, entry.slot)) e,
+        if (e.id != entry.id) e,
       entry,
     ],
   );
 
-  MealPlan withoutEntry(DateTime day, MealSlot slot) => copyWith(
-    entries: [
-      for (final e in entries)
-        if (!e.isAt(day, slot)) e,
-    ],
-  );
+  MealPlan withoutEntry(DateTime day, MealSlot slot, {String? itemId}) {
+    final matches = entriesAt(day, slot);
+    if (itemId == null && matches.length > 1) {
+      throw StateError('Choose the dish to remove');
+    }
+    final id = itemId ?? matches.firstOrNull?.id;
+    return copyWith(entries: entries.where((entry) => entry.id != id).toList());
+  }
 }

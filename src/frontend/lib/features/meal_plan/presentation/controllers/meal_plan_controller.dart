@@ -3,10 +3,11 @@ import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
 part 'meal_plan_controller.g.dart';
 
@@ -30,7 +31,9 @@ class MealPlanController extends _$MealPlanController {
   @override
   Future<MealPlan> build() async {
     final session = ref.watch(sessionControllerProvider);
-    if (session.isLoading || session.hasError || session.asData?.value == null) {
+    if (session.isLoading ||
+        session.hasError ||
+        session.asData?.value == null) {
       throw StateError('Authentication required');
     }
     final weekStart = ref.watch(mealPlanWeekStartProvider);
@@ -54,9 +57,14 @@ class MealPlanController extends _$MealPlanController {
     final plan = state.asData?.value;
     if (plan == null) throw StateError('Meal plan is not available');
     final existing = itemId == null
-        ? plan.entryAt(date, slot)
+        ? null
         : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
-    if (itemId != null && existing == null) throw StateError('Meal plan item is no longer available');
+    if (itemId != null && existing == null) {
+      throw StateError('Meal plan item is no longer available');
+    }
+    if (existing != null && existing.status != MealPlanItemStatus.planned) {
+      throw StateError('Only planned dishes may be replaced');
+    }
 
     ref.read(analyticsProvider).log(AnalyticsEvents.mealPlanEntryAdded, {
       AnalyticsParams.dishId: dishId,
@@ -82,9 +90,50 @@ class MealPlanController extends _$MealPlanController {
             dishImageUrl: dishImageUrl,
           );
     result.valueOrThrow;
-    if (!ref.mounted || ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return;
+    if (!ref.mounted ||
+        ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+      return;
+    }
 
-    if (ref.mounted) ref.invalidateSelf();
+    if (ref.mounted) {
+      ref.invalidate(shoppingListControllerProvider);
+      ref.invalidateSelf();
+    }
+  }
+
+  Future<void> changeSchedule(
+    MealPlanEntry entry, {
+    DateTime? date,
+    MealSlot? slot,
+    MealPlanItemStatus? status,
+  }) async {
+    if (entry.status == MealPlanItemStatus.completed) {
+      throw StateError('Cooked dishes cannot change');
+    }
+    final plan = state.asData?.value;
+    final owner = ref.read(sessionControllerProvider).asData?.value?.user.id;
+    if (plan == null ||
+        owner == null ||
+        !ref.read(safetyActionsAllowedProvider)) {
+      throw StateError('Meal plan is not available');
+    }
+    final result = await ref
+        .read(mealPlanRepositoryProvider)
+        .updateEntry(
+          weekStart: plan.weekStart,
+          itemId: entry.id,
+          dishId: entry.dishId,
+          servings: entry.servings,
+          date: date,
+          slot: slot,
+          status: status,
+        );
+    result.valueOrThrow;
+    if (ref.mounted &&
+        ref.read(sessionControllerProvider).asData?.value?.user.id == owner) {
+      ref.invalidate(shoppingListControllerProvider);
+      ref.invalidateSelf();
+    }
   }
 
   Future<void> clear(DateTime date, MealSlot slot, {String? itemId}) async {
@@ -92,17 +141,25 @@ class MealPlanController extends _$MealPlanController {
     if (owner == null) throw StateError('Authentication required');
     final plan = state.asData?.value;
     if (plan == null) return;
+    if (itemId == null && plan.entriesAt(date, slot).length > 1) {
+      throw StateError('Choose the dish to remove');
+    }
     final entry = itemId == null
         ? plan.entryAt(date, slot)
         : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
     if (entry == null) return;
 
-    final result = await ref.read(mealPlanRepositoryProvider).removeEntry(
-      weekStart: plan.weekStart,
-      itemId: entry.id,
-    );
+    final result = await ref
+        .read(mealPlanRepositoryProvider)
+        .removeEntry(weekStart: plan.weekStart, itemId: entry.id);
     result.valueOrThrow;
-    if (!ref.mounted || ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return;
-    if (ref.mounted) ref.invalidateSelf();
+    if (!ref.mounted ||
+        ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+      return;
+    }
+    if (ref.mounted) {
+      ref.invalidate(shoppingListControllerProvider);
+      ref.invalidateSelf();
+    }
   }
 }

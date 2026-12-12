@@ -12,6 +12,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from src.model.cooking_consumption_model import CookingConsumptionModel
+from src.model.cooking_correction_model import CookingCorrectionModel
 from src.model.cooking_session_model import CookingSessionModel
 from src.model.enum_model import (
     CookingSessionStatus,
@@ -215,6 +217,7 @@ def aggregate_waste_reduction_events(
     bounds: ReportPeriodBounds,
     coverage: WasteReductionCoverage,
     other_movements: Sequence[tuple[InventoryLedgerEventType, Decimal | None, bool | None]] = (),
+    correction_factors: dict[tuple[UUID, UUID], Decimal] | None = None,
 ) -> WasteReductionReportDTO:
     """Build the current-period response from already scoped immutable evidence."""
     weekly_starts = _weekly_starts(bounds)
@@ -238,17 +241,21 @@ def aggregate_waste_reduction_events(
     for event in events:
         if not _is_event_in_bounds(event, bounds):
             continue
+        factor = (correction_factors or {}).get((event.cooking_session_id, event.inventory_batch_id), Decimal(1))
+        if factor == 0:
+            continue
+        effective_mass = event.mass_kg * factor if event.mass_kg is not None else None
         if event.mass_kg is None or event.expires_at_snapshot is None:
             complete = False
         else:
-            used += event.mass_kg
+            used += effective_mass
             if _local_day(event.consumed_at) <= _local_day(event.expires_at_snapshot):
-                timely += event.mass_kg
+                timely += effective_mass
         if not event.is_eligible:
             continue
         if event.mass_kg is None:
             continue
-        mass_kg = _positive_decimal(event.mass_kg)
+        mass_kg = _positive_decimal(effective_mass)
         total_saved_kg += mass_kg
         week_start = _monday(event.consumed_at.astimezone(PRODUCT_TIMEZONE).date())
         weekly_totals[week_start] += mass_kg
@@ -355,16 +362,50 @@ class ReportService:
                        ledger.event_type.in_((InventoryLedgerEventType.MANUAL_CONSUMPTION,
                                               InventoryLedgerEventType.DISCARDED)))
             )
+            corrections = []
+            consumptions = []
+            if events:
+                session_ids = {event.cooking_session_id for event in events}
+                corrections = list((await self.db_session.execute(select(CookingCorrectionModel).where(
+                    CookingCorrectionModel.user_id == user_id,
+                    CookingCorrectionModel.cooking_session_id.in_(session_ids),
+                ))).scalars().all())
+                if corrections:
+                    consumptions = list((await self.db_session.execute(select(CookingConsumptionModel).where(
+                        CookingConsumptionModel.cooking_session_id.in_({c.cooking_session_id for c in corrections}),
+                    ))).scalars().all())
         except SQLAlchemyError:
             await self.db_session.rollback()
             raise
+        original: dict[tuple[UUID, UUID], Decimal] = {}
+        factors: dict[tuple[UUID, UUID], Decimal] = {}
+        for line in consumptions:
+            key = (line.cooking_session_id, line.inventory_batch_id)
+            original[key] = original.get(key, Decimal(0)) + Decimal(str(line.quantity))
+        for correction in corrections:
+            key = (correction.cooking_session_id, correction.inventory_batch_id)
+            factors[key] = factors.get(key, Decimal(0)) + (
+                Decimal(str(correction.corrected_quantity)) - Decimal(str(correction.expected_quantity))
+            )
+        for key, delta in factors.items():
+            if original.get(key, Decimal(0)) <= 0:
+                raise ValueError("Correction has no original consumption")
+            actual = original[key] + delta
+            if actual < Decimal("-0.00000001"):
+                raise ValueError("Correction history results in negative consumption")
+            factors[key] = max(Decimal(0), actual / original[key])
         coverage = WasteReductionCoverage(
             data_from=data_from_result.scalar_one_or_none(),
             missing_evidence_count=int(missing_count_result.scalar_one()),
-            unsupported_unit_count=sum(event.mass_kg is None for event in events),
+            unsupported_unit_count=sum(
+                event.mass_kg is None and factors.get(
+                    (event.cooking_session_id, event.inventory_batch_id), Decimal(1)
+                ) > 0 for event in events
+            ),
         )
         return aggregate_waste_reduction_events(
             events,
+            correction_factors=factors,
             period=period,
             bounds=bounds,
             other_movements=[

@@ -26,28 +26,38 @@ MealPlanRepository mealPlanRepository(Ref ref) {
 /// id (scanning `GET /meal-plans/` for a `starts_on` match, creating one if
 /// none exists) and caches the mapping in memory for the app session.
 ///
-/// Known limitation: the scan only looks at the first 100 plans (most
-/// recent-first, per backend default ordering) — a long-time user with more
-/// plans than that could get a duplicate plan created for an old week. Not
-/// persisted across app restarts either; every session re-resolves from
-/// scratch.
 class MealPlanRepositoryImpl implements MealPlanRepository {
   MealPlanRepositoryImpl(this._remote);
 
   final MealPlanRemoteDataSource _remote;
   final Map<DateTime, String> _planIdByWeek = {};
 
+  final Map<DateTime, Future<String>> _resolving = {};
+
   Future<String> _resolvePlanId(DateTime weekStart) async {
+    final key = weekStart.dateOnly;
+    final pending = _resolving.putIfAbsent(key, () => _findOrCreatePlan(key));
+    try {
+      return await pending;
+    } finally {
+      if (identical(_resolving[key], pending)) _resolving.remove(key);
+    }
+  }
+
+  Future<String> _findOrCreatePlan(DateTime weekStart) async {
     final key = weekStart.dateOnly;
     final cached = _planIdByWeek[key];
     if (cached != null) return cached;
 
-    final plans = await _remote.listPlans();
-    for (final p in plans) {
-      if (p.startsOn.isSameDay(key)) {
-        _planIdByWeek[key] = p.id;
-        return p.id;
+    for (var offset = 0; ; offset += 100) {
+      final plans = await _remote.listPlans(offset: offset);
+      for (final plan in plans) {
+        if (plan.startsOn.isSameDay(key)) {
+          _planIdByWeek[key] = plan.id;
+          return plan.id;
+        }
       }
+      if (plans.length < 100) break;
     }
     final created = await _remote.createPlan(
       startsOn: key,
@@ -95,6 +105,9 @@ class MealPlanRepositoryImpl implements MealPlanRepository {
     required DateTime weekStart,
     required String itemId,
     required String dishId,
+    DateTime? date,
+    MealSlot? slot,
+    MealPlanItemStatus? status,
     required double servings,
     String? dishName,
     String? dishImageUrl,
@@ -104,6 +117,9 @@ class MealPlanRepositoryImpl implements MealPlanRepository {
       planId,
       itemId,
       recipeId: dishId,
+      date: date,
+      slot: slot,
+      status: status,
       servings: servings,
     );
     return dto.toEntity(dishName: dishName, dishImageUrl: dishImageUrl);

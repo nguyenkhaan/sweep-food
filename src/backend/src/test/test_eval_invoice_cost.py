@@ -39,6 +39,11 @@ async def test_costs_include_guard_and_ocr_and_append_across_runs(
     monkeypatch.setattr("AI.llm.openai_client.OPENAI_API_KEY", "test")
     monkeypatch.setattr("AI.extraction.ocr.image_guard.OPENAI_API_KEY", "test")
     monkeypatch.setattr("AI.extraction.ocr.openai_vision_ocr.OPENAI_API_KEY", "test")
+    # The cost fixture has fixed rates; developer model overrides must not change it.
+    monkeypatch.setattr(evaluation, "OPENAI_OCR_MODEL", "gpt-5.6-terra")
+    monkeypatch.setattr("AI.extraction.ocr.openai_vision_ocr.OPENAI_OCR_MODEL", "gpt-5.6-terra")
+    monkeypatch.setattr(evaluation, "OPENAI_OCR_GUARD_MODEL", "gpt-4o-mini")
+    monkeypatch.setattr("AI.extraction.ocr.image_guard.OPENAI_OCR_GUARD_MODEL", "gpt-4o-mini")
     guards = calls = 0
 
     def respond(request: httpx.Request) -> httpx.Response:

@@ -32,14 +32,8 @@ abstract class PantryChange with _$PantryChange {
 /// pantry plus the waste-avoided feedback. No money figure (spec: no price
 /// data).
 ///
-/// The backend doesn't document a response body for `POST
-/// /cooking/sessions/{id}/complete`, so [changes]/[updatedPantryItems]/
-/// [depletedItemIds]/[nearExpiryUsedCount]/[wasteAvoidedGrams] are computed
-/// client-side from the `preview` step's `proposed_deductions` cross-referenced
-/// against the pantry list already loaded in the app — see
-/// `CookingController._buildResult`. `HALF`/`USE_ALL_MATCHED` math is a
-/// best-effort mirror of what the backend is assumed to do; the pantry list is
-/// also refreshed from the server right after, so any drift self-heals.
+/// Quantities come from the persisted completion receipt. Pantry metadata is
+/// used only for display labels and expiry context, then refreshed from server.
 @freezed
 abstract class CookResult with _$CookResult {
   const CookResult._();

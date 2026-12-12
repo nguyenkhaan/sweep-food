@@ -3,6 +3,7 @@
 from src.model.auth_session_model import AuthSessionModel
 from src.model.base import Base, CreatedAtUUIDModel, TimestampedUUIDModel, UUIDModel
 from src.model.cooking_consumption_model import CookingConsumptionModel
+from src.model.cooking_correction_model import CookingCorrectionModel
 from src.model.cooking_session_model import CookingSessionModel
 from src.model.device_registration_model import DeviceRegistrationModel
 from src.model.favorite_menu_item_model import FavoriteMenuItemModel
@@ -44,6 +45,7 @@ __all__ = [
     "AuthSessionModel",
     "Base",
     "CookingConsumptionModel",
+    "CookingCorrectionModel",
     "CookingSessionModel",
     "CreatedAtUUIDModel",
     "DeviceRegistrationModel",

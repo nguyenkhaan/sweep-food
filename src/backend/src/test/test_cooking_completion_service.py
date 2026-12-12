@@ -595,6 +595,61 @@ async def test_complete_session_returns_saved_result_for_an_idempotency_retry() 
 
 
 @pytest.mark.anyio
+async def test_completion_retry_rejects_a_key_used_for_another_session() -> None:
+    session = build_session(status=CookingSessionStatus.COMPLETED, idempotency_key="retry-key")
+    database = FakeDatabaseSession(results=[FakeScalarResult(session)])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    with pytest.raises(CookingCompletionConflictError):
+        await service.complete_session(
+            USER_ID, UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a099"), "retry-key",
+            CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
+        )
+    assert database.commit_count == 0
+
+
+@pytest.mark.anyio
+async def test_completion_retry_rejects_a_changed_payload() -> None:
+    session = build_session(status=CookingSessionStatus.COMPLETED, idempotency_key="retry-key")
+    session.consumption_mode = CookingConsumptionMode.CUSTOM
+    original = CompleteCookingSessionRequestDTO(
+        consumption_mode=CookingConsumptionMode.CUSTOM, consumptions=[],
+    )
+    session.completion_receipt = {"_request": original.model_dump(mode="json")}
+    changed = CompleteCookingSessionRequestDTO(
+        consumption_mode=CookingConsumptionMode.CUSTOM,
+        consumptions=[{"recipe_ingredient_id": RECIPE_INGREDIENT_ID,
+                       "inventory_batch_id": BATCH_ID, "quantity": 0.5}],
+    )
+    database = FakeDatabaseSession(results=[FakeScalarResult(session)])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    with pytest.raises(CookingCompletionConflictError):
+        await service.complete_session(USER_ID, SESSION_ID, "retry-key", changed)
+    assert database.commit_count == 0
+
+
+@pytest.mark.anyio
+async def test_completion_retry_replays_matching_request_without_deducting() -> None:
+    from src.module.cooking.cooking_dto import CookingCompletionResponseDTO
+
+    session = build_session(status=CookingSessionStatus.COMPLETED, idempotency_key="retry-key")
+    request = CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT)
+    database = FakeDatabaseSession(results=[FakeScalarResult(session)])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    receipt = CookingCompletionResponseDTO(
+        session=service.helper.to_session_dto(session), consumptions=[], updated_batches=[],
+    )
+    session.completion_receipt = {
+        **receipt.model_dump(mode="json"), "_request": request.model_dump(mode="json"),
+    }
+
+    assert await service.complete_session(USER_ID, SESSION_ID, "retry-key", request) == receipt
+    assert database.commit_count == 0
+    assert not database.added
+
+
+@pytest.mark.anyio
 async def test_complete_session_maps_integrity_error_to_conflict() -> None:
     """A database integrity error during commit maps to a domain conflict error."""
     database = build_completion_database(build_batch())
@@ -889,6 +944,32 @@ async def test_create_session_returns_existing_planned_session() -> None:
     assert "LIMIT" in lookup
 
 
+@pytest.mark.anyio
+async def test_create_session_serializes_before_rollback_expires_orm() -> None:
+    """A repeat create must not read expired ORM fields outside async IO."""
+    existing = build_session()
+    # Instrument rollback like AsyncSession.rollback: expiring every mapped field.
+    class ExpiringDatabase(FakeDatabaseSession):
+        async def rollback(self) -> None:
+            from sqlalchemy import inspect
+
+            inspect(existing)._expire_attributes(inspect(existing).dict, ["id", "status"])
+            await super().rollback()
+
+    database = ExpiringDatabase(results=[
+        FakeScalarResult(build_meal_plan()),
+        FakeScalarResult(build_meal_plan_item()),
+        FakeScalarResult(existing),
+    ])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    response = await service.create_session(
+        USER_ID, CreateCookingSessionRequestDTO(meal_plan_item_id=MEAL_PLAN_ITEM_ID)
+    )
+    assert response.id == SESSION_ID
+    assert response.status is CookingSessionStatus.PLANNED
+    assert database.rollback_count == 1
+
+
 def build_unrelated_batch() -> InventoryBatchModel:
     """Build an active batch of an ingredient the recipe does not use."""
     unrelated = build_batch()
@@ -954,4 +1035,19 @@ async def test_complete_session_without_matching_batches_takes_no_batch_lock() -
         )
 
     assert _locked_batch_statements(database) == []
+    assert database.commit_count == 0
+
+
+@pytest.mark.anyio
+async def test_retry_replays_persisted_receipt_without_reading_later_inventory():
+    from src.module.cooking.cooking_dto import CookingCompletionResponseDTO
+    session = build_session()
+    session.status = CookingSessionStatus.COMPLETED
+    database = FakeDatabaseSession(results=[])
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    response = CookingCompletionResponseDTO(session=service.helper.to_session_dto(session),
+        consumptions=[], updated_batches=[])
+    session.completion_receipt = response.model_dump(mode="json")
+    replay = await service._existing_completion_response(session)
+    assert replay == response
     assert database.commit_count == 0

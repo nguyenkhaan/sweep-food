@@ -289,7 +289,7 @@ class ShoppingService:
         body: GenerateShoppingListRequestDTO,
         idempotency_key: str,
     ) -> ShoppingMutationResult[GenerateShoppingListResponseDTO]:
-        """Generate one active list once for an owned plan using usable inventory."""
+        """Reconcile unpurchased generated lines; preserve manual and purchased rows."""
         receipt_request = self._receipt_request(
             user_id,
             "POST",
@@ -305,6 +305,7 @@ class ShoppingService:
             existing = await self._find_active_list(user_id, plan.id)
             if existing is not None:
                 shopping_list = existing
+                await self._refresh_generated(user_id, shopping_list)
             else:
                 requirements = await self._requirements_for_plan(plan.id)
                 available = await self._available_quantities(user_id, requirements)
@@ -359,6 +360,47 @@ class ShoppingService:
         except (HTTPException, SQLAlchemyError):
             await self.db_session.rollback()
             raise
+
+    async def _refresh_generated(self, user_id: UUID, cart: ShoppingListModel) -> None:
+        # The plan lock serializes generation; the cart lock also serializes purchases.
+        await self._find_list(user_id, cart.id, lock=True)
+        requirements = await self._requirements_for_plan(cart.meal_plan_id)
+        available = await self._available_quantities(user_id, requirements)
+        rows = list((await self.db_session.execute(
+            select(ShoppingListItemModel).where(
+                ShoppingListItemModel.shopping_list_id == cart.id
+            ).with_for_update()
+        )).scalars().all())
+        editable = [row for row in rows if self._is_generated(row) and
+                    not row.is_checked and not row.source_metadata.get("picked")]
+        reserved = [row for row in rows if not row.is_checked and row not in editable]
+        used = set()
+        for req in requirements:
+            in_stock = min(req.quantity, available.get((req.master_ingredient_id, req.unit), 0.0))
+            covered = sum(convert_quantity(row.missing_quantity, row.unit, req.unit, req.source_code)
+                          for row in reserved if row.master_ingredient_id == req.master_ingredient_id
+                          and are_units_compatible(row.unit, req.unit, req.source_code))
+            missing = max(0.0, req.quantity - in_stock - covered)
+            if missing <= 1e-9:
+                continue
+            row = next((row for row in editable if row.id not in used and
+                        row.master_ingredient_id == req.master_ingredient_id and row.unit == req.unit), None)
+            if row is None:
+                row = ShoppingListItemModel(shopping_list_id=cart.id,
+                    master_ingredient_id=req.master_ingredient_id, unit=req.unit,
+                    is_checked=False)
+                self.db_session.add(row)
+            else:
+                used.add(row.id)
+            row.required_quantity = req.quantity
+            row.available_quantity = in_stock
+            row.missing_quantity = missing
+            row.source_metadata = {"generated": True, "recipe_ids": req.recipe_ids,
+                                   "covered_by_cart": min(covered, req.quantity - in_stock)}
+        for row in editable:
+            if row.id not in used:
+                await self.db_session.delete(row)
+        cart.generated_at = datetime.now(UTC)
 
     async def get(self, user_id: UUID, list_id: UUID) -> ShoppingListDTO:
         """Read one owned list and all of its traceable line items."""

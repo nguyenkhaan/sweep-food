@@ -14,20 +14,22 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
-import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
-import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/recipe_shopping_button.dart';
 import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
 import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sheet.dart';
+import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_target_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
@@ -759,15 +761,18 @@ Future<void> _previewCookDish(
   Dish dish,
 ) async {
   if (!ref.read(safetyActionsAllowedProvider)) {
-    context.showSnack(context.l10n.safetySyncPending);
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const SafetySyncBanner());
     return;
   }
   try {
     final controller = ref.read(cookingControllerProvider.notifier);
     final servings = dish.servings.toDouble();
+    final target = await MealTargetSheet.show(context, dishId: dish.id, servings: servings);
+    if (target == null || !context.mounted) return;
     final preview = await controller.previewForDish(
       dishId: dish.id,
       servings: servings,
+      target: target,
     );
     if (!context.mounted) return;
     if (preview.hasMissingIngredients) {
@@ -816,7 +821,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
 
   Future<void> _handleCook() async {
     if (!ref.read(safetyActionsAllowedProvider)) {
-      context.showSnack(context.l10n.safetySyncPending);
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const SafetySyncBanner());
       return;
     }
     if (_busy) return;
@@ -825,6 +830,28 @@ class _CookBarState extends ConsumerState<_CookBar> {
       await _previewCookDish(
         context, ref, widget.dish,
       );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _schedule() async {
+    if (_busy) return;
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+        builder: (_) => const SafetySyncBanner());
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final target = await MealTargetSheet.show(context, dishId: widget.dish.id,
+        servings: widget.dish.servings.toDouble(), planning: true);
+      if (target == null || !mounted) return;
+      await ref.read(cookingControllerProvider.notifier).scheduleDish(
+        dishId: widget.dish.id, servings: widget.dish.servings.toDouble(), target: target);
+      if (mounted) context.showSnack(context.l10n.mealSaved);
+    } catch (_) {
+      if (mounted) context.showSnack(context.l10n.cookPreviewUnavailable);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -843,7 +870,11 @@ class _CookBarState extends ConsumerState<_CookBar> {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
-        child: Row(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextButton.icon(onPressed: _busy ? null : _schedule,
+            icon: const Icon(AppIcons.calendar, size: 18),
+            label: Text(context.l10n.mealAddToPlan)),
+          Row(
           children: [
             if (widget.onGuidedCook != null) ...[
               Expanded(
@@ -885,7 +916,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
                       borderRadius: Radii.brLg,
                     ),
                   ),
-                  onPressed: _busy || !allowed ? null : _handleCook,
+                  onPressed: _busy ? null : _handleCook,
                   icon: _busy
                       ? SizedBox(
                           width: 17,
@@ -906,6 +937,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
             ),
           ],
         ),
+        ]),
       ),
     );
   }

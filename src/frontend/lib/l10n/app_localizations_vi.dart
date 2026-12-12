@@ -3397,4 +3397,101 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get allergyNoticeDetails => 'Xem chi tiết';
+
+  @override
+  String get cookAllReviewTitle => 'Dùng hết các lô nguyên liệu này?';
+
+  @override
+  String get cookAllReviewBody =>
+      'Toàn bộ lượng còn lại dưới đây sẽ được trừ khỏi kho, kể cả phần nhiều hơn công thức cần. Chỉ xác nhận nếu bạn đã thực sự dùng hết.';
+
+  @override
+  String get cookReviewAgain =>
+      'Chưa xác nhận được việc cập nhật kho. Đóng bảng này, kiểm tra kho và lịch sử nấu trước khi thử lại.';
+
+  @override
+  String get mealChooseDestination => 'Chọn ngày và bữa ăn';
+
+  @override
+  String get mealDestinationHint =>
+      'Bạn có thể thêm món hoặc thay một món chưa nấu.';
+
+  @override
+  String get mealUsePlannedDish => 'Dùng món đã có trong thực đơn';
+
+  @override
+  String get mealAddDish => 'Thêm món vào bữa này';
+
+  @override
+  String get mealReplaceDish => 'Thay món';
+
+  @override
+  String get mealCompletedPreserved => 'Món đã nấu được giữ lại trong lịch sử.';
+
+  @override
+  String get mealAddToPlan => 'Thêm vào thực đơn';
+
+  @override
+  String get mealSaved => 'Đã cập nhật thực đơn';
+
+  @override
+  String get mealStatusPlanned => 'Chưa nấu';
+
+  @override
+  String get mealStatusCompleted => 'Đã nấu';
+
+  @override
+  String get mealStatusSkipped => 'Đã bỏ qua';
+
+  @override
+  String get mealSkip => 'Bỏ qua món này';
+
+  @override
+  String get mealRestore => 'Lên lịch lại';
+
+  @override
+  String get mealMove => 'Đổi ngày / bữa';
+
+  @override
+  String get mealNutritionBasis =>
+      'Dinh dưỡng cho 1 người; nguyên liệu theo số khẩu phần nấu.';
+
+  @override
+  String get mealAlreadyPlanned =>
+      'Các bữa đã có trong thực đơn. Bạn có thể thêm hoặc đổi từng món tại màn Thực đơn.';
+
+  @override
+  String get correctionTitle => 'Sửa lượng đã dùng';
+
+  @override
+  String get correctionHint =>
+      'Nhập tổng lượng thực tế đã dùng từ lô này. Kho và thống kê sẽ được điều chỉnh; lịch sử gốc được giữ lại.';
+
+  @override
+  String get correctionCurrent => 'Lượng đã ghi nhận';
+
+  @override
+  String get correctionStock => 'Lượng hiện còn trong kho';
+
+  @override
+  String get correctionActual => 'Lượng thực tế đã dùng';
+
+  @override
+  String get correctionInvalid =>
+      'Nhập số không âm, khác lượng hiện tại và không vượt lượng có thể dùng.';
+
+  @override
+  String get correctionFailed =>
+      'Chưa xác nhận được thay đổi. Thử lại cùng số lượng hoặc đóng và kiểm tra lịch sử trước khi sửa lại.';
+
+  @override
+  String get correctionSaved => 'Đã điều chỉnh lượng đã dùng';
+
+  @override
+  String get correctionLoadFailed =>
+      'Không tải được thông tin để sửa lượng đã dùng.';
+
+  @override
+  String get correctionOriginalHint =>
+      'Đây là lượng ghi nhận ban đầu. Chọn biểu tượng sửa để xem hoặc thay lượng thực tế hiện tại.';
 }

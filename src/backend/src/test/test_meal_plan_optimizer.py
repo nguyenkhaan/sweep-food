@@ -267,3 +267,48 @@ def test_weekly_nutrition_targets_apply_to_each_day_not_each_meal():
     assert status == "OPTIMAL"
     assert len(items) == 14
     assert {item["recipe_id"] for item in items} == {"half"}
+
+
+def test_existing_meal_is_not_proposed_again_and_stock_is_reserved_fefo():
+    from AI.meal_planning.optimizer import reserve_stock
+    day = date(2026, 1, 1)
+    stock = [Stock("x", "GRAM", 100, date(2026, 1, 3)),
+             Stock("x", "KG", 0.2, date(2026, 1, 4))]
+    remaining = reserve_stock(stock, [(day, {("x", "GRAM"): 150000})])
+    assert len(remaining) == 1
+    assert remaining[0].quantity == 150
+    assert stock[0].quantity == 100  # No persistence or mutation of source stock.
+    status, items = solve([{"id": "r", "name": "Recipe"}], [{("x", "GRAM"): 150000}],
+        [0], remaining, day, 1, ["LUNCH", "DINNER"], 4,
+        occupied_positions={(day, "LUNCH")})
+    assert status in {"OPTIMAL", "FEASIBLE"}
+    assert [item["meal_slot"] for item in items] == ["DINNER"]
+    assert items[0]["servings"] == 4
+
+
+def test_full_day_preserves_existing_meals_without_failure():
+    day = date(2026, 1, 1)
+    assert solve([], [], [], [], day, 1, ["LUNCH"], 1,
+        occupied_positions={(day, "LUNCH")}) == ("OPTIMAL", [])
+
+
+def test_existing_meals_above_target_do_not_make_soft_target_infeasible():
+    day = date(2026, 1, 1)
+    status, items = solve(
+        [{"id": "dinner", "name": "Dinner"}], [{}], [0], [], day, 1,
+        ["LUNCH", "DINNER"], 1, target_daily_kcal=1000,
+        recipe_nutrition=[(500, 20)], occupied_positions={(day, "LUNCH")},
+        existing_nutrition={day: (8000, 100)},
+    )
+    assert status in {"OPTIMAL", "FEASIBLE"}
+    assert [item["meal_slot"] for item in items] == ["DINNER"]
+
+
+def test_cooking_servings_do_not_multiply_personal_nutrition_targets():
+    recipes = [{"id": "light", "name": "Light"}, {"id": "large", "name": "Large"}]
+    kwargs = {"target_daily_kcal": 1000, "recipe_nutrition": [(500, 30), (1500, 90)]}
+    results = [solve(recipes, [{("x", "GRAM"): 1000}] * 2, [0, 0], [],
+                     date(2026, 1, 1), 1, ["LUNCH", "DINNER"], servings, **kwargs)[1]
+               for servings in (1, 4)]
+    assert [item["recipe_id"] for item in results[0]] == [item["recipe_id"] for item in results[1]]
+    assert all(item["servings"] == 4 for item in results[1])
