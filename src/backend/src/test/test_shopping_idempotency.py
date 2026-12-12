@@ -222,3 +222,80 @@ async def test_recipe_target_replay_preserves_generated_lines_and_only_tops_up_m
     await service._cover_targets(cart, [target.model_copy(update={"quantity": 400})])
     await service._cover_targets(cart, [target])
     assert [item.missing_quantity for item, _ in rows] == [0.2, 4, 200]
+
+
+BATCH_ID = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b105")
+
+
+class _UpdateItemSession(_AddItemSession):
+    def __init__(self) -> None:
+        super().__init__()
+        self.rollbacks = 0
+
+    async def rollback(self) -> None:
+        self.rollbacks += 1
+
+
+class _UpdateItemService(_AddItemService):
+    def __init__(self, session: _UpdateItemSession, item: ShoppingListItemModel) -> None:
+        super().__init__(cast(AsyncSession, session), cast(InventoryService, object()))
+        self.item = item
+
+    async def _find_item(
+        self, list_id: UUID, item_id: UUID, *, lock: bool
+    ) -> ShoppingListItemModel:
+        assert (list_id, item_id, lock) == (LIST_ID, ITEM_ID, True)
+        return self.item
+
+
+def _manual_item(*, checked: bool, batch_id: UUID | None) -> ShoppingListItemModel:
+    metadata: dict[str, object] = {"generated": False, "recipe_ids": []}
+    if batch_id is not None:
+        metadata["inventory_batch_id"] = str(batch_id)
+    return ShoppingListItemModel(
+        id=ITEM_ID,
+        shopping_list_id=LIST_ID,
+        custom_name="Rice",
+        required_quantity=1.0,
+        available_quantity=0.0,
+        missing_quantity=1.0,
+        unit=MeasurementUnit.PIECE,
+        is_checked=checked,
+        source_metadata=metadata,
+    )
+
+
+@pytest.mark.anyio
+async def test_uncheck_transferred_item_is_rejected() -> None:
+    """An item whose purchase is already in inventory stays checked."""
+    item = _manual_item(checked=True, batch_id=BATCH_ID)
+    session = _UpdateItemSession()
+    service = _UpdateItemService(session, item)
+
+    with pytest.raises(HTTPException) as error:
+        await service.update_item(
+            USER_ID, LIST_ID, ITEM_ID, UpdateShoppingListItemRequestDTO(checked=False), "k1"
+        )
+
+    assert error.value.status_code == 409
+    assert error.value.detail == "Purchased items already in inventory cannot be unchecked"
+    assert item.is_checked is True
+    assert session.committed is False
+    assert session.rollbacks == 1
+    assert not any(isinstance(i, ShoppingMutationReceiptModel) for i in session.added)
+
+
+@pytest.mark.anyio
+async def test_uncheck_item_without_inventory_batch_still_succeeds() -> None:
+    """Unchecking remains allowed while nothing was moved into inventory."""
+    item = _manual_item(checked=True, batch_id=None)
+    session = _UpdateItemSession()
+    service = _UpdateItemService(session, item)
+
+    result = await service.update_item(
+        USER_ID, LIST_ID, ITEM_ID, UpdateShoppingListItemRequestDTO(checked=False), "k2"
+    )
+
+    assert result.body.is_checked is False
+    assert item.is_checked is False
+    assert session.committed is True

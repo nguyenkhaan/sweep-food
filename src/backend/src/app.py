@@ -54,10 +54,9 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
     application.state.redis_service = redis_service
     print("Redis connected")
 
-    async with db_session.session() as warm_session:
-        await warm_up(warm_session)
-
     try:
+        async with db_session.session() as warm_session:
+            await warm_up(warm_session)
         yield
     finally:
         await close_ai_extraction_service()

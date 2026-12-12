@@ -17,7 +17,7 @@ from pathlib import Path
 from time import monotonic
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +25,22 @@ from AI.catalog.errors import CatalogNotLoadedError
 from AI.catalog.master_index import build_master_alias_index
 
 logger = logging.getLogger(__name__)
+_CATALOG_TABLES = (
+    "recipes",
+    "recipe_ingredients",
+    "master_ingredients",
+    "ingredient_aliases",
+)
+# One row of per-table (row count, sum of whole-row hashes). Hashing the full
+# row text in PostgreSQL detects in-place edits on tables without updated_at.
+_FINGERPRINT_SQL = text(
+    "SELECT "
+    + ", ".join(
+        f"(SELECT count(*) FROM {table}), "
+        f"(SELECT coalesce(sum(hashtext(t::text)), 0) FROM {table} t)"
+        for table in _CATALOG_TABLES
+    )
+)
 DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -294,17 +310,9 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
 
     master_alias_index = build_master_alias_index(master_rows)
 
-    content_canonical = json.dumps(
-        {
-            "recipes": sorted(recipes, key=lambda row: row["id"]),
-            "ingredients": sorted(ingredients, key=lambda row: row["id"]),
-            "masters": sorted(master_rows, key=lambda row: row["id"]),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
-    rev_hash = hashlib.sha256(content_canonical).hexdigest()[:12]
+    rev_hash = await asyncio.to_thread(
+        _content_hash, recipes, ingredients, master_rows
+    )
     revision = f"catalog-db-{len(recipes)}-{rev_hash}"
 
     return CatalogSnapshot(
@@ -319,9 +327,35 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
     )
 
 
+def _content_hash(
+    recipes: list[dict[str, Any]],
+    ingredients: list[dict[str, Any]],
+    master_rows: list[dict[str, Any]],
+) -> str:
+    """Hash the canonical catalog content; CPU-bound, so callers run it off-loop."""
+    content_canonical = json.dumps(
+        {
+            "recipes": sorted(recipes, key=lambda row: row["id"]),
+            "ingredients": sorted(ingredients, key=lambda row: row["id"]),
+            "masters": sorted(master_rows, key=lambda row: row["id"]),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(content_canonical).hexdigest()[:12]
+
+
+async def catalog_fingerprint(session: AsyncSession) -> tuple[int, ...]:
+    """Return a cheap database-side fingerprint of every catalog source table."""
+    row = (await session.execute(_FINGERPRINT_SQL)).one()
+    return tuple(int(value) for value in row)
+
+
 # Process-wide cached singleton
 _SNAPSHOT_CACHE: CatalogSnapshot | None = None
 _SNAPSHOT_LOADED_AT: float | None = None
+_SNAPSHOT_FINGERPRINT: tuple[int, ...] | None = None
 _SNAPSHOT_REFRESH_INTERVAL_SECONDS = 60.0
 _SNAPSHOT_LOCK = asyncio.Lock()
 
@@ -329,8 +363,12 @@ _SNAPSHOT_LOCK = asyncio.Lock()
 async def get_catalog_snapshot(
     session: AsyncSession | None = None,
 ) -> CatalogSnapshot:
-    """Return the cache, refreshing after 60 seconds when a DB session is supplied."""
-    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
+    """Return the cache, revalidating after 60 seconds when a DB session is supplied.
+
+    Revalidation compares a database fingerprint first and reloads the full
+    catalog only when the fingerprint changed.
+    """
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT, _SNAPSHOT_FINGERPRINT
     if _SNAPSHOT_CACHE is not None and (
         session is None
         or (
@@ -355,40 +393,51 @@ async def get_catalog_snapshot(
                 "Catalog is not loaded in memory and no database session was provided."
             )
 
+        # Fingerprint before loading: a change landing between the two reads
+        # causes one extra reload later instead of going unnoticed.
+        fingerprint = await catalog_fingerprint(session)
+        if _SNAPSHOT_CACHE is not None and fingerprint == _SNAPSHOT_FINGERPRINT:
+            _SNAPSHOT_LOADED_AT = monotonic()
+            return _SNAPSHOT_CACHE
+
         snapshot = await load_snapshot(session)
         if not snapshot.recipes:
             raise CatalogNotLoadedError()
 
         _SNAPSHOT_CACHE = snapshot
         _SNAPSHOT_LOADED_AT = monotonic()
+        _SNAPSHOT_FINGERPRINT = fingerprint
         return _SNAPSHOT_CACHE
 
 
 def invalidate_catalog_snapshot() -> None:
     """Clear process-wide cached snapshot so next request reloads."""
-    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT, _SNAPSHOT_FINGERPRINT
     _SNAPSHOT_CACHE = None
     _SNAPSHOT_LOADED_AT = None
+    _SNAPSHOT_FINGERPRINT = None
 
 
 async def warm_up(session: AsyncSession) -> None:
     """Lifespan warm-up: loads snapshot from DB if available, else stays lazy."""
+    global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT, _SNAPSHOT_FINGERPRINT
     try:
         async with _SNAPSHOT_LOCK:
+            fingerprint = await catalog_fingerprint(session)
             snapshot = await load_snapshot(session)
-            if snapshot.recipes:
-                global _SNAPSHOT_CACHE, _SNAPSHOT_LOADED_AT
-                _SNAPSHOT_CACHE = snapshot
-                _SNAPSHOT_LOADED_AT = monotonic()
-        if snapshot.recipes:
-            logger.info(
-                "Catalog snapshot warmed up from database (%d recipes, revision %s).",
-                len(snapshot.recipes),
-                snapshot.revision,
-            )
-        else:
-            logger.info("Catalog database empty on startup; staying lazy.")
+            _SNAPSHOT_CACHE = snapshot
+            _SNAPSHOT_LOADED_AT = monotonic()
+            _SNAPSHOT_FINGERPRINT = fingerprint
+    except CatalogNotLoadedError:
+        logger.info("Catalog database empty on startup; staying lazy.")
+        return
     except SQLAlchemyError as exc:
         logger.warning(
             "Catalog warm-up skipped (database query failed): %s", exc
         )
+        return
+    logger.info(
+        "Catalog snapshot warmed up from database (%d recipes, revision %s).",
+        len(snapshot.recipes),
+        snapshot.revision,
+    )

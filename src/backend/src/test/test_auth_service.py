@@ -65,11 +65,13 @@ class FakeDatabaseSession:
 
     query_values: list[object | None] = field(default_factory=list)
     added: list[object] = field(default_factory=list)
+    statements: list[object] = field(default_factory=list)
     commits: int = 0
     rollbacks: int = 0
 
-    async def execute(self, _statement: object) -> FakeScalarResult:
-        """Return queued query values in service-call order."""
+    async def execute(self, statement: object) -> FakeScalarResult:
+        """Record the statement and return queued values in service-call order."""
+        self.statements.append(statement)
         value = self.query_values.pop(0) if self.query_values else None
         return FakeScalarResult(value)
 
@@ -427,3 +429,98 @@ async def test_login_uses_one_non_disclosing_error_for_bad_password() -> None:
 
     assert error.value.status_code == 401
     assert error.value.detail == "Invalid phone or password"
+
+
+def _counting_compare(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Count Argon2 verifications performed by the auth service."""
+    calls: list[str] = []
+
+    def counting_compare(value: str, hashed_value: str) -> bool:
+        calls.append(hashed_value)
+        return compare_hash(value, hashed_value)
+
+    monkeypatch.setattr("src.module.auth.auth_service.compare_hash", counting_compare)
+    return calls
+
+
+async def _login(database: FakeDatabaseSession, user: UserModel):
+    service = _service(database, FakeOTPDeliveryService())
+    pair = await service.login(
+        LoginRequestDTO(phone="+84901234567", password="old-password"), "pytest"
+    )
+    session = database.added[-1]
+    assert isinstance(session, AuthSessionModel)
+    return service, pair, session
+
+
+@pytest.mark.anyio
+async def test_refresh_token_carries_session_id_claim() -> None:
+    """The refresh JWT names its own persisted session."""
+    user = _user()
+    _, pair, session = await _login(FakeDatabaseSession(query_values=[user]), user)
+
+    payload = JwtService.verify_jwt(pair.refresh_token, JWT_REFRESH_SECRET)
+
+    assert payload["sid"] == str(session.id) == str(pair.session_id)
+
+
+@pytest.mark.anyio
+async def test_refresh_with_sid_verifies_only_that_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A sid-bearing token looks up one session and runs one Argon2 verify."""
+    user = _user()
+    database = FakeDatabaseSession(query_values=[user])
+    service, pair, session = await _login(database, user)
+    calls = _counting_compare(monkeypatch)
+    database.query_values.extend([user, [session]])
+
+    await service.refresh_access_token(pair.refresh_token)
+
+    lookup = database.statements[-1]
+    where = str(lookup.whereclause)
+    assert "auth_sessions.id = " in where
+    assert "auth_sessions.user_id = " in where
+    assert "auth_sessions.revoked_at IS NULL" in where
+    assert "auth_sessions.expires_at > " in where
+    assert session.id in lookup.compile().params.values()
+    assert calls == [session.refresh_token_hash]
+
+
+@pytest.mark.anyio
+async def test_legacy_refresh_token_without_sid_still_works(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tokens issued before the sid claim keep refreshing until they expire."""
+    user = _user()
+    database = FakeDatabaseSession(query_values=[user])
+    service, pair, session = await _login(database, user)
+    payload = JwtService.verify_jwt(pair.refresh_token, JWT_REFRESH_SECRET)
+    del payload["sid"]
+    legacy_token = JwtService.generate_jwt(payload, JWT_REFRESH_SECRET)
+    session.refresh_token_hash = hashing(legacy_token)
+    other = AuthSessionModel(
+        id=uuid4(), user_id=user.id, refresh_token_hash=hashing("other-token")
+    )
+    calls = _counting_compare(monkeypatch)
+    database.query_values.extend([user, [other, session]])
+
+    refreshed = await service.refresh_access_token(legacy_token)
+
+    assert refreshed.access_token
+    assert "auth_sessions.id = " not in str(database.statements[-1].whereclause)
+    assert len(calls) == 2
+
+
+@pytest.mark.anyio
+async def test_refresh_token_with_malformed_sid_is_rejected() -> None:
+    """A signed token with a non-UUID sid is treated as invalid."""
+    user = _user()
+    database = FakeDatabaseSession(query_values=[user])
+    service, pair, _ = await _login(database, user)
+    payload = JwtService.verify_jwt(pair.refresh_token, JWT_REFRESH_SECRET)
+    payload["sid"] = "not-a-uuid"
+    forged = JwtService.generate_jwt(payload, JWT_REFRESH_SECRET)
+
+    with pytest.raises(SessionNotFoundError):
+        await service.refresh_access_token(forged)

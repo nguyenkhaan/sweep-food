@@ -376,18 +376,23 @@ def _with_saved_stock(
     if not request.items:
         return request
     merged_items = merge_pantry_items(item.model_dump() for item in request.items)
+    alias_index = getattr(snapshot, "master_alias_index", {})
+    masters = getattr(snapshot, "master_by_code", {})
+    codes_by_master_id: dict[str, set[str]] = {}
+    for code, master in masters.items():
+        codes_by_master_id.setdefault(str(master.get("id") or ""), set()).add(code)
     items = []
     for item in merged_items:
         name_key = normalize_text(item["name"])
         batches: list[_StockBatch] = []
         if snapshot is not None:
-            alias_index = getattr(snapshot, "master_alias_index", {})
-            masters = getattr(snapshot, "master_by_code", {})
             explicit = str(item.get("code") or "")
-            codes = {
-                code for code, master in masters.items()
-                if explicit and explicit in {code, str(master.get("id") or "")}
-            }
+            codes: set[str] = set()
+            if explicit:
+                # An explicit identity may be a master code or a master id.
+                if explicit in masters:
+                    codes.add(explicit)
+                codes |= codes_by_master_id.get(explicit, set())
             if not codes:
                 codes = set(alias_index.get(name_key, ()))
             matching = [

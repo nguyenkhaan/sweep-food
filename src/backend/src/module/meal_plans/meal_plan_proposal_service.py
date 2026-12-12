@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.snapshot import get_catalog_snapshot, load_snapshot
+from AI.catalog.snapshot import get_catalog_snapshot
 from AI.meal_planning.optimizer import Stock, requirements, solve
 from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.dispatch_router import (
@@ -17,7 +17,7 @@ from AI.recommendation.dispatch_router import (
     normalize_stock_expiry,
     normalize_stock_quantity_g,
 )
-from AI.recommendation.engine import RecommendationEngine
+from AI.recommendation.engine_cache import engine_for_snapshot
 from AI.recommendation.profile_reranker import compute_profile_adjustment
 from AI.recommendation.restriction_decisions import safety_detail, safety_diagnostic
 from AI.recommendation.scenario_rules import (
@@ -115,15 +115,15 @@ class MealPlanProposalService:
                 "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value),
                 "hours_to_expire": hours_to_expire,
             })
-        return await run_in_threadpool(self._solve, snapshot, profile, stock, pantry, body, warnings)
+        engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)
+        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings)
 
     @staticmethod
-    def _solve(snapshot, profile, stock, pantry, body, warnings):
+    def _solve(engine, snapshot, profile, stock, pantry, body, warnings):
         if profile.get("allergies"):
             warnings = [*warnings, "ALLERGEN_CHECK_REQUIRED"]
         if any(s in SUPPORTED_HEALTH_CONDITIONS for s in (profile.get("scenario_types") or [])):
             warnings = [*warnings, "HEALTH_CONDITION_GUIDANCE_ONLY"]
-        engine = RecommendationEngine(snapshot, model_path=AI_MODEL_PATH)
         candidates, needs, adaptations_list, tiers_list = [], [], [], []
         blocked_diagnostic = None
         for recipe in snapshot.recipes:
@@ -233,7 +233,7 @@ class MealPlanProposalService:
             if plan is None:
                 raise HTTPException(404, "Meal plan was not found")
             profile = await load_plan_profile(self.session, user_id, lock=True)
-            snapshot = await load_snapshot(self.session)
+            snapshot = await get_catalog_snapshot(self.session)
             categories = {code: str(row.get("category_vi") or "") for code, row in snapshot.master_by_code.items()}
             existing = (await self.session.execute(select(MealPlanItemModel.planned_for, MealPlanItemModel.meal_slot).where(MealPlanItemModel.meal_plan_id == plan_id))).all()
             occupied = set(existing)

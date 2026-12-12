@@ -33,8 +33,16 @@ class FreshCheckKnowledgeBaseCache:
         return self._snapshots.get(kb_version)
 
     def store(self, snapshot: FreshCheckKnowledgeBase) -> FreshCheckKnowledgeBase:
-        """Cache a snapshot and preserve the first equivalent immutable instance."""
-        return self._snapshots.setdefault(snapshot.kb_version, snapshot)
+        """Cache a snapshot, keeping only the latest release.
+
+        An already-cached instance of the same version is preserved; storing a
+        new version drops superseded releases so the cache cannot grow.
+        """
+        cached = self._snapshots.get(snapshot.kb_version)
+        if cached is not None:
+            return cached
+        self._snapshots = {snapshot.kb_version: snapshot}
+        return snapshot
 
 
 class FreshCheckKnowledgeBaseRepository:
