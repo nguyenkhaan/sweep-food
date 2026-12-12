@@ -413,7 +413,7 @@ Lỗi: commit `4a9d4a9` cho batch mới hạn `UNKNOWN`, nhưng `move_batch` v�
 
 Nhánh `UNKNOWN` có từ commit `50510ff` (khi đó UNKNOWN nghĩa là "không có rule"), trước `4a9d4a9`; không có test nào chốt hành vi move batch UNKNOWN → đây là sót lại, không phải chủ đích.
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_move_keeps_unknown_expiration_unknown() -> None:
@@ -424,10 +424,11 @@ async def test_move_keeps_unknown_expiration_unknown() -> None:
     assert result.expires_at is None
 ```
 
-- [ ] **Step 2: Chạy** → FAIL.
-- [ ] **Step 3: Sửa** điều kiện chỉ còn `batch.expiration_source is ExpirationSource.ESTIMATED`.
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_inventory_service.py src/test/test_inventory_router.py -q` → PASS.
-- [ ] **Step 5: Commit** `fix(inventory): do not estimate expiry when moving unknown batches`
+- [x] **Step 2: Chạy** → FAIL.
+- [x] **Step 3: Sửa** điều kiện chỉ còn `batch.expiration_source is ExpirationSource.ESTIMATED`.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_inventory_service.py src/test/test_inventory_router.py -q` → PASS.
+- [x] **Đã thực hiện (2026-12-12).** Thêm test giữ UNKNOWN khi move và test vẫn ước tính lại cho ESTIMATED (90 ngày theo rule FROZEN); toàn bộ suite 1193 passed.
+- [x] **Step 5: Commit** `fix(inventory): do not estimate expiry when moving unknown batches`
 
 ---
 
