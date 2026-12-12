@@ -2679,8 +2679,31 @@ class AppL10nVi extends AppL10n {
       'Với nguyên liệu trong tủ và các hạn chế của bạn, hiện chưa có món khác đủ căn cứ để gợi ý.';
 
   @override
-  String get safetyDiagnosticIntro =>
-      'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.';
+  String get safetyDiagnosticIntro => 'Chưa có món phù hợp từ tủ hiện tại';
+
+  @override
+  String get safetyEmptySubtitle =>
+      'Các món khớp với tủ lạnh đang xung đột với hồ sơ ăn uống của bạn.';
+
+  @override
+  String get safetyDiagnosticSummaryTitle => 'Lý do lọc theo hồ sơ';
+
+  @override
+  String safetyDiagnosticCount(int count) {
+    return '$count hạn chế';
+  }
+
+  @override
+  String safetyDiagnosticAllergyPrefix(String name) {
+    return 'Dị ứng $name';
+  }
+
+  @override
+  String get safetyDiagnosticInSteps => 'Trong bước chế biến';
+
+  @override
+  String get safetyDiagnosticFooterNote =>
+      'Bộ lọc chỉ tham khảo dữ liệu công thức, không xác nhận an toàn tuyệt đối.';
 
   @override
   String get safetyDiagnosticConstraint => 'Hạn chế';

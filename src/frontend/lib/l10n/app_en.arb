@@ -969,7 +969,23 @@
   "findPantryAlternative": "Find another dish from this pantry",
   "noPantryAlternative": "No eligible alternative found",
   "noPantryAlternativeBody": "With these pantry ingredients and your restrictions, there is not enough evidence to suggest another dish.",
-  "safetyDiagnosticIntro": "An evaluated recipe was excluded for the following restriction. This does not establish the safety of any recipe.",
+  "safetyDiagnosticIntro": "No matching dishes from your current pantry",
+  "safetyEmptySubtitle": "Dishes matching your pantry conflict with your dietary profile.",
+  "safetyDiagnosticSummaryTitle": "Profile filter summary",
+  "safetyDiagnosticCount": "{count} filters",
+  "@safetyDiagnosticCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "safetyDiagnosticAllergyPrefix": "{name} allergy",
+  "@safetyDiagnosticAllergyPrefix": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "safetyDiagnosticInSteps": "Mentioned in steps",
+  "safetyDiagnosticFooterNote": "Automated filter based on recipe data; does not certify allergen safety.",
   "safetyDiagnosticConstraint": "Restriction",
   "safetyDiagnosticConflict": "A recipe ingredient conflicts with this restriction.",
   "safetyDiagnosticUnknown": "There is not enough reviewed evidence to assess this restriction.",

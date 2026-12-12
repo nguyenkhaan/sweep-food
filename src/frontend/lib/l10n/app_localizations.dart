@@ -4876,8 +4876,44 @@ abstract class AppL10n {
   /// No description provided for @safetyDiagnosticIntro.
   ///
   /// In vi, this message translates to:
-  /// **'Một công thức đã được đánh giá bị loại do hạn chế sau. Điều này không xác nhận công thức nào an toàn.'**
+  /// **'Chưa có món phù hợp từ tủ hiện tại'**
   String get safetyDiagnosticIntro;
+
+  /// No description provided for @safetyEmptySubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các món khớp với tủ lạnh đang xung đột với hồ sơ ăn uống của bạn.'**
+  String get safetyEmptySubtitle;
+
+  /// No description provided for @safetyDiagnosticSummaryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do lọc theo hồ sơ'**
+  String get safetyDiagnosticSummaryTitle;
+
+  /// No description provided for @safetyDiagnosticCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} hạn chế'**
+  String safetyDiagnosticCount(int count);
+
+  /// No description provided for @safetyDiagnosticAllergyPrefix.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dị ứng {name}'**
+  String safetyDiagnosticAllergyPrefix(String name);
+
+  /// No description provided for @safetyDiagnosticInSteps.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong bước chế biến'**
+  String get safetyDiagnosticInSteps;
+
+  /// No description provided for @safetyDiagnosticFooterNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ lọc chỉ tham khảo dữ liệu công thức, không xác nhận an toàn tuyệt đối.'**
+  String get safetyDiagnosticFooterNote;
 
   /// No description provided for @safetyDiagnosticConstraint.
   ///
