@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_text_button.dart';
@@ -12,6 +13,7 @@ import 'package:sweepfood/features/personalization/presentation/controllers/stag
 import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage2_meal_plan_wizard_screen.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/food_icon_grid_tile.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/food_profile_completion_view.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/height_drum_picker.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/personalization_scaffold.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/selection_option_card.dart';
@@ -44,7 +46,7 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
       if (fromProfile) {
         _leaveSetup(context, false);
       } else {
-        context.push(Routes.onboardingPantry);
+        context.go(Routes.onboardingPantry);
       }
       return;
     }
@@ -62,11 +64,24 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
+    if (!fromProfile || section == null ||
+        !ref.read(stage1OnboardingControllerProvider.notifier).canEditSection) {
+      await showGeneralDialog<void>(
+        context: context,
+        transitionDuration: AppMotion.resolve(context, AppMotion.stepEnter),
+        pageBuilder: (dialogContext, _, _) => FoodProfileCompletionView(
+          onContinue: () => Navigator.of(dialogContext).pop(),
+        ),
+        transitionBuilder: (context, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+      );
+      if (!context.mounted) return;
+    }
     if (fromProfile) {
       _leaveSetup(context, true);
       return;
     }
-    context.push(Routes.onboardingPantry);
+    context.go(Routes.onboardingPantry);
   }
 
   @override
@@ -93,7 +108,9 @@ class Stage1OnboardingFlowScreen extends ConsumerWidget {
       isSaving: state.isSaving,
       onBack: !ctrl.isFirstStep
           ? ctrl.prevStep
-          : fromProfile ? () => _leaveSetup(context, false) : null,
+          : fromProfile
+              ? () => _leaveSetup(context, false)
+              : () => context.go(Routes.onboardingIntro),
       canPopAtRoot: false,
       trailingAction: AppTextButton(
         label: context.l10n.commonSkip,
@@ -159,7 +176,7 @@ class _StepBasics extends StatelessWidget {
             Expanded(
               child: SelectionOptionCard(
                 title: context.l10n.persSexMale,
-                icon: AppIcons.profile,
+                icon: AppIcons.male,
                 selected: state.biometrics.sex == BiologicalSex.male,
                 onTap: () => ctrl.setSex(BiologicalSex.male),
               ),
@@ -168,7 +185,7 @@ class _StepBasics extends StatelessWidget {
             Expanded(
               child: SelectionOptionCard(
                 title: context.l10n.persSexFemale,
-                icon: AppIcons.profile,
+                icon: AppIcons.female,
                 selected: state.biometrics.sex == BiologicalSex.female,
                 onTap: () => ctrl.setSex(BiologicalSex.female),
               ),

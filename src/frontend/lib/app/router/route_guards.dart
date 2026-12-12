@@ -15,7 +15,11 @@ const _authRoutes = {
   Routes.resetPassword,
 };
 
-const _onboardingRoutes = {Routes.onboardingDiet, Routes.onboardingPantry};
+const _onboardingRoutes = {
+  Routes.onboardingIntro,
+  Routes.onboardingDiet,
+  Routes.onboardingPantry,
+};
 
 /// Redirect logic for [appRouter]. Reads (never watches) the session + onboarding
 /// providers; the router's `refreshListenable` re-runs this whenever either
@@ -25,7 +29,7 @@ const _onboardingRoutes = {Routes.onboardingDiet, Routes.onboardingPantry};
 /// |-------------------------------|----------------------|-------------------|
 /// | session still restoring       | `/splash`            | `/splash`         |
 /// | signed out                    | auth routes          | `/welcome`        |
-/// | signed in, onboarding pending | onboarding routes    | `/onboarding/diet`|
+/// | signed in, onboarding pending | onboarding routes    | `/onboarding`     |
 /// | signed in, onboarded          | everything else      | `/home`           |
 String? appRedirect(Ref ref, BuildContext context, GoRouterState state) {
   final session = ref.read(sessionControllerProvider);
@@ -45,7 +49,7 @@ String? appRedirect(Ref ref, BuildContext context, GoRouterState state) {
   }
 
   if (!ref.read(onboardingControllerProvider)) {
-    return _onboardingRoutes.contains(loc) ? null : Routes.onboardingDiet;
+    return _onboardingRoutes.contains(loc) ? null : Routes.onboardingIntro;
   }
 
   if (atSplash ||

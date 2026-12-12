@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
@@ -6,35 +7,58 @@ import 'package:sweepfood/core/storage/prefs.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
 part 'onboarding_controller.g.dart';
 
-/// Whether the user has finished (or skipped) onboarding. Persisted so it
-/// survives a logout/login on the same device. Watched by `route_guards.dart`:
-/// a signed-in user with `false` here is pinned to `/onboarding/diet`.
+/// Whether this account has finished (or skipped) onboarding. A device-wide
+/// legacy flag must never suppress setup for another account on the same phone.
 @Riverpod(keepAlive: true)
 class OnboardingController extends _$OnboardingController {
+  String? _userId;
+
+  String _key(String userId) => '${AppConstants.kOnboardingDone}.$userId';
+
   @override
-  bool build() =>
-      ref
-          .watch(sharedPreferencesProvider)
-          .getBool(AppConstants.kOnboardingDone) ??
-      false;
+  bool build() {
+    _userId = ref.watch(
+      sessionControllerProvider.select(
+        (session) => session.asData?.value?.user.id,
+      ),
+    );
+    if (_userId == null) return false;
+    final locallyDone =
+        ref.watch(sharedPreferencesProvider).getBool(_key(_userId!)) ?? false;
+    // Read the saved profile when entering the account, so existing profiles
+    // work across devices. Do not finish the tour in the middle of saving its
+    // questions: the optional pantry introduction still follows that save.
+    final preferences = ref
+        .read(sessionControllerProvider)
+        .asData!
+        .value!
+        .user
+        .rawPreferences;
+    return locallyDone ||
+        FoodSetupProgress.fromPreferences(preferences) ==
+            FoodSetupProgress.complete;
+  }
 
   Future<void> complete() async {
+    final userId = _userId;
+    if (userId == null) return;
+    await ref.read(sharedPreferencesProvider).setBool(_key(userId), true);
+    if (!ref.mounted || _userId != userId) return;
     state = true;
     ref.read(analyticsProvider).log(AnalyticsEvents.onboardingCompleted);
-    await ref
-        .read(sharedPreferencesProvider)
-        .setBool(AppConstants.kOnboardingDone, true);
   }
 
   /// Only for tests / "đăng xuất rồi vào lại" flows that want the tour again.
   Future<void> reset() async {
+    final userId = _userId;
+    if (userId == null) return;
+    await ref.read(sharedPreferencesProvider).remove(_key(userId));
+    if (!ref.mounted || _userId != userId) return;
     state = false;
-    await ref
-        .read(sharedPreferencesProvider)
-        .remove(AppConstants.kOnboardingDone);
   }
 }
 
@@ -67,17 +91,19 @@ class DietaryPreferenceController extends _$DietaryPreferenceController {
   }) async {
     if (!syncRemote) return;
     if (preference == null) return;
-    final saved = await ref.read(safetySyncControllerProvider.notifier)
-        .submit(_base, {'diet': preference.wire});
+    final saved = await ref.read(safetySyncControllerProvider.notifier).submit(
+      _base,
+      {'diet': preference.wire},
+    );
     if (!saved) return;
     if (!ref.mounted) return;
     _base = ref.read(safetySyncControllerProvider.notifier).captureBase();
     state = preference;
-    ref.read(analyticsProvider).setUserProperty(
-      AnalyticsUserProps.dietaryPreference, preference.wire,
-    );
-    await ref.read(sharedPreferencesProvider).setString(
-      AppConstants.kDietaryPreference, preference.wire,
-    );
+    ref
+        .read(analyticsProvider)
+        .setUserProperty(AnalyticsUserProps.dietaryPreference, preference.wire);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(AppConstants.kDietaryPreference, preference.wire);
   }
 }

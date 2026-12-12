@@ -3217,8 +3217,7 @@ class AppL10nEn extends AppL10n {
       'Will be excluded from your weekly meal plan.';
 
   @override
-  String get persAvoidIngredientsHint =>
-      'Search ingredients (e.g., scallion, bitter melon...)';
+  String get persAvoidIngredientsHint => 'Search ingredients';
 
   @override
   String get persLovedIngredientsTitle => 'Favorite ingredients';
@@ -3228,8 +3227,7 @@ class AppL10nEn extends AppL10n {
       'Prioritized more often when suitable.';
 
   @override
-  String get persLovedIngredientsHint =>
-      'Search ingredients (e.g., chicken, eggs...)';
+  String get persLovedIngredientsHint => 'Search ingredients';
 
   @override
   String get persTasteNotAllergyNote =>
@@ -3345,4 +3343,57 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get persIngredientSweetPotato => 'Sweet potato';
+
+  @override
+  String get nutritionDisclaimerCompact =>
+      'Suggestions do not replace medical advice.';
+
+  @override
+  String get onbFoodProfileTitle => 'Meals that suit you';
+
+  @override
+  String get onbFoodProfileBody =>
+      'Tell SweepFood about your eating habits for meal ideas that suit you.';
+
+  @override
+  String get onbFoodProfileEditHint =>
+      'You can change your answers later in Settings.';
+
+  @override
+  String get persKeepOneMeal => 'Keep at least one main meal.';
+
+  @override
+  String get persKeepOneDay => 'Keep at least one day.';
+
+  @override
+  String get persMonShort => 'Mon';
+
+  @override
+  String get persTueShort => 'Tue';
+
+  @override
+  String get persWedShort => 'Wed';
+
+  @override
+  String get persThuShort => 'Thu';
+
+  @override
+  String get persFriShort => 'Fri';
+
+  @override
+  String get persSatShort => 'Sat';
+
+  @override
+  String get persSunShort => 'Sun';
+
+  @override
+  String get persIngredientSearchUnavailable =>
+      'Suggestions could not load. Enter a name and tap +.';
+
+  @override
+  String get persProfileCompleteTitle => 'Your food profile is ready';
+
+  @override
+  String get persProfileCompleteBody =>
+      'Your choices have been saved. SweepFood will use your profile to suggest meals that suit you.';
 }

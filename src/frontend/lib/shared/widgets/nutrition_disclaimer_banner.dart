@@ -29,15 +29,13 @@ class NutritionDisclaimerBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              AppIcons.info,
-              size: compact ? 15 : 17,
-              color: textColor,
-            ),
+            Icon(AppIcons.info, size: compact ? 15 : 17, color: textColor),
             const SizedBox(width: Gap.xs),
             Expanded(
               child: Text(
-                context.l10n.nutritionDisclaimer,
+                compact
+                    ? context.l10n.nutritionDisclaimerCompact
+                    : context.l10n.nutritionDisclaimer,
                 style:
                     (compact ? context.text.labelSmall : context.text.bodySmall)
                         ?.copyWith(

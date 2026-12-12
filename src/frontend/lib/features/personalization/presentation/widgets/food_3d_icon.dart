@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Renders a local Microsoft Fluent 3D WebP food/allergen icon with
+/// Renders a bundled 3D-style WebP food/allergen icon with
 /// DPR-aware `cacheWidth` and `ExcludeSemantics` (paired card provides text).
 class Food3dIcon extends StatelessWidget {
   const Food3dIcon(this.assetKey, {this.size = 32, super.key});

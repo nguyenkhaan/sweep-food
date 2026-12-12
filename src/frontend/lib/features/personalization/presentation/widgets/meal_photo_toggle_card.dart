@@ -4,8 +4,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 
-/// Meal card with banner image (desaturates smoothly when off) and
-/// collapsible segmented toggle for meal-specific behavior.
+/// Image-backed meal selection with an optional secondary choice.
 class MealPhotoToggleCard extends StatelessWidget {
   const MealPhotoToggleCard({
     required this.title,
@@ -32,13 +31,6 @@ class MealPhotoToggleCard extends StatelessWidget {
   final bool showSegmentWhenEnabled;
   final String? helperText;
 
-  static const _greyscaleMatrix = <double>[
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0, 0, 0, 1, 0,
-  ];
-
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
@@ -54,6 +46,9 @@ class MealPhotoToggleCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.surfaceContainerLowest,
         borderRadius: Radii.brLg,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: Radii.brLg,
         border: Border.all(
           color: enabled ? cs.primary : sweep.hairline,
           width: enabled ? 1.5 : 1.0,
@@ -63,79 +58,80 @@ class MealPhotoToggleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: () {
-              AppHaptics.selection();
-              onToggle();
-            },
-            child: SizedBox(
-              height: 92,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColorFiltered(
-                    colorFilter: enabled
-                        ? const ColorFilter.mode(
-                            Colors.transparent,
-                            BlendMode.dst,
-                          )
-                        : const ColorFilter.matrix(_greyscaleMatrix),
-                    child: Image.asset(
-                      imageAsset,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomLeft,
-                        end: Alignment.topRight,
-                        colors: [
-                          Colors.black.withValues(alpha: enabled ? 0.55 : 0.65),
-                          Colors.transparent,
-                        ],
+          Semantics(
+            checked: enabled,
+            child: Material(
+              color: cs.surfaceContainerLowest,
+              child: InkWell(
+                onTap: () {
+                  AppHaptics.selection();
+                  onToggle();
+                },
+                child: SizedBox(
+                  height: 92,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        imageAsset,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    left: Gap.md,
-                    bottom: Gap.sm,
-                    child: Text(
-                      title,
-                      style: context.text.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: Gap.sm,
-                    top: Gap.sm,
-                    child: AnimatedContainer(
-                      duration: duration,
-                      curve: AppMotion.easeOutEmil,
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: enabled
-                            ? cs.primary
-                            : Colors.black.withValues(alpha: 0.35),
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 1.5,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomLeft,
+                            end: Alignment.topRight,
+                            colors: [
+                              cs.scrim.withValues(alpha: .65),
+                              cs.scrim.withValues(alpha: .05),
+                            ],
+                          ),
                         ),
                       ),
-                      child: enabled
-                          ? const Icon(
-                              AppIcons.check,
-                              size: 16,
-                              color: Colors.white,
-                            )
-                          : null,
-                    ),
+                      Positioned(
+                        left: Gap.md + 26 + Gap.sm,
+                        top: 0,
+                        bottom: 0,
+                        right: 110,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            style: context.text.titleMedium?.copyWith(
+                              color: sweep.onImage,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: Gap.md,
+                        top: 33,
+                        child: AnimatedContainer(
+                          duration: duration,
+                          curve: AppMotion.easeOutEmil,
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: enabled
+                                ? cs.primary
+                                : cs.scrim.withValues(alpha: .2),
+                            border: Border.all(color: sweep.onImage, width: 1.5),
+                          ),
+                          child: enabled
+                              ? Icon(
+                                  AppIcons.check,
+                                  size: 16,
+                                  color: cs.onPrimary,
+                                )
+                              : null,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -152,25 +148,28 @@ class MealPhotoToggleCard extends StatelessWidget {
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             color: sweep.subtleFill,
-                            borderRadius: BorderRadius.circular(Radii.pill),
+                            borderRadius: Radii.brMd,
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _SegmentButton(
-                                  label: toggleLeftLabel!,
-                                  selected: !isRightSelected,
-                                  onTap: () => onSegmentChanged!(false),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: toggleLeftLabel!,
+                                    selected: !isRightSelected,
+                                    onTap: () => onSegmentChanged!(false),
+                                  ),
                                 ),
-                              ),
-                              Expanded(
-                                child: _SegmentButton(
-                                  label: toggleRightLabel!,
-                                  selected: isRightSelected,
-                                  onTap: () => onSegmentChanged!(true),
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: toggleRightLabel!,
+                                    selected: isRightSelected,
+                                    onTap: () => onSegmentChanged!(true),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         if (helperText != null) ...[
@@ -208,7 +207,7 @@ class _SegmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = context.colors;
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.pill),
+      borderRadius: Radii.brMd,
       onTap: () {
         AppHaptics.selection();
         onTap();
@@ -216,17 +215,16 @@ class _SegmentButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppMotion.resolve(context, AppMotion.pressFeedback),
         curve: AppMotion.easeOutEmil,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.all(Gap.xs),
         decoration: BoxDecoration(
-          color: selected ? cs.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.pill),
+          color: selected ? cs.primary : cs.surfaceContainerLowest,
+          borderRadius: Radii.brMd,
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.text.labelMedium?.copyWith(
             color: selected ? cs.onPrimary : cs.onSurface,
             fontWeight: FontWeight.w700,

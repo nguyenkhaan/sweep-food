@@ -8,21 +8,18 @@ part of 'onboarding_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Whether the user has finished (or skipped) onboarding. Persisted so it
-/// survives a logout/login on the same device. Watched by `route_guards.dart`:
-/// a signed-in user with `false` here is pinned to `/onboarding/diet`.
+/// Whether this account has finished (or skipped) onboarding. A device-wide
+/// legacy flag must never suppress setup for another account on the same phone.
 
 @ProviderFor(OnboardingController)
 final onboardingControllerProvider = OnboardingControllerProvider._();
 
-/// Whether the user has finished (or skipped) onboarding. Persisted so it
-/// survives a logout/login on the same device. Watched by `route_guards.dart`:
-/// a signed-in user with `false` here is pinned to `/onboarding/diet`.
+/// Whether this account has finished (or skipped) onboarding. A device-wide
+/// legacy flag must never suppress setup for another account on the same phone.
 final class OnboardingControllerProvider
     extends $NotifierProvider<OnboardingController, bool> {
-  /// Whether the user has finished (or skipped) onboarding. Persisted so it
-  /// survives a logout/login on the same device. Watched by `route_guards.dart`:
-  /// a signed-in user with `false` here is pinned to `/onboarding/diet`.
+  /// Whether this account has finished (or skipped) onboarding. A device-wide
+  /// legacy flag must never suppress setup for another account on the same phone.
   OnboardingControllerProvider._()
     : super(
         from: null,
@@ -51,11 +48,10 @@ final class OnboardingControllerProvider
 }
 
 String _$onboardingControllerHash() =>
-    r'46e28a716242e5b75972570312da3571c246e757';
+    r'f15efb602cbc4dbe031a84a6c87898a3bd2cecb2';
 
-/// Whether the user has finished (or skipped) onboarding. Persisted so it
-/// survives a logout/login on the same device. Watched by `route_guards.dart`:
-/// a signed-in user with `false` here is pinned to `/onboarding/diet`.
+/// Whether this account has finished (or skipped) onboarding. A device-wide
+/// legacy flag must never suppress setup for another account on the same phone.
 
 abstract class _$OnboardingController extends $Notifier<bool> {
   bool build();

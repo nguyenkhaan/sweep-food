@@ -3188,8 +3188,7 @@ class AppL10nVi extends AppL10n {
       'Sẽ không đưa vào thực đơn tuần của bạn.';
 
   @override
-  String get persAvoidIngredientsHint =>
-      'Tìm nguyên liệu (vd: hành lá, khổ qua...)';
+  String get persAvoidIngredientsHint => 'Tìm nguyên liệu';
 
   @override
   String get persLovedIngredientsTitle => 'Nguyên liệu yêu thích';
@@ -3199,8 +3198,7 @@ class AppL10nVi extends AppL10n {
       'Ưu tiên xuất hiện thường xuyên hơn khi phù hợp.';
 
   @override
-  String get persLovedIngredientsHint =>
-      'Tìm nguyên liệu (vd: thịt gà, trứng...)';
+  String get persLovedIngredientsHint => 'Tìm nguyên liệu';
 
   @override
   String get persTasteNotAllergyNote =>
@@ -3315,4 +3313,57 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get persIngredientSweetPotato => 'Khoai lang';
+
+  @override
+  String get nutritionDisclaimerCompact =>
+      'Gợi ý không thay thế tư vấn y khoa.';
+
+  @override
+  String get onbFoodProfileTitle => 'Món ăn hợp với bạn';
+
+  @override
+  String get onbFoodProfileBody =>
+      'Cho SweepFood biết thói quen ăn uống để gợi ý món phù hợp hơn.';
+
+  @override
+  String get onbFoodProfileEditHint =>
+      'Bạn có thể chỉnh sửa sau trong Cài đặt.';
+
+  @override
+  String get persKeepOneMeal => 'Cần giữ ít nhất 1 bữa chính.';
+
+  @override
+  String get persKeepOneDay => 'Cần giữ ít nhất 1 ngày.';
+
+  @override
+  String get persMonShort => 'T2';
+
+  @override
+  String get persTueShort => 'T3';
+
+  @override
+  String get persWedShort => 'T4';
+
+  @override
+  String get persThuShort => 'T5';
+
+  @override
+  String get persFriShort => 'T6';
+
+  @override
+  String get persSatShort => 'T7';
+
+  @override
+  String get persSunShort => 'CN';
+
+  @override
+  String get persIngredientSearchUnavailable =>
+      'Chưa tải được gợi ý. Bạn có thể nhập tên rồi nhấn +.';
+
+  @override
+  String get persProfileCompleteTitle => 'Hồ sơ ăn uống đã sẵn sàng';
+
+  @override
+  String get persProfileCompleteBody =>
+      'Đã lưu lựa chọn của bạn. SweepFood sẽ dùng hồ sơ này để gợi ý món ăn phù hợp hơn.';
 }
