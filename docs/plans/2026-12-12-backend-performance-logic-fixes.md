@@ -314,7 +314,7 @@ Lỗi: `_find_locked_batches` khoá FOR UPDATE **mọi** batch active của user
 **Interfaces:**
 - `ingredient_match._name_aliases(name: str) -> frozenset[str]` bọc `@functools.lru_cache(maxsize=4096)`.
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_complete_session_locks_only_matching_batches() -> None:
@@ -329,13 +329,14 @@ def test_name_alias_expansion_is_cached() -> None:
     assert _name_aliases.cache_info().hits == 1
 ```
 
-- [ ] **Step 2: Chạy** → FAIL.
+- [x] **Step 2: Chạy** → FAIL.
 
-- [ ] **Step 3: Sửa.** `_find_locked_batches`: (a) đọc không khoá như `_find_active_batches`; (b) lọc Python các batch mà `batch_matches_line` đúng với ít nhất một dòng không bị `is_excluded_line`; (c) nếu rỗng trả `[]`, ngược lại `SELECT … WHERE id IN (:ids) AND status == ACTIVE AND current_quantity > 0 FOR UPDATE OF inventory_batches` với `joinedload(master_ingredient)`, `.order_by(InventoryBatchModel.id)` (thứ tự khoá cố định giữa các completion đồng thời) và **bắt buộc** `.execution_options(populate_existing=True)` — nếu không, identity map giữ `current_quantity` cũ từ lần đọc không khoá và có thể trừ kho quá mức. Batch thêm vào giữa lần đọc và lần khoá bị bỏ qua; batch bị tiêu thụ ở giữa bị lọc lại bởi điều kiện `status`/`current_quantity`. Thêm ghi statement vào fake completion; hàng đợi test cũ thêm một `FakeBatchResult` (trừ khi không có batch khớp). `ingredient_match._aliases`: lặp qua tên, gọi `_name_aliases(name.strip())` có cache thay vì `extract_pantry_name_aliases` trực tiếp.
+- [x] **Step 3: Sửa.** `_find_locked_batches`: (a) đọc không khoá như `_find_active_batches`; (b) lọc Python các batch mà `batch_matches_line` đúng với ít nhất một dòng không bị `is_excluded_line`; (c) nếu rỗng trả `[]`, ngược lại `SELECT … WHERE id IN (:ids) AND status == ACTIVE AND current_quantity > 0 FOR UPDATE OF inventory_batches` với `joinedload(master_ingredient)`, `.order_by(InventoryBatchModel.id)` (thứ tự khoá cố định giữa các completion đồng thời) và **bắt buộc** `.execution_options(populate_existing=True)` — nếu không, identity map giữ `current_quantity` cũ từ lần đọc không khoá và có thể trừ kho quá mức. Batch thêm vào giữa lần đọc và lần khoá bị bỏ qua; batch bị tiêu thụ ở giữa bị lọc lại bởi điều kiện `status`/`current_quantity`. Thêm ghi statement vào fake completion; hàng đợi test cũ thêm một `FakeBatchResult` (trừ khi không có batch khớp). `ingredient_match._aliases`: lặp qua tên, gọi `_name_aliases(name.strip())` có cache thay vì `extract_pantry_name_aliases` trực tiếp.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_cooking_completion_service.py src/test/test_cooking_service.py src/test/test_cooking_router.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_cooking_completion_service.py src/test/test_cooking_service.py src/test/test_cooking_router.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `perf(cooking): lock only batches that match the recipe`
+- [x] **Đã thực hiện (2026-12-12).** Kiểm chứng trên PostgreSQL 17 tạm: chỉ batch khớp bị khoá, `populate_existing` trả số lượng mới (200) thay vì giá trị cũ trong identity map (1000); toàn bộ suite 1185 passed.
+- [x] **Step 5: Commit** `perf(cooking): lock only batches that match the recipe`
 
 ---
 

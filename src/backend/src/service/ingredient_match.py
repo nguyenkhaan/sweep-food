@@ -7,6 +7,8 @@ Cooking now accepts a batch when its master id is equal or its name aliases
 overlap with the recipe line's, using the AI package's own alias expansion.
 """
 
+from functools import lru_cache
+
 from sqlalchemy import inspect
 
 from AI.ingredient_names import extract_pantry_name_aliases
@@ -15,11 +17,17 @@ from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.recipe_ingredient_model import RecipeIngredientModel
 
 
+@lru_cache(maxsize=4096)
+def _name_aliases(name: str) -> frozenset[str]:
+    """Cache alias expansion; catalog and pantry names repeat across requests."""
+    return frozenset(extract_pantry_name_aliases(name))
+
+
 def _aliases(*names: object) -> frozenset[str]:
     found: set[str] = set()
     for name in names:
         if isinstance(name, str) and name.strip():
-            found |= extract_pantry_name_aliases(name)
+            found |= _name_aliases(name)
     return frozenset(found)
 
 

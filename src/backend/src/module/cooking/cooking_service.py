@@ -56,6 +56,8 @@ from src.module.cooking.cooking_helper import (
 from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
 from src.module.reports.report_service import stage_waste_reduction_events
 from src.service.fefo_service import FEFOService
+from src.service.ingredient_match import batch_matches_line
+from src.service.recipe_quantity import is_excluded_line
 
 
 class CookingService:
@@ -643,17 +645,42 @@ class CookingService:
         user_id: UUID,
         recipe_ingredients: list[tuple[RecipeIngredientModel, MasterIngredientModel]],
     ) -> list[InventoryBatchModel]:
-        if not recipe_ingredients:
+        """Lock only the active batches that can satisfy a line of this recipe.
+
+        Matching uses name aliases, which SQL cannot express, so candidates are
+        read unlocked first and then the matching rows are locked and re-read.
+        """
+        candidates = await self._find_active_batches(user_id, recipe_ingredients)
+        lines = [
+            (line, ingredient)
+            for line, ingredient in recipe_ingredients
+            if not is_excluded_line(line)
+        ]
+        matching_ids = [
+            batch.id
+            for batch in candidates
+            if any(
+                batch_matches_line(batch, line, ingredient)
+                for line, ingredient in lines
+            )
+        ]
+        if not matching_ids:
             return []
         result = await self.db_session.execute(
             select(InventoryBatchModel)
             .options(joinedload(InventoryBatchModel.master_ingredient))
             .where(
+                InventoryBatchModel.id.in_(matching_ids),
                 InventoryBatchModel.user_id == user_id,
                 InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
                 InventoryBatchModel.current_quantity > 0,
             )
-            .with_for_update(of=InventoryBatchModel),
+            # Stable lock order between concurrent completions.
+            .order_by(InventoryBatchModel.id)
+            .with_for_update(of=InventoryBatchModel)
+            # The unlocked read put these rows in the identity map; refresh them
+            # with the locked values so deductions never use a stale quantity.
+            .execution_options(populate_existing=True),
         )
         return list(result.scalars().all())
 
