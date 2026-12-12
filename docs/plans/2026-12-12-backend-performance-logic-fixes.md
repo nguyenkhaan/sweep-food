@@ -385,7 +385,7 @@ Lỗi: `update_item(checked=False)` bỏ tick món đã có `inventory_batch_id`
 - Modify: `src/backend/src/module/shopping_lists/shopping_service.py:499-500`
 - Test: `src/backend/src/test/test_shopping_idempotency.py` (dùng mẫu subclass `_AddItemService` override `_find_list`/`_find_receipt`/`_find_item`/`_find_ingredient`)
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_uncheck_transferred_item_is_rejected() -> None:
@@ -395,10 +395,11 @@ async def test_uncheck_transferred_item_is_rejected() -> None:
     assert exc.value.detail == "Purchased items already in inventory cannot be unchecked"
 ```
 
-- [ ] **Step 2: Chạy** → FAIL.
-- [ ] **Step 3: Sửa** nhánh `elif body.checked is False:` raise lỗi trên khi `item.source_metadata.get("inventory_batch_id")`. Đây là thay đổi API có chủ đích: app Flutter `toggleChecked` gửi `checked:false` lạc quan và tự hoàn tác khi nhận 409 (`invalidateSelf`).
-- [ ] **Step 4: Chạy** `uv run pytest src/test -q -k shopping` → PASS.
-- [ ] **Step 5: Commit** `fix(shopping): keep transferred items checked`
+- [x] **Step 2: Chạy** → FAIL.
+- [x] **Step 3: Sửa** nhánh `elif body.checked is False:` raise lỗi trên khi `item.source_metadata.get("inventory_batch_id")`. Đây là thay đổi API có chủ đích: app Flutter `toggleChecked` gửi `checked:false` lạc quan và tự hoàn tác khi nhận 409 (`invalidateSelf`).
+- [x] **Step 4: Chạy** `uv run pytest src/test -q -k shopping` → PASS.
+- [x] **Đã thực hiện (2026-12-12).** Thêm test từ chối bỏ tick (409, không ghi receipt, rollback) và test bỏ tick món chưa vào kho vẫn được; toàn bộ suite 1191 passed. Lỗi ruff I001 ở `shopping_service.py` có từ trước.
+- [x] **Step 5: Commit** `fix(shopping): keep transferred items checked`
 
 ---
 
