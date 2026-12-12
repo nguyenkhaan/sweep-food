@@ -9,6 +9,32 @@ import android_release as release
 
 
 class ReleaseGateTests(unittest.TestCase):
+    def test_certificate_digest_supports_old_and_scheme_specific_sdk_output(self):
+        digest = "a" * 64
+        for prefix in ["Signer #1 ", "V2 Signer: ", "V3 Signer: ", "V3.1 Signer: "]:
+            with self.subTest(prefix=prefix):
+                self.assertEqual(
+                    release.signer_certificate_digests(
+                        prefix + "certificate SHA-256 digest: " + digest
+                    ),
+                    {digest},
+                )
+
+    def test_certificate_parser_retains_all_signers_for_pin_comparison(self):
+        output = (
+            "Signer #1 certificate SHA-256 digest: "
+            + "a" * 64
+            + "\n"
+            + "Signer #2 certificate SHA-256 digest: "
+            + "b" * 64
+        )
+        self.assertEqual(
+            release.signer_certificate_digests(output), {"a" * 64, "b" * 64}
+        )
+        self.assertEqual(
+            release.signer_certificate_digests("unrecognized output"), set()
+        )
+
     def test_requires_build_number_and_rejects_untrusted_version_text(self):
         with tempfile.TemporaryDirectory() as folder:
             app = Path(folder)
