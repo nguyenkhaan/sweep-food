@@ -14,18 +14,22 @@ import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/shared/domain/nutrition_profile.dart';
+import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
+import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/nutrition_profile_controller.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
+
 
 /// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
 /// 7-Day Strip + Vertical Culinary Timeline Sáng → Trưa → Tối → Bữa phụ).
@@ -111,6 +115,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       rows.add((slot: slot, entry: null));
                     } else {
                       rows.addAll(entries.map((entry) => (slot: slot, entry: entry)));
+                      rows.add((slot: slot, entry: null));
                     }
                   }
 
@@ -123,6 +128,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     ),
                     children: [
                       const AllergyWarningBanner(),
+                      Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l10n.mealNutritionBasis)),
                       for (var i = 0; i < rows.length; i++)
                         StaggeredReveal(
                           index: i,
@@ -131,17 +137,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             entry: rows[i].entry,
                             isFirst: i == 0,
                             isLast: i == rows.length - 1,
-                            onTap: () => _assign(
-                              context, ref, selectedDay, rows[i].slot,
-                              itemId: rows[i].entry?.id,
-                            ),
-                            onClear: () {
-                              AppHaptics.light();
-                              ref.read(mealPlanControllerProvider.notifier).clear(
-                                selectedDay, rows[i].slot,
-                                itemId: rows[i].entry?.id,
-                              );
-                            },
+                            onTap: () => rows[i].entry == null
+                                ? _assign(context, ref, selectedDay, rows[i].slot)
+                                : _entryActions(rows[i].entry!),
+                            onClear: () => _entryActions(rows[i].entry!),
                           ),
                         ),
                       TextButton.icon(
@@ -198,6 +197,66 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  Future<void> _entryActions(MealPlanEntry entry) async {
+    final l10n = context.l10n;
+    final planned = entry.status == MealPlanItemStatus.planned;
+    final action = await showModalBottomSheet<String>(context: context, useSafeArea: true,
+      builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: Text(entry.dishName ?? l10n.mealSlotChosen)),
+        if (planned) ...[
+          if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
+          ListTile(leading: const Icon(AppIcons.utensils), title: Text(l10n.dishCookedThis),
+            onTap: () => Navigator.pop(context, 'cook')),
+          ListTile(leading: const Icon(AppIcons.arrowLeftRight), title: Text(l10n.mealReplaceDish),
+            onTap: () => Navigator.pop(context, 'replace')),
+          ListTile(leading: const Icon(AppIcons.calendar), title: Text(l10n.mealMove),
+            onTap: () => Navigator.pop(context, 'move')),
+          ListTile(leading: const Icon(AppIcons.arrowRight), title: Text(l10n.mealSkip),
+            onTap: () => Navigator.pop(context, 'skip')),
+        ],
+        if (entry.status == MealPlanItemStatus.skipped)
+          ListTile(title: Text(l10n.mealRestore), onTap: () => Navigator.pop(context, 'restore')),
+        if (entry.status == MealPlanItemStatus.completed)
+          Padding(padding: const EdgeInsets.all(24), child: Text(l10n.mealCompletedPreserved)),
+      ]));
+    if (action == null || !mounted) return;
+    if (!ref.read(safetyActionsAllowedProvider)) {
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+        builder: (_) => const SafetySyncBanner());
+      return;
+    }
+    try {
+      final controller = ref.read(mealPlanControllerProvider.notifier);
+      if (action == 'replace') {
+        await _assign(context, ref, entry.date, entry.slot, itemId: entry.id);
+      } else if (action == 'skip' || action == 'restore') {
+        await controller.changeSchedule(entry, status: action == 'skip'
+            ? MealPlanItemStatus.skipped : MealPlanItemStatus.planned);
+      } else if (action == 'move') {
+        final week = MealPlan.weekStartOf(entry.date);
+        final date = await showDatePicker(context: context, initialDate: entry.date,
+          firstDate: week, lastDate: week.add(const Duration(days: 6)));
+        if (date == null || !mounted) return;
+        final slot = await showModalBottomSheet<MealSlot>(context: context, useSafeArea: true,
+          builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final slot in MealSlot.values) ListTile(title: Text(slot.label(l10n)),
+              onTap: () => Navigator.pop(context, slot)),
+          ]));
+        if (slot != null && mounted) await controller.changeSchedule(entry, date: date, slot: slot);
+      } else if (action == 'cook') {
+        final preview = await ref.read(cookingControllerProvider.notifier).previewForItem(entry.id);
+        if (!mounted) return;
+        if (preview.hasMissingIngredients) {
+          await CustomUsageSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+        } else {
+          await PostCookConfirmSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+        }
+      }
+    } catch (_) {
+      if (mounted) context.showSnack(l10n.cookPreviewUnavailable);
+    }
+  }
+
   Future<void> _openSmartProposal(
     BuildContext context,
     WidgetRef ref,
@@ -234,10 +293,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final completed = ref.read(personalizationControllerProvider).mealPlan.completed;
-    final servings = completed
-        ? 1
-        : ref.read(nutritionProfileControllerProvider).profile.householdSize;
+    final servings = ref.read(nutritionProfileControllerProvider).profile.householdSize;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -788,7 +844,11 @@ class _TimelineMealRow extends StatelessWidget {
                           if (filled) ...[
                             const SizedBox(height: 2),
                             Text(
-                              l10n.servingsCount(entry!.servings.round()),
+                              '${l10n.servingsCount(entry!.servings.round())} · ${switch (entry!.status) {
+                                MealPlanItemStatus.planned => l10n.mealStatusPlanned,
+                                MealPlanItemStatus.completed => l10n.mealStatusCompleted,
+                                MealPlanItemStatus.skipped => l10n.mealStatusSkipped,
+                              }}',
                               style: context.text.bodySmall?.copyWith(
                                 color: sweep.textSecondary,
                               ),
@@ -800,9 +860,9 @@ class _TimelineMealRow extends StatelessWidget {
                     const SizedBox(width: Gap.xs),
                     if (filled)
                       IconButton(
-                        tooltip: l10n.commonDelete,
+                        tooltip: l10n.mealChooseDestination,
                         icon: Icon(
-                          AppIcons.close,
+                          AppIcons.moreVertical,
                           size: 18,
                           color: sweep.textTertiary,
                         ),

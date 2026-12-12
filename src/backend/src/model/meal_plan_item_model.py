@@ -1,17 +1,6 @@
 """Meal-plan item database model."""
 
-# Remember to run this:
-"""
-ALTER TABLE public.meal_plan_items
-DROP CONSTRAINT IF EXISTS meal_plan_items_meal_plan_id_planned_for_meal_slot_key;
-"""
-# Check the unique constraint
-"""
-SELECT conname, pg_get_constraintdef(oid)
-FROM pg_constraint
-WHERE conrelid = 'public.meal_plan_items'::regclass
-  AND contype = 'u';
-"""
+# Multiple dishes per meal are enabled by Alembic b83f21d9c604.
 from datetime import date
 from typing import TYPE_CHECKING
 from uuid import UUID

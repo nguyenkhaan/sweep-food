@@ -3428,4 +3428,101 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get allergyNoticeDetails => 'View details';
+
+  @override
+  String get cookAllReviewTitle => 'Use up these batches?';
+
+  @override
+  String get cookAllReviewBody =>
+      'The full remaining amounts below will be deducted, including any amount beyond the recipe requirements. Confirm only if you actually used them all.';
+
+  @override
+  String get cookReviewAgain =>
+      'The pantry update could not be confirmed. Close this sheet and check your pantry and cooking history before trying again.';
+
+  @override
+  String get mealChooseDestination => 'Choose a date and meal';
+
+  @override
+  String get mealDestinationHint => 'Add a dish or replace an uncooked dish.';
+
+  @override
+  String get mealUsePlannedDish => 'Use the dish already planned';
+
+  @override
+  String get mealAddDish => 'Add a dish to this meal';
+
+  @override
+  String get mealReplaceDish => 'Replace dish';
+
+  @override
+  String get mealCompletedPreserved =>
+      'Cooked dishes are kept in your history.';
+
+  @override
+  String get mealAddToPlan => 'Add to meal plan';
+
+  @override
+  String get mealSaved => 'Meal plan updated';
+
+  @override
+  String get mealStatusPlanned => 'Planned';
+
+  @override
+  String get mealStatusCompleted => 'Cooked';
+
+  @override
+  String get mealStatusSkipped => 'Skipped';
+
+  @override
+  String get mealSkip => 'Skip this dish';
+
+  @override
+  String get mealRestore => 'Plan again';
+
+  @override
+  String get mealMove => 'Change date / meal';
+
+  @override
+  String get mealNutritionBasis =>
+      'Nutrition is per person; ingredients follow cooking servings.';
+
+  @override
+  String get mealAlreadyPlanned =>
+      'These meals are already planned. Add or change individual dishes in your meal plan.';
+
+  @override
+  String get correctionTitle => 'Correct amount used';
+
+  @override
+  String get correctionHint =>
+      'Enter the total actually used from this batch. Inventory and statistics will be adjusted; the original record stays in history.';
+
+  @override
+  String get correctionCurrent => 'Recorded amount used';
+
+  @override
+  String get correctionStock => 'Currently in inventory';
+
+  @override
+  String get correctionActual => 'Actual amount used';
+
+  @override
+  String get correctionInvalid =>
+      'Enter a non-negative amount different from the current amount, within the available total.';
+
+  @override
+  String get correctionFailed =>
+      'The change could not be confirmed. Retry the same amount or close and check history before editing again.';
+
+  @override
+  String get correctionSaved => 'Amount used corrected';
+
+  @override
+  String get correctionLoadFailed =>
+      'Could not load the information needed to correct this amount.';
+
+  @override
+  String get correctionOriginalHint =>
+      'These are the original recorded amounts. Select edit to view or change the current actual amount.';
 }

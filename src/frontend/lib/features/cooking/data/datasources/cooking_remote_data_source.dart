@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/cooking/data/models/cooked_leftover_dto.dart';
+import 'package:sweepfood/features/cooking/data/models/cooking_completion_dto.dart';
+import 'package:sweepfood/features/cooking/data/models/cooking_correction_dto.dart';
 import 'package:sweepfood/features/cooking/data/models/cooking_history_dto.dart';
 import 'package:sweepfood/features/cooking/data/models/cooking_preview_dto.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
@@ -15,6 +19,35 @@ class CookingRemoteDataSource {
   CookingRemoteDataSource(this._api);
 
   final ApiClient _api;
+  final Map<String, String> _completionKeys = {};
+  final Map<String, String> _correctionKeys = {};
+
+  Future<CookingCorrectionDto> correction(
+    String sessionId,
+    String batchId,
+  ) async {
+    final json = await _api.get(ApiPaths.cookingCorrection(sessionId, batchId));
+    return CookingCorrectionDto(json as Map<String, dynamic>);
+  }
+
+  Future<void> correct(
+    String sessionId,
+    String batchId,
+    double expected,
+    double corrected,
+  ) async {
+    final body = {
+      'expected_quantity': expected,
+      'corrected_quantity': corrected,
+    };
+    final fingerprint = '$sessionId:$batchId:${jsonEncode(body)}';
+    final key = _correctionKeys.putIfAbsent(fingerprint, Idempotency.newKey);
+    await _api.post(
+      ApiPaths.cookingCorrection(sessionId, batchId),
+      body: body,
+      headers: {'Idempotency-Key': key},
+    );
+  }
 
   Future<CookingPreviewResponseDto> preview(String mealPlanItemId) async {
     final json = await _api.post(
@@ -34,19 +67,26 @@ class CookingRemoteDataSource {
     return (json as Map<String, dynamic>)['id'] as String;
   }
 
-  Future<void> completeSession(
+  Future<CookingCompletionDto> completeSession(
     String sessionId,
     CookMode mode,
     List<ConsumptionLine>? consumptions,
-  ) => _api.post(
-    ApiPaths.cookingSessionComplete(sessionId),
-    body: {
+  ) async {
+    final body = {
       'consumption_mode': mode.wire,
       if (consumptions != null)
         'consumptions': [for (final c in consumptions) c.toBody()],
-    },
-    headers: {'Idempotency-Key': Idempotency.newKey()},
-  );
+    };
+    // A retry of the same session and payload must replay the original receipt.
+    final fingerprint = '$sessionId:${jsonEncode(body)}';
+    final key = _completionKeys.putIfAbsent(fingerprint, Idempotency.newKey);
+    final json = await _api.post(
+      ApiPaths.cookingSessionComplete(sessionId),
+      body: body,
+      headers: {'Idempotency-Key': key},
+    );
+    return CookingCompletionDto.fromJson(json as Map<String, dynamic>);
+  }
 
   Future<List<PantryItemDto>> completeMock(
     CookingPreview preview,
@@ -54,14 +94,17 @@ class CookingRemoteDataSource {
     List<Map<String, dynamic>> expectedDeductions,
     List<ConsumptionLine>? consumptions,
   ) async {
-    final json = await _api.post('/mock/cooking/complete', body: {
-      'recipe_id': preview.recipeId,
-      'servings': preview.servings,
-      'consumption_mode': mode.wire,
-      'expected_deductions': expectedDeductions,
-      if (consumptions != null)
-        'consumptions': [for (final item in consumptions) item.toBody()],
-    });
+    final json = await _api.post(
+      '/mock/cooking/complete',
+      body: {
+        'recipe_id': preview.recipeId,
+        'servings': preview.servings,
+        'consumption_mode': mode.wire,
+        'expected_deductions': expectedDeductions,
+        if (consumptions != null)
+          'consumptions': [for (final item in consumptions) item.toBody()],
+      },
+    );
     final batches = (json as Map<String, dynamic>)['updated_batches'] as List;
     return [
       for (final batch in batches)

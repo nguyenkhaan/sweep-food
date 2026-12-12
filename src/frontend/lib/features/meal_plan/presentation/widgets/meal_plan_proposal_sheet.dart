@@ -6,6 +6,7 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 import 'package:sweepfood/shared/presentation/safety_diagnostic_view.dart';
 
@@ -45,11 +46,12 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
               Text(l10n.mealPlanProposalTitle, style: context.text.titleLarge),
               const SizedBox(height: Gap.sm),
               Text(l10n.mealPlanProposalReview),
+              Text(l10n.mealNutritionBasis),
               AllergyWarningBanner(warnings: proposal.asData?.value?.warnings ?? const []),
               const SizedBox(height: Gap.sm),
               Expanded(
                 child: !allowed
-                    ? Center(child: Text(l10n.safetySyncPending))
+                    ? const SafetySyncBanner()
                     : AsyncValueWidget<MealPlanProposal?>(
                   value: proposal.isLoading ? const AsyncLoading() : proposal,
                   onRetry: () => ref.read(mealPlanProposalControllerProvider.notifier).generate(widget.weekStart, widget.servings),
@@ -59,6 +61,9 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
                         onPressed: () => ref.read(mealPlanProposalControllerProvider.notifier).generate(widget.weekStart, widget.servings),
                         child: Text(l10n.safetySyncRetry),
                       ));
+                    }
+                    if (value.warnings.contains('NO_EMPTY_MEAL_SLOTS')) {
+                      return Text(l10n.mealAlreadyPlanned);
                     }
                     if (!value.canConfirm) {
                       if (value.safetyDiagnostic != null) {

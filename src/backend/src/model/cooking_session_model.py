@@ -50,6 +50,9 @@ class CookingSessionModel(TimestampedUUIDModel):
         nullable=False,
     )
     idempotency_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Immutable successful response: retries must not reconstruct historic
+    # balances from inventory that may have changed since completion.
+    completion_receipt: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

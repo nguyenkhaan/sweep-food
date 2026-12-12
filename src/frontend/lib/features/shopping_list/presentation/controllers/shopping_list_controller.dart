@@ -1,8 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/utils/result.dart';
-import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/shopping_list/data/repositories/shopping_list_repository_impl.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/cart_target.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_purchase_draft.dart';
@@ -15,7 +15,14 @@ class ShoppingListController extends _$ShoppingListController {
   @override
   Future<ShoppingList?> build() async {
     final res = await ref.watch(shoppingListRepositoryProvider).current();
-    return res.valueOrThrow;
+    final list = res.valueOrThrow;
+    // A linked shopping list follows the current plan, including cooked/skipped dishes.
+    // Fail visibly rather than presenting old quantities as current.
+    if (list?.mealPlanId != null) {
+      final refreshed = await ref.read(shoppingListRepositoryProvider).generate(mealPlanId: list!.mealPlanId!);
+      return refreshed.valueOrThrow;
+    }
+    return list;
   }
 
   ShoppingList? get _list => state.asData?.value;

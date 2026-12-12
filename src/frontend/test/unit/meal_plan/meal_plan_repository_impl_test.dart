@@ -1,17 +1,17 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:sweepfood/core/network/api_client.dart';
+import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
-import 'package:sweepfood/shared/domain/measurement_unit.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:sweepfood/core/network/api_client.dart';
-import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/features/meal_plan/data/datasources/meal_plan_remote_data_source.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -181,6 +181,7 @@ void main() {
       when(
         () => api.post(
           ApiPaths.mealPlanItems('plan-1'),
+          headers: any(named: 'headers'),
           body: any(named: 'body'),
         ),
       ).thenAnswer(
@@ -213,6 +214,7 @@ void main() {
           verify(
                 () => api.post(
                   ApiPaths.mealPlanItems('plan-1'),
+          headers: any(named: 'headers'),
                   body: captureAny(named: 'body'),
                 ),
               ).captured.single

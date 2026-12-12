@@ -19,6 +19,44 @@ void main() {
     repo = CookingRepositoryImpl(CookingRemoteDataSource(api));
   });
 
+  test('use all complete request sends matched ids without quantity', () async {
+    when(() => api.post(ApiPaths.cookingSessionComplete('session'),
+      body: any(named: 'body'), headers: any(named: 'headers')))
+        .thenAnswer((_) async => <String, dynamic>{
+          'session': {'id': 'session', 'recipe_id': 'recipe', 'status': 'COMPLETED'},
+          'consumptions': [{'inventory_batch_id': 'batch', 'quantity': 200, 'unit': 'GRAM'}],
+          'updated_batches': [{'inventory_batch_id': 'batch', 'current_quantity': 0, 'unit': 'GRAM'}],
+        });
+    final completed = await repo.complete('session', CookMode.all, consumptions: const [
+      ConsumptionLine(recipeIngredientId: 'ingredient', batchId: 'batch'),
+    ]);
+    expect(completed.isRight(), isTrue);
+    final body = verify(() => api.post(ApiPaths.cookingSessionComplete('session'),
+      body: captureAny(named: 'body'), headers: any(named: 'headers'))).captured.single;
+    expect(body, {
+      'consumption_mode': 'USE_ALL_MATCHED',
+      'consumptions': [
+        {'recipe_ingredient_id': 'ingredient', 'inventory_batch_id': 'batch'},
+      ],
+    });
+  });
+
+  test('identical completion retries retain the same idempotency key', () async {
+    final keys = <String>[];
+    when(() => api.post(ApiPaths.cookingSessionComplete('session'),
+      body: any(named: 'body'), headers: any(named: 'headers'))).thenAnswer((invocation) async {
+        keys.add((invocation.namedArguments[#headers] as Map<String, String>)['Idempotency-Key']!);
+        return {'session': {'id': 'session', 'recipe_id': 'recipe', 'status': 'COMPLETED'},
+          'consumptions': <Object>[], 'updated_batches': <Object>[]};
+      });
+    for (var i = 0; i < 2; i++) {
+      final result = await repo.complete('session', CookMode.custom, consumptions: []);
+      expect(result.isRight(), isTrue);
+    }
+    expect(keys.length, 2);
+    expect(keys[0], keys[1]);
+  });
+
   group('history()', () {
     test('maps GET /cooking/history rows to entries', () async {
       when(() => api.get(ApiPaths.cookingHistory)).thenAnswer(

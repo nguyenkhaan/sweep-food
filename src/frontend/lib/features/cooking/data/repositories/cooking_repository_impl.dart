@@ -5,6 +5,8 @@ import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/cooking/data/datasources/cooking_remote_data_source.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooked_food.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_completion.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_correction.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_history.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/cooking/domain/repositories/cooking_repository.dart';
@@ -23,6 +25,24 @@ class CookingRepositoryImpl implements CookingRepository {
   final CookingRemoteDataSource _remote;
 
   @override
+  Future<Result<CookingCorrection>> correction(
+    String sessionId,
+    String batchId,
+  ) => runGuarded(
+    () async => (await _remote.correction(sessionId, batchId)).toEntity(),
+  );
+
+  @override
+  Future<Result<void>> correct(
+    String sessionId,
+    String batchId,
+    double expected,
+    double corrected,
+  ) => runGuarded(
+    () => _remote.correct(sessionId, batchId, expected, corrected),
+  );
+
+  @override
   Future<Result<CookingPreview>> preview(String mealPlanItemId) => runGuarded(
     () async =>
         (await _remote.preview(mealPlanItemId)).toEntity(mealPlanItemId),
@@ -33,11 +53,17 @@ class CookingRepositoryImpl implements CookingRepository {
       runGuarded(() => _remote.createSession(mealPlanItemId));
 
   @override
-  Future<Result<void>> complete(
+  Future<Result<CookingCompletion>> complete(
     String sessionId,
     CookMode mode, {
     List<ConsumptionLine>? consumptions,
-  }) => guardVoid(() => _remote.completeSession(sessionId, mode, consumptions));
+  }) => runGuarded(
+    () async => (await _remote.completeSession(
+      sessionId,
+      mode,
+      consumptions,
+    )).toEntity(),
+  );
 
   @override
   Future<Result<List<PantryItem>>> completeMock(
@@ -45,12 +71,17 @@ class CookingRepositoryImpl implements CookingRepository {
     CookMode mode,
     List<Map<String, dynamic>> expectedDeductions, {
     List<ConsumptionLine>? consumptions,
-  }) => runGuarded(() async => [
-    for (final item in await _remote.completeMock(
-      preview, mode, expectedDeductions, consumptions,
-    ))
-      item.toEntity(),
-  ]);
+  }) => runGuarded(
+    () async => [
+      for (final item in await _remote.completeMock(
+        preview,
+        mode,
+        expectedDeductions,
+        consumptions,
+      ))
+        item.toEntity(),
+    ],
+  );
 
   @override
   Future<Result<PantryItem>> saveLeftover(CookedFood food) => runGuarded(

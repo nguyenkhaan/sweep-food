@@ -7,6 +7,7 @@ import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
+import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
 final mealPlanProposalControllerProvider = AsyncNotifierProvider.autoDispose<
     MealPlanProposalController, MealPlanProposal?>(MealPlanProposalController.new);
@@ -46,7 +47,7 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
       }
       final response = await ref.read(mealPlanProposalRepositoryProvider).generate(
         weekStart,
-        mp.completed ? 1 : servings,
+        servings,
         slots: mp.completed ? mp.schedule.effectiveApiSlots : null,
         plannedDates: plannedDates,
         repeatPreference: mp.completed ? mp.schedule.repeatPreference.wire : null,
@@ -71,12 +72,15 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
     state = const AsyncLoading();
     final result = await ref.read(mealPlanProposalRepositoryProvider).confirm(planId, proposal);
     if (!ref.mounted || generation != _generation ||
-        ref.read(sessionControllerProvider).asData?.value?.user.id != owner) return false;
+        ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+      return false;
+    }
     return result.fold((failure) {
       state = AsyncError(failure, StackTrace.current);
       return false;
     }, (_) {
       ref.invalidate(mealPlanControllerProvider);
+      ref.invalidate(shoppingListControllerProvider);
       state = const AsyncData(null);
       return true;
     });

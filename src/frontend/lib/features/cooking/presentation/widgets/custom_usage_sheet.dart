@@ -8,7 +8,6 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
-import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
@@ -47,12 +46,14 @@ class CustomUsageSheet extends ConsumerStatefulWidget {
 
 class _State extends ConsumerState<CustomUsageSheet> {
   bool _busy = false;
+  bool _failed = false;
 
   Future<void> _confirm() async {
+    if (_busy || _failed) return;
     setState(() => _busy = true);
     try {
       final usage = ref.read(customUsageControllerProvider(widget.preview));
-      final consumptions = [
+      final lines = [
         for (final d in widget.preview.proposedDeductions)
           if ((usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity) > 0)
           ConsumptionLine(
@@ -62,6 +63,16 @@ class _State extends ConsumerState<CustomUsageSheet> {
                 usage['${d.recipeIngredientId}|${d.batchId}'] ?? d.quantity,
           ),
       ];
+      final byBatch = <String, ConsumptionLine>{};
+      for (final line in lines) {
+        final previous = byBatch[line.batchId];
+        byBatch[line.batchId] = ConsumptionLine(
+          recipeIngredientId: previous?.recipeIngredientId ?? line.recipeIngredientId,
+          batchId: line.batchId,
+          quantity: (previous?.quantity ?? 0) + (line.quantity ?? 0),
+        );
+      }
+      final consumptions = byBatch.values.toList();
       final result = await ref
           .read(cookingControllerProvider.notifier)
           .confirm(
@@ -73,8 +84,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
       if (mounted) Navigator.of(context).pop(result);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _busy = false);
-      AppSnack.show(context, context.l10n.cookUpdateFailed);
+      setState(() { _busy = false; _failed = true; });
     }
   }
 
@@ -172,7 +182,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
                                   child: Slider(
                                     value: value,
                                     max: d.quantity == 0 ? 1 : d.quantity,
-                                    onChanged: _busy
+                                    onChanged: _busy || _failed
                                         ? null
                                         : (v) => notifier.setUsage(d, v),
                                   ),
@@ -189,6 +199,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
             ),
           ),
           Gap.gapMd,
+          if (_failed) ...[Text(context.l10n.cookReviewAgain), Gap.gapMd],
           Row(
             children: [
               Expanded(
@@ -205,7 +216,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
                   label: context.l10n.commonConfirm,
                   icon: AppIcons.check,
                   loading: _busy,
-                  onPressed: _busy ? null : _confirm,
+                  onPressed: _busy || _failed ? null : _confirm,
                 ),
               ),
             ],

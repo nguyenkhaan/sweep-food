@@ -53,6 +53,8 @@ abstract final class ApiPaths {
       '/cooking/sessions/$id/complete';
   static String cookingSessionLeftovers(String id) =>
       '/cooking/sessions/$id/leftovers';
+  static String cookingCorrection(String sessionId, String batchId) =>
+      '/cooking/sessions/$sessionId/corrections/$batchId';
   static const cookingHistory = '/cooking/history';
   static String cookingHistoryDetail(String id) => '/cooking/history/$id';
 

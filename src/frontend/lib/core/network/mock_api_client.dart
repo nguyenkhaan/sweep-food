@@ -1,3 +1,4 @@
+import 'package:sweepfood/core/error/failure.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -645,6 +646,7 @@ class MockApiClient implements ApiClient {
     if (idx < 0) {
       throw MockFixtureException('Không có meal-plan item "$itemId"');
     }
+    if (items[idx]['status'] == 'COMPLETED') throw const ConflictFailure(message: 'Completed meals cannot change');
     final updated = {...items[idx], ...body};
     items[idx] = updated;
     return updated;
@@ -679,6 +681,8 @@ class MockApiClient implements ApiClient {
   Future<Map<String, dynamic>> _generateShoppingList(
     Map<String, dynamic>? body,
   ) async {
+    final existing = _shoppingLists.where((list) => list['meal_plan_id'] == body?['meal_plan_id'] && list['status'] == 'ACTIVE').firstOrNull;
+    if (existing != null) return existing;
     final seed = await _loadKey('shopping_list') as Map<String, dynamic>;
     final items = (seed['items'] as List)
         .map(
@@ -848,6 +852,49 @@ class MockApiClient implements ApiClient {
   // against here).
 
   final _cookingSessions = <Map<String, dynamic>>[];
+  final _cookingCorrections = <String, double>{};
+  final _correctionReceipts = <String, String>{};
+
+  Future<Map<String, dynamic>> _correctionState(String sessionId, String batchId) async {
+    final history = _cookingHistory.firstWhere((row) => row['session_id'] == sessionId);
+    final lines = (history['consumptions'] as List).cast<Map<String, dynamic>>()
+        .where((row) => row['inventory_batch_id'] == batchId).toList();
+    if (lines.isEmpty) throw MockFixtureException('Cooking batch not found');
+    final original = lines.fold<double>(0, (sum, row) => sum + (row['quantity'] as num).toDouble());
+    final batch = (await _inventoryItems()).firstWhere((row) => row['id'] == batchId);
+    return {'original_quantity': original,
+      'corrected_quantity': _cookingCorrections['$sessionId:$batchId'] ?? original,
+      'current_stock': batch['current_quantity'], 'unit': lines.first['unit']};
+  }
+
+  Future<Map<String, dynamic>> _correctCooking(String sessionId, String batchId,
+      Map<String, dynamic> body, String key) async {
+    final fingerprint = '$sessionId:$batchId:${jsonEncode(body)}';
+    final previous = _correctionReceipts[key];
+    if (previous != null) {
+      if (previous != fingerprint) throw MockFixtureException('Correction key conflict');
+      return {'corrected_quantity': body['corrected_quantity']};
+    }
+    final state = await _correctionState(sessionId, batchId);
+    final expected = (body['expected_quantity'] as num).toDouble();
+    final corrected = (body['corrected_quantity'] as num).toDouble();
+    final current = (state['corrected_quantity'] as num).toDouble();
+    final stock = (state['current_stock'] as num).toDouble();
+    if ((expected - current).abs() > 1e-8 || !corrected.isFinite || corrected < 0 ||
+        corrected > current + stock || (corrected - current).abs() <= 1e-9) {
+      throw MockFixtureException('Correction conflict');
+    }
+    await _seedLedgerOnce();
+    final batch = (await _inventoryItems()).firstWhere((row) => row['id'] == batchId);
+    final after = stock + current - corrected;
+    batch['current_quantity'] = after;
+    batch['status'] = after <= 0 ? 'DEPLETED' : 'ACTIVE';
+    _recordLedger(batchId: batchId, eventType: 'CORRECTION', before: stock, after: after,
+      unit: batch['unit'], reason: 'Cooking consumption correction', cookingSessionId: sessionId);
+    _cookingCorrections['$sessionId:$batchId'] = corrected;
+    _correctionReceipts[key] = fingerprint;
+    return {'corrected_quantity': corrected};
+  }
 
   /// One canned completed session so the history screen has content without
   /// having to cook something first in the demo.
@@ -1197,6 +1244,10 @@ class MockApiClient implements ApiClient {
     if (path == ApiPaths.cookingHistory) {
       return {'items': _clone(_cookingHistory)};
     }
+    if (path.startsWith('${ApiPaths.cookingSessions}/') && path.contains('/corrections/')) {
+      final parts = path.split('/');
+      return _correctionState(parts[3], parts[5]);
+    }
     if (path.startsWith('${ApiPaths.cookingHistory}/')) {
       final id = path.substring('${ApiPaths.cookingHistory}/'.length);
       return _clone(_cookingHistoryDetail(id));
@@ -1474,6 +1525,12 @@ class MockApiClient implements ApiClient {
     }
     if (path == ApiPaths.cookingSessions) {
       return _createCookingSession(body as Map<String, dynamic>);
+    }
+    if (path.startsWith('${ApiPaths.cookingSessions}/') && path.contains('/corrections/')) {
+      final parts = path.split('/');
+      final key = headers?['Idempotency-Key'];
+      if (key == null || key.isEmpty) throw MockFixtureException('Missing correction key');
+      return _correctCooking(parts[3], parts[5], body as Map<String, dynamic>, key);
     }
     if (path.startsWith('${ApiPaths.cookingSessions}/') &&
         path.endsWith('/complete')) {

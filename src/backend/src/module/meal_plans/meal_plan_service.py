@@ -1,6 +1,6 @@
 """Ownership-safe persistence for meal plans and selected recipe slots."""
 
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.model.cooking_session_model import CookingSessionModel
-from src.model.enum_model import MealPlanItemStatus
+from src.model.enum_model import CookingSessionStatus, MealPlanItemStatus
 from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
 from src.model.recipe_model import RecipeModel
@@ -135,10 +135,26 @@ class MealPlanService:
         user_id: UUID,
         plan_id: UUID,
         body: CreateMealPlanItemRequestDTO,
+        request_id: UUID | None = None,
     ) -> MealPlanItemDTO:
         """Persist one recipe in an owned plan slot."""
         try:
             plan = await self._find_plan(user_id, plan_id, lock=True)
+            if request_id is not None:
+                request_id = uuid5(user_id, f"{plan_id}:{request_id}")
+                existing = (await self.db_session.execute(select(MealPlanItemModel).where(
+                    MealPlanItemModel.id == request_id,
+                    MealPlanItemModel.meal_plan_id == plan.id,
+                ))).scalar_one_or_none()
+                if existing is not None:
+                    if (existing.recipe_id != body.recipe_id or existing.planned_for != body.planned_for
+                            or existing.meal_slot != body.meal_slot or existing.servings != body.servings
+                            or existing.recommendation_run_id != body.recommendation_run_id):
+                        raise MealPlanConflictError("This request was already used for different values")
+                    recipe = await self._find_recipe(existing.recipe_id)
+                    response = self._to_item_dto(existing, recipe.name)
+                    await self.db_session.rollback()
+                    return response
             self._ensure_date_in_plan(plan, body.planned_for)
             recipe = await self._find_recipe(body.recipe_id)
             await self._verify_recommendation_run(user_id, body.recommendation_run_id)
@@ -152,6 +168,8 @@ class MealPlanService:
                 servings=body.servings,
                 status=MealPlanItemStatus.PLANNED,
             )
+            if request_id is not None:
+                item.id = request_id
             self.db_session.add(item)
             await self.db_session.commit()
             return self._to_item_dto(item, recipe.name)
@@ -170,7 +188,7 @@ class MealPlanService:
         try:
             plan = await self._find_plan(user_id, plan_id, lock=True)
             item = await self._find_item(plan.id, item_id, lock=True)
-            await self._ensure_item_is_unused(item)
+            await self._ensure_item_is_unused(item, cancel_planned=True)
             selected_recipe_id = (
                 body.recipe_id if body.recipe_id is not None else item.recipe_id
             )
@@ -186,6 +204,8 @@ class MealPlanService:
                 item.meal_slot = body.meal_slot
             if body.servings is not None:
                 item.servings = body.servings
+            if body.status is not None:
+                item.status = body.status
             await self.db_session.commit()
             return self._to_item_dto(item, recipe_name)
         except (HTTPException, SQLAlchemyError):
@@ -242,21 +262,22 @@ class MealPlanService:
             raise MealPlanRecipeNotFoundError()
         return recipe
 
-    async def _ensure_item_is_unused(self, item: MealPlanItemModel) -> None:
+    async def _ensure_item_is_unused(self, item: MealPlanItemModel, *, cancel_planned: bool = False) -> None:
         if item.status is MealPlanItemStatus.COMPLETED:
             raise MealPlanConflictError("Completed meal plan items cannot be changed")
-        cooking_session = (
-            await self.db_session.execute(
-                select(CookingSessionModel)
-                .where(CookingSessionModel.meal_plan_item_id == item.id)
-                .limit(1)
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
-        if cooking_session is not None:
-            raise MealPlanConflictError(
-                "Meal plan items with cooking sessions cannot be changed"
-            )
+        sessions = list((await self.db_session.execute(
+            select(CookingSessionModel).where(CookingSessionModel.meal_plan_item_id == item.id)
+            .with_for_update()
+        )).scalars().all())
+        if not cancel_planned and sessions:
+            raise MealPlanConflictError("Meal plan items with cooking sessions cannot be removed")
+        if any(session.status is CookingSessionStatus.COMPLETED for session in sessions):
+            raise MealPlanConflictError("Completed cooking history cannot be changed")
+        for session in sessions:
+            if session.status is CookingSessionStatus.PLANNED:
+                session.status = CookingSessionStatus.CANCELLED
+                session.nutrition_snapshot = {**session.nutrition_snapshot,
+                    "cancellation_reason": "MEAL_PLAN_CHANGED"}
 
     async def _verify_recommendation_run(
         self, user_id: UUID, recommendation_run_id: UUID | None

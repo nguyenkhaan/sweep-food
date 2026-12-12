@@ -10,6 +10,7 @@ abstract class ShoppingList with _$ShoppingList {
 
   const factory ShoppingList({
     required String id,
+    String? mealPlanId,
 
     /// "Từ thực đơn tuần 09/09 – 15/09 · 8 món · đối chiếu với tủ bếp"
     String? sourceLabel,

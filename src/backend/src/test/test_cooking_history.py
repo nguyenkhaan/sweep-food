@@ -325,7 +325,7 @@ def build_leftover_batch() -> InventoryBatchModel:
 
 @pytest.mark.anyio
 async def test_create_leftover_rejects_second_leftover_for_session() -> None:
-    """A retried leftover request returns 409 instead of a duplicate batch."""
+    """Different leftover values require review instead of a duplicate batch."""
     database = FakeDatabaseSession(
         results=[
             FakeScalarResult(build_completed_session()),
@@ -338,11 +338,11 @@ async def test_create_leftover_rejects_second_leftover_for_session() -> None:
         await service.create_leftover(
             USER_ID,
             SESSION_ID,
-            CreateCookedLeftoverRequestDTO(quantity=1.0, unit=MeasurementUnit.PIECE),
+            CreateCookedLeftoverRequestDTO(quantity=2.0, unit=MeasurementUnit.PIECE),
         )
 
     assert error.value.status_code == 409
-    assert error.value.detail == "Leftover already exists for this cooking session"
+    assert error.value.detail == "Leftover already exists with different values; review inventory"
     assert database.added == []
     assert database.commit_count == 0
     assert database.rollback_count == 1
@@ -367,3 +367,18 @@ async def test_history_detail_reads_at_most_the_oldest_leftover() -> None:
     assert "LIMIT" in leftover_query
     assert "ORDER BY inventory_batches.created_at" in leftover_query
     assert detail.leftover_batch_id == LEFTOVER_BATCH_ID
+
+
+@pytest.mark.anyio
+async def test_identical_leftover_retry_returns_existing_batch_without_writes():
+    from datetime import UTC, datetime
+    batch = build_leftover_batch()
+    batch.created_at = datetime.now(UTC)
+    database = FakeDatabaseSession(results=[FakeScalarResult(build_completed_session()), FakeScalarResult(batch)])
+    response = await CookingService(cast(AsyncSession, database), FEFOService()).create_leftover(
+        USER_ID, SESSION_ID, CreateCookedLeftoverRequestDTO(quantity=1, unit=MeasurementUnit.PIECE))
+    assert response.batch_id == batch.id
+    assert response.quantity == 1
+    assert database.added == []
+    assert database.commit_count == 0
+    assert database.rollback_count == 1

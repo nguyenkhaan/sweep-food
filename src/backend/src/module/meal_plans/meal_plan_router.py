@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import Header, APIRouter, Depends, Query, Response, status
 
 from src.middleware.auth_middleware import AuthenticatedUser, require_authentication
 from src.module.meal_plans.meal_plan_dependency import (
@@ -93,8 +93,11 @@ async def post_meal_plan_item(
     body: CreateMealPlanItemRequestDTO,
     user: Annotated[AuthenticatedUser, Depends(require_authentication)],
     service: Annotated[MealPlanService, Depends(get_meal_plan_service)],
+    request_id: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> MealPlanItemDTO:
     """Select one recipe for a date and meal slot."""
+    if request_id is not None:
+        return await service.add_item(user.user_id, meal_plan_id, body, request_id=request_id)
     return await service.add_item(user.user_id, meal_plan_id, body)
 
 

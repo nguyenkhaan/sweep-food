@@ -85,6 +85,7 @@ abstract class ShoppingListDto with _$ShoppingListDto {
   ShoppingList toEntity() => ShoppingList(
     id: id,
     sourceLabel: null,
+    mealPlanId: mealPlanId,
     items: [for (final i in items) i.toEntity()],
   );
 }

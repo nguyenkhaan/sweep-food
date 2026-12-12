@@ -1,11 +1,24 @@
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooked_food.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_completion.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_correction.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_history.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 
 abstract interface class CookingRepository {
+  Future<Result<CookingCorrection>> correction(
+    String sessionId,
+    String batchId,
+  );
+  Future<Result<void>> correct(
+    String sessionId,
+    String batchId,
+    double expected,
+    double corrected,
+  );
+
   /// `POST /cooking/preview` — read-only, writes nothing.
   Future<Result<CookingPreview>> preview(String mealPlanItemId);
 
@@ -13,7 +26,7 @@ abstract interface class CookingRepository {
   Future<Result<String>> createSession(String mealPlanItemId);
 
   /// `POST /cooking/sessions/{id}/complete` — deducts stock.
-  Future<Result<void>> complete(
+  Future<Result<CookingCompletion>> complete(
     String sessionId,
     CookMode mode, {
     List<ConsumptionLine>? consumptions,

@@ -43,6 +43,12 @@ class _ScalarResult:
     def scalar_one_or_none(self) -> object | None:
         return self.value
 
+    def scalars(self):
+        return self
+
+    def all(self):
+        return [] if self.value is None else [self.value]
+
 
 @dataclass
 class _MealPlanSession:
@@ -116,8 +122,10 @@ def _session() -> CookingSessionModel:
 @pytest.mark.anyio
 async def test_update_rejects_an_item_referenced_by_a_cooking_session() -> None:
     """A session reference preserves its recipe and serving snapshot from plan edits."""
+    completed = _session()
+    completed.status = CookingSessionStatus.COMPLETED
     database = _MealPlanSession(
-        [_ScalarResult(_plan()), _ScalarResult(_item()), _ScalarResult(_session())]
+        [_ScalarResult(_plan()), _ScalarResult(_item()), _ScalarResult(completed)]
     )
     service = MealPlanService(cast(AsyncSession, database))
 
@@ -385,7 +393,7 @@ async def test_plan_recipe_check_skips_snapshot_without_restrictions(monkeypatch
 
 
 @pytest.mark.anyio
-async def test_item_session_guard_reads_at_most_one_row() -> None:
+async def test_item_session_guard_locks_all_references_without_scalar_ambiguity() -> None:
     """Duplicate legacy sessions cannot turn the guard into a 500."""
     database = _MealPlanSession(
         [_ScalarResult(_plan()), _ScalarResult(_item()), _ScalarResult(_session())]
@@ -396,4 +404,78 @@ async def test_item_session_guard_reads_at_most_one_row() -> None:
         )
     guard = str(database.executed[2].compile())
     assert "cooking_sessions.meal_plan_item_id" in guard
-    assert "LIMIT" in guard
+    assert "FOR UPDATE" in guard
+    assert "LIMIT" not in guard
+
+
+@pytest.mark.anyio
+async def test_skip_and_restore_preserve_the_same_meal_item(monkeypatch):
+    async def allowed(*_args, **_kwargs):
+        return None
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_service.ensure_plan_recipe_allowed", allowed)
+    item = _item()
+    for target in (MealPlanItemStatus.SKIPPED, MealPlanItemStatus.PLANNED):
+        database = _MealPlanSession([_ScalarResult(_plan()), _ScalarResult(item),
+                                    _ScalarResult(None), _ScalarResult(_recipe())])
+        result = await MealPlanService(cast(AsyncSession, database)).update_item(
+            USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(status=target))
+        assert result.id == ITEM_ID and result.status == target
+        assert database.commit_count == 1
+
+
+def test_client_cannot_mark_a_meal_completed_without_cooking():
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        UpdateMealPlanItemRequestDTO(status="COMPLETED")
+
+
+@pytest.mark.anyio
+async def test_replacing_uncooked_dish_cancels_waiting_session(monkeypatch):
+    async def allowed(*_args, **_kwargs):
+        return None
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_service.ensure_plan_recipe_allowed", allowed)
+    waiting = _session()
+    database = _MealPlanSession([_ScalarResult(_plan()), _ScalarResult(_item()),
+                                _ScalarResult(waiting), _ScalarResult(_recipe())])
+    result = await MealPlanService(cast(AsyncSession, database)).update_item(
+        USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(servings=3))
+    assert result.servings == 3
+    assert waiting.status == CookingSessionStatus.CANCELLED
+    assert waiting.servings == 2
+    assert waiting.nutrition_snapshot["cancellation_reason"] == "MEAL_PLAN_CHANGED"
+    assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_retried_add_returns_same_owned_item_without_adding_another():
+    from uuid import uuid4, uuid5
+    request_id = uuid4()
+    item = _item()
+    item.id = uuid5(USER_ID, f"{PLAN_ID}:{request_id}")
+    database = _MealPlanSession([_ScalarResult(_plan()), _ScalarResult(item), _ScalarResult(_recipe())])
+    result = await MealPlanService(cast(AsyncSession, database)).add_item(
+        USER_ID, PLAN_ID, CreateMealPlanItemRequestDTO(recipe_id=RECIPE_ID,
+            planned_for=item.planned_for, meal_slot=item.meal_slot, servings=item.servings),
+        request_id=request_id)
+    assert result.id == item.id
+    assert database.commit_count == 0 and database.rollback_count == 1
+
+
+@pytest.mark.anyio
+async def test_retried_add_rejects_a_different_recommendation_run():
+    from uuid import uuid4, uuid5
+
+    request_id = uuid4()
+    item = _item()
+    item.id = uuid5(USER_ID, f"{PLAN_ID}:{request_id}")
+    item.recommendation_run_id = uuid4()
+    database = _MealPlanSession([_ScalarResult(_plan()), _ScalarResult(item)])
+    with pytest.raises(MealPlanConflictError):
+        await MealPlanService(cast(AsyncSession, database)).add_item(
+            USER_ID, PLAN_ID, CreateMealPlanItemRequestDTO(
+                recipe_id=RECIPE_ID, planned_for=item.planned_for,
+                meal_slot=item.meal_slot, servings=item.servings,
+                recommendation_run_id=uuid4(),
+            ), request_id=request_id,
+        )
+    assert database.commit_count == 0

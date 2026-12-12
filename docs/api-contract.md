@@ -226,6 +226,8 @@ POST /cooking/recipe-availability                      (auth) { recipe_id, servi
 POST /cooking/preview                                  (auth) { meal_plan_item_id } -> xem trước, KHÔNG ghi dữ liệu
 POST /cooking/sessions                                  (auth) { meal_plan_item_id } -> tạo session PLANNED (201), chưa trừ kho; thiếu kho không chặn tạo session
 POST /cooking/sessions/{id}/complete                    (auth, Idempotency-Key header) { consumption_mode, consumptions? } -> hoàn tất, trừ kho
+GET  /cooking/sessions/{id}/corrections/{batch_id}      (auth) -> lượng gốc, lượng hiện tại và tồn kho của lô
+POST /cooking/sessions/{id}/corrections/{batch_id}      (auth, Idempotency-Key) { expected_quantity, corrected_quantity } -> điều chỉnh lượng đã dùng
 POST /cooking/sessions/{id}/leftovers                   (auth) { quantity, unit, storage_mode?, expires_at?, note? } -> tạo batch COOKED_FOOD (201)
 GET  /cooking/history                                   (auth) -> danh sách session đã hoàn tất
 GET  /cooking/history/{id}                              (auth) -> chi tiết 1 session
@@ -234,6 +236,18 @@ GET  /cooking/history/{id}                              (auth) -> chi tiết 1 s
 **`recipe-availability` response:** `recipe_id`, `servings`, `state`, `items` và `proposed_deductions`. Mỗi item gồm `recipe_ingredient_id`, `ingredient_name`, `required_quantity`, `unit`, `available_quantity`, `missing_quantity`, `state` và `is_optional`. Các lượng có thể là `null` nếu chưa xác định, không được hiểu là 0. `state` là `sufficient`, `shortage` hoặc `unknown`; trạng thái tổng chỉ xét nguyên liệu bắt buộc. `proposed_deductions` dùng cùng cấu trúc FEFO như `preview` và có thể chỉ là phân bổ một phần khi thiếu hoặc chưa xác định; không coi nó là xác nhận có thể nấu. Kết quả là ảnh chụp tại thời điểm gọi, phải kiểm lại sau khi thay khẩu phần hoặc kho và trước khi xác nhận nấu.
 
 `consumption_mode` ∈ `EXACT|HALF|USE_ALL_MATCHED|CUSTOM`. `EXACT`/`HALF` không cần `consumptions`; `USE_ALL_MATCHED`/`CUSTOM` bắt buộc mảng `consumptions: [{ recipe_ingredient_id, inventory_batch_id, quantity? }]` (`quantity` bắt buộc khi `CUSTOM`).
+
+Với phiên hoàn tất mới, gửi lại cùng `Idempotency-Key`, session và nội dung sẽ
+trả lại kết quả đã lưu; dùng lại khóa cho session hoặc nội dung khác trả 409.
+Phiên cũ không lưu nội dung yêu cầu chỉ đối chiếu được session và chế độ nấu.
+
+Sửa tiêu thụ chỉ áp dụng cho lô đã được ghi nhận trong phiên hoàn tất của chính
+người dùng. `expected_quantity` là tổng lượng đã dùng vừa được xem; nếu dữ liệu
+đã đổi, API trả 409 để xem lại. `corrected_quantity` là tổng lượng thực tế mới,
+có thể bằng 0. Chênh lệch được ghi thành ledger `CORRECTION` gắn với phiên;
+không sửa bản ghi tiêu thụ ban đầu. Báo cáo dùng bằng chứng hạn dùng lúc nấu và
+điều chỉnh số lượng theo các bút toán sửa. Gửi lại cùng khóa và nội dung không
+ghi thêm; dùng lại khóa với nội dung khác trả 409.
 
 `CUSTOM` ghi nhận lượng thực tế đã dùng, không bắt buộc đủ định lượng công thức. Chỉ trừ các lô thuộc người dùng, khớp nguyên liệu, còn hạn, tương thích đơn vị và không vượt tồn hiện tại; bỏ các dòng 0 khỏi request. Cho phép `consumptions: []` để ghi nhận đã nấu mà không trừ kho. `EXACT`, `HALF`, `USE_ALL_MATCHED` vẫn yêu cầu đủ lượng tương ứng. Kiểm tra hồ sơ an toàn và các nguyên liệu bắt buộc chưa xác định vẫn được giữ cho mọi chế độ.
 

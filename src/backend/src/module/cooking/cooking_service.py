@@ -140,8 +140,11 @@ class CookingService:
             )
             if existing_session is not None:
                 # Idempotent retry: release the item locks, return the session.
+                # Rollback expires ORM attributes even with expire_on_commit=False.
+                # Materialize the response before rollback to avoid async lazy IO.
+                response = self.helper.to_session_dto(existing_session)
                 await self.db_session.rollback()
-                return self.helper.to_session_dto(existing_session)
+                return response
             await ensure_plan_recipe_allowed(
                 self.db_session, user_id, meal_plan_item.recipe_id
             )
@@ -207,6 +210,7 @@ class CookingService:
                 idempotency_key,
             )
             if previous_session is not None:
+                self._validate_completion_retry(previous_session, session_id, request)
                 return await self._existing_completion_response(previous_session)
 
             session_reference = await self._find_session_by_id(user_id, session_id)
@@ -220,6 +224,7 @@ class CookingService:
                 idempotency_key,
             )
             if previous_session is not None:
+                self._validate_completion_retry(previous_session, session_id, request)
                 return await self._existing_completion_response(previous_session)
             self._ensure_session_is_completable(cooking_session)
             self._ensure_session_matches_meal_plan_item(
@@ -293,6 +298,10 @@ class CookingService:
                 warning_days=self.warning_days,
             )
             meal_plan_item.status = MealPlanItemStatus.COMPLETED
+            cooking_session.completion_receipt = {
+                **completion.response.model_dump(mode="json"),
+                "_request": request.model_dump(mode="json"),
+            }
             await self.db_session.commit()
             return completion.response
         except IntegrityError as error:
@@ -319,9 +328,22 @@ class CookingService:
                 raise CookingCompletionConflictError(
                     "Leftovers can only be created for completed cooking sessions",
                 )
-            if await self._find_leftover_batch(cooking_session.id) is not None:
+            existing = await self._find_leftover_batch(cooking_session.id)
+            if existing is not None:
+                if (existing.initial_quantity == request.quantity and existing.unit == request.unit
+                        and existing.storage_mode == request.storage_mode and existing.note == request.note
+                        and (request.expires_at is None or existing.expires_at == request.expires_at)):
+                    # Recover a lost response without adding a second batch or ledger row.
+                    response = CookedLeftoverResponseDTO(
+                        batch_id=existing.id, cooking_session_id=cooking_session.id,
+                        batch_type=existing.batch_type, quantity=existing.current_quantity,
+                        unit=existing.unit, storage_mode=existing.storage_mode,
+                        expires_at=existing.expires_at, created_at=existing.created_at,
+                    )
+                    await self.db_session.rollback()
+                    return response
                 raise CookingCompletionConflictError(
-                    "Leftover already exists for this cooking session",
+                    "Leftover already exists with different values; review inventory",
                 )
             recipe = await self._find_recipe(cooking_session.recipe_id)
 
@@ -684,6 +706,19 @@ class CookingService:
         )
         return list(result.scalars().all())
 
+    @staticmethod
+    def _validate_completion_retry(
+        cooking_session: CookingSessionModel,
+        session_id: UUID,
+        request: CompleteCookingSessionRequestDTO,
+    ) -> None:
+        if cooking_session.id != session_id or cooking_session.consumption_mode != request.consumption_mode:
+            raise CookingCompletionConflictError("Idempotency key belongs to a different cooking request")
+        receipt = cooking_session.completion_receipt or {}
+        original_request = receipt.get("_request")
+        if original_request is not None and original_request != request.model_dump(mode="json"):
+            raise CookingCompletionConflictError("Idempotency key belongs to a different cooking request")
+
     async def _existing_completion_response(
         self,
         cooking_session: CookingSessionModel,
@@ -692,6 +727,8 @@ class CookingService:
             raise CookingCompletionConflictError(
                 "Idempotency key belongs to an incomplete cooking session",
             )
+        if cooking_session.completion_receipt is not None:
+            return CookingCompletionResponseDTO.model_validate(cooking_session.completion_receipt)
         consumption_result = await self.db_session.execute(
             select(CookingConsumptionModel)
             .where(CookingConsumptionModel.cooking_session_id == cooking_session.id)

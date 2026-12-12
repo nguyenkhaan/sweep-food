@@ -8,17 +8,22 @@ import 'package:sweepfood/features/cooking/data/models/cooking_preview_dto.dart'
 import 'package:sweepfood/features/cooking/data/repositories/cooking_repository_impl.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_confirmation.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cook_result.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_completion.dart';
 import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
+import 'package:sweepfood/features/cooking/presentation/controllers/cooking_history_controller.dart';
 import 'package:sweepfood/features/dishes/data/repositories/recipe_availability_repository.dart';
 import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
+import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
@@ -57,20 +62,18 @@ class CookingController extends _$CookingController {
   }
 
   void _requireSafety(int revision) {
-    if (!ref.mounted || revision != _safetyRevision || !ref.read(safetyActionsAllowedProvider)) {
+    if (!ref.mounted ||
+        revision != _safetyRevision ||
+        !ref.read(safetyActionsAllowedProvider)) {
       throw StateError('Safety preferences are not confirmed');
     }
   }
 
-  /// The backend's `/cooking/*` endpoints only accept a `meal_plan_item_id` —
-  /// there's no "cook this recipe right now" without one. The Dish-detail
-  /// "Đã nấu món này" button has no meal-plan step in its UI, so this
-  /// transparently creates a hidden item in today's plan first. **This is an
-  /// unreviewed product assumption**: auto-creating hidden meal-plan items
-  /// may affect reporting and statistics.
+  /// Review stock for the meal explicitly selected by the user.
   Future<CookingPreview> previewForDish({
     required String dishId,
     required double servings,
+    MealTarget? target,
   }) async {
     final request = ++_previewRequest;
     _reviewedPreview = null;
@@ -80,62 +83,94 @@ class CookingController extends _$CookingController {
       if (!ref.read(appConfigProvider).backend.isMock) {
         throw StateError('Local cooking requires the mock backend');
       }
-      final profile = ref.read(sessionControllerProvider).asData!.value!.user.nutritionProfile;
+      final profile = ref
+          .read(sessionControllerProvider)
+          .asData!
+          .value!
+          .user
+          .nutritionProfile;
       if (profile.diet != DietaryPreference.balanced ||
-          profile.allergies.isNotEmpty || profile.healthConditions.isNotEmpty ||
+          profile.allergies.isNotEmpty ||
+          profile.healthConditions.isNotEmpty ||
           profile.dislikedIngredients.isNotEmpty) {
-        throw StateError('Local recipe cannot be verified against safety preferences');
+        throw StateError(
+          'Local recipe cannot be verified against safety preferences',
+        );
       }
       final preview = await _buildLocalPreview(dishId, servings, request);
       _requireSafety(revision);
-      if (request != _previewRequest) throw StateError('Cooking preview is stale');
+      if (request != _previewRequest) {
+        throw StateError('Cooking preview is stale');
+      }
       _reviewedPreview = preview;
       _previewRevision = revision;
       return preview;
     }
 
-    final mealPlanRepo = ref.read(mealPlanRepositoryProvider);
-    final weekStart = MealPlan.weekStartOf(DateTime.now());
-    final planRes = await mealPlanRepo.forWeek(weekStart);
+    if (target == null) throw StateError('Choose a date and meal first');
+    final itemId = await scheduleDish(
+      dishId: dishId,
+      servings: servings,
+      target: target,
+    );
     _requireSafety(revision);
-    final plan = planRes.valueOrThrow;
-    final today = DateTime.now();
+    return previewForItem(itemId);
+  }
 
-    // Reuse this dish's still-planned item from today instead of stacking a
-    // new hidden one on every tap; otherwise take a free slot (never overwrite
-    // a meal the user planned themselves).
-    MealPlanEntry? entry;
-    for (final slot in _slotsFromNow()) {
-      final existing = plan.entryAt(today, slot);
-      if (existing != null &&
-          existing.dishId == dishId &&
-          existing.servings == servings &&
-          existing.status == MealPlanItemStatus.planned) {
-        entry = existing;
-        break;
-      }
-    }
-    if (entry == null) {
-      final freeSlot = _slotsFromNow()
-          .where((s) => plan.entryAt(today, s) == null)
-          .firstOrNull;
-      if (freeSlot == null) {
-        throw StateError('Hôm nay đã kín các bữa trong thực đơn.');
-      }
-      final entryRes = await mealPlanRepo.addEntry(
-        weekStart: plan.weekStart,
-        date: today,
-        slot: freeSlot,
-        dishId: dishId,
-        servings: servings,
-      );
-      entry = entryRes.valueOrThrow;
-    }
+  Future<MealPlan> planForDate(DateTime date) async {
+    final revision = _safetyRevision;
+    _requireSafety(revision);
+    final result = await ref
+        .read(mealPlanRepositoryProvider)
+        .forWeek(MealPlan.weekStartOf(date));
+    _requireSafety(revision);
+    return result.valueOrThrow;
+  }
 
+  Future<String> scheduleDish({
+    required String dishId,
+    required double servings,
+    required MealTarget target,
+  }) async {
+    final revision = _safetyRevision;
     _requireSafety(revision);
-    final preview = await previewForItem(entry.id);
+    final plan = await planForDate(target.date);
+    final repo = ref.read(mealPlanRepositoryProvider);
+    final chosenId = target.reuseItemId ?? target.replaceItemId;
+    final chosen = plan.entries
+        .where((entry) => entry.id == chosenId)
+        .firstOrNull;
+    if (chosenId != null &&
+        (chosen == null ||
+            chosen.status != MealPlanItemStatus.planned ||
+            !chosen.isAt(target.date, target.slot))) {
+      throw StateError('Selected meal has changed');
+    }
+    if (target.reuseItemId != null) {
+      if (chosen!.dishId != dishId || chosen.servings != servings) {
+        throw StateError('Selected recipe or servings have changed');
+      }
+      return chosen.id;
+    }
+    final result = target.replaceItemId != null
+        ? await repo.updateEntry(
+            weekStart: plan.weekStart,
+            itemId: chosen!.id,
+            dishId: dishId,
+            servings: servings,
+          )
+        : await repo.addEntry(
+            weekStart: plan.weekStart,
+            date: target.date,
+            slot: target.slot,
+            dishId: dishId,
+            servings: servings,
+          );
     _requireSafety(revision);
-    return preview;
+    final entry = result.valueOrThrow;
+    ref.invalidate(mealPlanControllerProvider);
+    ref.invalidate(shoppingListControllerProvider);
+    return entry.id;
   }
 
   /// Same as [previewForDish] but for an existing meal-plan item (M-01 →
@@ -153,7 +188,9 @@ class CookingController extends _$CookingController {
       throw StateError('Cooking preview has unknown ingredients');
     }
     _requireSafety(revision);
-    if (request != _previewRequest) throw StateError('Cooking preview is stale');
+    if (request != _previewRequest) {
+      throw StateError('Cooking preview is stale');
+    }
     _reviewedPreview = preview;
     _previewRevision = revision;
     return preview;
@@ -164,7 +201,9 @@ class CookingController extends _$CookingController {
     double servings,
     int request,
   ) async {
-    if (!servings.isFinite || servings <= 0 || servings != servings.truncateToDouble()) {
+    if (!servings.isFinite ||
+        servings <= 0 ||
+        servings != servings.truncateToDouble()) {
       throw StateError('Cooking servings are unknown');
     }
     final pantry = await ref.read(pantryListControllerProvider.future);
@@ -179,27 +218,37 @@ class CookingController extends _$CookingController {
     if (availability.recipeId != dishId ||
         availability.servings != servings ||
         availability.items.isEmpty ||
-        availability.items.any((item) => !item.isOptional && item.state == AvailabilityState.unknown)) {
+        availability.items.any(
+          (item) => !item.isOptional && item.state == AvailabilityState.unknown,
+        )) {
       throw StateError('Recipe availability is unknown');
     }
-    final required = availability.items.where((item) => !item.isOptional).toList();
-    if (availability.items.map((item) => item.id).toSet().length != availability.items.length) {
+    final required = availability.items
+        .where((item) => !item.isOptional)
+        .toList();
+    if (availability.items.map((item) => item.id).toSet().length !=
+        availability.items.length) {
       throw StateError('Recipe ingredient identity is ambiguous');
     }
-    if (required.isEmpty || required.any((item) =>
-        item.id.isEmpty ||
-        item.name.trim().isEmpty ||
-        item.requiredQuantity == null ||
-        !item.requiredQuantity!.isFinite ||
-        item.requiredQuantity! <= 0 ||
-        item.availableQuantity == null ||
-        !item.availableQuantity!.isFinite ||
-        item.availableQuantity! < 0 ||
-        item.missingQuantity == null ||
-        !item.missingQuantity!.isFinite ||
-        item.missingQuantity! < 0 ||
-        (item.state == AvailabilityState.shortage && item.missingQuantity! <= 0) ||
-        (item.state == AvailabilityState.sufficient && item.missingQuantity! != 0))) {
+    if (required.isEmpty ||
+        required.any(
+          (item) =>
+              item.id.isEmpty ||
+              item.name.trim().isEmpty ||
+              item.requiredQuantity == null ||
+              !item.requiredQuantity!.isFinite ||
+              item.requiredQuantity! <= 0 ||
+              item.availableQuantity == null ||
+              !item.availableQuantity!.isFinite ||
+              item.availableQuantity! < 0 ||
+              item.missingQuantity == null ||
+              !item.missingQuantity!.isFinite ||
+              item.missingQuantity! < 0 ||
+              (item.state == AvailabilityState.shortage &&
+                  item.missingQuantity! <= 0) ||
+              (item.state == AvailabilityState.sufficient &&
+                  item.missingQuantity! != 0),
+        )) {
       throw StateError('Recipe availability is incomplete');
     }
     final missing = [
@@ -221,12 +270,14 @@ class CookingController extends _$CookingController {
     for (final allocation in availability.proposedDeductions) {
       final ingredient = itemsById[allocation.recipeIngredientId];
       final batch = pantryById[allocation.batchId];
-      if (ingredient == null || batch == null ||
+      if (ingredient == null ||
+          batch == null ||
           allocation.masterIngredientId == null ||
           allocation.masterIngredientId != batch.ingredientId ||
           batch.status != PantryItemStatus.active ||
           (batch.daysUntilExpiry != null && batch.daysUntilExpiry! < 0) ||
-          !allocation.quantity.isFinite || allocation.quantity <= 0) {
+          !allocation.quantity.isFinite ||
+          allocation.quantity <= 0) {
         throw StateError('Recipe batch allocation is unknown');
       }
       final deduction = ProposedDeductionDto(
@@ -245,7 +296,8 @@ class CookingController extends _$CookingController {
       if (byBatch[batch.id]! > batch.quantity + 1e-8) {
         throw StateError('Recipe batch allocation exceeds stock');
       }
-      covered[ingredient.id] = (covered[ingredient.id] ?? 0) + allocation.quantity * factor;
+      covered[ingredient.id] =
+          (covered[ingredient.id] ?? 0) + allocation.quantity * factor;
       deductions.add(deduction);
       expected.add({
         'recipe_ingredient_id': allocation.recipeIngredientId,
@@ -255,11 +307,16 @@ class CookingController extends _$CookingController {
         'unit': allocation.unit,
       });
     }
-    if (missing.isEmpty && required.any((item) =>
-        ((covered[item.id] ?? 0) - item.requiredQuantity!).abs() > 1e-6)) {
+    if (missing.isEmpty &&
+        required.any(
+          (item) =>
+              ((covered[item.id] ?? 0) - item.requiredQuantity!).abs() > 1e-6,
+        )) {
       throw StateError('Recipe batch allocation is incomplete');
     }
-    if (request != _previewRequest) throw StateError('Cooking preview is stale');
+    if (request != _previewRequest) {
+      throw StateError('Cooking preview is stale');
+    }
     _localExpected = expected;
     final dish = getLocalDish(dishId);
     return CookingPreview(
@@ -294,20 +351,6 @@ class CookingController extends _$CookingController {
     return null;
   }
 
-  /// Today's slots, the one matching the current hour first.
-  static List<MealSlot> _slotsFromNow() {
-    final first = _slotForNow();
-    return [first, ...MealSlot.values.where((s) => s != first)];
-  }
-
-  static MealSlot _slotForNow() {
-    final h = DateTime.now().hour;
-    if (h < 10) return MealSlot.breakfast;
-    if (h < 15) return MealSlot.lunch;
-    if (h < 20) return MealSlot.dinner;
-    return MealSlot.snack;
-  }
-
   Future<CookResult> confirm({
     required CookingPreview preview,
     required CookMode mode,
@@ -324,17 +367,43 @@ class CookingController extends _$CookingController {
         (mode == CookMode.custom && consumptions == null)) {
       throw StateError('Cooking preview requires valid actual consumption');
     }
+    if (mode == CookMode.all) {
+      final matched = <String, ConsumptionLine>{};
+      for (final deduction in preview.proposedDeductions) {
+        if (deduction.recipeIngredientId.isEmpty) {
+          throw StateError('Matched ingredient is unavailable');
+        }
+        matched.putIfAbsent(
+          deduction.batchId,
+          () => ConsumptionLine(
+            recipeIngredientId: deduction.recipeIngredientId,
+            batchId: deduction.batchId,
+          ),
+        );
+      }
+      if (matched.isEmpty) {
+        throw StateError('No matched batches to consume');
+      }
+      consumptions = matched.values.toList();
+    }
     _reviewedPreview = null;
     String sessionId;
+    late CookingCompletion receipt;
     if (!isUuid(preview.recipeId)) {
-      if (!ref.read(appConfigProvider).backend.isMock || _localExpected == null) {
+      if (!ref.read(appConfigProvider).backend.isMock ||
+          _localExpected == null) {
         throw StateError('Mock cooking is unavailable');
       }
       final before = ref.read(pantryListControllerProvider).asData?.value;
       if (before == null) throw StateError('Pantry is unavailable');
-      final completed = await ref.read(cookingRepositoryProvider).completeMock(
-        preview, mode, _localExpected!, consumptions: consumptions,
-      );
+      final completed = await ref
+          .read(cookingRepositoryProvider)
+          .completeMock(
+            preview,
+            mode,
+            _localExpected!,
+            consumptions: consumptions,
+          );
       final updated = completed.valueOrThrow;
       if (!ref.mounted) throw StateError('Cooking controller is unavailable');
       final byId = {for (final item in before) item.id: item};
@@ -355,16 +424,33 @@ class CookingController extends _$CookingController {
         dishName: dishName.isEmpty ? preview.recipeName : dishName,
         sessionId: 'local-${DateTime.now().millisecondsSinceEpoch}',
         changes: changes,
-        updatedPantryItems: [for (final item in updated) if (item.quantity > 0) item],
-        depletedItemIds: [for (final item in updated) if (item.quantity <= 0) item.id],
-        nearExpiryUsedCount: changes.where((change) => change.nearExpiryUsed).length,
-        wasteAvoidedGrams: changes.where((change) => change.nearExpiryUsed && change.unit.isWeight)
-            .fold<double>(0, (sum, change) => sum + (change.before - change.after) *
-                (change.unit == MeasurementUnit.kilogram ? 1000 : 1)),
+        updatedPantryItems: [
+          for (final item in updated)
+            if (item.quantity > 0) item,
+        ],
+        depletedItemIds: [
+          for (final item in updated)
+            if (item.quantity <= 0) item.id,
+        ],
+        nearExpiryUsedCount: changes
+            .where((change) => change.nearExpiryUsed)
+            .length,
+        wasteAvoidedGrams: changes
+            .where((change) => change.nearExpiryUsed && change.unit.isWeight)
+            .fold<double>(
+              0,
+              (sum, change) =>
+                  sum +
+                  (change.before - change.after) *
+                      (change.unit == MeasurementUnit.kilogram ? 1000 : 1),
+            ),
       );
-      ref.read(pantryListControllerProvider.notifier).applyCookChanges(
-        updated: result.updatedPantryItems, depletedIds: result.depletedItemIds,
-      );
+      ref
+          .read(pantryListControllerProvider.notifier)
+          .applyCookChanges(
+            updated: result.updatedPantryItems,
+            depletedIds: result.depletedItemIds,
+          );
       ref.invalidate(pantryListControllerProvider);
       state = result;
       return result;
@@ -379,14 +465,16 @@ class CookingController extends _$CookingController {
         mode,
         consumptions: consumptions,
       );
-      completeRes.fold((f) => throw f, (_) {});
+      receipt = completeRes.valueOrThrow;
+      if (receipt.sessionId != sessionId) {
+        throw StateError('Cooking receipt mismatch');
+      }
     }
     _requireSafety(revision);
 
     final result = _buildResult(
       preview: preview,
-      mode: mode,
-      consumptions: consumptions,
+      receipt: receipt,
       sessionId: sessionId,
       dishName: dishName,
     );
@@ -401,66 +489,78 @@ class CookingController extends _$CookingController {
       ref.invalidate(pantryListControllerProvider);
     }
 
+    ref.invalidate(mealPlanControllerProvider);
+    ref.invalidate(shoppingListControllerProvider);
+    ref.invalidate(cookingHistoryControllerProvider);
     state = result;
     return result;
   }
 
   bool _hasUnknownRequirements(CookingPreview preview) =>
       preview.scaledIngredients.isEmpty ||
-      preview.scaledIngredients.any((ingredient) =>
-          ingredient.ingredientName.trim().isEmpty ||
-          ingredient.unit == MeasurementUnit.other ||
-          ingredient.quantity == null ||
-          !ingredient.quantity!.isFinite ||
-          ingredient.quantity! <= 0) ||
-      preview.proposedDeductions.any((deduction) =>
-          deduction.batchId.isEmpty ||
-          deduction.unit == MeasurementUnit.other ||
-          !deduction.quantity.isFinite ||
-          deduction.quantity <= 0);
+      preview.scaledIngredients.any(
+        (ingredient) =>
+            ingredient.ingredientName.trim().isEmpty ||
+            ingredient.unit == MeasurementUnit.other ||
+            ingredient.quantity == null ||
+            !ingredient.quantity!.isFinite ||
+            ingredient.quantity! <= 0,
+      ) ||
+      preview.proposedDeductions.any(
+        (deduction) =>
+            deduction.batchId.isEmpty ||
+            deduction.unit == MeasurementUnit.other ||
+            !deduction.quantity.isFinite ||
+            deduction.quantity <= 0,
+      );
 
-  /// The backend doesn't document a `/complete` response body, so the
-  /// before/after breakdown is derived from [preview]'s `proposed_deductions`
-  /// cross-referenced against the pantry list already loaded in the app.
+  /// Render only persisted amounts; FEFO may change between preview and completion.
   CookResult _buildResult({
     required CookingPreview preview,
-    required CookMode mode,
-    List<ConsumptionLine>? consumptions,
+    required CookingCompletion receipt,
     required String sessionId,
     required String dishName,
   }) {
     final pantryItems =
         ref.read(pantryListControllerProvider).asData?.value ?? const [];
-    final byId = {for (final i in pantryItems) i.id: i};
-
-    final byBatch = <String, List<ProposedDeduction>>{};
-    for (final deduction in preview.proposedDeductions) {
-      (byBatch[deduction.batchId] ??= []).add(deduction);
-    }
+    final byId = {for (final item in pantryItems) item.id: item};
     final changes = <PantryChange>[];
-    for (final entry in byBatch.entries) {
-      final deductions = entry.value;
-      final item = byId[entry.key];
-      final proposed = deductions.fold<double>(0, (sum, d) => sum + d.quantity);
-      final before = item?.quantity ?? proposed;
-      final used = switch (mode) {
-        CookMode.exact => proposed,
-        CookMode.half => proposed / 2,
-        CookMode.all => before,
-        CookMode.custom => deductions.fold<double>(
-          0, (sum, d) => sum + (_customQuantity(consumptions, d) ?? 0),
-        ),
-      };
+    for (final balance in receipt.balances) {
+      final item = byId[balance.batchId];
+      final used = receipt.consumptions
+          .where((line) => line.inventoryBatchId == balance.batchId)
+          .fold<double>(0, (sum, line) {
+            if (line.unit != balance.unit ||
+                !line.quantity.isFinite ||
+                line.quantity < 0) {
+              throw StateError('Invalid persisted consumption');
+            }
+            return sum + line.quantity;
+          });
       if (used == 0) continue;
-      final after = (before - used).clamp(0, double.infinity).toDouble();
-      changes.add(PantryChange(
-        name: item?.name ?? 'Nguyên liệu',
-        unit: item?.unit ?? deductions.first.unit,
-        before: before,
-        after: after,
-        nearExpiryUsed: item?.isNearExpiry() ?? false,
-        pantryItemId: entry.key,
-      ));
+      changes.add(
+        PantryChange(
+          name:
+              item?.name ??
+              preview.scaledIngredients
+                  .where(
+                    (ingredient) => receipt.consumptions.any(
+                      (line) =>
+                          line.inventoryBatchId == balance.batchId &&
+                          line.recipeIngredientId ==
+                              ingredient.recipeIngredientId,
+                    ),
+                  )
+                  .firstOrNull
+                  ?.ingredientName ??
+              preview.recipeName,
+          unit: balance.unit,
+          before: balance.quantity + used,
+          after: balance.quantity,
+          nearExpiryUsed: item?.isNearExpiry() ?? false,
+          pantryItemId: balance.batchId,
+        ),
+      );
     }
 
     final updatedPantryItems = <PantryItem>[];
@@ -471,7 +571,7 @@ class CookingController extends _$CookingController {
       if (c.after <= 0) {
         depletedIds.add(item.id);
       } else {
-        updatedPantryItems.add(item.copyWith(quantity: c.after));
+        updatedPantryItems.add(item.copyWith(quantity: c.after, unit: c.unit));
       }
     }
 
@@ -496,19 +596,5 @@ class CookingController extends _$CookingController {
       nearExpiryUsedCount: nearExpiryUsedCount,
       wasteAvoidedGrams: wasteAvoidedGrams,
     );
-  }
-
-  double? _customQuantity(
-    List<ConsumptionLine>? consumptions,
-    ProposedDeduction d,
-  ) {
-    if (consumptions == null) return null;
-    for (final c in consumptions) {
-      if (c.batchId == d.batchId &&
-          c.recipeIngredientId == d.recipeIngredientId) {
-        return c.quantity;
-      }
-    }
-    return null;
   }
 }
