@@ -7,9 +7,12 @@ import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_s
 import 'package:sweepfood/features/personalization/presentation/widgets/food_3d_icon.dart';
 
 class QuickIngredientSuggestion {
-  const QuickIngredientSuggestion(this.label, this.foodIconKey);
+  const QuickIngredientSuggestion(this.label, this.foodIconKey, {required this.displayLabel});
+  /// Canonical value saved in the profile and matched against the catalog.
   final String label;
   final String foodIconKey;
+  /// Localized text shown to the user; never persisted as the canonical value.
+  final String displayLabel;
 }
 
 /// Ingredient picker with catalog autocomplete + Vietnamese quick-add chips.
@@ -51,9 +54,25 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
   void _submit([String? raw]) {
     final text = (raw ?? _controller.text).trim();
     if (text.isEmpty) return;
-    widget.onAdd(text);
+    var value = text;
+    if (raw == null) {
+      for (final quick in widget.quickSuggestions) {
+        if (quick.displayLabel.toLowerCase() == text.toLowerCase()) {
+          value = quick.label;
+          break;
+        }
+      }
+    }
+    widget.onAdd(value);
     _controller.clear();
     setState(() => _query = '');
+  }
+
+  String _displayLabelFor(String item) {
+    for (final quick in widget.quickSuggestions) {
+      if (quick.label.toLowerCase() == item.toLowerCase()) return quick.displayLabel;
+    }
+    return item;
   }
 
   @override
@@ -101,7 +120,7 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
                   controller: _controller,
                   textInputAction: TextInputAction.done,
                   onChanged: (v) => setState(() => _query = v.trim()),
-                  onSubmitted: _submit,
+                  onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     hintText: widget.hintText,
                     prefixIcon: const Icon(AppIcons.search, size: 18),
@@ -153,7 +172,7 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
             children: [
               for (final item in widget.selectedItems)
                 InputChip(
-                  label: Text(item),
+                  label: Text(_displayLabelFor(item)),
                   selected: true,
                   onDeleted: () => widget.onRemove(item),
                 ),
@@ -163,7 +182,7 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
                 ))
                   ActionChip(
                     avatar: Food3dIcon(quick.foodIconKey, size: 18),
-                    label: Text('${quick.label} +'),
+                    label: Text('${quick.displayLabel} +'),
                     onPressed: () => widget.onAdd(quick.label),
                   ),
             ],

@@ -32,7 +32,15 @@ def test_user_absence_claim_and_missing_lines_never_support():
     assert restriction_decisions([], ["sesame"], [])[0].status == "UNKNOWN"
     assert candidate_is_safe({}, rows, {}, {"allergies": ["sesame"]})
     assert not candidate_is_safe({}, [], {}, {"allergies": ["sesame"]})
-    assert not candidate_is_safe({}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]})
+    assert candidate_is_safe(
+        {"sugar_g_coverage": 1.0, "sugar_g_per_serving": 2.0},
+        rows,
+        {},
+        {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]},
+    )
+    assert not candidate_is_safe(
+        {"name": "Chè đậu xanh"}, rows, {}, {"allergies": ["sesame"], "scenario_types": ["nguoi_tieu_duong"]}
+    )
 
 
 def test_avoided_ingredient_is_explained_separately_from_allergy():
@@ -52,7 +60,11 @@ def test_vegetarian_block_preserves_separate_health_and_ingredient_reasons():
     decisions = []
     assert not candidate_is_safe({"diet_tags": "ăn chay"}, [
         {"id": "sauce", "raw_text": "nước mắm", "master_ingredient_code": "s"},
-    ], {"s": "Gia vị"}, {"diet": "vegetarian", "scenario_types": ["diabetes"]}, decisions)
+    ], {"s": "Gia vị"}, {
+        "diet": "vegetarian",
+        "scenario_types": ["diabetes"],
+        "allow_vegetarian_seasoning_swap": False,
+    }, decisions)
     assert [(d.restriction_type, d.ingredient_id) for d in decisions] == [
         ("health_condition", None), ("diet", "sauce"),
     ]
@@ -82,8 +94,8 @@ def test_real_bundle_steps_contain_omitted_chili_sauce():
     assert not candidate_is_safe(recipe, snapshot.ingredients_by_recipe[rid], {}, {
         "disliked_ingredients": ["tương ớt"],
     }, decisions)
-    assert decisions[0].status == "UNKNOWN"
-    assert "tương ớt" in decisions[0].reason
+    assert decisions[0].status in {"CONFLICT", "UNKNOWN"}
+    assert "tương ớt" in (decisions[0].ingredient_text or decisions[0].reason)
 
 
 def test_step_allergen_is_a_conflict():

@@ -15,9 +15,10 @@ Authoritative feature ordering matching metadata.json:
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Any
 
-from AI.catalog.master_index import get_effective_codes
+from AI.catalog.master_index import expiring_grams, get_effective_codes
 from AI.ingredient_names import extract_pantry_name_aliases
 
 FEATURE_COLS: list[str] = [
@@ -36,7 +37,6 @@ MONOTONE_CONSTRAINTS: list[int] = [1, -1, 1, -1, 1, 1, 0, 0, -1]
 
 CORE_ROLES: tuple[str, ...] = ("core",)
 SUBSTANTIVE_ROLES: tuple[str, ...] = ("core", "secondary", "liquid_base")
-URGENT_HOURS: float = 24.0
 PRESENCE_RATIO: float = 0.35
 
 KCAL_CLIP: tuple[float, float] = (50.0, 1500.0)
@@ -55,6 +55,13 @@ def _clip(value: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, value))
 
 
+@dataclass(slots=True)
+class _RescuePool:
+    codes: set[str]
+    aliases: set[str]
+    remaining_g: float
+
+
 def pantry_index(
     items: list[dict[str, Any]],
 ) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
@@ -69,19 +76,16 @@ def pantry_index(
         name = (item.get("name") or "").strip().lower()
         raw_grams = item.get("quantity_g")
         grams = math.inf if raw_grams is None else (_num(raw_grams, 0.0) or 0.0)
-        hours = _num(item.get("hours_to_expire"), 999.0)
-        is_urgent = (
-            not item.get("is_staple") and hours is not None and hours <= URGENT_HOURS
-        )
+        expiring = expiring_grams(item)
         for code in get_effective_codes(item):
             by_code[code] = by_code.get(code, 0.0) + grams
-            if is_urgent:
-                urgent[f"code:{code}"] = urgent.get(f"code:{code}", 0.0) + grams
+            if expiring:
+                urgent[f"code:{code}"] = urgent.get(f"code:{code}", 0.0) + expiring
         for alias in extract_pantry_name_aliases(name) | {name}:
             if alias:
                 by_name[alias] = by_name.get(alias, 0.0) + grams
-                if is_urgent:
-                    urgent[alias] = urgent.get(alias, 0.0) + grams
+                if expiring:
+                    urgent[alias] = urgent.get(alias, 0.0) + expiring
     return by_name, by_code, urgent
 
 
@@ -119,7 +123,18 @@ def extract_contextual_features(
         servings = 4.0
     scale = household / servings
 
-    by_name, by_code, urgent = pantry_index(pantry.get("items", []))
+    items = pantry.get("items", [])
+    by_name, by_code, _ = pantry_index(items)
+    # Multiple recipe lines can draw from the same batch through different aliases.
+    # Give each urgent stock entry one budget for this recipe, not one per match.
+    rescue_pools = []
+    for item in items:
+        grams = expiring_grams(item)
+        if grams > 0:
+            name = (item.get("name") or "").strip().lower()
+            rescue_pools.append(_RescuePool(
+                get_effective_codes(item), extract_pantry_name_aliases(name) | {name}, grams,
+            ))
 
     core_req = core_have = 0.0
     sec_req = sec_have = 0.0
@@ -153,14 +168,18 @@ def extract_contextual_features(
             shopping_gap += 1
 
         name = (ing.get("cleaned_name") or "").strip().lower()
-        if urgent:
+        if rescue_pools:
             aliases = extract_pantry_name_aliases(name) | {name}
             code = str(ing.get("master_ingredient_code") or "").strip()
-            urgent_available = max(
-                urgent.get(f"code:{code}", 0.0),
-                max((urgent.get(alias, 0.0) for alias in aliases), default=0.0),
-            )
-            rescue_g += min(required, urgent_available)
+            remaining = required
+            for pool in rescue_pools:
+                if pool.remaining_g > 0 and (code in pool.codes or not pool.aliases.isdisjoint(aliases)):
+                    used = min(remaining, pool.remaining_g)
+                    pool.remaining_g -= used
+                    rescue_g += used
+                    remaining -= used
+                    if remaining <= 0:
+                        break
 
     kcal = _num(recipe.get("calories_per_serving"), 0.0) or 0.0
     protein = _num(recipe.get("protein_per_serving"), 0.0) or 0.0

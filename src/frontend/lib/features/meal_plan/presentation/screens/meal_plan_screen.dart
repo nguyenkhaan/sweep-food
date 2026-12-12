@@ -123,75 +123,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     ),
                     children: [
                       const AllergyWarningBanner(),
-                      TactileCard(
-                        color: cs.primaryContainer,
-                        borderColor: cs.primary.withValues(alpha: 0.35),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Gap.md,
-                          vertical: Gap.sm + 2,
-                        ),
-                        onTap: plan.id == null
-                            ? null
-                            : () => _openSmartProposal(
-                                context,
-                                ref,
-                                plan.id!,
-                                plan.weekStart,
-                              ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: cs.primary,
-                                borderRadius: Radii.brMd,
-                              ),
-                              child: Icon(
-                                AppIcons.sparkles,
-                                size: 19,
-                                color: cs.onPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: Gap.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n.mealPlanProposalButton,
-                                    style: context.text.titleSmall?.copyWith(
-                                      color: cs.onPrimaryContainer,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  Text(
-                                    ref
-                                            .watch(
-                                              personalizationControllerProvider,
-                                            )
-                                            .mealPlan
-                                            .completed
-                                        ? 'Đã cá nhân hóa · Chạm để tạo nhanh'
-                                        : 'Thiết lập nhanh 1 lần theo mục tiêu của bạn',
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: cs.onPrimaryContainer.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              AppIcons.chevronRight,
-                              size: 18,
-                              color: cs.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Gap.gapSm,
                       for (var i = 0; i < rows.length; i++)
                         StaggeredReveal(
                           index: i,
@@ -213,6 +144,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             },
                           ),
                         ),
+                      TextButton.icon(
+                        onPressed: plan.id == null
+                            ? null
+                            : () => _openSmartProposal(context, ref, plan.id!, plan.weekStart),
+                        icon: const Icon(AppIcons.sparkles, size: 18),
+                        label: Text(l10n.mealPlanProposalButton),
+                      ),
                     ],
                   );
                 },

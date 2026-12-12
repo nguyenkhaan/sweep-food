@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import cast
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
@@ -136,9 +137,15 @@ class _FakeEngine:
     def __init__(self, response: EngineResult) -> None:
         self.response = response
         self.requests: list[RecommendationRequestDTO] = []
+        self.profile_contexts: list[dict[str, object] | None] = []
 
-    def recommend(self, request: RecommendationRequestDTO) -> EngineResult:
+    def recommend(
+        self,
+        request: RecommendationRequestDTO,
+        profile_context: dict[str, object] | None = None,
+    ) -> EngineResult:
         self.requests.append(request)
+        self.profile_contexts.append(profile_context)
         return self.response
 
 
@@ -462,6 +469,7 @@ async def test_batches_of_one_ingredient_reach_the_engine_as_one_item() -> None:
     assert len(items) == 1
     assert items[0].quantity_g == 600
     assert items[0].hours_to_expire == 10
+    assert items[0].expiring_g == 400
     assert items[0].code == "7001"
 
 
@@ -529,14 +537,58 @@ async def test_items_without_saved_stock_keep_client_urgency_for_rescue() -> Non
     response = await service.recommend(
         USER_ID,
         RecommendationRequestDTO(
-            items=[{"name": "Spinach", "quantity_g": 200, "hours_to_expire": 6}]
+            items=[
+                {"name": "Spinach", "quantity_g": 100, "hours_to_expire": 2},
+                {"name": "Spinach", "quantity_g": 200, "hours_to_expire": 200},
+            ]
         ),
     )
 
     detail = response.items[0].rescued_details[0]
-    assert detail.rescued_g == 200
-    assert detail.expiring_g == 200
-    assert detail.expires_at == NOW + timedelta(hours=6)
+    assert detail.rescued_g == 100
+    assert detail.expiring_g == 100
+    assert detail.expires_at == NOW + timedelta(hours=2)
+
+
+@pytest.mark.anyio
+async def test_unknown_urgent_stock_does_not_report_guessed_rescue_grams() -> None:
+    session = _Session(recipes=[_Recipe(RECIPE_ONE_ID, "Canh rau")])
+    recommendation = replace(
+        _engine_item(RECIPE_ONE_ID, 1.0),
+        rescued_requirements=[EngineRescuedItem(name="Spinach", required_g=300.0)],
+    )
+    fake_engine = _FakeEngine(
+        replace(_empty_result(), status="success", recommendations=[recommendation])
+    )
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, fake_engine), clock=lambda: NOW,
+    )
+    response = await service.recommend(
+        USER_ID,
+        RecommendationRequestDTO(items=[{"name": "Spinach", "hours_to_expire": 6}]),
+    )
+    assert response.items[0].rescued_details == []
+
+
+@pytest.mark.anyio
+async def test_expired_saved_stock_is_found_through_unambiguous_catalog_alias() -> None:
+    session = _Session(
+        recipes=[],
+        inventory_expiries=[_batch_row(300, timedelta(hours=-1), name="bí đao (bí xanh)", source_code="42")],
+    )
+    engine = _FakeEngine(_empty_result())
+    engine.snapshot = SimpleNamespace(
+        master_alias_index={"bí xanh": ("42",)},
+        master_by_code={"42": {"id": "master-42"}},
+    )
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, engine), clock=lambda: NOW,
+    )
+    response = await service.recommend(
+        USER_ID,
+        RecommendationRequestDTO(items=[{"name": "bí xanh", "quantity_g": 300}]),
+    )
+    assert response.request.items == []
 
 
 class _EngineRecommendationWithFitReasons(EngineRecommendation):
@@ -636,6 +688,7 @@ async def test_empty_result_with_non_empty_pantry_emits_filter_warning() -> None
             _empty_result(),
             status="empty",
             message="Không tìm thấy món phù hợp với hồ sơ dinh dưỡng hiện tại.",
+            empty_reason="filtered",
             safety_diagnostic={
                 "recipe_id": "recipe-1",
                 "decisions": [{
@@ -664,6 +717,20 @@ async def test_empty_result_with_non_empty_pantry_emits_filter_warning() -> None
         response.analysis.summary
         == "Không tìm thấy món phù hợp với hồ sơ dinh dưỡng hiện tại."
     )
+
+
+@pytest.mark.anyio
+async def test_unmatched_pantry_is_not_reported_as_filtered() -> None:
+    session = _Session(recipes=[])
+    engine = _FakeEngine(replace(_empty_result(), empty_reason="no_candidates"))
+    service = RecommendationAIService(
+        cast(AsyncSession, session), cast(RecommendationEngine, engine), clock=lambda: NOW,
+    )
+    response = await service.recommend(
+        USER_ID, RecommendationRequestDTO(items=[{"name": "unknown", "quantity_g": 100}]),
+    )
+    assert "NO_CANDIDATE_MATCH" in response.warnings
+    assert "NO_MATCH_AFTER_FILTERS" not in response.warnings
 
 
 @pytest.mark.anyio

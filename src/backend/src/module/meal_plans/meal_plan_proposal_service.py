@@ -1,5 +1,5 @@
 """Read-only meal proposals and atomic, revalidated confirmation."""
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from math import isfinite
 from uuid import UUID
 
@@ -9,19 +9,39 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.snapshot import load_snapshot
+from AI.catalog.snapshot import get_catalog_snapshot, load_snapshot
 from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
+from AI.recommendation.dispatch_router import (
+    build_stratified_solver_pool,
+    normalize_stock_expiry,
+    normalize_stock_quantity_g,
+)
 from AI.recommendation.engine import RecommendationEngine
+from AI.recommendation.profile_reranker import compute_profile_adjustment
 from AI.recommendation.restriction_decisions import safety_detail, safety_diagnostic
-from AI.recommendation.scenario_rules import candidate_is_safe
+from AI.recommendation.scenario_rules import (
+    candidate_is_safe,
+    evaluate_candidate_restrictions,
+)
 from src.core.setting import AI_MODEL_PATH
-from src.model.enum_model import InventoryBatchStatus, InventoryBatchType, MealPlanItemStatus
+from src.model.enum_model import (
+    InventoryBatchStatus,
+    InventoryBatchType,
+    MealPlanItemStatus,
+)
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
-from src.module.meal_plans.meal_plan_dto import ConfirmProposalRequestDTO, MealPlanProposalDTO, MealPlanProposalRequestDTO
+from src.module.meal_plans.meal_plan_dto import (
+    ConfirmProposalRequestDTO,
+    MealPlanProposalDTO,
+    MealPlanProposalRequestDTO,
+)
 from src.module.meal_plans.meal_plan_safety import load_plan_profile
+from src.module.safety_dto import CulinaryAdaptationDTO
+
 
 def _style_matches(recipe, rows, needs, available_codes, styles):
     """Weak catalog-based taste proxies; none are dietary or price guarantees."""
@@ -73,35 +93,45 @@ class MealPlanProposalService:
 
     async def propose(self, user_id: UUID, body: MealPlanProposalRequestDTO) -> MealPlanProposalDTO:
         profile = await load_plan_profile(self.session, user_id)
-        snapshot = await load_snapshot(self.session)
+        snapshot = await get_catalog_snapshot(self.session)
         result = await self.session.execute(select(InventoryBatchModel, MasterIngredientModel).join(MasterIngredientModel, InventoryBatchModel.master_ingredient_id == MasterIngredientModel.id).where(InventoryBatchModel.user_id == user_id, InventoryBatchModel.status == InventoryBatchStatus.ACTIVE, InventoryBatchModel.batch_type == InventoryBatchType.RAW_INGREDIENT, InventoryBatchModel.current_quantity > 0))
+        now = datetime.now(UTC)
         stock = []
         pantry = []
         warnings = []
         for batch, master in result.all():
-            if not master.source_code or batch.expires_at is None:
+            if not master.source_code:
                 warnings.append("UNKNOWN_STOCK_EXCLUDED")
                 continue
-            expiry = batch.expires_at
-            if expiry.tzinfo is None:
-                expiry = expiry.replace(tzinfo=UTC)
-            if expiry <= datetime.now(UTC):
-                continue
-            stock.append(Stock(str(master.source_code), batch.unit.value, batch.current_quantity, expiry.astimezone(UTC).date()))
-            pantry.append({"name": master.name, "master_ingredient_code": str(master.source_code), "quantity_g": batch.current_quantity if batch.unit.value == "GRAM" else 0, "hours_to_expire": max(0, (expiry - datetime.now(UTC)).total_seconds() / 3600)})
+            if batch.expires_at is not None:
+                expiry = batch.expires_at if batch.expires_at.tzinfo is not None else batch.expires_at.replace(tzinfo=UTC)
+                if expiry <= now:
+                    continue
+            hours_to_expire, expires_on = normalize_stock_expiry(batch.expires_at, now)
+            stock.append(Stock(str(master.source_code), batch.unit.value, batch.current_quantity, expires_on))
+            pantry.append({
+                "name": master.name,
+                "master_ingredient_code": str(master.source_code),
+                "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value),
+                "hours_to_expire": hours_to_expire,
+            })
         return await run_in_threadpool(self._solve, snapshot, profile, stock, pantry, body, warnings)
 
     @staticmethod
     def _solve(snapshot, profile, stock, pantry, body, warnings):
         if profile.get("allergies"):
             warnings = [*warnings, "ALLERGEN_CHECK_REQUIRED"]
+        if any(s in SUPPORTED_HEALTH_CONDITIONS for s in (profile.get("scenario_types") or [])):
+            warnings = [*warnings, "HEALTH_CONDITION_GUIDANCE_ONLY"]
         engine = RecommendationEngine(snapshot, model_path=AI_MODEL_PATH)
-        candidates, needs = [], []
+        candidates, needs, adaptations_list, tiers_list = [], [], [], []
         blocked_diagnostic = None
         for recipe in snapshot.recipes:
             rows = snapshot.ingredients_by_recipe.get(str(recipe.get("id")), [])
-            decisions = []
-            if not candidate_is_safe(recipe, rows, engine.categories_map, profile, decisions):
+            ok, decisions, adaptations, tier = evaluate_candidate_restrictions(
+                recipe, rows, engine.categories_map, profile
+            )
+            if not ok:
                 if decisions and blocked_diagnostic is None:
                     blocked_diagnostic = safety_diagnostic(str(recipe.get("id")), decisions)
                 continue
@@ -109,26 +139,39 @@ class MealPlanProposalService:
             if req is not None:
                 candidates.append(recipe)
                 needs.append(req)
+                adaptations_list.append(adaptations)
+                tiers_list.append(tier)
         if not candidates:
             return MealPlanProposalDTO(status="INFEASIBLE", items=[], warnings=sorted(set(warnings + ["NO_ACCOUNTABLE_SAFE_RECIPES"])), safety_diagnostic=blocked_diagnostic)
         scores, _ = engine.ranker.score_candidates({"items": pantry, "household_size": body.servings, "scenario_type": profile["scenario_type"]}, candidates, snapshot.ingredients_by_recipe)
-        styles = set(body.cooking_styles or [])
-        loved = {s.strip().casefold() for s in (body.loved_ingredients or []) if s.strip()}
+        p_ctx = dict(profile.get("personalization_context") or {})
+        if body.cooking_styles:
+            p_ctx["cooking_styles"] = list(body.cooking_styles)
+        if body.loved_ingredients:
+            p_ctx["loved_ingredients"] = list(body.loved_ingredients)
+        if body.target_daily_kcal is not None:
+            p_ctx["target_daily_kcal"] = body.target_daily_kcal
+        if body.target_daily_protein_g is not None:
+            p_ctx["target_daily_protein_g"] = body.target_daily_protein_g
+        diet = str(profile.get("diet") or "balanced").strip().lower()
         available_codes = {batch.code for batch in stock}
         boosted_scores = []
         lunch_scores = []
+        fit_reasons_list = []
         for idx, recipe in enumerate(candidates):
             rows = snapshot.ingredients_by_recipe.get(str(recipe.get("id")), [])
-            # At most five score points after the optimizer's x100 scaling.
-            style_score = _style_matches(recipe, rows, needs[idx], available_codes, styles)
-            s = float(scores[idx]) + 0.05 * style_score / max(1, len(styles))
-            if loved and any(
-                str(row.get(key) or "").strip().casefold() in loved
-                for row in rows
-                for key in ("cleaned_name", "master_ingredient_name", "name")
-            ):
-                s += 0.02
-            boosted_scores.append(s)
+            missing_cnt = len({code for code, _ in needs[idx]} - available_codes)
+            delta_profile, fit_reasons = compute_profile_adjustment(
+                recipe,
+                rows,
+                engine.categories_map,
+                diet=diet,
+                profile_ctx=p_ctx,
+                adaptations=adaptations_list[idx],
+                missing_count=missing_cnt,
+            )
+            boosted_scores.append(float(scores[idx]) + delta_profile)
+            fit_reasons_list.append(fit_reasons)
             text = " ".join(str(recipe.get(k) or "").casefold() for k in (
                 "name", "cooking_method", "dish_type", "diet_tags",
             ))
@@ -139,10 +182,16 @@ class MealPlanProposalService:
             )
             lunch_scores.append(int(any(term in text for term in terms)))
 
-        ordered = sorted(range(len(candidates)), key=lambda i: boosted_scores[i], reverse=True)
-        if len(ordered) > 50:
-            ordered = ordered[:50]
-            warnings.append("CANDIDATES_LIMITED_TO_TOP_50")
+        ordered = build_stratified_solver_pool(
+            candidates,
+            boosted_scores,
+            tiers_list,
+            snapshot.ingredients_by_recipe,
+            pantry,
+            k=64,
+        )
+        if len(candidates) > len(ordered):
+            warnings.append("CANDIDATES_LIMITED_TO_STRATIFIED_64")
 
         recipe_nutrition = [_nutrition(candidates[i]) for i in ordered]
         has_partial_nutrition = any(value is None for value in recipe_nutrition)
@@ -165,6 +214,16 @@ class MealPlanProposalService:
             recipe_nutrition=recipe_nutrition,
             lunch_scores=[lunch_scores[i] for i in ordered],
         )
+        idx_by_recipe_id = {str(candidates[i]["id"]): i for i in ordered}
+        for item in items:
+            c_idx = idx_by_recipe_id.get(str(item["recipe_id"]))
+            if c_idx is not None:
+                item["personalization_tier"] = tiers_list[c_idx]
+                item["fit_reasons"] = fit_reasons_list[c_idx]
+                item["adaptations"] = [
+                    CulinaryAdaptationDTO(**a.model_dump())
+                    for a in adaptations_list[c_idx]
+                ]
         warnings.append("PURCHASES_MAY_BE_REQUIRED")
         return MealPlanProposalDTO(status=status, items=items, warnings=sorted(set(warnings)))
 

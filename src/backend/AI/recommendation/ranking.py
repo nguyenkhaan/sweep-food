@@ -58,12 +58,12 @@ def select_urgent_round_robin(
     """Interleave recommendations across urgent expiring items to prevent starvation."""
     urgent_pantry_items = sorted(
         [
-            it
-            for it in pantry_items
+            it for it in pantry_items
             if not it.get("is_staple")
-            and float(it.get("hours_to_expire") or 999.0) <= 24.0
+            and it.get("hours_to_expire") is not None
+            and 0 <= float(it["hours_to_expire"]) <= 24.0
         ],
-        key=lambda x: float(x.get("hours_to_expire") or 999.0),
+        key=lambda x: float(x["hours_to_expire"]),
     )
 
     if len(urgent_pantry_items) < 2:

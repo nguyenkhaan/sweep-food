@@ -1,9 +1,8 @@
 """Proposal confirmation revalidates ownership, safety and atomicity."""
-from datetime import date
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import cast
 from types import SimpleNamespace
+from typing import cast
 from uuid import uuid4
 
 import pytest
@@ -11,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from AI.meal_planning.optimizer import Stock, requirements, solve
-from src.model.enum_model import MeasurementUnit
+from src.model.enum_model import MealSlot, MeasurementUnit
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.meal_plan_item_model import MealPlanItemModel
@@ -19,15 +18,17 @@ from src.model.recipe_ingredient_model import RecipeIngredientModel
 from src.model.recipe_model import RecipeModel
 from src.module.cooking.cooking_helper import CookingHelper
 from src.module.inventory.inventory_service import InventoryService
+from src.module.meal_plans.meal_plan_dto import (
+    ConfirmProposalRequestDTO,
+    MealPlanProposalRequestDTO,
+)
+from src.module.meal_plans.meal_plan_proposal_service import (
+    MealPlanProposalService,
+    _nutrition,
+    _style_matches,
+)
 from src.module.shopping_lists.shopping_service import ShoppingService
 from src.service.fefo_service import FEFOService
-
-from src.model.enum_model import MealSlot
-from src.module.meal_plans.meal_plan_dto import ConfirmProposalRequestDTO
-from src.module.meal_plans.meal_plan_proposal_service import (
-    MealPlanProposalService, _nutrition, _style_matches,
-)
-from src.module.meal_plans.meal_plan_dto import MealPlanProposalRequestDTO
 
 
 def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
@@ -36,7 +37,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
     monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *args, **kwargs: SimpleNamespace(
         ranker=ranker, categories_map={},
     ))
-    monkeypatch.setattr(f"{module}.candidate_is_safe", lambda *args: True)
+    monkeypatch.setattr(f"{module}.evaluate_candidate_restrictions", lambda *args: (True, [], [], "FIT"))
     monkeypatch.setattr(f"{module}.requirements", lambda *args: {("x", "GRAM"): 1})
     captured = {}
 
@@ -50,6 +51,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
         recipes=[{
             "id": "r", "name": "Recipe", "estimated_cooking_minutes": 20,
             "calories_per_serving": 500, "protein_per_serving": 30,
+            "sodium_mg_per_serving": 250, "sodium_mg_coverage": 1,
             "nutrition_confidence": 0.8, "incomplete_flag": 0,
             "nutrition_anomaly_flag": 0,
         }],
@@ -61,7 +63,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
         target_daily_protein_g=100,
     )
     result = MealPlanProposalService._solve(snapshot, {"scenario_type": "default"}, [], [], body, [])
-    assert captured["scores"] == pytest.approx([0.07])
+    assert captured["scores"] == pytest.approx([0.3249])
     assert captured["nutrition"] == [(500, 30)]
     assert "PARTIAL_NUTRITION_DATA" not in result.warnings
 
@@ -106,7 +108,7 @@ def test_self_managed_breakfast_reserves_daily_target_share(monkeypatch, self_ma
     module = "src.module.meal_plans.meal_plan_proposal_service"
     ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
     monkeypatch.setattr(f"{module}.RecommendationEngine", lambda *a, **kw: SimpleNamespace(ranker=ranker, categories_map={}))
-    monkeypatch.setattr(f"{module}.candidate_is_safe", lambda *a: True)
+    monkeypatch.setattr(f"{module}.evaluate_candidate_restrictions", lambda *a: (True, [], [], "FIT"))
     monkeypatch.setattr(f"{module}.requirements", lambda *a: {("x", "GRAM"): 1})
     captured = {}
     def capture(*args, **kwargs):
@@ -208,6 +210,24 @@ async def test_confirmation_reports_changed_restriction_line(monkeypatch):
     assert error.value.status_code == 409
     assert "CONFLICT" in error.value.detail and "sauce" in error.value.detail
     assert session.commits == 0 and session.added == [] and session.rollbacks == 1
+
+@pytest.mark.anyio
+async def test_confirmation_does_not_save_a_partial_sodium_estimate(monkeypatch):
+    recipe_id = uuid4()
+    plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
+    session = _Session([plan, {"health_conditions": ["nguoi_cao_huyet_ap"]}, []])
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes_by_id[str(recipe_id)].update(sodium_mg_per_serving=0, sodium_mg_coverage=0.5)
+
+    async def load_snapshot(_session):
+        return snapshot
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    with pytest.raises(HTTPException) as error:
+        await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
+    assert error.value.status_code == 409 and "UNKNOWN" in error.value.detail
+    assert session.commits == 0 and session.added == []
+
 
 @pytest.mark.anyio
 async def test_confirmation_rechecks_avoided_ingredient_in_steps(monkeypatch):
@@ -347,6 +367,7 @@ async def test_proposal_confirmation_shopping_and_cooking_share_requirements(mon
 @pytest.mark.anyio
 async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatch):
     from datetime import timedelta
+
     from AI.recommendation.contextual_features import extract_contextual_features
     from src.module.meal_plans.meal_plan_dto import MealPlanProposalRequestDTO
 
@@ -359,7 +380,7 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
             return now
     recipes = [
         {"id": str(uuid4()), "name": f"other-{i}", "default_servings": 1}
-        for i in range(50)
+        for i in range(64)
     ]
     urgent = {"id": str(uuid4()), "name": "urgent", "default_servings": 1}
     recipes.append(urgent)
@@ -399,10 +420,67 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
             self.categories_map = {}
             self.ranker = Ranker()
 
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
     monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.datetime", FixedDateTime)
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
     result = await MealPlanProposalService(session).propose(uuid4(), body)
-    assert "CANDIDATES_LIMITED_TO_TOP_50" in result.warnings
+    assert "CANDIDATES_LIMITED_TO_STRATIFIED_64" in result.warnings
     assert any(str(item.recipe_id) == urgent["id"] for item in result.items)
+
+
+@pytest.mark.anyio
+async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
+    """R10: StockNormalizer handles KG, LITER, and expires_at=None without crashing."""
+    from datetime import timedelta
+
+    now = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    today = now.date()
+    recipe = {"id": str(uuid4()), "name": "Canh", "default_servings": 1}
+    snapshot = SimpleNamespace(
+        recipes=[recipe],
+        ingredients_by_recipe={
+            recipe["id"]: [
+                {
+                    "master_ingredient_code": "1001",
+                    "cleaned_name": "thịt gà",
+                    "required_quantity": 500,
+                    "estimated_weight_g": 500,
+                    "unit": "GRAM",
+                    "ingredient_role": "core",
+                },
+                {
+                    "master_ingredient_code": "1002",
+                    "cleaned_name": "nước dùng",
+                    "required_quantity": 500,
+                    "estimated_weight_g": 500,
+                    "unit": "ML",
+                    "ingredient_role": "secondary",
+                },
+            ]
+        },
+    )
+    batches = [
+        (SimpleNamespace(unit=MeasurementUnit.KG, current_quantity=1, expires_at=None), SimpleNamespace(source_code="1001", name="thịt gà")),
+        (SimpleNamespace(unit=MeasurementUnit.LITER, current_quantity=1, expires_at=now + timedelta(days=3)), SimpleNamespace(source_code="1002", name="nước dùng")),
+    ]
+    session = _Session([{}, batches])
+
+    async def load_snapshot(_session):
+        return snapshot
+
+    class Ranker:
+        def score_candidates(self, pantry, candidates, ingredients):
+            return [0.5 for _ in candidates], []
+
+    class Engine:
+        def __init__(self, _snapshot, model_path=None):
+            self.categories_map = {}
+            self.ranker = Ranker()
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.RecommendationEngine", Engine)
+    body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
+    result = await MealPlanProposalService(session).propose(uuid4(), body)
+    assert result.status in {"OPTIMAL", "FEASIBLE"}
+    assert len(result.items) == 1

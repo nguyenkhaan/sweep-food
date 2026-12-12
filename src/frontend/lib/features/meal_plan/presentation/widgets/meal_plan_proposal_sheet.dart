@@ -45,7 +45,7 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
               Text(l10n.mealPlanProposalTitle, style: context.text.titleLarge),
               const SizedBox(height: Gap.sm),
               Text(l10n.mealPlanProposalReview),
-              const AllergyWarningBanner(),
+              AllergyWarningBanner(warnings: proposal.asData?.value?.warnings ?? const []),
               const SizedBox(height: Gap.sm),
               Expanded(
                 child: !allowed

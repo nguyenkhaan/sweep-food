@@ -9,9 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from AI.catalog.master_index import merge_pantry_items
+from AI.catalog.master_index import URGENT_HOURS, merge_pantry_items
 from AI.ingredient_names import normalize_text
-from AI.recommendation.contextual_features import URGENT_HOURS
+from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.engine import (
     EngineRescuedItem,
     RecommendationEngine,
@@ -33,8 +33,10 @@ from src.module.recommendations.recommendation_dto import (
 from src.module.recommendations.recommendation_mapper import to_recommendation_item
 from src.module.user.nutrition_profile import (
     INVALID_STORED_SAFETY_VALUE,
+    PersonalizationContext,
     UserNutritionProfile,
     parse_nutrition_profile,
+    parse_personalization_context,
 )
 from src.service.fefo_service import (
     FEFOCandidate,
@@ -61,6 +63,15 @@ class _StockBatch:
 _StockByName = dict[str, list[_StockBatch]]
 
 
+class _RankerPantryItem(RecommendationPantryItemDTO):
+    """Internal enrichment, never accepted from the HTTP client."""
+    expiring_g: float
+
+
+class _RankerRequest(RecommendationRequestDTO):
+    items: list[_RankerPantryItem]
+
+
 class RecommendationAIService:
     """Forward structured requests and map AI rankings to backend recipes."""
 
@@ -82,25 +93,43 @@ class RecommendationAIService:
     ) -> RecommendationListResponseDTO:
         """Return calibrated AI rankings backed by the backend recipe catalog."""
         now = self._clock()
-        stock, effective_request = await self._prepare_request(_user_id, body, now)
+        stock, effective_request, profile_ctx = await self._prepare_request(_user_id, body, now)
         ai_response = await run_in_threadpool(
-            self._engine.recommend,
-            effective_request,
+            lambda: self._engine.recommend(
+                effective_request,
+                profile_context=profile_ctx.as_dict(),
+            )
         )
 
         warnings: list[str] = []
         if effective_request.allergies:
             warnings.append("ALLERGEN_CHECK_REQUIRED")
         if ai_response.status == "empty" and effective_request.items:
-            warnings.append("NO_MATCH_AFTER_FILTERS")
+            if ai_response.empty_reason == "filtered":
+                warnings.append("NO_MATCH_AFTER_FILTERS")
+            elif ai_response.empty_reason == "no_candidates":
+                warnings.append("NO_CANDIDATE_MATCH")
         if INVALID_STORED_SAFETY_VALUE in (
             *effective_request.scenario_types,
             *effective_request.allergies,
             effective_request.diet,
         ):
             warnings.append("INVALID_STORED_SAFETY_PROFILE")
+        has_supported_health = any(
+            scenario in SUPPORTED_HEALTH_CONDITIONS
+            for scenario in effective_request.scenario_types
+        )
+        if has_supported_health:
+            warnings.append("HEALTH_CONDITION_GUIDANCE_ONLY")
         if effective_request.allergies or any(
-            scenario not in {"an_chay", "chay", "an_chay_ram_mung_mot", "custom"}
+            scenario
+            not in {
+                "an_chay",
+                "chay",
+                "an_chay_ram_mung_mot",
+                "custom",
+                *SUPPORTED_HEALTH_CONDITIONS,
+            }
             for scenario in effective_request.scenario_types
         ):
             warnings.append("SAFETY_VERIFICATION_UNAVAILABLE")
@@ -169,18 +198,20 @@ class RecommendationAIService:
         user_id: UUID,
         body: RecommendationRequestDTO,
         now: datetime,
-    ) -> tuple[_StockByName, RecommendationRequestDTO]:
+    ) -> tuple[_StockByName, RecommendationRequestDTO, PersonalizationContext]:
         """Enrich pantry stock and attach authoritative nutrition preferences."""
         if not body.items:
-            return {}, body
+            return {}, body, PersonalizationContext()
         preferences = await self._load_user_preferences(user_id)
         profile = parse_nutrition_profile(preferences)
+        profile_ctx = parse_personalization_context(preferences)
         stock = await self._load_stock(user_id)
+        snapshot = getattr(self._engine, "snapshot", None)
         effective_request = _with_user_profile(
-            _with_saved_stock(body, stock, now),
+            _with_saved_stock(body, stock, now, snapshot),
             profile,
         )
-        return stock, effective_request
+        return stock, effective_request, profile_ctx
 
     async def _load_user_preferences(self, user_id: UUID) -> dict[str, object]:
         """Read the authenticated user's persisted preferences JSONB."""
@@ -293,10 +324,15 @@ class RecommendationAIService:
                 (item.expires_at for item in urgent_allocations if item.expires_at),
                 default=None,
             )
-        elif pantry_item is not None and pantry_item.hours_to_expire is not None:
+        elif (
+            pantry_item is not None
+            and isinstance(pantry_item, _RankerPantryItem)
+            and pantry_item.hours_to_expire is not None
+            and 0 <= pantry_item.hours_to_expire <= URGENT_HOURS
+        ):
             # Items without saved stock keep the client-supplied urgency.
-            rescued_g = min(requirement.required_g, pantry_item.quantity_g)
-            expiring_g = pantry_item.quantity_g
+            expiring_g = pantry_item.expiring_g
+            rescued_g = min(requirement.required_g, expiring_g)
             expires_at = now + timedelta(hours=pantry_item.hours_to_expire)
         else:
             return None
@@ -334,6 +370,7 @@ def _with_saved_stock(
     request: RecommendationRequestDTO,
     stock: _StockByName,
     now: datetime,
+    snapshot: object | None = None,
 ) -> RecommendationRequestDTO:
     """Merge per-batch pantry entries and apply server-authoritative stock."""
     if not request.items:
@@ -341,24 +378,44 @@ def _with_saved_stock(
     merged_items = merge_pantry_items(item.model_dump() for item in request.items)
     items = []
     for item in merged_items:
+        name_key = normalize_text(item["name"])
+        batches: list[_StockBatch] = []
+        if snapshot is not None:
+            alias_index = getattr(snapshot, "master_alias_index", {})
+            masters = getattr(snapshot, "master_by_code", {})
+            explicit = str(item.get("code") or "")
+            codes = {
+                code for code, master in masters.items()
+                if explicit and explicit in {code, str(master.get("id") or "")}
+            }
+            if not codes:
+                codes = set(alias_index.get(name_key, ()))
+            matching = [
+                batch for group in stock.values() for batch in group
+                if batch.source_code in codes
+            ]
+            if len({batch.source_code for batch in matching}) == 1:
+                batches = list({batch.batch_id: batch for batch in matching}.values())
+        if not batches:
+            batches = stock.get(name_key, [])
+        if batches:
+            stock[name_key] = batches
         enriched = _with_saved_batches(
-            RecommendationPantryItemDTO(**item),
-            stock.get(normalize_text(item["name"]), []),
-            now,
+            _RankerPantryItem(**item), batches, now,
         )
         if enriched is not None:
             items.append(enriched)
-    return request.model_copy(update={"items": items})
+    return _RankerRequest(**request.model_dump(exclude={"items"}), items=items)
 
 
 def _with_saved_batches(
-    item: RecommendationPantryItemDTO,
+    item: _RankerPantryItem,
     batches: list[_StockBatch],
     now: datetime,
-) -> RecommendationPantryItemDTO | None:
+) -> _RankerPantryItem | None:
     """Omit known exhausted stock; preserve manual items without saved batches."""
     if not batches:
-        return item
+        return None if item.hours_to_expire is not None and item.hours_to_expire < 0 else item
     usable = [
         batch for batch in batches if batch.expires_at is None or batch.expires_at > now
     ]
@@ -366,10 +423,14 @@ def _with_saved_batches(
         return None
     update: dict[str, object] = {
         "hours_to_expire": _hours_until(_earliest_expiry(usable), now),
+        "expiring_g": sum(
+            batch.grams for batch in usable
+            if not item.is_staple and batch.grams is not None
+            and batch.expires_at is not None and batch.expires_at <= now + _RESCUE_WINDOW
+        ),
     }
     grams = sum(batch.grams for batch in usable if batch.grams is not None)
-    if grams > 0:
-        update["quantity_g"] = round(grams, 1)
+    update["quantity_g"] = round(grams, 1) if grams > 0 else None
     source_code = next(
         (batch.source_code for batch in usable if batch.source_code), None
     )

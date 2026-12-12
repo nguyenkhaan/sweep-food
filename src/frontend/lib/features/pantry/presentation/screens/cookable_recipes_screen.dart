@@ -17,6 +17,7 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_result
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/features/suggestions/presentation/widgets/suggestion_card_chips.dart';
 import 'package:sweepfood/shared/domain/safety_diagnostic.dart';
+import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 import 'package:sweepfood/shared/presentation/safety_diagnostic_view.dart';
 
 /// Real recommendations for the pantry items selected by the user (Concept B · Format 1).
@@ -35,6 +36,7 @@ class CookableRecipesScreen extends ConsumerWidget {
     final query = (items: selectedItems, prompt: initialPrompt, alternativeToRecipeId: null);
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final suggestions = ref.watch(cookableSuggestionProvider(query));
+    final results = suggestions.asData?.value;
     final cs = context.colors;
 
     return EmeraldSystemOverlay(
@@ -48,6 +50,8 @@ class CookableRecipesScreen extends ConsumerWidget {
                   ? 'Từ ${selectedItems.length} nguyên liệu đã chọn'
                   : null,
             ),
+            if (!allowed || suggestions.isLoading || results.blockedDiagnostic == null)
+              AllergyWarningBanner(warnings: results.responseWarnings),
             Expanded(
               child: !allowed
                   ? Center(child: Text(context.l10n.safetySyncPending))
@@ -80,12 +84,11 @@ class _CookableRecipeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      final diagnostic = items is SuggestionResults
-          ? (items as SuggestionResults).safetyDiagnostic
-          : null;
+      final diagnostic = items.blockedDiagnostic;
       if (diagnostic != null) {
         return PantryAlternativeSearch(
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: pantry,
+          warnings: items.responseWarnings,
         );
       }
       return ListView(
@@ -139,10 +142,16 @@ class _CookableRecipeList extends StatelessWidget {
 
 /// A new search, not a modification or safety reassessment of the blocked dish.
 class PantryAlternativeSearch extends ConsumerStatefulWidget {
-  const PantryAlternativeSearch({required this.diagnostic, required this.pantry, super.key});
+  const PantryAlternativeSearch({
+    required this.diagnostic,
+    required this.pantry,
+    required this.warnings,
+    super.key,
+  });
 
   final SafetyDiagnostic diagnostic;
   final List<PantryItem> pantry;
+  final List<String> warnings;
 
   @override
   ConsumerState<PantryAlternativeSearch> createState() => _PantryAlternativeSearchState();
@@ -158,6 +167,7 @@ class _PantryAlternativeSearchState extends ConsumerState<PantryAlternativeSearc
       return ListView(
         padding: const EdgeInsets.all(Gap.lg),
         children: [
+          AllergyWarningBanner(warnings: widget.warnings),
           SafetyDiagnosticView(diagnostic: widget.diagnostic),
           Gap.gapMd,
           FilledButton(
@@ -171,15 +181,23 @@ class _PantryAlternativeSearchState extends ConsumerState<PantryAlternativeSearc
       items: widget.pantry, prompt: '', alternativeToRecipeId: widget.diagnostic.recipeId,
     ));
     final results = ref.watch(provider);
-    return AsyncValueWidget<List<DishSuggestion>>(
-      value: results.isLoading ? const AsyncLoading() : results,
-      loading: const _CookableRecipesSkeleton(),
-      onRetry: () => ref.invalidate(provider),
-      data: (items) => items.isEmpty
-          ? ListView(children: [
-              EmptyState(title: l10n.noPantryAlternative, message: l10n.noPantryAlternativeBody),
-            ])
-          : _CookableRecipeList(items: items, pantry: widget.pantry),
+    final items = results.asData?.value;
+    return Column(
+      children: [
+        AllergyWarningBanner(warnings: items == null ? widget.warnings : items.responseWarnings),
+        Expanded(
+          child: AsyncValueWidget<List<DishSuggestion>>(
+            value: results.isLoading ? const AsyncLoading() : results,
+            loading: const _CookableRecipesSkeleton(),
+            onRetry: () => ref.invalidate(provider),
+            data: (items) => items.isEmpty
+                ? ListView(children: [
+                    EmptyState(title: l10n.noPantryAlternative, message: l10n.noPantryAlternativeBody),
+                  ])
+                : _CookableRecipeList(items: items, pantry: widget.pantry),
+          ),
+        ),
+      ],
     );
   }
 }

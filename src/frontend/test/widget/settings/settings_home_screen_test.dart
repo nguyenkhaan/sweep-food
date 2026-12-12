@@ -31,10 +31,9 @@ void main() {
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
-    expect(find.text('Đã nấu'), findsOneWidget);
-    expect(find.text('Thực đơn'), findsOneWidget);
-    expect(find.text('Đã cứu'), findsOneWidget);
-    expect(find.text('Kịp hạn'), findsOneWidget);
+    expect(find.text('Lịch sử nấu ăn'), findsOneWidget);
+    expect(find.text('Thực đơn tuần'), findsOneWidget);
+    expect(find.text('Thống kê tiết kiệm'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -61,11 +60,10 @@ void main() {
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
-    expect(find.text('Cooked'), findsOneWidget);
-    expect(find.text('Meal plan'), findsOneWidget);
+    expect(find.text('Cooking history'), findsOneWidget);
+    expect(find.text('Weekly plan'), findsOneWidget);
     expect(find.text('Lịch sử nấu ăn'), findsNothing);
-    expect(find.text('Food saved'), findsOneWidget);
-    expect(find.text('On time'), findsOneWidget);
+    expect(find.text('Savings statistics'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -82,7 +82,7 @@ class PersonalizationScaffold extends StatelessWidget {
                       if (onBack != null)
                         Semantics(
                           button: true,
-                          label: 'Quay lại',
+                          label: context.l10n.persBackSemantics,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(Radii.pill),
                             onTap: onBack,

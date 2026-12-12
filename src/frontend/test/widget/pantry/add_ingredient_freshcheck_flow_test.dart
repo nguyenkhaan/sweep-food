@@ -180,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bình thường'));
       await tester.pump();
-      await tester.tap(find.text('Xem hạn ước tính'));
+      await tester.tap(find.text('Xem kết quả'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dùng hạn này (04/01/2030)'));
       await tester.pumpAndSettle();

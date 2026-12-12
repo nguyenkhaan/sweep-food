@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
@@ -9,7 +10,6 @@ import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
@@ -18,7 +18,9 @@ import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missin
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/recipe_shopping_button.dart';
@@ -51,7 +53,17 @@ class DishDetailScreen extends ConsumerWidget {
     final user = ref.watch(sessionControllerProvider).asData?.value?.user;
     final cs = context.colors;
 
-    return EmeraldSystemOverlay(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: cs.surfaceContainerLowest,
+        systemNavigationBarIconBrightness:
+            Theme.of(context).brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
       child: Scaffold(
         backgroundColor: cs.surface,
         body: AsyncValueWidget<Dish>(
@@ -294,11 +306,20 @@ class _DishDetailBody extends ConsumerWidget {
                       Gap.gapMd,
                     ],
 
+                    if (suggestion != null &&
+                        suggestion!.adaptations.isNotEmpty) ...[
+                      CulinaryAdaptationCard(
+                        adaptations: suggestion!.adaptations,
+                      ),
+                      Gap.gapMd,
+                    ],
+
                     // Unified Ingredients + Inline Servings Stepper Card
                     _IngredientsCard(
                       dish: dish,
                       servings: servings,
                       availability: availability,
+                      adaptations: suggestion?.adaptations ?? const [],
                       isDemo: ref.watch(appConfigProvider).backend.isMock,
                       onServingsChanged: (v) {
                         AppHaptics.selection();
@@ -495,11 +516,13 @@ class _IngredientsCard extends StatelessWidget {
     required this.availability,
     required this.isDemo,
     required this.onServingsChanged,
+    this.adaptations = const [],
   });
 
   final Dish dish;
   final int servings;
   final RecipeAvailability? availability;
+  final List<CulinaryAdaptation> adaptations;
   final bool isDemo;
   final ValueChanged<int> onServingsChanged;
 
@@ -595,6 +618,7 @@ class _IngredientsCard extends StatelessWidget {
               ingredients: dish.mainIngredients,
               seasonings: dish.seasonings,
               availability: availability,
+              adaptations: adaptations,
             ),
           ),
           if (missing != null && missing.isNotEmpty) ...[
@@ -745,6 +769,9 @@ Future<void> _previewCookDish(
         servings: servings,
         missingIngredients: preview.missingIngredients,
         scaledIngredients: preview.scaledIngredients,
+        onRecheck: () => _previewCookDish(
+          context, ref, dish, onServingsChanged,
+        ),
         onReduceServings: servings > 1
             ? () {
                 final newServings = servings == 4 ? 2 : 1;
@@ -806,6 +833,9 @@ class _CookBarState extends ConsumerState<_CookBar> {
             servings: servings,
             missingIngredients: preview.missingIngredients,
             scaledIngredients: preview.scaledIngredients,
+            onRecheck: () => _previewCookDish(
+              context, ref, widget.dish, widget.onServingsChanged,
+            ),
             onReduceServings: servings > 1
                 ? () {
                     final newServings = servings == 4 ? 2 : 1;

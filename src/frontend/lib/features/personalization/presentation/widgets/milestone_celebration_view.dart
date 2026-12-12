@@ -141,7 +141,7 @@ class _MilestoneCelebrationViewState extends State<MilestoneCelebrationView>
               child: Column(
                 children: [
                   Text(
-                    '${widget.totalMeals} lần mỗi tuần phải nghĩ hôm nay ăn gì.',
+                    context.l10n.persMilestoneBefore(widget.totalMeals),
                     textAlign: TextAlign.center,
                     style: context.text.bodyLarge?.copyWith(
                       color: sweep.textSecondary,
@@ -149,7 +149,7 @@ class _MilestoneCelebrationViewState extends State<MilestoneCelebrationView>
                   ),
                   const SizedBox(height: Gap.xs),
                   Text(
-                    'Giờ chỉ còn 1 kế hoạch gọn gàng — ưu tiên dùng hết đồ sắp hết hạn trong tủ của bạn.',
+                    context.l10n.persMilestoneAfter,
                     textAlign: TextAlign.center,
                     style: context.text.headlineSmall?.copyWith(
                       color: cs.primary,

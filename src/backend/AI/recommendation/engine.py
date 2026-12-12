@@ -12,14 +12,16 @@ from uuid import UUID
 from AI.catalog.master_index import merge_pantry_items, resolve_pantry_items
 from AI.catalog.snapshot import CatalogSnapshot
 from AI.recommendation.candidate_generator import CandidateGenerator
+from AI.recommendation.culinary_adaptations import CulinaryAdaptation
 from AI.recommendation.formatting import format_candidate_recommendation
+from AI.recommendation.profile_reranker import compute_profile_adjustment
 from AI.recommendation.ranking import (
     RankerInference,
     feasibility_rank_key,
     select_urgent_round_robin,
 )
 from AI.recommendation.restriction_decisions import safety_diagnostic
-from AI.recommendation.scenario_rules import candidate_is_safe
+from AI.recommendation.scenario_rules import evaluate_candidate_restrictions
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +115,10 @@ class EngineRecommendation:
     protein_g: float | None = None
     fat_g: float | None = None
     carbs_g: float | None = None
+    fit_reasons: list[str] = field(default_factory=list)
+    adaptations: list[CulinaryAdaptation] = field(default_factory=list)
+    personalization_tier: Literal["FIT", "ADAPTABLE"] = "FIT"
+    explanation: str = ""
 
 
 @dataclass(frozen=True)
@@ -126,6 +132,7 @@ class EngineResult:
     recommendations: list[EngineRecommendation]
     message: str = ""
     safety_diagnostic: dict[str, Any] | None = None
+    empty_reason: Literal["no_candidates", "filtered"] | None = None
 
 
 class RecommendationEngine:
@@ -147,7 +154,12 @@ class RecommendationEngine:
             for code, m in snapshot.master_by_code.items()
         }
 
-    def recommend(self, request: Any) -> EngineResult:
+    def recommend(
+        self,
+        request: Any,
+        *,
+        profile_context: dict[str, Any] | None = None,
+    ) -> EngineResult:
         """Run candidate retrieval, scenario filters, ranker scoring, and tiered selection."""
         t0 = time.perf_counter()
 
@@ -197,28 +209,44 @@ class RecommendationEngine:
                     ranker_ms=0.0,
                 ),
                 recommendations=[],
+                empty_reason="no_candidates",
                 message="Không tìm thấy món ăn phù hợp với nguyên liệu hiện tại. Thử thêm thịt, cá hoặc rau nhé!",
             )
 
-        # 2. Hard Constraint Filtering Layer
-        # Apply the same profile constraints used by the planner.
+        # 2. Hard Constraint Filtering & 3-Tier Adaptation Layer
         filtered_candidates: list[dict[str, Any]] = []
+        adaptations_by_id: dict[str, list[CulinaryAdaptation]] = {}
+        tiers_by_id: dict[str, Literal["FIT", "ADAPTABLE"]] = {}
         blocked_diagnostic = None
-        for cand in raw_candidates:
-            r_id = str(cand["id"])
-            if r_id == excluded_id:
-                continue
-            r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
-            decisions = []
-            if candidate_is_safe(
-                cand, r_ings, self.categories_map, req_dict, decisions
-            ):
-                filtered_candidates.append(cand)
-                # Bound ranker work only after finding eligible pantry matches.
-                if excluded_id is not None and len(filtered_candidates) == 35:
+        evaluated_candidates = False
+        seen_ids: set[str] = set()
+        for phase in range(2):
+            if phase:
+                if len(filtered_candidates) >= 7:
                     break
-            elif decisions and blocked_diagnostic is None:
-                blocked_diagnostic = safety_diagnostic(r_id, decisions)
+                raw_candidates = self.candidate_generator.retrieve_candidates(
+                    pantry_dict["items"], top_n=None,
+                )
+            for cand in raw_candidates:
+                r_id = str(cand["id"])
+                if r_id == excluded_id or r_id in seen_ids:
+                    continue
+                seen_ids.add(r_id)
+                evaluated_candidates = True
+                r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
+                ok, decisions, adaptations, tier = evaluate_candidate_restrictions(
+                    cand, r_ings, self.categories_map, req_dict
+                )
+                if ok:
+                    filtered_candidates.append(cand)
+                    adaptations_by_id[r_id] = adaptations
+                    tiers_by_id[r_id] = tier
+                    if (phase and len(filtered_candidates) >= 7) or (
+                        excluded_id is not None and len(filtered_candidates) >= 35
+                    ):
+                        break
+                elif decisions and blocked_diagnostic is None:
+                    blocked_diagnostic = safety_diagnostic(r_id, decisions)
 
         if not filtered_candidates:
             total_time_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -234,6 +262,7 @@ class RecommendationEngine:
                     ranker_ms=0.0,
                 ),
                 recommendations=[],
+                empty_reason="filtered" if evaluated_candidates else "no_candidates",
                 safety_diagnostic=blocked_diagnostic,
                 message="Không tìm thấy món ăn phù hợp với yêu cầu dinh dưỡng và nguyên liệu hiện tại.",
             )
@@ -247,7 +276,8 @@ class RecommendationEngine:
         )
         rank_time_ms = round((time.perf_counter() - t_rank_start) * 1000, 2)
 
-        # 4. Format and Rank Candidates
+        # 4. Format, Apply Personalized Profile Re-ranking, and Rank Candidates
+        diet = str(req_dict.get("diet") or "balanced").strip().lower()
         scored_candidates: list[dict[str, Any]] = []
         for cand, score, feats in zip(filtered_candidates, scores, features_list):
             r_id = str(cand["id"])
@@ -261,6 +291,29 @@ class RecommendationEngine:
                 r_ings=r_ings,
                 pantry_dict=pantry_dict,
                 household_size=household_size,
+            )
+            cand_adaptations = adaptations_by_id.get(r_id, [])
+            cand_tier = tiers_by_id.get(r_id, "FIT")
+            delta_profile, fit_reasons = compute_profile_adjustment(
+                full_rec,
+                r_ings,
+                self.categories_map,
+                diet=diet,
+                profile_ctx=profile_context,
+                adaptations=cand_adaptations,
+                missing_count=len(formatted.get("missing_ingredients", [])),
+                rescued_items=[str(x) for x in formatted.get("rescued_items", [])],
+            )
+            adjusted_score = float(score) + delta_profile
+            formatted["score"] = adjusted_score
+            formatted["rank_score"] = adjusted_score
+            formatted["fit_reasons"] = fit_reasons
+            formatted["adaptations"] = cand_adaptations
+            formatted["personalization_tier"] = cand_tier
+            formatted["explanation"] = (
+                " · ".join(fit_reasons)
+                if fit_reasons
+                else "Xếp hạng theo nguyên liệu sẵn có, hạn dùng và mục tiêu dinh dưỡng."
             )
             scored_candidates.append(formatted)
 
@@ -366,6 +419,10 @@ class RecommendationEngine:
                         )
                         for item in cand.get("rescued_requirements", [])
                     ],
+                    fit_reasons=list(cand.get("fit_reasons", [])),
+                    adaptations=list(cand.get("adaptations", [])),
+                    personalization_tier=cand.get("personalization_tier", "FIT"),
+                    explanation=str(cand.get("explanation") or ""),
                 )
             )
 

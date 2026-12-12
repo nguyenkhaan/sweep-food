@@ -13,6 +13,8 @@ from typing import Any
 
 from AI.ingredient_names import normalize_text
 
+URGENT_HOURS = 24.0
+
 
 def _clean_code(code: object) -> str:
     """Normalize code string, stripping whitespace and trailing '.0'."""
@@ -102,6 +104,16 @@ def _soonest_hours(first: object, second: object) -> object:
     return min(float(first), float(second))  # type: ignore[arg-type]
 
 
+def expiring_grams(item: Mapping[str, Any]) -> float:
+    """Known non-staple grams expiring within the rescue window."""
+    if "expiring_g" in item:  # Already aggregated from individual batches.
+        return _quantity(item["expiring_g"])
+    hours = item.get("hours_to_expire")
+    if item.get("is_staple") or hours is None or not 0 <= float(hours) <= URGENT_HOURS:
+        return 0.0
+    return _quantity(item.get("quantity_g"))
+
+
 def merge_pantry_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Merge pantry entries that name the same ingredient into one item.
 
@@ -115,8 +127,9 @@ def merge_pantry_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any
         key = normalize_text(it.get("name"))
         current = merged.get(key)
         if current is None:
-            merged[key] = dict(it)
+            merged[key] = {**it, "expiring_g": expiring_grams(it)}
             continue
+        current["expiring_g"] += expiring_grams(it)
         current["quantity_g"] = _quantity(current.get("quantity_g")) + _quantity(
             it.get("quantity_g")
         )

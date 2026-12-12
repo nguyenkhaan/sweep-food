@@ -55,7 +55,7 @@ SYNONYM_GROUPS: list[set[str]] = [
     },
     {"tôm", "tôm sú", "tôm thẻ", "tôm càng", "tôm đồng", "tép", "tôm tươi", "tôm bạc"},
     {"mực", "mực ống", "mực lá", "bạch tuộc", "bạch tuột"},
-    {"cá", "cá lóc", "cá basa", "cá chép", "cá nục", "cá thu", "cá rô", "cá trắm"},
+    {"cá lóc", "cá quả"},
     {"coca", "coca cola", "cô ca", "cocacola"},
     {"giá", "giá đỗ", "giá đậu xanh"},
     {"hoa chuối", "bắp chuối"},

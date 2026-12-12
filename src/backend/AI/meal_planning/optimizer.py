@@ -105,16 +105,21 @@ def solve(
         for r in range(len(candidates))
     }
     for p in range(len(positions)):
-        model.add(sum(x[p, r] for r in range(len(candidates))) >= 1)
-        model.add(sum(x[p, r] for r in range(len(candidates))) <= 2)
+        slot_sum = sum(x[p, r] for r in range(len(candidates)))
+        model.add(slot_sum >= 1)
+        model.add(slot_sum <= 2)
     objective = []
+    for p in range(len(positions)):
+        extra = model.new_bool_var(f"extra_dish_{p}")
+        model.add(sum(x[p, r] for r in range(len(candidates))) - 1 <= extra)
+        objective.append(-10_000 * extra)
     repeat_penalty = {
-        "variety_high": -700,
-        "balanced": -300,
-        "batch_heavy": -50,
-    }.get(repeat_preference, -300)
+        "variety_high": -700_000,
+        "balanced": -300_000,
+        "batch_heavy": -50_000,
+    }.get(repeat_preference, -300_000)
     for r, score in enumerate(scores):
-        score_int = max(-10000, min(10000, round(float(score) * 100)))
+        score_int = max(-500_000, min(500_000, round(float(score) * 50_000)))
         uses = sum(x[p, r] for p in range(len(positions)))
         if repeat_preference == "variety_high" and len(candidates) >= len(positions):
             model.add(uses <= 2)
@@ -124,7 +129,7 @@ def solve(
         objective.extend(score_int * x[p, r] for p in range(len(positions)))
         if lunch_scores is not None:
             objective.extend(
-                lunch_scores[r] * x[p, r]
+                1_000 * lunch_scores[r] * x[p, r]
                 for p, (_, slot) in enumerate(positions)
                 if slot == "LUNCH"
             )
@@ -163,8 +168,8 @@ def solve(
                 model.add(under_kcal == 0).only_enforce_if(complete.Not())
                 model.add(over_kcal == 0).only_enforce_if(complete.Not())
                 # Weight strictly smaller than FEFO urgency * grams
-                objective.append(-1 * under_kcal)
-                objective.append(-1 * over_kcal)
+                objective.append(-800 * under_kcal)
+                objective.append(-800 * over_kcal)
             if target_daily_protein_g is not None:
                 day_prot = sum(
                     recipe_nutrition[r][1] * x[p, r]
@@ -177,9 +182,12 @@ def solve(
                     day_prot + under_prot >= target_daily_protein_g
                 ).only_enforce_if(complete)
                 model.add(under_prot == 0).only_enforce_if(complete.Not())
-                objective.append(-2 * under_prot)
+                objective.append(-3_000 * under_prot)
     keys = {k for req in needs for k in req}
     for key in keys:
+        max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])
+        if not max_demand:
+            continue
         relevant = [
             (i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR))
             for i, batch in enumerate(stock)
@@ -188,11 +196,6 @@ def solve(
         allocations: dict[int, list[Any]] = defaultdict(list)
         for p, (day, _) in enumerate(positions):
             demand = sum(req.get(key, 0) * x[p, r] for r, req in enumerate(needs))
-            max_demand = sum(
-                sorted((req.get(key, 0) for req in needs), reverse=True)[:2]
-            )
-            if not max_demand:
-                continue
             parts = []
             for i, batch, amount in relevant:
                 if amount is None or amount[0] != key[1] or batch.expires_on <= day:
@@ -206,14 +209,21 @@ def solve(
                 objective.append(urgency * v)
             purchase = model.new_int_var(0, max_demand, f"buy_{p}_{key[0]}_{key[1]}")
             model.add(sum(parts) + purchase == demand)
-            objective.append(-10 * purchase)
+            objective.append(-3 * purchase)
         for i, variables in allocations.items():
             parsed = _amount(stock[i].quantity, stock[i].unit, ROUND_FLOOR)
             model.add(sum(variables) <= parsed[1])
+    # Greedy warm-start hint for fast CDCL convergence
+    if candidates and positions:
+        ranked_idx = sorted(range(len(candidates)), key=lambda i: scores[i], reverse=True)
+        for p in range(len(positions)):
+            chosen = ranked_idx[p % len(ranked_idx)]
+            for r in range(len(candidates)):
+                model.add_hint(x[p, r], 1 if r == chosen else 0)
     model.maximize(sum(objective))
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 5.0
-    solver.parameters.num_search_workers = 1
+    solver.parameters.max_time_in_seconds = 1.5
+    solver.parameters.num_search_workers = 2
     status = solver.solve(model)
     status_name = {
         cp_model.OPTIMAL: "OPTIMAL",

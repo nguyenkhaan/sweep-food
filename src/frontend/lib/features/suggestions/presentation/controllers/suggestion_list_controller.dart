@@ -30,7 +30,7 @@ typedef CookableSuggestionQuery = ({
 /// the user's entire active pantry.
 final cookableSuggestionProvider = FutureProvider.autoDispose
     .family<List<DishSuggestion>, CookableSuggestionQuery>((ref, query) async {
-      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+      ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
       if (!ref.watch(safetyActionsAllowedProvider)) {
         throw StateError('Safety preferences are not confirmed');
       }
@@ -132,26 +132,19 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 class SuggestionListController extends _$SuggestionListController {
   @override
   Future<List<DishSuggestion>> build() async {
-    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user.id));
+    ref.watch(sessionControllerProvider.select((session) => session.asData?.value?.user));
     if (!ref.watch(safetyActionsAllowedProvider)) {
       throw StateError('Safety preferences are not confirmed');
     }
     final filter = ref.watch(suggestionFilterControllerProvider);
-    var drafts = const <RecommendationPantryItemDraft>[];
-    try {
-      final pantryAsync = ref.watch(pantryListControllerProvider);
-      final pantryItems = pantryAsync.asData?.value ?? const <PantryItem>[];
-      drafts = pantryItems
-          .where((item) => item.status == PantryItemStatus.active)
-          .map(_pantryItemToRecommendationDraft)
-          .toList();
-    } catch (_) {
-      // In tests or isolated scopes where PantryListController is not wired
-    }
-
-    final res = await ref
-        .watch(suggestionRepositoryProvider)
-        .fetch(filter.toRequest(pantryDrafts: drafts));
+    final repository = ref.watch(suggestionRepositoryProvider);
+    final pantryItems = await ref.watch(pantryListControllerProvider.future);
+    if (!ref.mounted) return const [];
+    final drafts = pantryItems
+        .where((item) => item.status == PantryItemStatus.active)
+        .map(_pantryItemToRecommendationDraft)
+        .toList();
+    final res = await repository.fetch(filter.toRequest(pantryDrafts: drafts));
     return res.fold((f) => throw f, (list) {
       final q = filter.prompt.trim().toLowerCase();
       if (q.isEmpty) return list;
@@ -166,7 +159,11 @@ class SuggestionListController extends _$SuggestionListController {
         return text.contains(q) || keywords.every((k) => text.contains(k));
       }).toList();
       return list is SuggestionResults
-          ? SuggestionResults(filtered, safetyDiagnostic: list.safetyDiagnostic)
+          ? SuggestionResults(
+              filtered,
+              warnings: list.warnings,
+              safetyDiagnostic: list.safetyDiagnostic,
+            )
           : filtered;
     });
   }

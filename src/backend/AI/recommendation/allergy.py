@@ -15,12 +15,14 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from AI.ingredient_names import normalize_text
+
 # These are deliberately positive clues, not an exhaustive list of sources.
 ALLERGEN_PATTERNS: dict[str, tuple[str, ...]] = {
     "sesame": (r"\bmè\b", r"\bvừng\b", r"\bsesame\b", r"\btahini\b"),
     "soy": (r"\bđậu nành\b", r"\bđậu tương\b", r"\bđậu phụ\b", r"\bđậu hũ\b", r"\btàu hũ\b", r"\bnước tương\b", r"\bxì dầu\b", r"\bsoy\b", r"\btofu\b", r"\bsoy(?:bean)? lecithin\b", r"\blecithin\s*\(\s*soy(?:bean)?s?\s*\)"),
     "peanut": (r"\bđậu phộng\b", r"\blạc\b", r"\bpeanut\b"),
-    "shellfish": (r"\btôm\b", r"\bcua\b", r"\bghẹ\b", r"\bsò\b", r"\bngao\b", r"\bhàu\b", r"\bmực\b", r"\bshellfish\b"),
+    "shellfish": (r"\btôm\b", r"\bcua\b", r"\bghẹ\b", r"\bsò\b", r"\bngao\b", r"\bhàu\b", r"\bdầu hào\b", r"\bdầu hàu\b", r"\bmực\b", r"\bshellfish\b"),
     "fish": (r"\bcá\b", r"\bnước mắm\b", r"\bfish\b"),
     "egg": (r"\btrứng\b", r"\begg\b"),
     "dairy": (r"\bsữa\b", r"\bphô mai\b", r"\bbơ sữa\b", r"\bdairy\b", r"\bmilk\b", r"\bcheese\b", r"\bwhey\b", r"\bcasein\b", r"\bsodium caseinate\b", r"\bluyện nhũ\b"),
@@ -35,7 +37,7 @@ _COMPILED_PATTERNS = {
 
 def positive_allergen_in_text(allergen: str, text: str) -> bool:
     """Match an explicit clue, without treating absence as proof of safety."""
-    text = text.casefold()
+    text = normalize_text(text)
     for pattern in _COMPILED_PATTERNS.get(allergen, ()):
         for match in pattern.finditer(text):
             prefix = text[max(0, match.start() - 24):match.start()]
@@ -71,7 +73,7 @@ def known_allergens(ingredient: dict[str, Any]) -> set[str]:
 def allergies_allow(allergies: list[str], ingredients: list[dict[str, Any]]) -> bool:
     """Allow supported no-match allergies without claiming verified absence."""
     for allergy in allergies:
-        name = allergy.strip().casefold()
+        name = normalize_text(allergy)
         allergen = ALLERGEN_ALIASES.get(name, name)
         if allergen not in _COMPILED_PATTERNS:
             return False

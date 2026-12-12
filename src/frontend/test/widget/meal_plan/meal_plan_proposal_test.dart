@@ -39,7 +39,7 @@ void main() {
   testWidgets('proposal lists dishes before confirmation', (tester) async {
     final api = _Api();
     when(() => api.post(ApiPaths.mealPlanProposals, body: any(named: 'body'))).thenAnswer((_) async => {
-      'status': 'FEASIBLE', 'warnings': <String>[], 'items': [
+      'status': 'FEASIBLE', 'warnings': ['ALLERGEN_CHECK_REQUIRED'], 'items': [
         {'recipe_id': 'r1', 'recipe_name': 'Canh rau', 'planned_for': '2026-12-07', 'meal_slot': 'LUNCH', 'servings': 2},
       ],
     });
@@ -64,6 +64,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Canh rau'), findsOneWidget);
+    expect(find.textContaining('Kiểm tra nhãn'), findsOneWidget);
     expect(find.text('Xác nhận thực đơn'), findsOneWidget);
     verifyNever(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body')));
   });
@@ -103,6 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hạn chế: Tiểu đường'), findsOneWidget);
     expect(find.textContaining('Chưa đủ bằng chứng'), findsOneWidget);
+    expect(find.textContaining('Kiểm tra nhãn'), findsNothing);
     expect(find.text('Xác nhận thực đơn'), findsNothing);
   });
 }

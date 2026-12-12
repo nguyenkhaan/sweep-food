@@ -139,6 +139,18 @@ class SuggestionRepositoryImpl implements SuggestionRepository {
                 )
                 .toList(),
             fitReasons: item.fitReasons,
+            personalizationTier: item.personalizationTier,
+            adaptations: item.adaptations
+                .map(
+                  (a) => CulinaryAdaptation(
+                    condition: a.condition,
+                    action: a.action,
+                    ingredientName: a.ingredientName,
+                    guidanceVi: a.guidanceVi,
+                    guidanceEn: a.guidanceEn,
+                  ),
+                )
+                .toList(),
             availabilityRatio: response.contractVersion == '2'
                 ? item.rankingFeatures.coreCoverage
                 : item.scoreComponents.availability,
@@ -151,6 +163,7 @@ class SuggestionRepositoryImpl implements SuggestionRepository {
 
         return SuggestionResults(
           await Future.wait(futures),
+          warnings: response.warnings,
           safetyDiagnostic: response.safetyDiagnostic == null
               ? null
               : SafetyDiagnosticDto.fromJson(response.safetyDiagnostic!).toEntity(),

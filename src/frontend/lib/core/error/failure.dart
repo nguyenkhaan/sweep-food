@@ -21,12 +21,11 @@ sealed class Failure {
     ForbiddenFailure() => l10n.failForbidden,
     QuotaExceededFailure() => l10n.failQuota,
     ParseFailure() => l10n.failParse,
-    UnknownFailure() => l10n.failUnknown,
+    UnknownFailure() || ServerFailure() => l10n.failUnknown,
     UnsupportedIngredientFailure() => l10n.failUnsupportedIngredient,
     ConflictFailure() ||
     NotFoundFailure() ||
-    ValidationFailure() ||
-    ServerFailure() => message,
+    ValidationFailure() => message,
   };
 
   @override
