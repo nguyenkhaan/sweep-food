@@ -15,7 +15,7 @@ from AI.ingredient_names import normalize_text
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
     ALLERGEN_PATTERNS,
-    positive_allergen_in_text,
+    known_allergens,
 )
 from AI.recommendation.culinary_adaptations import (
     CulinaryAdaptation,
@@ -275,14 +275,14 @@ def candidate_is_safe(
             continue
         allergen = ALLERGEN_ALIASES.get(decision.restriction, decision.restriction)
         name = str(cand.get("name") or "")
-        if positive_allergen_in_text(allergen, name):
+        if allergen in known_allergens({"raw_text": name}):
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
                 "Tên công thức ghi thành phần xung đột.",
                 ingredient_field="recipe_name", ingredient_text=name,
             )
             continue
-        step = next((text for text in step_texts if positive_allergen_in_text(allergen, text)), None)
+        step = next((text for text in step_texts if allergen in known_allergens({"raw_text": text})), None)
         if step:
             decisions[index] = RestrictionDecision(
                 "allergy", decision.restriction, "CONFLICT",
@@ -352,17 +352,19 @@ def candidate_is_safe(
             ) if covered_sauces else step
             if _animal_clue({"raw_text": _DEEP_COOKWARE.sub(" ", residual)}, {}):
                 decisions.append(RestrictionDecision(
-                    "diet", "vegetarian", "CONFLICT",
-                    f"Bước nấu có thành phần nguồn gốc động vật không phù hợp chế độ chay: {step}",
+                    "diet", "vegetarian", "UNKNOWN",
+                    f"Bước nấu có thành phần cần kiểm tra chế độ chay: {step}",
                     ingredient_field="instructions", ingredient_text=step,
                 ))
                 break
         if hard_clue is not None:
+            # A category or a loose name is grounds to withhold, not proof
+            # of the composition of an actual package.
             text = str(hard_clue.get("raw_text") or hard_clue.get("cleaned_name") or "").strip()
             field = "raw_text" if hard_clue.get("raw_text") else "cleaned_name"
             decisions.append(RestrictionDecision(
-                "diet", "vegetarian", "CONFLICT",
-                "Dòng nguyên liệu có thành phần nguồn gốc động vật, không phù hợp chế độ ăn chay.",
+                "diet", "vegetarian", "UNKNOWN",
+                "Dòng nguyên liệu có dấu hiệu nguồn gốc động vật; chưa xác minh chế độ chay.",
                 str(hard_clue["id"]) if hard_clue.get("id") else None,
                 field if text else None, text or None,
             ))

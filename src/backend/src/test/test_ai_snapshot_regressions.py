@@ -71,61 +71,85 @@ def catalog_rows() -> dict[str, list[SimpleNamespace]]:
     recipe_id = UUID(int=101)
     master_id = UUID(int=301)
     return {
-        "RecipeModel": [SimpleNamespace(
-            id=recipe_id,
-            name="Canh rau",
-            source_platform="internal",
-            source_url="",
-            default_servings=Decimal(4),
-            estimated_cooking_minutes=20,
-            total_calories=Decimal(160),
-            total_protein_g=Decimal(12),
-            total_fat_g=Decimal(5),
-            total_carbs_g=Decimal(15),
-            total_sugar_g=Decimal(2),
-            ai_features={"name": "Canh rau", "total_calories": 160, "dish_type": "Soup"},
-        )],
-        "RecipeIngredientModel": [SimpleNamespace(
-            id=UUID(int=201),
-            recipe_id=recipe_id,
-            master_ingredient_id=master_id,
-            required_quantity=Decimal(100),
-            unit=MeasurementUnit.GRAM,
-            ai_attributes={
-                "required_quantity": "100",
-                "unit": "GRAM",
-                "master_ingredient_code": "RAU001",
-                "estimated_weight_g": "100",
-            },
-        )],
-        "MasterIngredientModel": [SimpleNamespace(
-            id=master_id,
-            source_code="RAU001",
-            name="Rau cải",
-            calories=Decimal("23.5"),
-            protein_g=Decimal("2.3"),
-            fat_g=Decimal("0.4"),
-            carbs_g=Decimal("3.1"),
-            sugar_g=None,
-            sodium_mg=Decimal(0),
-            other_nutrients={"aliases": "cải xanh", "fiber_g": 1.5},
-        )],
-        "IngredientAliasModel": [SimpleNamespace(
-            id=UUID(int=401), master_ingredient_id=master_id, alias="rau xanh",
-        )],
+        "RecipeModel": [
+            SimpleNamespace(
+                id=recipe_id,
+                name="Canh rau",
+                source_platform="internal",
+                source_url="",
+                default_servings=Decimal(4),
+                estimated_cooking_minutes=20,
+                total_calories=Decimal(160),
+                total_protein_g=Decimal(12),
+                total_fat_g=Decimal(5),
+                total_carbs_g=Decimal(15),
+                total_sugar_g=Decimal(2),
+                ai_features={
+                    "name": "Canh rau",
+                    "total_calories": 160,
+                    "dish_type": "Soup",
+                },
+            )
+        ],
+        "RecipeIngredientModel": [
+            SimpleNamespace(
+                id=UUID(int=201),
+                recipe_id=recipe_id,
+                master_ingredient_id=master_id,
+                required_quantity=Decimal(100),
+                unit=MeasurementUnit.GRAM,
+                ai_attributes={
+                    "required_quantity": "100",
+                    "unit": "GRAM",
+                    "master_ingredient_code": "RAU001",
+                    "estimated_weight_g": "100",
+                },
+            )
+        ],
+        "MasterIngredientModel": [
+            SimpleNamespace(
+                id=master_id,
+                source_code="RAU001",
+                name="Rau cải",
+                calories=Decimal("23.5"),
+                protein_g=Decimal("2.3"),
+                fat_g=Decimal("0.4"),
+                carbs_g=Decimal("3.1"),
+                sugar_g=None,
+                sodium_mg=Decimal(0),
+                other_nutrients={"aliases": "cải xanh", "fiber_g": 1.5},
+            )
+        ],
+        "IngredientAliasModel": [
+            SimpleNamespace(
+                id=UUID(int=401),
+                master_ingredient_id=master_id,
+                alias="rau xanh",
+            )
+        ],
     }
 
 
 @pytest.mark.anyio
 async def test_db_snapshot_restores_imported_primary_nutrients(catalog_rows) -> None:
-    imported = transform_masters([
-        {
-            "code": "RAU001", "name_vi": "Rau cải", "category_vi": "Rau",
-            "energy_kcal": "23.5", "protein_g": "2.3", "fat_g": "0.4",
-            "carbs_g": "3.1", "sugar_g": "", "sodium_mg": "0",
-            "fiber_g": "1.5", "aliases": "cải xanh",
-        },
-    ], {"Rau": UUID(int=501)})[0]
+    imported = transform_masters(
+        [
+            {
+                "code": "RAU001",
+                "name_vi": "Rau cải",
+                "category_vi": "Rau",
+                "energy_kcal": "23.5",
+                "protein_g": "2.3",
+                "fat_g": "0.4",
+                "carbs_g": "3.1",
+                "sugar_g": "",
+                "sodium_mg": "0",
+                "fiber_g": "1.5",
+                "aliases": "cải xanh",
+            },
+        ],
+        {"Rau": UUID(int=501)},
+    )[0]
     catalog_rows["MasterIngredientModel"] = [SimpleNamespace(**imported)]
     catalog_rows["RecipeIngredientModel"][0].master_ingredient_id = imported["id"]
     catalog_rows["IngredientAliasModel"][0].master_ingredient_id = imported["id"]
@@ -143,12 +167,21 @@ async def test_db_snapshot_restores_imported_primary_nutrients(catalog_rows) -> 
 
 
 @pytest.mark.anyio
-async def test_master_metadata_cannot_replace_authoritative_fields(catalog_rows) -> None:
+async def test_master_metadata_cannot_replace_authoritative_fields(
+    catalog_rows,
+) -> None:
     master = catalog_rows["MasterIngredientModel"][0]
     master.other_nutrients = {
-        "id": "forged-id", "code": "FORGED", "name_vi": "Forged name",
-        "energy_kcal": 999, "protein_g": 999, "fat_g": 999, "carbs_g": 999,
-        "sugar_g": 999, "sodium_mg": 999, "aliases": "cải xanh",
+        "id": "forged-id",
+        "code": "FORGED",
+        "name_vi": "Forged name",
+        "energy_kcal": 999,
+        "protein_g": 999,
+        "fat_g": 999,
+        "carbs_g": 999,
+        "sugar_g": 999,
+        "sodium_mg": 999,
+        "aliases": "cải xanh",
     }
     snapshot = await load_snapshot(_CatalogSession(catalog_rows).as_async_session())
     row = snapshot.master_by_code["RAU001"]
@@ -170,7 +203,9 @@ async def test_master_metadata_cannot_replace_authoritative_fields(catalog_rows)
 
 
 @pytest.mark.anyio
-async def test_snapshot_keeps_canonical_and_culinary_display_quantities(catalog_rows) -> None:
+async def test_snapshot_keeps_canonical_and_culinary_display_quantities(
+    catalog_rows,
+) -> None:
     ingredient = catalog_rows["RecipeIngredientModel"][0]
     ingredient.required_quantity = Decimal(150)
     ingredient.unit = MeasurementUnit.GRAM
@@ -186,7 +221,31 @@ async def test_snapshot_keeps_canonical_and_culinary_display_quantities(catalog_
 
 
 @pytest.mark.anyio
-async def test_db_primary_edits_override_stale_metadata_and_change_revision(catalog_rows) -> None:
+@pytest.mark.parametrize(("allergen", "master_name"), [
+    ("fish", "Cá hố"),
+    ("sesame", "Mè trắng"),
+])
+async def test_db_master_name_is_used_to_block_known_allergen(catalog_rows, allergen, master_name) -> None:
+    from AI.recommendation.scenario_rules import candidate_is_safe
+
+    catalog_rows["MasterIngredientModel"][0].name = master_name
+    catalog_rows["RecipeIngredientModel"][0].ai_attributes.update({
+        "cleaned_name": "nguyên liệu",
+        "master_ingredient_name": "không rõ",
+    })
+    snapshot = await load_snapshot(_CatalogSession(catalog_rows).as_async_session())
+    row = snapshot.ingredients[0]
+    assert row["master_ingredient_name"] == master_name
+    decisions = []
+    assert not candidate_is_safe(snapshot.recipes[0], [row], {}, {"allergies": [allergen]}, decisions)
+    assert decisions[0].status == "CONFLICT"
+    assert decisions[0].ingredient_text == master_name
+
+
+@pytest.mark.anyio
+async def test_db_primary_edits_override_stale_metadata_and_change_revision(
+    catalog_rows,
+) -> None:
     session = _CatalogSession(catalog_rows).as_async_session()
     before = await load_snapshot(session)
     recipe = catalog_rows["RecipeModel"][0]
@@ -205,32 +264,45 @@ async def test_db_primary_edits_override_stale_metadata_and_change_revision(cata
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(("entity", "field", "value"), [
-    ("RecipeModel", "name", "New dish name"),
-    ("RecipeModel", "default_servings", Decimal(2)),
-    ("RecipeModel", "estimated_cooking_minutes", 40),
-    ("RecipeModel", "source_url", "local-reference"),
-    ("RecipeModel", "total_calories", Decimal(300)),
-    ("RecipeModel", "total_protein_g", Decimal(18)),
-    ("RecipeModel", "total_fat_g", Decimal(8)),
-    ("RecipeModel", "total_carbs_g", Decimal(25)),
-    ("RecipeModel", "total_sugar_g", Decimal(6)),
-    ("RecipeIngredientModel", "required_quantity", Decimal(250)),
-    ("RecipeIngredientModel", "unit", MeasurementUnit.OTHER),
-    ("RecipeIngredientModel", "ai_attributes", {"estimated_weight_g": "250"}),
-    ("MasterIngredientModel", "name", "New master name"),
-    ("MasterIngredientModel", "source_code", "RAU002"),
-    ("MasterIngredientModel", "calories", Decimal(42)),
-    ("MasterIngredientModel", "protein_g", Decimal(4)),
-    ("MasterIngredientModel", "fat_g", Decimal(2)),
-    ("MasterIngredientModel", "carbs_g", Decimal(10)),
-    ("MasterIngredientModel", "sugar_g", Decimal(0)),
-    ("MasterIngredientModel", "sodium_mg", Decimal(5)),
-    ("MasterIngredientModel", "other_nutrients", {"aliases": "new alias", "fiber_g": 1.5}),
-    ("MasterIngredientModel", "other_nutrients", {"aliases": "cải xanh", "fiber_g": 3}),
-    ("IngredientAliasModel", "alias", "new database alias"),
-])
-async def test_revision_tracks_semantic_snapshot_changes(catalog_rows, entity, field, value) -> None:
+@pytest.mark.parametrize(
+    ("entity", "field", "value"),
+    [
+        ("RecipeModel", "name", "New dish name"),
+        ("RecipeModel", "default_servings", Decimal(2)),
+        ("RecipeModel", "estimated_cooking_minutes", 40),
+        ("RecipeModel", "source_url", "local-reference"),
+        ("RecipeModel", "total_calories", Decimal(300)),
+        ("RecipeModel", "total_protein_g", Decimal(18)),
+        ("RecipeModel", "total_fat_g", Decimal(8)),
+        ("RecipeModel", "total_carbs_g", Decimal(25)),
+        ("RecipeModel", "total_sugar_g", Decimal(6)),
+        ("RecipeIngredientModel", "required_quantity", Decimal(250)),
+        ("RecipeIngredientModel", "unit", MeasurementUnit.OTHER),
+        ("RecipeIngredientModel", "ai_attributes", {"estimated_weight_g": "250"}),
+        ("MasterIngredientModel", "name", "New master name"),
+        ("MasterIngredientModel", "source_code", "RAU002"),
+        ("MasterIngredientModel", "calories", Decimal(42)),
+        ("MasterIngredientModel", "protein_g", Decimal(4)),
+        ("MasterIngredientModel", "fat_g", Decimal(2)),
+        ("MasterIngredientModel", "carbs_g", Decimal(10)),
+        ("MasterIngredientModel", "sugar_g", Decimal(0)),
+        ("MasterIngredientModel", "sodium_mg", Decimal(5)),
+        (
+            "MasterIngredientModel",
+            "other_nutrients",
+            {"aliases": "new alias", "fiber_g": 1.5},
+        ),
+        (
+            "MasterIngredientModel",
+            "other_nutrients",
+            {"aliases": "cải xanh", "fiber_g": 3},
+        ),
+        ("IngredientAliasModel", "alias", "new database alias"),
+    ],
+)
+async def test_revision_tracks_semantic_snapshot_changes(
+    catalog_rows, entity, field, value
+) -> None:
     session = _CatalogSession(catalog_rows).as_async_session()
     before = await load_snapshot(session)
     setattr(catalog_rows[entity][0], field, value)
@@ -248,12 +320,16 @@ async def test_revision_is_independent_of_row_and_json_key_order(catalog_rows) -
     catalog_rows["RecipeModel"][0].ai_features["nested"] = {"a": 1, "b": 2}
     before = await load_snapshot(_CatalogSession(catalog_rows).as_async_session())
 
-    reordered = {entity: list(reversed(deepcopy(rows))) for entity, rows in catalog_rows.items()}
+    reordered = {
+        entity: list(reversed(deepcopy(rows))) for entity, rows in catalog_rows.items()
+    }
     for rows in reordered.values():
         for row in rows:
             for field in ("ai_features", "ai_attributes", "other_nutrients"):
                 if hasattr(row, field):
-                    setattr(row, field, dict(reversed(list(getattr(row, field).items()))))
+                    setattr(
+                        row, field, dict(reversed(list(getattr(row, field).items())))
+                    )
     reordered["RecipeModel"][1].ai_features["nested"] = {"b": 2, "a": 1}
     after = await load_snapshot(_CatalogSession(reordered).as_async_session())
     assert after.revision == before.revision
@@ -284,14 +360,16 @@ async def test_cached_snapshot_refreshes_at_sixty_seconds(catalog_rows, clock) -
 
 
 @pytest.mark.anyio
-async def test_expired_concurrent_requests_share_one_refresh(catalog_rows, clock) -> None:
+async def test_expired_concurrent_requests_share_one_refresh(
+    catalog_rows, clock
+) -> None:
     session = _CatalogSession(catalog_rows)
     before = await get_catalog_snapshot(session.as_async_session())
     clock[0] += 60
     catalog_rows["MasterIngredientModel"][0].protein_g = Decimal(9)
-    snapshots = await asyncio.gather(*[
-        get_catalog_snapshot(session.as_async_session()) for _ in range(5)
-    ])
+    snapshots = await asyncio.gather(
+        *[get_catalog_snapshot(session.as_async_session()) for _ in range(5)]
+    )
     assert all(snapshot is snapshots[0] for snapshot in snapshots)
     assert snapshots[0] is not before
     assert snapshots[0].master_by_code["RAU001"]["protein_g"] == 9.0
@@ -300,7 +378,9 @@ async def test_expired_concurrent_requests_share_one_refresh(catalog_rows, clock
 
 
 @pytest.mark.anyio
-async def test_refresh_failure_propagates_without_renewing_age(catalog_rows, clock, monkeypatch) -> None:
+async def test_refresh_failure_propagates_without_renewing_age(
+    catalog_rows, clock, monkeypatch
+) -> None:
     session = _CatalogSession(catalog_rows).as_async_session()
     before = await get_catalog_snapshot(session)
     clock[0] += 60
@@ -346,7 +426,13 @@ async def test_warmup_sets_age_and_invalidation_clears_it(catalog_rows, clock) -
 async def test_missing_primary_nutrients_remain_unknown(catalog_rows) -> None:
     recipe = catalog_rows["RecipeModel"][0]
     master = catalog_rows["MasterIngredientModel"][0]
-    for field in ("total_calories", "total_protein_g", "total_fat_g", "total_carbs_g", "total_sugar_g"):
+    for field in (
+        "total_calories",
+        "total_protein_g",
+        "total_fat_g",
+        "total_carbs_g",
+        "total_sugar_g",
+    ):
         delattr(recipe, field)
     for field in ("calories", "protein_g", "fat_g", "carbs_g", "sugar_g", "sodium_mg"):
         delattr(master, field)

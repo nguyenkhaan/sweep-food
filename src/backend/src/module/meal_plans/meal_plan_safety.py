@@ -16,7 +16,9 @@ from src.module.user.nutrition_profile import (
 )
 
 
-async def load_plan_profile(session: AsyncSession, user_id: UUID, *, lock: bool = False) -> dict:
+async def load_plan_profile(
+    session: AsyncSession, user_id: UUID, *, lock: bool = False
+) -> dict:
     query = select(UserModel.preferences).where(UserModel.id == user_id)
     if lock:
         query = query.with_for_update()
@@ -40,15 +42,30 @@ async def load_plan_profile(session: AsyncSession, user_id: UUID, *, lock: bool 
     }
 
 
-async def ensure_plan_recipe_allowed(session: AsyncSession, user_id: UUID, recipe_id: UUID) -> None:
+async def ensure_plan_recipe_allowed(
+    session: AsyncSession, user_id: UUID, recipe_id: UUID
+) -> None:
     profile = await load_plan_profile(session, user_id, lock=True)
-    if not (profile["scenario_types"] or profile["allergies"] or profile["disliked_ingredients"]):
+    if not (
+        profile["scenario_types"]
+        or profile["allergies"]
+        or profile["disliked_ingredients"]
+    ):
         return
     snapshot = await load_snapshot(session)
     recipe = snapshot.recipes_by_id.get(str(recipe_id))
     rows = snapshot.ingredients_by_recipe.get(str(recipe_id), [])
-    categories = {code: str(row.get("category_vi") or "") for code, row in snapshot.master_by_code.items()}
+    categories = {
+        code: str(row.get("category_vi") or "")
+        for code, row in snapshot.master_by_code.items()
+    }
     decisions = []
-    if recipe is None or not candidate_is_safe(recipe, rows, categories, profile, decisions):
-        detail = safety_detail(str(recipe_id), decisions) if decisions else "Recipe no longer satisfies current profile or catalog"
+    if recipe is None or not candidate_is_safe(
+        recipe, rows, categories, profile, decisions
+    ):
+        detail = (
+            safety_detail(str(recipe_id), decisions)
+            if decisions
+            else "Recipe no longer satisfies current profile or catalog"
+        )
         raise HTTPException(409, detail)

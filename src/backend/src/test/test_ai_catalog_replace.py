@@ -76,10 +76,17 @@ def test_write_backup_creates_expected_structure(tmp_path: Path) -> None:
     """write_backup creates plan.json, README.txt, and table jsonl files."""
     plan = ReplaceCatalogPlan()
     plan.preflight_counts = {"recipes": 100}
-    plan.retained_legacy_recipes = {UUID("11111111-1111-1111-1111-111111111111"): "cooking_sessions"}
+    plan.retained_legacy_recipes = {
+        UUID("11111111-1111-1111-1111-111111111111"): "cooking_sessions"
+    }
 
     db_rows = {
-        "recipes": [{"id": UUID("11111111-1111-1111-1111-111111111111"), "name": "Legacy Recipe"}],
+        "recipes": [
+            {
+                "id": UUID("11111111-1111-1111-1111-111111111111"),
+                "name": "Legacy Recipe",
+            }
+        ],
     }
 
     backup_dir = write_backup(plan, db_rows, tmp_path / "backup_test")
@@ -115,9 +122,13 @@ def test_topological_deletion_sorter() -> None:
 # =========================================================================
 
 
-@pytest.mark.skipif(not PGSERVER_AVAILABLE, reason="pgserver is not available in environment")
+@pytest.mark.skipif(
+    not PGSERVER_AVAILABLE, reason="pgserver is not available in environment"
+)
 @pytest.mark.anyio
-async def test_replace_catalog_protective_and_delete_user_data_modes(tmp_path: Path) -> None:
+async def test_replace_catalog_protective_and_delete_user_data_modes(
+    tmp_path: Path,
+) -> None:
     """Comprehensive test exercising both protective retention and cascade deletion."""
     import asyncio
     import os
@@ -174,71 +185,99 @@ async def test_replace_catalog_protective_and_delete_user_data_modes(tmp_path: P
             # Insert categories
             for cat in bundle_data.categories[:3]:
                 await conn.execute(
-                    text("INSERT INTO ingredient_categories (id, name, description) VALUES (:id, :name, :description) ON CONFLICT DO NOTHING;"),
-                    {"id": cat["id"], "name": cat["name"], "description": cat["description"]},
+                    text(
+                        "INSERT INTO ingredient_categories (id, name, description) VALUES (:id, :name, :description) ON CONFLICT DO NOTHING;"
+                    ),
+                    {
+                        "id": cat["id"],
+                        "name": cat["name"],
+                        "description": cat["description"],
+                    },
                 )
 
             # Insert user (account)
             await conn.execute(
-                text("INSERT INTO users (id, phone_e164, name, email, password_hash, role, status, phone_verified_at) VALUES (:id, '+84999999999', 'Test User', 'user@test.local', 'dummy_hash', 'USER', 'ACTIVE', now());"),
+                text(
+                    "INSERT INTO users (id, phone_e164, name, email, password_hash, role, status, phone_verified_at) VALUES (:id, '+84999999999', 'Test User', 'user@test.local', 'dummy_hash', 'USER', 'ACTIVE', now());"
+                ),
                 {"id": test_user_id},
             )
 
             # Insert masters:
             # legacy_m1 has same (category, name) as bundle_data.masters[0] but different ID!
             await conn.execute(
-                text("INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, :name, :cat_id, 'GRAM');"),
+                text(
+                    "INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, :name, :cat_id, 'GRAM');"
+                ),
                 {"id": legacy_m1_id, "name": bundle_m1_name, "cat_id": bundle_m1_cat},
             )
             # unprotected legacy_m2
             await conn.execute(
-                text("INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, 'Unprotected Master', :cat_id, 'GRAM');"),
+                text(
+                    "INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, 'Unprotected Master', :cat_id, 'GRAM');"
+                ),
                 {"id": unprotected_legacy_m2_id, "cat_id": bundle_m1_cat},
             )
             # protected legacy_m3 (referenced by inventory batch)
             await conn.execute(
-                text("INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, 'Protected Master', :cat_id, 'GRAM');"),
+                text(
+                    "INSERT INTO master_ingredients (id, name, category_id, canonical_unit) VALUES (:id, 'Protected Master', :cat_id, 'GRAM');"
+                ),
                 {"id": protected_legacy_m3_id, "cat_id": bundle_m1_cat},
             )
 
             # Insert recipes:
             # Overlap bundle recipe
             await conn.execute(
-                text("INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Old Recipe 1', 'Desc', '{}'::jsonb, 'http://old.test/1', 2, 15);"),
+                text(
+                    "INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Old Recipe 1', 'Desc', '{}'::jsonb, 'http://old.test/1', 2, 15);"
+                ),
                 {"id": bundle_r1_id},
             )
             # Protected legacy recipe (referenced by favorite_recipes)
             await conn.execute(
-                text("INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Protected Legacy Recipe', 'Desc', '{}'::jsonb, 'http://legacy.test/protected', 2, 15);"),
+                text(
+                    "INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Protected Legacy Recipe', 'Desc', '{}'::jsonb, 'http://legacy.test/protected', 2, 15);"
+                ),
                 {"id": protected_legacy_r1_id},
             )
             # Unprotected legacy recipe
             await conn.execute(
-                text("INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Unprotected Legacy Recipe', 'Desc', '{}'::jsonb, 'http://legacy.test/unprotected', 2, 15);"),
+                text(
+                    "INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, 'Unprotected Legacy Recipe', 'Desc', '{}'::jsonb, 'http://legacy.test/unprotected', 2, 15);"
+                ),
                 {"id": unprotected_legacy_r2_id},
             )
             # Conflicting legacy recipe (same name as bundle recipe, different ID, protected by cooking session)
             await conn.execute(
-                text("INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, :name, 'Desc', '{}'::jsonb, 'http://legacy.test/conflict', 2, 15);"),
+                text(
+                    "INSERT INTO recipes (id, name, description, instructions, source_url, default_servings, estimated_cooking_minutes) VALUES (:id, :name, 'Desc', '{}'::jsonb, 'http://legacy.test/conflict', 2, 15);"
+                ),
                 {"id": conflict_legacy_r3_id, "name": bundle_r1_name},
             )
 
             # User activity rows:
             # favorite_recipes -> protected_legacy_r1
             await conn.execute(
-                text("INSERT INTO favorite_recipes (id, user_id, recipe_id) VALUES (gen_random_uuid(), :uid, :rid);"),
+                text(
+                    "INSERT INTO favorite_recipes (id, user_id, recipe_id) VALUES (gen_random_uuid(), :uid, :rid);"
+                ),
                 {"uid": test_user_id, "rid": protected_legacy_r1_id},
             )
             # cooking_session -> conflict_legacy_r3
             cs_id = UUID("dddddddd-1111-1111-1111-111111111111")
             await conn.execute(
-                text("INSERT INTO cooking_sessions (id, user_id, recipe_id, servings, status) VALUES (:id, :uid, :rid, 2.0, 'COMPLETED');"),
+                text(
+                    "INSERT INTO cooking_sessions (id, user_id, recipe_id, servings, status) VALUES (:id, :uid, :rid, 2.0, 'COMPLETED');"
+                ),
                 {"id": cs_id, "uid": test_user_id, "rid": conflict_legacy_r3_id},
             )
             # inventory_batch -> protected_legacy_m3
             batch_id = UUID("eeeeeeee-1111-1111-1111-111111111111")
             await conn.execute(
-                text("INSERT INTO inventory_batches (id, user_id, master_ingredient_id, initial_quantity, current_quantity, unit, storage_mode, status, batch_type, expiration_source, source) VALUES (:id, :uid, :mid, 100, 100, 'GRAM', 'ROOM_TEMPERATURE', 'ACTIVE', 'RAW_INGREDIENT', 'ESTIMATED', 'MANUAL');"),
+                text(
+                    "INSERT INTO inventory_batches (id, user_id, master_ingredient_id, initial_quantity, current_quantity, unit, storage_mode, status, batch_type, expiration_source, source) VALUES (:id, :uid, :mid, 100, 100, 'GRAM', 'ROOM_TEMPERATURE', 'ACTIVE', 'RAW_INGREDIENT', 'ESTIMATED', 'MANUAL');"
+                ),
                 {"id": batch_id, "uid": test_user_id, "mid": protected_legacy_m3_id},
             )
 
@@ -256,7 +295,10 @@ async def test_replace_catalog_protective_and_delete_user_data_modes(tmp_path: P
         assert protected_legacy_m3_id in plan_dry.retained_legacy_masters
         assert unprotected_legacy_r2_id in plan_dry.unprotected_recipes_to_delete
         assert unprotected_legacy_m2_id in plan_dry.unprotected_masters_to_delete
-        assert any(c["id"] == str(conflict_legacy_r3_id) for c in plan_dry.conflicting_recipes_to_rename)
+        assert any(
+            c["id"] == str(conflict_legacy_r3_id)
+            for c in plan_dry.conflicting_recipes_to_rename
+        )
 
         # Check DB unchanged after dry-run
         async with engine.connect() as conn:
@@ -276,35 +318,77 @@ async def test_replace_catalog_protective_and_delete_user_data_modes(tmp_path: P
         # Assertions post protective run:
         async with engine.connect() as conn:
             # Bundle recipes present and have ai_features
-            cnt_ai_r = (await conn.execute(text("SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;"))).scalar()
+            cnt_ai_r = (
+                await conn.execute(
+                    text(
+                        "SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;"
+                    )
+                )
+            ).scalar()
             assert cnt_ai_r == 1075
 
             # Unprotected legacy rows deleted
-            cnt_unprot_r = (await conn.execute(text("SELECT count(*) FROM recipes WHERE id = :id;"), {"id": unprotected_legacy_r2_id})).scalar()
+            cnt_unprot_r = (
+                await conn.execute(
+                    text("SELECT count(*) FROM recipes WHERE id = :id;"),
+                    {"id": unprotected_legacy_r2_id},
+                )
+            ).scalar()
             assert cnt_unprot_r == 0
-            cnt_unprot_m = (await conn.execute(text("SELECT count(*) FROM master_ingredients WHERE id = :id;"), {"id": unprotected_legacy_m2_id})).scalar()
+            cnt_unprot_m = (
+                await conn.execute(
+                    text("SELECT count(*) FROM master_ingredients WHERE id = :id;"),
+                    {"id": unprotected_legacy_m2_id},
+                )
+            ).scalar()
             assert cnt_unprot_m == 0
 
             # Protected legacy rows retained!
-            cnt_prot_r = (await conn.execute(text("SELECT count(*) FROM recipes WHERE id = :id;"), {"id": protected_legacy_r1_id})).scalar()
+            cnt_prot_r = (
+                await conn.execute(
+                    text("SELECT count(*) FROM recipes WHERE id = :id;"),
+                    {"id": protected_legacy_r1_id},
+                )
+            ).scalar()
             assert cnt_prot_r == 1
-            cnt_prot_m = (await conn.execute(text("SELECT count(*) FROM master_ingredients WHERE id = :id;"), {"id": protected_legacy_m3_id})).scalar()
+            cnt_prot_m = (
+                await conn.execute(
+                    text("SELECT count(*) FROM master_ingredients WHERE id = :id;"),
+                    {"id": protected_legacy_m3_id},
+                )
+            ).scalar()
             assert cnt_prot_m == 1
 
             # Conflict recipe renamed
-            conf_name = (await conn.execute(text("SELECT name FROM recipes WHERE id = :id;"), {"id": conflict_legacy_r3_id})).scalar()
+            conf_name = (
+                await conn.execute(
+                    text("SELECT name FROM recipes WHERE id = :id;"),
+                    {"id": conflict_legacy_r3_id},
+                )
+            ).scalar()
             assert conf_name.endswith(f"(legacy {str(conflict_legacy_r3_id)[:8]})")
 
             # Matched master kept its OLD id and received source_code
-            m_matched_code = (await conn.execute(text("SELECT source_code FROM master_ingredients WHERE id = :id;"), {"id": legacy_m1_id})).scalar()
+            m_matched_code = (
+                await conn.execute(
+                    text("SELECT source_code FROM master_ingredients WHERE id = :id;"),
+                    {"id": legacy_m1_id},
+                )
+            ).scalar()
             assert m_matched_code is not None
 
             # User data preserved
-            cnt_fav = (await conn.execute(text("SELECT count(*) FROM favorite_recipes;"))).scalar()
+            cnt_fav = (
+                await conn.execute(text("SELECT count(*) FROM favorite_recipes;"))
+            ).scalar()
             assert cnt_fav == 1
-            cnt_cs = (await conn.execute(text("SELECT count(*) FROM cooking_sessions;"))).scalar()
+            cnt_cs = (
+                await conn.execute(text("SELECT count(*) FROM cooking_sessions;"))
+            ).scalar()
             assert cnt_cs == 1
-            cnt_batch = (await conn.execute(text("SELECT count(*) FROM inventory_batches;"))).scalar()
+            cnt_batch = (
+                await conn.execute(text("SELECT count(*) FROM inventory_batches;"))
+            ).scalar()
             assert cnt_batch == 1
 
         # 3. Snapshot verification: loads exactly 1075 recipes and excludes legacy retained rows
@@ -339,19 +423,39 @@ async def test_replace_catalog_protective_and_delete_user_data_modes(tmp_path: P
             assert cnt_u == 1
 
             # Legacy recipe protected_legacy_r1 and its favorite_recipes were deleted
-            cnt_prot_r = (await conn.execute(text("SELECT count(*) FROM recipes WHERE id = :id;"), {"id": protected_legacy_r1_id})).scalar()
+            cnt_prot_r = (
+                await conn.execute(
+                    text("SELECT count(*) FROM recipes WHERE id = :id;"),
+                    {"id": protected_legacy_r1_id},
+                )
+            ).scalar()
             assert cnt_prot_r == 0
-            cnt_fav = (await conn.execute(text("SELECT count(*) FROM favorite_recipes;"))).scalar()
+            cnt_fav = (
+                await conn.execute(text("SELECT count(*) FROM favorite_recipes;"))
+            ).scalar()
             assert cnt_fav == 0
 
             # Legacy master protected_legacy_m3 and its inventory_batches were deleted
-            cnt_prot_m = (await conn.execute(text("SELECT count(*) FROM master_ingredients WHERE id = :id;"), {"id": protected_legacy_m3_id})).scalar()
+            cnt_prot_m = (
+                await conn.execute(
+                    text("SELECT count(*) FROM master_ingredients WHERE id = :id;"),
+                    {"id": protected_legacy_m3_id},
+                )
+            ).scalar()
             assert cnt_prot_m == 0
-            cnt_batch = (await conn.execute(text("SELECT count(*) FROM inventory_batches;"))).scalar()
+            cnt_batch = (
+                await conn.execute(text("SELECT count(*) FROM inventory_batches;"))
+            ).scalar()
             assert cnt_batch == 0
 
             # 1075 bundle recipes still healthy
-            cnt_ai_r = (await conn.execute(text("SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;"))).scalar()
+            cnt_ai_r = (
+                await conn.execute(
+                    text(
+                        "SELECT count(*) FROM recipes WHERE ai_features <> '{}'::jsonb;"
+                    )
+                )
+            ).scalar()
             assert cnt_ai_r == 1075
 
         await engine.dispose()

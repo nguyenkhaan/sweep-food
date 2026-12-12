@@ -236,7 +236,9 @@ async def test_assessment_never_overrides_manufacturer_expiry() -> None:
 
 
 @pytest.mark.anyio
-async def test_incomplete_assessment_does_not_expose_or_overwrite_existing_expiry() -> None:
+async def test_incomplete_assessment_does_not_expose_or_overwrite_existing_expiry() -> (
+    None
+):
     batch = _batch(manufacturer_expiry=True)
     original_expiry = batch.expires_at
     session = FakeAssessmentSession(batch=batch)

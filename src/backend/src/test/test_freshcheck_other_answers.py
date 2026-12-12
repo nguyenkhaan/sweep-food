@@ -62,7 +62,11 @@ def _sensory_cache() -> FreshCheckKnowledgeBaseCache:
                 "axis": "color",
                 "question_vi": "Màu sắc miếng thịt?",
                 "options": [
-                    {"value": "not_observed", "label_vi": "Chưa quan sát", "penalty": 0.0},
+                    {
+                        "value": "not_observed",
+                        "label_vi": "Chưa quan sát",
+                        "penalty": 0.0,
+                    },
                     {"value": "red", "label_vi": "Đỏ tươi", "penalty": 0.0},
                     {"value": "pale", "label_vi": "Nhạt", "penalty": 0.4},
                     {
@@ -173,7 +177,8 @@ async def test_inferred_axis_combines_with_selected_axis_and_persists_replay(
     async with http_client:
         preview_session = _session(preview=True)
         preview = await FreshnessQuestionService(
-            cast(AsyncSession, preview_session), sensory_cache,
+            cast(AsyncSession, preview_session),
+            sensory_cache,
             other_answer_service=inference,
         ).preview(_preview(answers={"smell": "faint"}), now=NOW)
         assert preview.other_answer_scores["color"].score == 9.0
@@ -201,7 +206,8 @@ async def test_inferred_axis_combines_with_selected_axis_and_persists_replay(
 
         retry_session = _session(batch=batch, existing=assessment)
         replay = await FreshnessAssessmentService(
-            cast(AsyncSession, retry_session), sensory_cache,
+            cast(AsyncSession, retry_session),
+            sensory_cache,
             other_answer_service=inference,
         ).assess_batch(USER_ID, BATCH_ID, body, "other-answer", now=NOW)
         assert replay == result
@@ -221,11 +227,17 @@ async def test_unusable_description_requests_clarification_without_mutating_batc
     async with http_client:
         with pytest.raises(FreshCheckOtherAnswerClarificationError) as caught:
             await FreshnessAssessmentService(
-                cast(AsyncSession, session), sensory_cache, other_answer_service=inference
+                cast(AsyncSession, session),
+                sensory_cache,
+                other_answer_service=inference,
             ).assess_batch(
-                USER_ID, BATCH_ID,
-                FreshnessAssessmentRequestDTO(other_answers={"color": "Tôi muốn nghe nhạc"}),
-                "irrelevant", now=NOW,
+                USER_ID,
+                BATCH_ID,
+                FreshnessAssessmentRequestDTO(
+                    other_answers={"color": "Tôi muốn nghe nhạc"}
+                ),
+                "irrelevant",
+                now=NOW,
             )
     assert caught.value.status_code == 422
     assert caught.value.axes[0]["axis"] == "color"
@@ -248,11 +260,13 @@ async def test_predicted_spoilage_blocks_even_with_printed_expiry(
         response = await FreshnessAssessmentService(
             cast(AsyncSession, session), sensory_cache, other_answer_service=inference
         ).assess_batch(
-            USER_ID, BATCH_ID,
+            USER_ID,
+            BATCH_ID,
             FreshnessAssessmentRequestDTO(
                 answers={"smell": "fresh"}, other_answers={"color": "Có mốc xanh"}
             ),
-            "spoiled", now=NOW,
+            "spoiled",
+            now=NOW,
         )
     assert response.blocked is True
     assert response.score == 0.0
@@ -271,23 +285,33 @@ async def test_selected_hard_stop_cannot_be_overridden_by_inferred_color(
         response = await FreshnessAssessmentService(
             cast(AsyncSession, session), sensory_cache, other_answer_service=inference
         ).assess_batch(
-            USER_ID, BATCH_ID,
+            USER_ID,
+            BATCH_ID,
             FreshnessAssessmentRequestDTO(
                 answers={"smell": "rotten"}, other_answers={"color": "Đỏ tươi"}
             ),
-            "selected-spoilage", now=NOW,
+            "selected-spoilage",
+            now=NOW,
         )
     assert response.blocked is True
     assert response.score == 0.0
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("payload", [
-    _reply(score=11.0), _reply(score=5.0), _reply(score=float("nan")),
-    _reply(score="9"), _reply(score=True), _reply(score=None),
-    _reply(score=9.0, hard_stop=True), {"axes": {}},
-    {"axes": {"smell": _reply()["axes"]["color"]}},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        _reply(score=11.0),
+        _reply(score=5.0),
+        _reply(score=float("nan")),
+        _reply(score="9"),
+        _reply(score=True),
+        _reply(score=None),
+        _reply(score=9.0, hard_stop=True),
+        {"axes": {}},
+        {"axes": {"smell": _reply()["axes"]["color"]}},
+    ],
+)
 async def test_invalid_model_scores_never_update_expiry(
     sensory_cache: FreshCheckKnowledgeBaseCache, payload: object
 ) -> None:
@@ -297,11 +321,15 @@ async def test_invalid_model_scores_never_update_expiry(
     async with http_client:
         with pytest.raises(HTTPException) as caught:
             await FreshnessAssessmentService(
-                cast(AsyncSession, session), sensory_cache, other_answer_service=inference
+                cast(AsyncSession, session),
+                sensory_cache,
+                other_answer_service=inference,
             ).assess_batch(
-                USER_ID, BATCH_ID,
+                USER_ID,
+                BATCH_ID,
                 FreshnessAssessmentRequestDTO(other_answers={"color": "Hồng"}),
-                "bad-model", now=NOW,
+                "bad-model",
+                now=NOW,
             )
     assert caught.value.status_code == 502
     assert caught.value.detail == "FRESHCHECK_LLM_RESPONSE_INVALID"
@@ -320,13 +348,15 @@ async def test_a_missing_reason_does_not_fail_a_valid_score(
     inference, http_client, _ = _inference(payload)
     async with http_client:
         preview = await FreshnessQuestionService(
-            cast(AsyncSession, _session(preview=True)), sensory_cache,
+            cast(AsyncSession, _session(preview=True)),
+            sensory_cache,
             other_answer_service=inference,
         ).preview(_preview(answers={"smell": "fresh"}), now=NOW)
     color = preview.other_answer_scores["color"]
     assert color.score == 9.0
     assert color.reason_vi.strip()  # a generic Vietnamese note replaces the gap
     assert preview.score == pytest.approx(9.0)
+
 
 @pytest.mark.anyio
 async def test_provider_unavailable_does_not_guess_a_fresh_score(
@@ -336,7 +366,8 @@ async def test_provider_unavailable_does_not_guess_a_fresh_score(
     async with http_client:
         with pytest.raises(HTTPException) as caught:
             await FreshnessQuestionService(
-                cast(AsyncSession, _session(preview=True)), sensory_cache,
+                cast(AsyncSession, _session(preview=True)),
+                sensory_cache,
                 other_answer_service=inference,
             ).preview(_preview(), now=NOW)
     assert caught.value.status_code == 503
@@ -350,17 +381,20 @@ async def test_unknown_axis_is_rejected_before_llm_and_selected_answers_need_no_
     inference, http_client, calls = _inference({}, status_code=503)
     async with http_client:
         service = FreshnessQuestionService(
-            cast(AsyncSession, _session(preview=True)), sensory_cache,
+            cast(AsyncSession, _session(preview=True)),
+            sensory_cache,
             other_answer_service=inference,
         )
         with pytest.raises(FreshCheckAssessmentInputError):
             await service.preview(_preview(other_answers={"unknown": "Hồng"}), now=NOW)
         service = FreshnessQuestionService(
-            cast(AsyncSession, _session(preview=True)), sensory_cache,
+            cast(AsyncSession, _session(preview=True)),
+            sensory_cache,
             other_answer_service=inference,
         )
         response = await service.preview(
-            _preview(answers={"color": "red", "smell": "fresh"}, other_answers={}), now=NOW
+            _preview(answers={"color": "red", "smell": "fresh"}, other_answers={}),
+            now=NOW,
         )
     assert response.score == 10.0
     assert response.other_answer_scores == {}
@@ -374,7 +408,8 @@ async def test_partial_selected_answers_remain_incomplete_without_llm(
     inference, http_client, calls = _inference({}, status_code=503)
     async with http_client:
         response = await FreshnessQuestionService(
-            cast(AsyncSession, _session(preview=True)), sensory_cache,
+            cast(AsyncSession, _session(preview=True)),
+            sensory_cache,
             other_answer_service=inference,
         ).preview(_preview(answers={"color": "red"}, other_answers={}), now=NOW)
     assert response.reason_code == "incomplete_observation"
@@ -382,16 +417,22 @@ async def test_partial_selected_answers_remain_incomplete_without_llm(
     assert calls == []
 
 
-@pytest.mark.parametrize("body", [
-    {"other_answers": {"color": "   "}},
-    {"other_answers": {"color": "a" * 501}},
-    {"other_answers": {"": "Hồng"}},
-    {"other_answers": {"color": 9}},
-    {"answers": {"color": "red"}, "other_answers": {"color": "Hồng"}},
-    {"other_answers": {str(i): "Hồng" for i in range(21)}},
-    {"answers": {str(i): "fresh" for i in range(20)}, "other_answers": {"color": "Hồng"}},
-    {"other_answer_scores": {"color": 10}},
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"other_answers": {"color": "   "}},
+        {"other_answers": {"color": "a" * 501}},
+        {"other_answers": {"": "Hồng"}},
+        {"other_answers": {"color": 9}},
+        {"answers": {"color": "red"}, "other_answers": {"color": "Hồng"}},
+        {"other_answers": {str(i): "Hồng" for i in range(21)}},
+        {
+            "answers": {str(i): "fresh" for i in range(20)},
+            "other_answers": {"color": "Hồng"},
+        },
+        {"other_answer_scores": {"color": 10}},
+    ],
+)
 def test_unusable_request_shapes_cannot_reach_paid_inference(body: dict) -> None:
     with pytest.raises(ValidationError):
         FreshnessAssessmentRequestDTO.model_validate(body)
@@ -405,7 +446,8 @@ async def test_preview_route_exposes_actionable_other_answer_feedback(
 ) -> None:
     inference, http_client, _ = _inference(_reply(score=None, status="irrelevant"))
     service = FreshnessQuestionService(
-        cast(AsyncSession, _session(preview=True)), sensory_cache,
+        cast(AsyncSession, _session(preview=True)),
+        sensory_cache,
         other_answer_service=inference,
     )
 

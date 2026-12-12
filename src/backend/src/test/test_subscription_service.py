@@ -50,7 +50,9 @@ class FakeSubscriptionDatabase:
         self.rollback_count += 1
 
 
-def test_premium_interest_model_has_one_primary_key_and_first_registration_time() -> None:
+def test_premium_interest_model_has_one_primary_key_and_first_registration_time() -> (
+    None
+):
     """The model persists exactly the two approved fields and no subscription state."""
     table = cast(Table, PremiumInterestModel.__table__)
 

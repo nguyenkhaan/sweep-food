@@ -51,18 +51,18 @@ class CulinaryAdaptationCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.tune_rounded,
-                  size: 18,
-                  color: theme.colorScheme.primary,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
                 Gap.gapXs,
                 Expanded(
                   child: Text(
                     l10n.adaptationCardTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: theme.textTheme.titleSmall,
                   ),
                 ),
               ],
@@ -81,10 +81,12 @@ class CulinaryAdaptationCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      _actionIcon(item.action),
-                      size: 16,
-                      color: theme.colorScheme.secondary,
+                    ExcludeSemantics(
+                      child: Icon(
+                        _actionIcon(item.action),
+                        size: 16,
+                        color: theme.colorScheme.secondary,
+                      ),
                     ),
                     Gap.gapXs,
                     Expanded(

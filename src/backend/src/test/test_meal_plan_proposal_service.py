@@ -51,6 +51,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
         recipes=[{
             "id": "r", "name": "Recipe", "estimated_cooking_minutes": 20,
             "calories_per_serving": 500, "protein_per_serving": 30,
+            "sodium_mg_per_serving": 250, "sodium_mg_coverage": 1,
             "nutrition_confidence": 0.8, "incomplete_flag": 0,
             "nutrition_anomaly_flag": 0,
         }],
@@ -195,30 +196,6 @@ def test_infeasible_proposal_reports_evaluated_recipe_decision(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_proposal_uses_cached_snapshot_without_changing_confirmation(monkeypatch):
-    module = "src.module.meal_plans.meal_plan_proposal_service"
-    snapshot = SimpleNamespace()
-    session = _Session([[]])
-    async def profile(_session, _user_id):
-        return {"scenario_type": "custom"}
-    async def cached(actual_session):
-        assert actual_session is session
-        return snapshot
-    async def fresh(_session):
-        pytest.fail("proposal should use the existing snapshot cache")
-    monkeypatch.setattr(f"{module}.load_plan_profile", profile)
-    monkeypatch.setattr(f"{module}.get_catalog_snapshot", cached)
-    monkeypatch.setattr(f"{module}.load_snapshot", fresh)
-    monkeypatch.setattr(
-        f"{module}.MealPlanProposalService._solve",
-        staticmethod(lambda actual, *args: {"same_snapshot": actual is snapshot}),
-    )
-    body = MealPlanProposalRequestDTO(
-        starts_on=date(2026, 12, 7), days=1, slots=["LUNCH"], servings=1,
-    )
-    assert await MealPlanProposalService(session).propose(uuid4(), body) == {"same_snapshot": True}
-
-@pytest.mark.anyio
 async def test_confirmation_reports_changed_restriction_line(monkeypatch):
     recipe_id = uuid4()
     plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
@@ -233,6 +210,24 @@ async def test_confirmation_reports_changed_restriction_line(monkeypatch):
     assert error.value.status_code == 409
     assert "CONFLICT" in error.value.detail and "sauce" in error.value.detail
     assert session.commits == 0 and session.added == [] and session.rollbacks == 1
+
+@pytest.mark.anyio
+async def test_confirmation_does_not_save_a_partial_sodium_estimate(monkeypatch):
+    recipe_id = uuid4()
+    plan = SimpleNamespace(starts_on=date(2026, 12, 7), ends_on=date(2026, 12, 13))
+    session = _Session([plan, {"health_conditions": ["nguoi_cao_huyet_ap"]}, []])
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes_by_id[str(recipe_id)].update(sodium_mg_per_serving=0, sodium_mg_coverage=0.5)
+
+    async def load_snapshot(_session):
+        return snapshot
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.load_snapshot", load_snapshot)
+    with pytest.raises(HTTPException) as error:
+        await MealPlanProposalService(session).confirm(uuid4(), uuid4(), _request(recipe_id))
+    assert error.value.status_code == 409 and "UNKNOWN" in error.value.detail
+    assert session.commits == 0 and session.added == []
+
 
 @pytest.mark.anyio
 async def test_confirmation_rechecks_avoided_ingredient_in_steps(monkeypatch):

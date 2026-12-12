@@ -38,8 +38,7 @@ class FCMDeliveryResult:
 class FirebaseMessagingClient(Protocol):
     """Synchronous Firebase client isolated behind an async application service."""
 
-    def send(self, message: messaging.Message) -> str:
-        ... 
+    def send(self, message: messaging.Message) -> str: ...
 
 
 def map_firebase_error(

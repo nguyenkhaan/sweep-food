@@ -42,7 +42,9 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     monkeypatch.setattr(socket, "getaddrinfo", reject_connection)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", reject_connection)
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", reject_connection)
+    monkeypatch.setattr(
+        httpx.AsyncHTTPTransport, "handle_async_request", reject_connection
+    )
 
 
 @pytest.fixture
@@ -54,14 +56,18 @@ def image_bytes() -> bytes:
 
 class FakeCompletionClient:
     def __init__(self, quantity: Any, hours: Any = None) -> None:
-        self.response = json.dumps({
-            "raw_text": "Food label",
-            "items": [{
-                "name": "Thịt bò",
-                "quantity_g": quantity,
-                "hours_to_expire": hours,
-            }],
-        })
+        self.response = json.dumps(
+            {
+                "raw_text": "Food label",
+                "items": [
+                    {
+                        "name": "Thịt bò",
+                        "quantity_g": quantity,
+                        "hours_to_expire": hours,
+                    }
+                ],
+            }
+        )
 
     async def create_chat_completion(self, **kwargs: Any) -> str:
         return self.response
@@ -86,7 +92,9 @@ class FakeCompletionClient:
     ],
 )
 async def test_ocr_quantity_uses_only_explicit_units(
-    image_bytes: bytes, quantity: Any, expected: float,
+    image_bytes: bytes,
+    quantity: Any,
+    expected: float,
 ) -> None:
     completion = FakeCompletionClient(quantity)
     ocr = OpenAIVisionOCR(
@@ -105,13 +113,29 @@ async def test_ocr_quantity_uses_only_explicit_units(
 @pytest.mark.parametrize(
     "quantity",
     [
-        None, "", "unknown", "kg", "two grams", "0g", "-2kg",
-        0, -2, True, [], {}, "NaN", "inf", "-inf", "1e309kg",
-        float("nan"), float("inf"),
+        None,
+        "",
+        "unknown",
+        "kg",
+        "two grams",
+        "0g",
+        "-2kg",
+        0,
+        -2,
+        True,
+        [],
+        {},
+        "NaN",
+        "inf",
+        "-inf",
+        "1e309kg",
+        float("nan"),
+        float("inf"),
     ],
 )
 async def test_ocr_invalid_quantity_uses_estimated_fallback(
-    image_bytes: bytes, quantity: Any,
+    image_bytes: bytes,
+    quantity: Any,
 ) -> None:
     completion = FakeCompletionClient(quantity)
     ocr = OpenAIVisionOCR(
@@ -128,7 +152,9 @@ async def test_ocr_invalid_quantity_uses_estimated_fallback(
 @pytest.mark.anyio
 @pytest.mark.parametrize(("hours", "expected"), [(0, 0.0), ("0", 0.0), (None, 72.0)])
 async def test_ocr_preserves_zero_hours_to_expire(
-    image_bytes: bytes, hours: Any, expected: float,
+    image_bytes: bytes,
+    hours: Any,
+    expected: float,
 ) -> None:
     completion = FakeCompletionClient(2, hours)
     ocr = OpenAIVisionOCR(
@@ -168,15 +194,20 @@ def fake_ffmpeg(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
 
 @pytest.mark.parametrize("outcome", ["success", "failure", "timeout", "oserror"])
 def test_audio_preprocessing_cleans_all_temporary_files(
-    tmp_path: Path, fake_ffmpeg: Any, outcome: str,
+    tmp_path: Path,
+    fake_ffmpeg: Any,
+    outcome: str,
 ) -> None:
     fake_ffmpeg(outcome)
 
     processed, stats = audio_preprocessor.preprocess_audio_bytes(
-        b"original-audio", input_format=".mp3",
+        b"original-audio",
+        input_format=".mp3",
     )
 
-    assert processed == (b"fLaC-converted-audio" if outcome == "success" else b"original-audio")
+    assert processed == (
+        b"fLaC-converted-audio" if outcome == "success" else b"original-audio"
+    )
     assert stats["ffmpeg_available"] is True
     assert bool(stats.get("conversion_failed")) is (outcome != "success")
     assert stats["original_size"] == len(b"original-audio")
@@ -186,7 +217,9 @@ def test_audio_preprocessing_cleans_all_temporary_files(
 
 @pytest.mark.parametrize("outcome", ["failure", "timeout", "oserror"])
 def test_failed_conversion_cleans_output_without_removing_input(
-    tmp_path: Path, fake_ffmpeg: Any, outcome: str,
+    tmp_path: Path,
+    fake_ffmpeg: Any,
+    outcome: str,
 ) -> None:
     fake_ffmpeg(outcome)
     input_path = tmp_path / "original.mp3"
@@ -200,7 +233,8 @@ def test_failed_conversion_cleans_output_without_removing_input(
 
 
 def test_missing_ffmpeg_preserves_optional_fallback(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     monkeypatch.setattr(audio_preprocessor, "get_ffmpeg_binary", lambda: None)
     monkeypatch.setattr(audio_preprocessor.tempfile, "tempdir", str(tmp_path))
@@ -218,14 +252,24 @@ def test_missing_ffmpeg_preserves_optional_fallback(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("outcome", ["success", "failure", "timeout", "oserror", "unavailable"])
+@pytest.mark.parametrize(
+    "outcome", ["success", "failure", "timeout", "oserror", "unavailable"]
+)
 @pytest.mark.parametrize(
     ("filename", "original_mime"),
-    [("voice.MP3", "audio/mpeg"), ("recording.wav", "audio/wav"), ("voice.webm", "audio/webm")],
+    [
+        ("voice.MP3", "audio/mpeg"),
+        ("recording.wav", "audio/wav"),
+        ("voice.webm", "audio/webm"),
+    ],
 )
 async def test_whisper_upload_format_matches_actual_conversion(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_ffmpeg: Any,
-    outcome: str, filename: str, original_mime: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    fake_ffmpeg: Any,
+    outcome: str,
+    filename: str,
+    original_mime: str,
 ) -> None:
     if outcome == "unavailable":
         monkeypatch.setattr(audio_preprocessor, "get_ffmpeg_binary", lambda: None)
@@ -244,7 +288,9 @@ async def test_whisper_upload_format_matches_actual_conversion(
     assert len(uploads) == 1
     expected_filename = "audio.flac" if outcome == "success" else filename
     expected_mime = "audio/flac" if outcome == "success" else original_mime
-    expected_audio = b"fLaC-converted-audio" if outcome == "success" else b"original-audio"
+    expected_audio = (
+        b"fLaC-converted-audio" if outcome == "success" else b"original-audio"
+    )
     assert f'filename="{expected_filename}"'.encode() in uploads[0]
     assert f"Content-Type: {expected_mime}\r\n".encode() in uploads[0]
     assert expected_audio in uploads[0]

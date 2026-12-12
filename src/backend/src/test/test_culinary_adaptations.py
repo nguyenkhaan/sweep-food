@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from AI.catalog.snapshot import load_snapshot_from_bundle
 from AI.recommendation.scenario_rules import (
     candidate_is_safe,
@@ -59,7 +61,7 @@ def test_r4_r5_r6_r7_r11_all_six_health_conditions():
         {}, [{"cleaned_name": "cá khô"}], {}, {"scenario_types": ["nguoi_cao_huyet_ap"]}
     )
     ok_hyp, _, ad_hyp, tier_hyp = evaluate_candidate_restrictions(
-        {"sodium_mg_per_serving": 800},
+        {"sodium_mg_per_serving": 800, "sodium_mg_coverage": 1},
         [{"cleaned_name": "nước mắm", "ingredient_role": "seasoning"}],
         {},
         {"scenario_types": ["nguoi_cao_huyet_ap"]},
@@ -115,7 +117,7 @@ def test_r4_r5_r6_r7_r11_all_six_health_conditions():
         {}, [{"cleaned_name": "cải bó xôi"}], {}, {"scenario_types": ["nguoi_soi_than"]}
     )
     ok_ks, _, ad_ks, _ = evaluate_candidate_restrictions(
-        {"sodium_mg_per_serving": 700},
+        {"sodium_mg_per_serving": 700, "sodium_mg_coverage": 1},
         [{"cleaned_name": "muối", "ingredient_role": "seasoning"}],
         {},
         {"scenario_types": ["nguoi_soi_than"]},
@@ -154,3 +156,81 @@ def test_r8_flexible_vegetarian_on_real_bundle_and_fish_allergy_override():
     )
     assert not ok_fish
     assert any(d.restriction == "fish" and d.status == "CONFLICT" for d in decs)
+
+
+@pytest.mark.parametrize(("scenario", "field", "coverage"), [
+    ("nguoi_cao_huyet_ap", "sodium_mg_per_serving", "sodium_mg_coverage"),
+    ("nguoi_soi_than", "sodium_mg_per_serving", "sodium_mg_coverage"),
+    ("nguoi_tieu_duong", "sugar_g_per_serving", "sugar_g_coverage"),
+    ("an_kieng_keto_lowcarb", "carbs_per_serving", None),
+])
+@pytest.mark.parametrize("bad_value", [None, "", "lỗi", -1, False, "NaN", "inf"])
+def test_invalid_per_serving_value_is_not_zero(scenario, field, coverage, bad_value):
+    recipe = {coverage: "1.0"} if coverage else {}
+    rows = [{"cleaned_name": "rau"}]
+    request = {"scenario_type": scenario, "allergies": ["sesame"]}
+    ok, decisions, _, _ = evaluate_candidate_restrictions({**recipe, field: bad_value}, rows, {}, request)
+    assert not ok
+    assert [(d.restriction_type, d.status) for d in decisions] == [
+        ("allergy", "UNKNOWN"), ("health_condition", "UNKNOWN"),
+    ]
+    assert candidate_is_safe({**recipe, field: "0"}, rows, {}, request)
+
+
+@pytest.mark.parametrize("condition", ["nguoi_cao_huyet_ap", "nguoi_soi_than"])
+def test_sodium_subtotal_and_guessed_salt_never_qualify_as_low_sodium(condition):
+    req = {"scenario_type": condition}
+    recipe = {"sodium_mg_per_serving": 100}
+    veg = [{"cleaned_name": "rau"}]
+    for coverage in (None, "0.91", 1.2, True):
+        assert not candidate_is_safe({**recipe, "sodium_mg_coverage": coverage}, veg, {}, req)
+    salt = {"raw_text": "Muối 1 ít", "ingredient_role": "seasoning", "weight_source": "vague_portion_fallback"}
+    assert not candidate_is_safe({**recipe, "sodium_mg_coverage": 1}, [*veg, salt], {}, req)
+    # A positive conflict remains actionable even without a valid per-serving estimate.
+    ok, decisions, _, _ = evaluate_candidate_restrictions({}, [{"id": "salted", "raw_text": "cá khô"}], {}, req)
+    assert not ok and (decisions[0].status, decisions[0].ingredient_id) == ("CONFLICT", "salted")
+
+
+@pytest.mark.parametrize(("condition", "field", "coverage", "step", "listed"), [
+    ("nguoi_soi_than", "sodium_mg_per_serving", "sodium_mg_coverage", "Nêm xì dầu.", "nước tương"),
+    ("nguoi_cao_huyet_ap", "sodium_mg_per_serving", "sodium_mg_coverage", "Thêm tương ớt.", "tương ớt"),
+    ("nguoi_tieu_duong", "sugar_g_per_serving", "sugar_g_coverage", "Thêm mật ong.", "mật ong"),
+])
+def test_reported_full_coverage_cannot_hide_unlisted_seasoning(condition, field, coverage, step, listed):
+    recipe = {field: 2, coverage: 1, "instructions": {"steps": [{"text": step}]}}
+    rows = [{"cleaned_name": "rau"}]
+    req = {"scenario_type": condition}
+    ok, decisions, _, _ = evaluate_candidate_restrictions(recipe, rows, {}, req)
+    assert not ok and decisions[0].status == "UNKNOWN"
+    assert candidate_is_safe(recipe, [*rows, {"cleaned_name": listed, "ingredient_role": "seasoning"}], {}, req)
+
+
+def test_vegetarian_adjustment_does_not_introduce_soy_for_soy_allergy():
+    recipe = {"instructions": {"steps": ["Nêm nước mắm."]}}
+    rows = [{"id": "sauce", "raw_text": "nước mắm", "ingredient_role": "seasoning"}]
+    ok, decisions, adaptations, tier = evaluate_candidate_restrictions(
+        recipe, rows, {}, {"diet": "vegetarian", "allergies": ["soy"]},
+    )
+    assert ok and tier == "ADAPTABLE" and decisions[0].status == "UNKNOWN"
+    assert [a.action for a in adaptations] == ["OMIT"]
+    assert not candidate_is_safe(recipe, rows, {}, {"diet": "vegetarian", "allergies": ["fish"]})
+
+
+def test_vegetarian_sauce_swap_cannot_hide_other_meat_or_step_only_sauce():
+    recipe = {"diet_tags": "ăn chay", "instructions": {"steps": ["Thêm dầu hào."]}}
+    rows = [{"cleaned_name": "rau", "master_ingredient_code": "1"}]
+    req = {"diet": "vegetarian"}
+    assert not candidate_is_safe(recipe, rows, {"1": "Rau"}, req)
+    mixed = {"raw_text": "nước mắm và thịt gà", "ingredient_role": "seasoning"}
+    assert not candidate_is_safe({}, [*rows, mixed], {"1": "Rau"}, req)
+
+
+@pytest.mark.parametrize(("step", "allowed"), [
+    ("Đảo rau trong chảo sâu lòng, dọn ra đĩa sâu lòng.", True),
+    ("Xào lòng heo trong chảo sâu lòng.", False),
+    ("Cho móng lợn vào nồi sâu lòng.", False),
+])
+def test_vegetarian_filter_distinguishes_cookware_from_offal(step, allowed):
+    recipe = {"diet_tags": "ăn chay", "instructions": {"steps": [step]}}
+    rows = [{"cleaned_name": "rau", "master_ingredient_code": "1"}]
+    assert candidate_is_safe(recipe, rows, {"1": "Rau"}, {"diet": "vegetarian"}) is allowed

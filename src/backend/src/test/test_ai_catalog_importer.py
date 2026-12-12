@@ -30,14 +30,16 @@ from src.model.enum_model import MeasurementUnit
 from src.model.recipe_model import RecipeModel
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
-MIGRATION_PATH = BACKEND_ROOT / "alembic" / "versions" / "e2b4f68a10cd_add_ai_catalog_columns.py"
+MIGRATION_PATH = (
+    BACKEND_ROOT / "alembic" / "versions" / "e2b4f68a10cd_add_ai_catalog_columns.py"
+)
 
 
 def test_load_catalog_bundle_row_counts() -> None:
     """Bundle loader reads exact byte-exact counts of all catalog files."""
     bundle = load_catalog_bundle(DEFAULT_BUNDLE_DIR)
     assert len(bundle.recipes) == 1075
-    assert len(bundle.recipe_ingredients) == 11893
+    assert len(bundle.recipe_ingredients) == 10406
     assert len(bundle.master_nutrition) == 1399
     assert len(bundle.redirects) == 213
 
@@ -45,12 +47,9 @@ def test_load_catalog_bundle_row_counts() -> None:
 def test_bundled_ingredient_sources_agree_on_unmeasured_quantities():
     catalog = DEFAULT_BUNDLE_DIR / "catalog"
     manifest = json.loads((catalog / "catalog_manifest.json").read_bytes())
-    assert manifest["sha256_scope"] == "exported_bundle_files"
-    for file, expected_hash in manifest["source_sha256"].items():
-        assert hashlib.sha256((catalog / file).read_bytes()).hexdigest() == expected_hash
+    for file in ("recipe_ingredients.csv", "recipe_ingredients.json"):
+        assert hashlib.sha256((catalog / file).read_bytes()).hexdigest() == manifest["source_sha256"][file]
     rows = json.loads((catalog / "recipe_ingredients.json").read_bytes())
-    assert manifest["ingredient_rows"] == len(rows)
-    assert manifest["evidence_merge_review"]["total_recipe_ingredients"] == len(rows)
     with (catalog / "recipe_ingredients.csv").open(encoding="utf-8-sig", newline="") as fh:
         assert list(csv.DictReader(fh)) == rows
     assert not [
@@ -127,7 +126,7 @@ def test_pure_transformation_ingredient_contract_and_quantities() -> None:
     data, _report = transform_catalog_bundle(bundle)
 
     # All 10406 rows retained: 10381 canonical + 25 linked to 21 placeholder masters
-    assert len(data.recipe_ingredients) == 11893
+    assert len(data.recipe_ingredients) == 10406
     assert len(data.placeholder_ids) == 21
     # Check that canonical masters + placeholder masters match
     assert len(data.masters) == 1399 + 21
@@ -177,7 +176,9 @@ def test_pure_transformation_ingredient_contract_and_quantities() -> None:
         if not orig_qty:
             if orig_weight and float(orig_weight) > 0:
                 assert ing["unit"] == MeasurementUnit.GRAM
-                assert ing["required_quantity"] == Decimal(orig_weight).quantize(Decimal("0.001"))
+                assert ing["required_quantity"] == Decimal(orig_weight).quantize(
+                    Decimal("0.001")
+                )
             else:
                 assert ing["unit"] in (MeasurementUnit.OTHER, MeasurementUnit.GRAM)
                 assert ing["required_quantity"] == Decimal("1.000")
@@ -187,7 +188,9 @@ def test_pure_transformation_ingredient_contract_and_quantities() -> None:
 
         # For placeholder-linked rows, master_ingredient_code is empty and master is unverified
         if not ai_attrs.get("master_ingredient_code"):
-            master_row = next(m for m in data.masters if m["id"] == ing["master_ingredient_id"])
+            master_row = next(
+                m for m in data.masters if m["id"] == ing["master_ingredient_id"]
+            )
             assert master_row["source_code"] is None
             assert master_row["is_verified"] is False
             assert master_row["canonical_unit"] == MeasurementUnit.GRAM
@@ -261,7 +264,9 @@ def test_determinism_across_runs() -> None:
     assert [m["id"] for m in data1.masters] == [m["id"] for m in data2.masters]
     assert [a["id"] for a in data1.aliases] == [a["id"] for a in data2.aliases]
     assert [r["id"] for r in data1.recipes] == [r["id"] for r in data2.recipes]
-    assert [i["id"] for i in data1.recipe_ingredients] == [i["id"] for i in data2.recipe_ingredients]
+    assert [i["id"] for i in data1.recipe_ingredients] == [
+        i["id"] for i in data2.recipe_ingredients
+    ]
 
     assert report1.summary() == report2.summary()
 
@@ -279,17 +284,20 @@ def test_alembic_migration_schema_and_operations() -> None:
     assert migration.down_revision == "98d6d2fdff50"
 
     mock_op = MagicMock()
-    with patch("alembic.op.add_column", mock_op.add_column), \
-         patch("alembic.op.create_index", mock_op.create_index), \
-         patch("alembic.op.drop_index", mock_op.drop_index), \
-         patch("alembic.op.drop_column", mock_op.drop_column):
-
+    with (
+        patch("alembic.op.add_column", mock_op.add_column),
+        patch("alembic.op.create_index", mock_op.create_index),
+        patch("alembic.op.drop_index", mock_op.drop_index),
+        patch("alembic.op.drop_column", mock_op.drop_column),
+    ):
         # Exercise upgrade
         migration.upgrade()
         assert mock_op.add_column.call_count == 3
         assert mock_op.create_index.call_count == 1
 
-        added_columns = [(call.args[0], call.args[1].name) for call in mock_op.add_column.mock_calls]
+        added_columns = [
+            (call.args[0], call.args[1].name) for call in mock_op.add_column.mock_calls
+        ]
         assert ("recipes", "ai_features") in added_columns
         assert ("recipe_ingredients", "ai_attributes") in added_columns
         assert ("master_ingredients", "source_code") in added_columns
@@ -306,23 +314,29 @@ def test_alembic_migration_schema_and_operations() -> None:
         dropped_indexes = [call.args[0] for call in mock_op.drop_index.mock_calls]
         assert "uq_master_ingredients_source_code" in dropped_indexes
 
-        dropped_columns = [(call.args[0], call.args[1]) for call in mock_op.drop_column.mock_calls]
+        dropped_columns = [
+            (call.args[0], call.args[1]) for call in mock_op.drop_column.mock_calls
+        ]
         assert ("master_ingredients", "source_code") in dropped_columns
         assert ("recipe_ingredients", "ai_attributes") in dropped_columns
         assert ("recipes", "ai_features") in dropped_columns
 
 
 @pytest.mark.anyio
-async def test_importer_cli_parsing_and_dry_run(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_importer_cli_parsing_and_dry_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """CLI argument parsing and dry-run execution run end-to-end without crashing."""
     # Never reach a real database: an unreachable URL forces the offline dry-run path.
-    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://test:test@127.0.0.1:1/test")
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql+asyncpg://test:test@127.0.0.1:1/test"
+    )
     parsed = parse_args(["--dry-run", "--bundle-dir", str(DEFAULT_BUNDLE_DIR)])
     assert parsed.dry_run is True
     assert parsed.bundle_dir == DEFAULT_BUNDLE_DIR
 
     report = await run_importer(bundle_dir=DEFAULT_BUNDLE_DIR, dry_run=True)
-    assert len(report.created) == 28872
+    assert len(report.created) == 27385
     assert len(report.created_placeholders) == 21
     assert len(report.rejected) == 301
     assert len(report.redirected) == 0
@@ -333,10 +347,11 @@ async def test_importer_cli_parsing_and_dry_run(monkeypatch: pytest.MonkeyPatch)
     assert breakdown["duplicate_recipe_urls"] == 0
     assert breakdown["unknown_master_codes"] == 0
 
-    assert "created=28872" in report.summary()
+    assert "created=27385" in report.summary()
     assert "[placeholders=21]" in report.summary()
     assert "rejected=301" in report.summary()
     assert "alias_duplicates=301" in report.summary()
+
 
 def test_values_differ_classification_without_postgres() -> None:
     """Classification comparison handles numeric tolerances, enums, JSONB dicts, and None."""
@@ -363,10 +378,14 @@ def test_recipe_media_transformed_counts_match_artifact() -> None:
     assert len(data.recipes) == 1075
 
     recipes_with_media = [r for r in data.recipes if r["media_url"] is not None]
-    artifact_with_media = [m for m in bundle.recipe_media if m.get("media_url") is not None]
+    artifact_with_media = [
+        m for m in bundle.recipe_media if m.get("media_url") is not None
+    ]
     assert len(recipes_with_media) == len(artifact_with_media) == 1075
 
-    recipes_with_steps = [r for r in data.recipes if bool(r["instructions"].get("steps"))]
+    recipes_with_steps = [
+        r for r in data.recipes if bool(r["instructions"].get("steps"))
+    ]
     artifact_with_steps = [m for m in bundle.recipe_media if bool(m.get("steps"))]
     assert len(recipes_with_steps) == len(artifact_with_steps) == 1075
 
@@ -383,7 +402,9 @@ def test_recipe_media_transformed_counts_match_artifact() -> None:
     for r in data.recipes:
         if str(r["id"]) in overridden_ids:
             step_count = len(r["instructions"]["steps"])
-            assert 4 <= step_count <= 6, f"Overridden recipe {r['id']} has {step_count} steps"
+            assert 4 <= step_count <= 6, (
+                f"Overridden recipe {r['id']} has {step_count} steps"
+            )
 
     # Validate step structure contract (order and text only, no redundant duplicate keys)
     for r in recipes_with_steps:

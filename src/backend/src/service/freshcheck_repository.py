@@ -60,9 +60,7 @@ class FreshCheckKnowledgeBaseRepository:
         cached_snapshot = self._cache.get(active_version.kb_version)
         if cached_snapshot is not None:
             return cached_snapshot
-        return self._cache.store(
-            await self._load_version(active_version.kb_version)
-        )
+        return self._cache.store(await self._load_version(active_version.kb_version))
 
     async def _load_version(self, kb_version: str) -> FreshCheckKnowledgeBase:
         archetype_rows = (

@@ -1,16 +1,19 @@
 """Extraction service: validate media input and map typed AI responses."""
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from datetime import date
+from io import BytesIO
 from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import UploadFile
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from AI.errors import ImageNotSupportedError
+from AI.errors import ImageNotSupportedError, ImagePreprocessingError
 from AI.extraction.service import (
     AIExtractionService,
     get_ai_extraction_service,
@@ -70,6 +73,17 @@ def _validate_image(file: UploadFile, content: bytes) -> None:
         )
 
 
+def _validate_decodable_image(content: bytes) -> None:
+    """Verify uploaded bytes decode as a valid image before calling AI providers."""
+    try:
+        with Image.open(BytesIO(content)) as img:
+            img.load()
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise ExtractionValidationError(
+            "Image file is corrupted or unreadable"
+        ) from exc
+
+
 def _validate_audio(file: UploadFile, content: bytes) -> None:
     """Reject audio that exceeds size or type limits."""
     if not content:
@@ -111,6 +125,7 @@ def normalize_catalog_code(raw_code: object) -> str | None:
 
 _normalize_catalog_code = normalize_catalog_code
 
+
 class ExtractionService:
     """Validate uploads, call in-process AI extraction, and map response DTOs."""
 
@@ -126,14 +141,20 @@ class ExtractionService:
         self, file: UploadFile
     ) -> IngredientPhotoExtractionResponse:
         """Recognize and map visible ingredients in an uploaded photo."""
-        content = await file.read()
+        request_id = uuid4()
+        content = await file.read(EXTRACTION_MAX_IMAGE_SIZE + 1)
         _validate_image(file, content)
+        await asyncio.to_thread(_validate_decodable_image, content)
         try:
-            processed = await self._ai_service.process_ingredients_photo(content)
+            processed = await self._ai_service.process_ingredients_photo(
+                content, request_id=str(request_id)
+            )
         except ImageNotSupportedError as error:
             raise ExtractionValidationError(
                 f"Image is not an ingredients photo: {error.message}"
             ) from error
+        except ImagePreprocessingError as error:
+            raise ExtractionValidationError(error.message) from error
         info = await self._master_info_by_code(
             [{"code": item.code} for item in processed.items]
         )
@@ -147,12 +168,13 @@ class ExtractionService:
             processed.items, master_info, processed.has_opaque_containers
         )
         LOGGER.info(
-            "AI ingredient photo mapped item_count=%s warnings=%s",
+            "AI ingredient photo mapped request_id=%s item_count=%s warnings=%s",
+            request_id,
             len(result.line_items),
             result.warnings,
         )
         return IngredientPhotoExtractionResponse(
-            request_id=uuid4(),
+            request_id=request_id,
             status=result.status,
             provider="SWEEP_FOOD_AI",
             raw_text="",
@@ -202,9 +224,7 @@ class ExtractionService:
         info = await self._master_info_by_code(items)
         return {code: master_id for code, (master_id, _) in info.items()}
 
-    async def _process_image(
-        self, content: bytes, filename: str
-    ) -> dict[str, Any]:
+    async def _process_image(self, content: bytes, filename: str) -> dict[str, Any]:
         """Run guarded OCR; an off-topic image becomes a client-facing 422."""
         try:
             return await self._ai_service.process_receipt_input(
@@ -218,7 +238,7 @@ class ExtractionService:
 
     async def extract_ocr_label(self, file: UploadFile) -> ExtractionResponse:
         """Extract one product label without inventing missing fields."""
-        content = await file.read()
+        content = await file.read(EXTRACTION_MAX_IMAGE_SIZE + 1)
         _validate_image(file, content)
         result = await self._process_image(content, file.filename or "label")
         items = result.get("items", [])
@@ -236,9 +256,7 @@ class ExtractionService:
 
         master_info = await self._master_info_by_code(items[:1])
         item = items[0]
-        matched_info = master_info.get(
-            normalize_catalog_code(item.get("code")) or ""
-        )
+        matched_info = master_info.get(normalize_catalog_code(item.get("code")) or "")
         master_id = matched_info[0] if matched_info else None
         category = matched_info[1] if matched_info else None
         warnings: list[str] = []
@@ -258,9 +276,7 @@ class ExtractionService:
         elif item.get("expiry_check") == "suspicious":
             warnings.append("EXPIRY_DATE_SUSPICIOUS")
         item_conf = item.get("confidence")
-        confidence = (
-            {"ingredient_name": item_conf} if item_conf is not None else {}
-        )
+        confidence = {"ingredient_name": item_conf} if item_conf is not None else {}
         if item_conf is None:
             warnings.append("CONFIDENCE_NOT_AVAILABLE")
 
@@ -285,11 +301,9 @@ class ExtractionService:
             warnings=warnings,
         )
 
-    async def extract_ocr_invoice(
-        self, file: UploadFile
-    ) -> InvoiceExtractionResponse:
+    async def extract_ocr_invoice(self, file: UploadFile) -> InvoiceExtractionResponse:
         """Return the provable subset of the current generic OCR response."""
-        content = await file.read()
+        content = await file.read(EXTRACTION_MAX_IMAGE_SIZE + 1)
         _validate_image(file, content)
         result = await self._process_image(content, file.filename or "invoice")
         items = result.get("items", [])
@@ -298,9 +312,7 @@ class ExtractionService:
         vendor_name = result.get("store_name")
         line_items: list[InvoiceLineItem] = []
         for item in items:
-            matched = master_info.get(
-                normalize_catalog_code(item.get("code")) or ""
-            )
+            matched = master_info.get(normalize_catalog_code(item.get("code")) or "")
             line_items.append(
                 InvoiceLineItem(
                     name=item["name"],
@@ -345,7 +357,7 @@ class ExtractionService:
 
     async def extract_asr(self, file: UploadFile) -> ExtractionResponse:
         """Map the first spoken ingredient and report any omitted items."""
-        content = await file.read()
+        content = await file.read(EXTRACTION_MAX_AUDIO_SIZE + 1)
         _validate_audio(file, content)
         result = await self._ai_service.process_voice_input(
             audio_bytes=content,
@@ -377,9 +389,7 @@ class ExtractionService:
 
         master_info = await self._master_info_by_code(items[:1])
         item = items[0]
-        matched_info = master_info.get(
-            normalize_catalog_code(item.get("code")) or ""
-        )
+        matched_info = master_info.get(normalize_catalog_code(item.get("code")) or "")
         master_id = matched_info[0] if matched_info else None
         category = matched_info[1] if matched_info else None
         warnings: list[str] = []
@@ -393,9 +403,7 @@ class ExtractionService:
         if quantity is None:
             warnings.append("QUANTITY_NOT_EXTRACTED")
         item_conf = item.get("confidence")
-        confidence = (
-            {"ingredient_name": item_conf} if item_conf is not None else {}
-        )
+        confidence = {"ingredient_name": item_conf} if item_conf is not None else {}
         if item_conf is None:
             warnings.append("CONFIDENCE_NOT_AVAILABLE")
 

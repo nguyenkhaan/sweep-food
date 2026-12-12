@@ -33,9 +33,9 @@ from src.module.cooking.cooking_dto import (
     MissingIngredientDTO,
     NutritionEstimateDTO,
     ProposedBatchDeductionDTO,
-    ScaledRecipeIngredientDTO,
     RecipeAvailabilityItemDTO,
     RecipeAvailabilityResponseDTO,
+    ScaledRecipeIngredientDTO,
     UpdatedInventoryBatchDTO,
 )
 from src.module.inventory.inventory_service import (
@@ -179,7 +179,9 @@ class CookingHelper:
                 continue
             required = float(scale_recipe_ingredient_quantity(line, ingredient, scale))
             consumed = sum(
-                convert_quantity(item.quantity, batch_by_id[item.inventory_batch_id].unit, line.unit)
+                convert_quantity(
+                    item.quantity, batch_by_id[item.inventory_batch_id].unit, line.unit
+                )
                 for item in resolved
                 if item.recipe_ingredient_id == line.id
             )
@@ -302,25 +304,33 @@ class CookingHelper:
                     raise ValueError("Invalid recipe quantity")
                 scaled = scale_recipe_ingredient_quantity(line, ingredient, scale)
                 required = float(scaled)
-                if not scaled.is_finite() or scaled <= 0 or not Decimal(str(required)).is_finite():
+                if (
+                    not scaled.is_finite()
+                    or scaled <= 0
+                    or not Decimal(str(required)).is_finite()
+                ):
                     raise ValueError("Invalid scaled recipe quantity")
             except (InvalidOperation, TypeError, ValueError, OverflowError):
-                items.append(RecipeAvailabilityItemDTO(
-                    recipe_ingredient_id=line.id,
-                    ingredient_name=ingredient.name,
-                    required_quantity=None,
-                    unit=line.unit,
-                    available_quantity=None,
-                    missing_quantity=None,
-                    state="unknown",
-                    is_optional=optional,
-                ))
+                items.append(
+                    RecipeAvailabilityItemDTO(
+                        recipe_ingredient_id=line.id,
+                        ingredient_name=ingredient.name,
+                        required_quantity=None,
+                        unit=line.unit,
+                        available_quantity=None,
+                        missing_quantity=None,
+                        state="unknown",
+                        is_optional=optional,
+                    )
+                )
                 if not optional and overall != "shortage":
                     overall = "unknown"
                 continue
             has_evaluable_line = True
             candidates = self._to_fefo_candidates(batches, line, ingredient, remaining)
-            allocation = self.fefo_service.allocate(required, line.unit, candidates, now)
+            allocation = self.fefo_service.allocate(
+                required, line.unit, candidates, now
+            )
             available = sum(
                 convert_quantity(candidate.current_quantity, candidate.unit, line.unit)
                 for candidate in candidates
@@ -329,7 +339,9 @@ class CookingHelper:
             )
             for deduction in allocation.allocations:
                 remaining[deduction.batch_id] -= deduction.batch_quantity
-            deductions.extend(self._to_deduction_dtos(line, ingredient.id, allocation.allocations))
+            deductions.extend(
+                self._to_deduction_dtos(line, ingredient.id, allocation.allocations)
+            )
             if allocation.missing_quantity <= _QUANTITY_EPSILON:
                 state = "sufficient"
             elif allocation.incompatible_candidates:
@@ -341,20 +353,27 @@ class CookingHelper:
                     overall = "shortage"
                 elif state == "unknown" and overall == "sufficient":
                     overall = "unknown"
-            items.append(RecipeAvailabilityItemDTO(
-                recipe_ingredient_id=line.id,
-                ingredient_name=ingredient.name,
-                required_quantity=required,
-                unit=line.unit,
-                available_quantity=None if state == "unknown" else available,
-                missing_quantity=None if state == "unknown" else allocation.missing_quantity,
-                state=state,
-                is_optional=optional,
-            ))
+            items.append(
+                RecipeAvailabilityItemDTO(
+                    recipe_ingredient_id=line.id,
+                    ingredient_name=ingredient.name,
+                    required_quantity=required,
+                    unit=line.unit,
+                    available_quantity=None if state == "unknown" else available,
+                    missing_quantity=None
+                    if state == "unknown"
+                    else allocation.missing_quantity,
+                    state=state,
+                    is_optional=optional,
+                )
+            )
         if not has_evaluable_line and overall != "shortage":
             overall = "unknown"
         return RecipeAvailabilityResponseDTO(
-            recipe_id=recipe.id, servings=servings, items=items, state=overall,
+            recipe_id=recipe.id,
+            servings=servings,
+            items=items,
+            state=overall,
             proposed_deductions=deductions,
         )
 
@@ -438,9 +457,7 @@ class CookingHelper:
             scaled_ingredients=scaled_ingredients,
             proposed_deductions=deductions,
             missing_ingredients=missing_ingredients,
-            nutrition_estimate=self.scale_nutrition(
-                recipe, scale, recipe_ingredients
-            ),
+            nutrition_estimate=self.scale_nutrition(recipe, scale, recipe_ingredients),
             warnings=warnings,
         )
 
@@ -775,7 +792,6 @@ class CookingHelper:
 def _as_decimal(value: Decimal | float) -> Decimal:
     """Normalize legacy floats and database Numeric values for calculation."""
     return Decimal(str(value))
-
 
 
 def _serving_scale(

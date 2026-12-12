@@ -99,7 +99,8 @@ class _Draft {
 
 class _PurchaseDetailSheetState extends State<PurchaseDetailSheet> {
   late final drafts = [for (final group in widget.groups) _Draft(group)];
-  String? expanded;
+  late String? expanded =
+      widget.groups.length == 1 ? widget.groups.first.item.id : null;
 
   @override
   void dispose() {
@@ -135,6 +136,7 @@ class _PurchaseDetailSheetState extends State<PurchaseDetailSheet> {
       heightFactor: .85,
       child: SheetBody(
         expandChild: true,
+        icon: AppIcons.shopping,
         title: l.cartStoreTitle(drafts.length),
         subtitle: l.shoppingPurchaseSubtitle,
         child: Column(
@@ -163,18 +165,13 @@ class _PurchaseDetailSheetState extends State<PurchaseDetailSheet> {
               ),
             ),
             Gap.gapSm,
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: context.sweep.heroSurface,
-                foregroundColor: context.sweep.onHeroSurface,
-                minimumSize: const Size.fromHeight(48),
-              ),
+            SheetWarmButton(
               onPressed:
                   drafts.isNotEmpty && drafts.every((d) => d.quantity != null)
                   ? save
                   : null,
-              icon: const Icon(AppIcons.check),
-              label: Text(l.cartStoreSave(drafts.length)),
+              icon: AppIcons.check,
+              label: l.cartStoreSave(drafts.length),
             ),
           ],
         ),
@@ -399,48 +396,40 @@ class _IngredientCard extends ConsumerWidget {
                         const Divider(),
                         Gap.gapXs,
                         Text(
-                          l.cartStorageLabel,
-                          style: context.text.labelMedium,
-                        ),
-                        for (var i = 0; i < 4; i += 2)
-                          Row(
-                            children: [
-                              for (final tier
-                                  in StorageTier.values.skip(i).take(2)) ...[
-                                if (tier.index.isOdd) Gap.gapXs,
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(0, kMinTapTarget),
-                                      padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
-                                      backgroundColor: tier == d.tier
-                                          ? context.colors.primaryContainer
-                                          : context.colors.surfaceContainerLow,
-                                      foregroundColor: tier == d.tier
-                                          ? context.colors.onPrimaryContainer
-                                          : context.colors.onSurfaceVariant,
-                                      side: tier == d.tier
-                                          ? BorderSide(color: context.colors.primary)
-                                          : BorderSide.none,
-                                    ),
-                                    icon: Icon(
-                                      tier == d.tier
-                                          ? AppIcons.check
-                                          : AppIcons.forTier(tier),
-                                      size: 16,
-                                    ),
-                                    label: Text(tier.shortLabel(l)),
-                                    onPressed: () {
-                                      if (tier != d.tier) {
-                                        d.changeTier(tier);
-                                        changed();
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ],
+                          l.cartStorageLabel.toUpperCase(),
+                          style: context.text.labelSmall?.copyWith(
+                            letterSpacing: 0.6,
+                            color: s.textTertiary,
+                            fontWeight: FontWeight.w800,
                           ),
+                        ),
+                        const SizedBox(height: Gap.xs + 2),
+                        Wrap(
+                          spacing: Gap.xs,
+                          runSpacing: Gap.xs,
+                          children: [
+                            for (final tier in StorageTier.values)
+                              ChoiceChip(
+                                avatar: Icon(AppIcons.forTier(tier), size: 14),
+                                label: Text(tier.shortLabel(l)),
+                                selected: tier == d.tier,
+                                selectedColor: s.heroSurface,
+                                labelStyle: context.text.labelMedium?.copyWith(
+                                  color: tier == d.tier
+                                      ? s.onHeroSurface
+                                      : s.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                onSelected: (_) {
+                                  if (tier != d.tier) {
+                                    AppHaptics.selection();
+                                    d.changeTier(tier);
+                                    changed();
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
                         Gap.gapSm,
                         Row(
                           children: [
@@ -455,7 +444,37 @@ class _IngredientCard extends ConsumerWidget {
                         ),
                         if (d.tier == StorageTier.eatSoon)
                           Text(l.cartToday)
-                        else
+                        else ...[
+                          Material(
+                            color: context.colors.surfaceContainerLowest,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: Radii.brLg,
+                              side: BorderSide(color: s.hairline),
+                            ),
+                            child: InkWell(
+                              borderRadius: Radii.brLg,
+                              onTap: () => _pickDate(context),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: Gap.md,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(AppIcons.calendar, size: 18, color: context.colors.primary),
+                                    const SizedBox(width: Gap.sm),
+                                    Expanded(
+                                      child: Text(
+                                        d.expiry?.toLocal().ddMMyyyy ??
+                                            l.shoppingPurchaseExpiryPick,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Gap.xs + 2),
                           Wrap(
                             spacing: Gap.xs,
                             children: [
@@ -474,13 +493,9 @@ class _IngredientCard extends ConsumerWidget {
                                     }
                                   },
                                 ),
-                              ActionChip(
-                                avatar: const Icon(AppIcons.calendar, size: 16),
-                                label: Text(l.cartCustomDate),
-                                onPressed: () => _pickDate(context),
-                              ),
                             ],
                           ),
+                        ],
                         if (supportsCheck && d.tier != StorageTier.eatSoon) ...[
                           Gap.gapSm,
                           Material(

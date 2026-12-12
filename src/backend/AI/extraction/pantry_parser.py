@@ -14,9 +14,7 @@ from AI.smart_parser.parser import PantryParser
 class PantryItemMatcher(Protocol):
     """Protocol for resolving and enriching extracted items against master catalog."""
 
-    def resolve_master_ingredient(
-        self, query: str
-    ) -> dict[str, Any] | None:
+    def resolve_master_ingredient(self, query: str) -> dict[str, Any] | None:
         """Resolve a free-text name to master catalog details."""
         ...
 

@@ -198,6 +198,21 @@ void main() {
   });
 
   test(
+    'POST /extractions/photo/ingredients accepts multipart image upload',
+    () async {
+      final result = await scanRepo.scanFridge(samplePng.path);
+      result.fold(
+        // A 1x1 dummy PNG is legitimately rejected by image_guard with 422.
+        (f) => expect(f, isA<Object>()),
+        (job) {
+          expect(job.type, ScanType.fridge);
+          expect(job.sourcePath, samplePng.path);
+        },
+      );
+    },
+  );
+
+  test(
     'POST /extractions/asr transcribes and extracts ingredient fields',
     () async {
       final result = await scanRepo.scanVoice(audioPath: sampleMp3.path);

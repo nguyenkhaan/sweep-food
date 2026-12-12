@@ -22,7 +22,9 @@ def upgrade() -> None:
     """Create reviewed mappings without modifying catalog or KB data."""
     op.create_table(
         "master_ingredient_freshcheck_mappings",
-        sa.Column("master_ingredient_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "master_ingredient_id", postgresql.UUID(as_uuid=True), nullable=False
+        ),
         sa.Column("kb_version", sa.String(length=32), nullable=False),
         sa.Column("freshcheck_ingredient_id", sa.String(length=128), nullable=False),
         sa.Column("match_method", sa.String(length=16), nullable=False),

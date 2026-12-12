@@ -48,11 +48,10 @@ abstract class DishSuggestion with _$DishSuggestion {
     /// nutrition profile (e.g. low sodium, allergen-free, kcal/protein).
     @Default(<String>[]) List<String> fitReasons,
 
-    /// Personalization tier (`FIT`, `ADAPTABLE`, `CONFLICT`).
+    /// Personalization tier (`FIT` or `ADAPTABLE`).
     @Default('FIT') String personalizationTier,
 
-    /// Read-only culinary adaptation guidance for health conditions or
-    /// flexible vegetarian cooking.
+    /// Cooking guidance from the recommendation; never changes the recipe.
     @Default(<CulinaryAdaptation>[]) List<CulinaryAdaptation> adaptations,
 
     /// Share of the dish's ingredients already in the pantry (`0..1`).

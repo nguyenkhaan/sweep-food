@@ -9,17 +9,17 @@ from typing import Any
 from AI.extraction.ocr.receipt_parser import remove_accents
 
 BHX_DEFAULT_HOURS: dict[str, float] = {
-    "rau": 72.0,       # 3 days
+    "rau": 72.0,  # 3 days
     "cải": 72.0,
     "cà chua": 96.0,
-    "thịt": 48.0,      # 2 days fresh meat
+    "thịt": 48.0,  # 2 days fresh meat
     "heo": 48.0,
     "bò": 48.0,
     "gà": 48.0,
-    "cá": 36.0,        # 1.5 days fresh fish
+    "cá": 36.0,  # 1.5 days fresh fish
     "tôm": 36.0,
     "nấm": 72.0,
-    "trứng": 240.0,    # 10 days
+    "trứng": 240.0,  # 10 days
     "đậu": 48.0,
     "hành": 120.0,
     "tỏi": 360.0,
@@ -209,19 +209,88 @@ class FoodLabelParser:
     def _extract_product_name(self, lines: list[str]) -> str:
         """Find the most plausible food product name in the label lines."""
         store_banners = [
-            "bach hoa xanh", "winmart", "co.opmart", "coopmart", "lotte mart",
-            "sieu thi", "tops market", "thit tuoi moi ngay",
-            "cp", "c.p", "c.p.", "japfa", "yapfa", "minifood", "vissan", "cj", "meatdeli",
-            "cong ty", "cty", "chi nhanh", "phuong", "quan", "khong su dung hang het hsd",
-            "huong dan su dung", "thanh phan", "bao quan", "so tu cong bo", "thoi han su dung",
+            "bach hoa xanh",
+            "winmart",
+            "co.opmart",
+            "coopmart",
+            "lotte mart",
+            "sieu thi",
+            "tops market",
+            "thit tuoi moi ngay",
+            "cp",
+            "c.p",
+            "c.p.",
+            "japfa",
+            "yapfa",
+            "minifood",
+            "vissan",
+            "cj",
+            "meatdeli",
+            "cong ty",
+            "cty",
+            "chi nhanh",
+            "phuong",
+            "quan",
+            "khong su dung hang het hsd",
+            "huong dan su dung",
+            "thanh phan",
+            "bao quan",
+            "so tu cong bo",
+            "thoi han su dung",
         ]
 
         culinary_keywords = [
-            "thịt", "thit", "cá", "ca", "gà", "ga", "heo", "bò", "bo", "tôm", "tom",
-            "ốc", "oc", "mề", "me", "đùi", "dui", "cánh", "canh", "chân", "chan",
-            "xương", "xuong", "chả", "cha", "cải", "cai", "rau", "đậu", "dau",
-            "dưa", "dua", "sả", "sa", "nấm", "nam", "hành", "hanh", "tỏi", "toi",
-            "ớt", "ot", "basa", "nục", "nuc", "sò", "so", "bánh", "banh", "cốt lết", "cot let",
+            "thịt",
+            "thit",
+            "cá",
+            "ca",
+            "gà",
+            "ga",
+            "heo",
+            "bò",
+            "bo",
+            "tôm",
+            "tom",
+            "ốc",
+            "oc",
+            "mề",
+            "me",
+            "đùi",
+            "dui",
+            "cánh",
+            "canh",
+            "chân",
+            "chan",
+            "xương",
+            "xuong",
+            "chả",
+            "cha",
+            "cải",
+            "cai",
+            "rau",
+            "đậu",
+            "dau",
+            "dưa",
+            "dua",
+            "sả",
+            "sa",
+            "nấm",
+            "nam",
+            "hành",
+            "hanh",
+            "tỏi",
+            "toi",
+            "ớt",
+            "ot",
+            "basa",
+            "nục",
+            "nuc",
+            "sò",
+            "so",
+            "bánh",
+            "banh",
+            "cốt lết",
+            "cot let",
         ]
 
         candidates: list[tuple[str, bool]] = []
@@ -239,9 +308,21 @@ class FoodLabelParser:
             if any(
                 b in line_unaccented
                 for b in [
-                    "hsd", "nsx", "klt", "tl:", "kl:", "don gia", "thanh tien",
-                    "bao quan", "huong dan", "xuat xu", "han su dung", "dong goi",
-                    "truy xuat", "ma qr", "thanh phan",
+                    "hsd",
+                    "nsx",
+                    "klt",
+                    "tl:",
+                    "kl:",
+                    "don gia",
+                    "thanh tien",
+                    "bao quan",
+                    "huong dan",
+                    "xuat xu",
+                    "han su dung",
+                    "dong goi",
+                    "truy xuat",
+                    "ma qr",
+                    "thanh phan",
                 ]
             ):
                 continue

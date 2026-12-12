@@ -15,8 +15,8 @@ from AI.llm.openai_client import OpenAIClient
 from src.core.setting import (
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
+    OPENAI_GUARD_TIMEOUT_SECONDS,
     OPENAI_OCR_GUARD_MODEL,
-    OPENAI_TIMEOUT_SECONDS,
 )
 
 GUARD_MAX_DIM = 720
@@ -84,23 +84,36 @@ class OpenAIImageGuard:
     ) -> None:
         self.api_key = api_key if api_key is not None else OPENAI_API_KEY
         self.model = model or OPENAI_OCR_GUARD_MODEL
-        self.timeout = timeout if timeout is not None else float(OPENAI_TIMEOUT_SECONDS)
+        self.timeout = (
+            timeout if timeout is not None else float(OPENAI_GUARD_TIMEOUT_SECONDS)
+        )
         self.openai_client = openai_client or OpenAIClient(
             api_key=self.api_key,
             base_url=(base_url or OPENAI_BASE_URL).rstrip("/"),
             model=self.model,
             timeout=self.timeout,
+            max_retries=1,
             http_client=http_client,
         )
 
-    async def classify(self, image_bytes: bytes) -> GuardVerdict:
+    async def classify(
+        self,
+        image_bytes: bytes,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        strict: bool = False,
+    ) -> GuardVerdict:
         """Return the guard verdict for one image."""
         if not self.api_key or not self.api_key.strip():
             raise ExtractionUnavailableError(
                 "OpenAI API key is missing or not configured."
             )
-        b64_str, _stats = await asyncio.to_thread(
-            encode_image_to_base64, image_bytes, max_dim=GUARD_MAX_DIM
+        b64_str, stats = await asyncio.to_thread(
+            encode_image_to_base64,
+            image_bytes,
+            max_dim=GUARD_MAX_DIM,
+            strict=strict,
         )
         messages = [
             {
@@ -110,7 +123,7 @@ class OpenAIImageGuard:
                     {
                         "type": "image_url",
                         "image_url": {
-                            "url": f"data:image/webp;base64,{b64_str}",
+                            "url": f"data:{stats.get('mime_type', 'image/webp')};base64,{b64_str}",
                             "detail": "low",
                         },
                     },
@@ -121,7 +134,8 @@ class OpenAIImageGuard:
             messages,
             model=self.model,
             max_completion_tokens=256,
-            timeout=self.timeout,
+            timeout=timeout if timeout is not None else self.timeout,
+            deadline=deadline,
         )
         return _parse_verdict(payload)
 
@@ -143,7 +157,8 @@ def _parse_verdict(payload: object) -> GuardVerdict:
     raw_confidence = payload.get("confidence")
     confidence = (
         float(raw_confidence)
-        if isinstance(raw_confidence, (int, float)) and not isinstance(raw_confidence, bool)
+        if isinstance(raw_confidence, (int, float))
+        and not isinstance(raw_confidence, bool)
         else 0.0
     )
     return GuardVerdict(

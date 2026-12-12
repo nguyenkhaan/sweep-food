@@ -1141,5 +1141,19 @@
   "persToday": "Today",
   "persTomorrow": "Tomorrow",
   "persRepeatTitle": "How comfortable are you with repeating dishes?",
-  "persRepeatSubtitle": "Cooking once for 2–3 meals saves time, while some prefer constant variety."
+  "persRepeatSubtitle": "Cooking once for 2–3 meals saves time, while some prefer constant variety.",
+  "scoreCoreCoverage": "Main ingredient coverage",
+  "scoreSecondaryCoverage": "Secondary ingredient coverage",
+  "persIngredientScallion": "Scallion",
+  "persIngredientCilantro": "Cilantro",
+  "persIngredientMushroom": "Mushroom",
+  "persIngredientTofu": "Tofu",
+  "persIngredientChili": "Chili",
+  "persIngredientBitterMelon": "Bitter melon",
+  "persIngredientChicken": "Chicken",
+  "persIngredientBeef": "Beef",
+  "persIngredientPork": "Pork",
+  "persIngredientShrimp": "Shrimp",
+  "persIngredientEgg": "Egg",
+  "persIngredientSweetPotato": "Sweet potato"
 }

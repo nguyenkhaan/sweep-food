@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import json
+import argparse
 import statistics
 import time
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
+from AI.catalog.snapshot import load_snapshot_from_bundle
 from AI.meal_planning.optimizer import Stock, requirements, solve
 from AI.recommendation.dispatch_router import build_stratified_solver_pool
 from AI.recommendation.engine import RecommendationEngine
@@ -17,37 +18,16 @@ from AI.recommendation.scenario_rules import evaluate_candidate_restrictions
 AI_DATA = Path(__file__).resolve().parents[1] / "AI" / "data"
 
 
-def _load_real_snapshot():
-    recipes = json.loads((AI_DATA / "catalog" / "recipes.json").read_text(encoding="utf-8"))
-    raw_ing = json.loads((AI_DATA / "catalog" / "recipe_ingredients.json").read_text(encoding="utf-8"))
-    master_list = json.loads((AI_DATA / "master_ingredients" / "master_ingredients_nutrition.json").read_text(encoding="utf-8"))
-
-    by_recipe: dict[str, list[dict]] = {}
-    for row in raw_ing:
-        rid = str(row.get("recipe_id") or "")
-        by_recipe.setdefault(rid, []).append(row)
-
-    master_by_code = {str(m["source_code"]): m for m in master_list if m.get("source_code")}
-    return type(
-        "RealSnapshot",
-        (),
-        {
-            "recipes": recipes,
-            "recipes_by_id": {str(r["id"]): r for r in recipes},
-            "ingredients": raw_ing,
-            "ingredients_by_recipe": by_recipe,
-            "categories_map": {},
-            "master_by_code": master_by_code,
-            "master_alias_index": {},
-            "revision": "real-catalog-audit",
-        },
-    )()
-
-
 def main() -> None:
-    snap = _load_real_snapshot()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skip-benchmark", action="store_true", help="Only audit tier distribution.")
+    args = parser.parse_args()
+    snap = load_snapshot_from_bundle(AI_DATA)
+    model_path = AI_DATA / "training" / "lgbm_contextual.txt"
+    engine = RecommendationEngine(snap, model_path=model_path if model_path.exists() else None)
     total = len(snap.recipes)
     print(f"Loaded {total} real recipes.")
+    print("Algorithmic tiers are not reviewed safety or medical conclusions.")
 
     profiles = [
         ("nguoi_tieu_duong", {"scenario_types": ["nguoi_tieu_duong"], "diet": "balanced"}),
@@ -65,22 +45,29 @@ def main() -> None:
         sample_adaptable = []
         for r in snap.recipes:
             rows = snap.ingredients_by_recipe.get(str(r["id"]), [])
-            ok, _, adapts, tier = evaluate_candidate_restrictions(r, rows, snap.categories_map, prof)
-            counts[tier if ok else "CONFLICT"] += 1
+            ok, decisions, adapts, tier = evaluate_candidate_restrictions(r, rows, engine.categories_map, prof)
+            if ok:
+                counts[tier] += 1
+            elif any(decision.status == "CONFLICT" for decision in decisions):
+                counts["CONFLICT"] += 1
+            else:
+                counts["UNKNOWN_OR_INVALID"] += 1
             if ok and tier == "ADAPTABLE" and len(sample_adaptable) < 3 and adapts:
                 sample_adaptable.append((r.get("name"), getattr(adapts[0], "message_vi", str(adapts[0]))))
         print(
             f"- {label:24s}: FIT={counts['FIT']:4d} ({counts['FIT']/total*100:5.1f}%) | "
             f"ADAPTABLE={counts['ADAPTABLE']:4d} ({counts['ADAPTABLE']/total*100:5.1f}%) | "
-            f"CONFLICT={counts['CONFLICT']:4d} ({counts['CONFLICT']/total*100:5.1f}%)"
+            f"CONFLICT={counts['CONFLICT']:4d} ({counts['CONFLICT']/total*100:5.1f}%) | "
+            f"UNKNOWN_OR_INVALID={counts['UNKNOWN_OR_INVALID']:4d} ({counts['UNKNOWN_OR_INVALID']/total*100:5.1f}%)"
         )
         if label == "nguoi_tieu_duong":
             for name, g in sample_adaptable:
                 print(f"    sample ADAPTABLE: {name} -> {g}")
 
+    if args.skip_benchmark:
+        return
+
     # Route A latency benchmark (5 runs)
-    model_path = AI_DATA / "training" / "lgbm_contextual.txt"
-    engine = RecommendationEngine(snap, model_path=model_path if model_path.exists() else None)
     pantry_req = {
         "items": [
             {"name": "thịt gà", "code": "7001", "quantity_g": 400, "hours_to_expire": 12},
@@ -99,7 +86,7 @@ def main() -> None:
     candidates, needs, scores, tiers = [], [], [], []
     for r in snap.recipes:
         rows = snap.ingredients_by_recipe.get(str(r["id"]), [])
-        ok, _, _, tier = evaluate_candidate_restrictions(r, rows, snap.categories_map, {"scenario_types": ["nguoi_tieu_duong"], "diet": "balanced"})
+        ok, _, _, tier = evaluate_candidate_restrictions(r, rows, engine.categories_map, {"scenario_types": ["nguoi_tieu_duong"], "diet": "balanced"})
         if not ok:
             continue
         req = requirements(r, rows, 2)

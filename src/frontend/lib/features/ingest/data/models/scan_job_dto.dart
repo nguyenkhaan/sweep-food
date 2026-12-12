@@ -92,32 +92,53 @@ abstract class ScanJobDto with _$ScanJobDto {
         final parsedItems = <ParsedItemDraftDto>[];
         for (final li in lineItemsRaw) {
           if (li is Map<String, dynamic>) {
-            final name = li['name']?.toString() ?? '';
+            final primaryName = li['name']?.toString().trim() ?? '';
+            final rawName = li['raw_name']?.toString().trim() ?? '';
+            final name = primaryName.isNotEmpty ? primaryName : rawName;
             final photoUnit = li['unit']?.toString().trim().toUpperCase();
             final supportedPhotoUnit =
                 photoUnit == 'PIECE' || photoUnit == 'PACK';
+            final rawQty = (li['quantity'] as num?)?.toDouble();
             // A zero quantity keeps unknown or unsupported units invalid until
             // the user corrects the draft. PIECE is only an editor placeholder.
             final qty = isFridge
-                ? (supportedPhotoUnit
-                      ? (li['quantity'] as num?)?.toDouble() ?? 0.0
+                ? (supportedPhotoUnit &&
+                          rawQty != null &&
+                          rawQty.isFinite &&
+                          rawQty > 0
+                      ? rawQty
                       : 0.0)
-                : (li['quantity'] as num?)?.toDouble() ?? 1.0;
+                : rawQty ?? 1.0;
             final unitStr = isFridge
                 ? (supportedPhotoUnit ? photoUnit! : 'PIECE')
                 : li['unit']?.toString() ?? 'g';
             final unitPrice = (li['unit_price'] as num?)?.round();
             final totalPrice = (li['total_price'] as num?)?.round();
+            final rawMasterId = li['master_ingredient_id']?.toString().trim();
+            final masterIngredientId =
+                rawMasterId == null || rawMasterId.isEmpty ? null : rawMasterId;
+            final rawConfidence = li['confidence']
+                ?.toString()
+                .trim()
+                .toUpperCase();
+            final photoConfidence =
+                isFridge && rawConfidence != null && rawConfidence.isNotEmpty
+                ? rawConfidence
+                : null;
+            final rawNote = li['note']?.toString().trim();
+            final photoNote = isFridge && rawNote != null && rawNote.isNotEmpty
+                ? rawNote
+                : null;
             parsedItems.add(
               ParsedItemDraftDto(
                 name: name,
                 quantity: qty,
                 unit: unitStr,
-                priceVnd: unitPrice ?? totalPrice,
-                masterIngredientId: li['master_ingredient_id']?.toString(),
-                category: li['category']?.toString() ?? '',
-                photoConfidence: isFridge ? li['confidence']?.toString().toUpperCase() : null,
-                photoNote: isFridge ? li['note']?.toString().trim() : null,
+                priceVnd: isFridge ? null : (unitPrice ?? totalPrice),
+                masterIngredientId: masterIngredientId,
+                category: li['category']?.toString().trim() ?? '',
+                photoConfidence: photoConfidence,
+                photoNote: photoNote,
               ),
             );
           }
@@ -136,7 +157,9 @@ abstract class ScanJobDto with _$ScanJobDto {
           purchaseDate: purchaseDate,
           fieldCount: parsedItems.length,
           items: parsedItems,
-          warnings: (json['warnings'] as List?)?.whereType<String>().toList() ?? const [],
+          warnings:
+              (json['warnings'] as List?)?.whereType<String>().toList() ??
+              const [],
         );
       }
 

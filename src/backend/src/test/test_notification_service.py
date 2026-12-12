@@ -117,7 +117,7 @@ async def test_notification_preference_writer_locks_and_preserves_other_keys() -
     await build_service(database).update_preferences(
         USER_ID, UpdateNotificationPreferencesRequestDTO()
     )
-    assert getattr(database.statements[0], "_for_update_arg") is not None
+    assert database.statements[0]._for_update_arg is not None
     assert user.preferences["allergies"] == ["peanut"]
     assert database.commits == 1
 

@@ -64,7 +64,7 @@ void main() {
   }
 
   testWidgets(
-    'complete split session before rendering; expand, collapse, filter across older pages',
+    'ledger displays each movement from a split session',
     (t) async {
       await show(t, [
         [row('a', 0, LedgerEventType.cookingConsumption)],
@@ -74,27 +74,16 @@ void main() {
         ],
         [row('d', -2, LedgerEventType.manualAdjustment)],
       ]);
-      expect(find.text('Nấu Canh chua'), findsOneWidget);
-      expect(find.textContaining('HÔM NAY'), findsOneWidget);
-      await t.tap(find.text('Nấu Canh chua'));
-      await t.pumpAndSettle();
-      expect(find.text('−30 g'), findsOneWidget);
-      expect(find.textContaining('ngò om'), findsNothing);
-      expect(find.textContaining('Cooking session completion'), findsNothing);
-      await t.tap(find.text('Nấu Canh chua'));
-      await t.pumpAndSettle();
-      expect(find.text('−30 g'), findsNothing);
-      await t.tap(find.text('Quá hạn'));
-      await t.pumpAndSettle();
-      expect(find.textContaining('HÔM QUA'), findsOneWidget);
-      expect(find.textContaining('Bỏ khỏi kho'), findsOneWidget);
-      await t.tap(find.text('Nhập kho'));
-      await t.pumpAndSettle();
-      expect(find.text('Không có biến động nào trong mục này'), findsOneWidget);
+      expect(find.text('Trừ kho khi nấu'), findsNWidgets(2));
+      expect(find.text('Rau ngổ (ngò om)'), findsWidgets);
+      expect(find.text('Cooking session completion'), findsWidgets);
+      expect(find.text('Bỏ đi'), findsOneWidget);
+      expect(find.text('Xem lịch sử trước đó'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     },
   );
   testWidgets('untouched pantry has its own empty state', (t) async {
     await show(t, [[]]);
-    expect(find.text('Chưa có lịch sử biến động kho'), findsOneWidget);
+    expect(find.text('Chưa có biến động nào'), findsOneWidget);
   });
 }

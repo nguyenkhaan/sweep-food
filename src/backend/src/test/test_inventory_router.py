@@ -80,10 +80,7 @@ class FakeInventoryService:
     ) -> InventoryBatchDTO:
         """Return a created batch for route contract verification."""
         assert user_id == USER_ID
-        if (
-            hasattr(body, "custom_name")
-            and body.custom_name == "unsupported"
-        ):
+        if hasattr(body, "custom_name") and body.custom_name == "unsupported":
             raise IngredientNotSupportedError()
         return _batch()
 
@@ -261,7 +258,6 @@ async def test_manual_batch_create_list_and_detail_contract(
     assert detail_response.json()["freshness"] == "EXPIRING_SOON"
 
 
-
 @pytest.mark.anyio
 async def test_manual_batch_create_with_unsupported_custom_name_returns_422(
     api_client: httpx.AsyncClient,
@@ -303,6 +299,8 @@ async def test_manual_batch_create_with_recognized_custom_name_returns_201(
     )
     assert response.status_code == 201
     assert response.json()["id"] == str(BATCH_ID)
+
+
 @pytest.mark.anyio
 async def test_waste_route_returns_total_and_requested_page(
     api_client: httpx.AsyncClient,

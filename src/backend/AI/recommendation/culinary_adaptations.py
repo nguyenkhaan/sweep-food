@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Literal
+from unicodedata import normalize
 
 DecisionTier = Literal["FIT", "ADAPTABLE", "CONFLICT", "UNKNOWN"]
 AdaptationAction = Literal["REDUCE", "OMIT", "SUBSTITUTE"]
@@ -32,6 +35,7 @@ class CulinaryAdaptation:
     ingredient_code: str | None
     original_display: str
     suggested_display: str
+    suggested_display_en: str
     reason: str
 
     def model_dump(self) -> dict[str, Any]:
@@ -43,6 +47,7 @@ class CulinaryAdaptation:
             "ingredient_code": self.ingredient_code,
             "original_display": self.original_display,
             "suggested_display": self.suggested_display,
+            "suggested_display_en": self.suggested_display_en,
             "reason": self.reason,
         }
 
@@ -79,7 +84,7 @@ _CURED_SALT_RE = re.compile(
     re.IGNORECASE,
 )
 _SALTY_SEASONING_RE = re.compile(
-    r"\b(?:nước mắm|muối|hạt nêm|bột canh|bột nêm|xì dầu|nước tương|dầu hào|chao|tương hột)\b",
+    r"\b(?:nước mắm|muối|hạt nêm|bột canh|bột nêm|bột ngọt|mì chính|xì dầu|nước tương|dầu hào|chao|tương hột|tương ớt)\b",
     re.IGNORECASE,
 )
 
@@ -119,13 +124,66 @@ _ORGAN_MEAT_RE = re.compile(
 _VEG_SWAP_SEASONING_RE = re.compile(r"\b(?:nước mắm|dầu hào)\b", re.IGNORECASE)
 
 
-def _fnum(val: object, default: float = 0.0) -> float:
+def _nonnegative(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
     try:
-        if val in (None, ""):
-            return default
-        return float(val)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return default
+        number = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return number if isfinite(number) and number >= 0 else None
+
+
+def recipe_step_texts(recipe: dict[str, Any]) -> Iterator[str]:
+    instructions = recipe.get("instructions")
+    steps = instructions.get("steps") if isinstance(instructions, dict) else None
+    if isinstance(steps, list):
+        for step in steps:
+            text = (step.get("text") or step.get("content")) if isinstance(step, dict) else step
+            if isinstance(text, str) and text.strip():
+                yield text
+
+
+_SEASONING_SYNONYMS = {"xì dầu": "nước tương", "mì chính": "bột ngọt", "luyện nhũ": "sữa đặc", "si-rô": "siro"}
+
+
+def _unlisted_in_steps(recipe: dict[str, Any], rows: list[dict[str, Any]], pattern: re.Pattern[str]) -> bool:
+    """A coverage of 1 only covers listed rows, not a seasoning added in a step."""
+    mentioned = {
+        _SEASONING_SYNONYMS.get(term, term)
+        for step in recipe_step_texts(recipe)
+        for term in pattern.findall(normalize("NFC", step.casefold()))
+    }
+    if not mentioned:
+        return False
+    for row in rows:
+        for term in pattern.findall(_ing_text(row)):
+            mentioned.discard(_SEASONING_SYNONYMS.get(term, term))
+        if not mentioned:
+            return False
+    return True
+
+
+def sodium_for_comparison(recipe: dict[str, Any], rows: list[dict[str, Any]]) -> float | None:
+    """Don't compare a subtotal or a guessed seasoning quantity with a per-serving limit."""
+    if _nonnegative(recipe.get("sodium_mg_coverage")) != 1:
+        return None
+    if any(
+        (ing.get("weight_source") in {"vague_portion_fallback", "unknown_source_quantity"} or ing.get("unit_vi") == "ít")
+        and _SALTY_SEASONING_RE.search(_ing_text(ing))
+        for ing in rows
+    ):
+        return None
+    if _unlisted_in_steps(recipe, rows, _SALTY_SEASONING_RE):
+        return None
+    return _nonnegative(recipe.get("sodium_mg_per_serving"))
+
+
+def _unknown_sodium(condition: str) -> ConditionEvaluation:
+    return ConditionEvaluation(
+        "health_condition", condition, "UNKNOWN",
+        "Chưa đủ dữ liệu để so sánh lượng natri của cả khẩu phần.",
+    )
 
 
 def _ing_name(ing: dict[str, Any]) -> str:
@@ -151,10 +209,10 @@ def _ing_code(ing: dict[str, Any]) -> str | None:
 
 
 def _ing_text(ing: dict[str, Any]) -> str:
-    return " ".join(
+    return normalize("NFC", " ".join(
         str(ing.get(k) or "").strip()
         for k in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
-    ).casefold()
+    ).casefold())
 
 
 def _ing_role(ing: dict[str, Any]) -> str:
@@ -203,7 +261,7 @@ def _eval_diabetes(
             "health_condition",
             "nguoi_tieu_duong",
             "CONFLICT",
-            "Món tráng miệng ngọt chứa nhiều đường đơn, không phù hợp cho người tiểu đường.",
+            "Tên công thức khớp nhóm món ngọt mà bộ lọc loại trừ; không xác định lượng đường từ tên món.",
             conflict_field="recipe_name",
             conflict_text=str(cand.get("name") or ""),
         )
@@ -235,7 +293,8 @@ def _eval_diabetes(
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
                     suggested_display="Bỏ sữa đặc hoặc giảm tối đa khi ướp/pha xốt",
-                    reason="Sữa đặc chứa nhiều đường đơn làm tăng đường huyết nhanh.",
+                    suggested_display_en="Omit condensed milk or use less in the marinade or sauce.",
+                    reason="Bỏ sữa đặc sẽ bớt một nguồn đường thêm vào công thức.",
                 )
             )
         else:
@@ -248,23 +307,35 @@ def _eval_diabetes(
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
                     suggested_display="Giảm 50–70% lượng đường/mật ong khi nêm (hoặc bỏ hẳn)",
-                    reason="Giảm đường bổ sung giúp ổn định đường huyết sau ăn.",
+                    suggested_display_en="Use 50–70% less added sugar or honey, or omit it.",
+                    reason="Thay đổi lượng đường thêm vào lúc nêm; đây không phải ước tính đường huyết sau ăn.",
                 )
             )
 
+    if _unlisted_in_steps(cand, recipe_ings, _SWEET_CORE_RE):
+        return ConditionEvaluation(
+            "health_condition", "nguoi_tieu_duong", "UNKNOWN",
+            "Bước nấu nhắc tới chất tạo ngọt không có dòng định lượng tương ứng.",
+        )
     if adaptations:
         return ConditionEvaluation(
             "health_condition",
             "nguoi_tieu_duong",
             "ADAPTABLE",
-            "Phù hợp cho người tiểu đường khi giảm hoặc bỏ chất tạo ngọt nêm nếm.",
+            "Công thức có chất tạo ngọt ở phần nêm nếm; có thể giảm hoặc bỏ khi nấu.",
             adaptations=tuple(adaptations[:3]),
+        )
+    sugar = _nonnegative(cand.get("sugar_g_per_serving"))
+    if _nonnegative(cand.get("sugar_g_coverage")) != 1 or sugar is None or sugar > 5:
+        return ConditionEvaluation(
+            "health_condition", "nguoi_tieu_duong", "UNKNOWN",
+            "Không đủ căn cứ xếp khẩu phần vào nhóm ít đường theo bộ lọc.",
         )
     return ConditionEvaluation(
         "health_condition",
         "nguoi_tieu_duong",
         "FIT",
-        "Ít đường bổ sung, phù hợp cho người tiểu đường.",
+        f"Catalog ước tính {sugar:g} g đường mỗi phần; không nhận diện chất tạo ngọt thêm.",
     )
 
 
@@ -278,13 +349,15 @@ def _eval_hypertension(
                 "health_condition",
                 "nguoi_cao_huyet_ap",
                 "CONFLICT",
-                "Món chứa thực phẩm muối/khô hàm lượng natri rất cao.",
+                "Dòng nguyên liệu khớp nhóm thực phẩm muối hoặc phơi khô mà bộ lọc loại trừ.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
             )
 
-    sodium = _fnum(cand.get("sodium_mg_per_serving"))
+    sodium = sodium_for_comparison(cand, recipe_ings)
+    if sodium is None:
+        return _unknown_sodium("nguoi_cao_huyet_ap")
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
         txt = _ing_text(ing)
@@ -297,26 +370,32 @@ def _eval_hypertension(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Giảm 30–50% lượng gia vị mặn; tăng hành, tỏi, gừng, sả",
-                    reason="Hạn chế natri giúp kiểm soát huyết áp theo khuyến nghị DASH/Viện Dinh dưỡng.",
+                    suggested_display="Giảm lượng gia vị mặn khi nêm",
+                    suggested_display_en="Use less salty seasoning when cooking.",
+                    reason="Lượng natri sau khi điều chỉnh tùy lượng gia vị và sản phẩm thực dùng.",
                 )
             )
             if len(adaptations) >= 2:
                 break
 
-    if adaptations or sodium > 600.0:
+    if adaptations:
         return ConditionEvaluation(
             "health_condition",
             "nguoi_cao_huyet_ap",
             "ADAPTABLE",
-            "Phù hợp khi giảm bớt gia vị mặn lúc nêm.",
+            "Công thức có gia vị mặn có thể giảm khi nêm.",
             adaptations=tuple(adaptations),
+        )
+    if sodium > 500:
+        return ConditionEvaluation(
+            "health_condition", "nguoi_cao_huyet_ap", "UNKNOWN",
+            "Natri vượt ngưỡng của bộ lọc nhưng không xác định được gia vị để điều chỉnh.",
         )
     return ConditionEvaluation(
         "health_condition",
         "nguoi_cao_huyet_ap",
         "FIT",
-        "Hàm lượng natri thấp, hợp người cao huyết áp.",
+        f"Catalog ước tính {sodium:g} mg natri mỗi phần.",
     )
 
 
@@ -328,7 +407,7 @@ def _eval_gout(recipe_ings: list[dict[str, Any]]) -> ConditionEvaluation:
                 "health_condition",
                 "nguoi_benh_gout",
                 "CONFLICT",
-                "Chứa thực phẩm giàu purine (nội tạng, thịt đỏ, hải sản có vỏ hoặc bia/rượu).",
+                "Dòng nguyên liệu khớp danh sách đối chiếu purine; chưa đo lượng purine mỗi phần.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
@@ -337,7 +416,7 @@ def _eval_gout(recipe_ings: list[dict[str, Any]]) -> ConditionEvaluation:
         "health_condition",
         "nguoi_benh_gout",
         "FIT",
-        "Không chứa nhóm thực phẩm giàu purine cao.",
+        "Không nhận diện nguyên liệu thuộc danh sách bộ lọc purine trong các dòng đã xét.",
     )
 
 
@@ -353,7 +432,7 @@ def _eval_gastritis(
             "health_condition",
             "nguoi_dau_da_day",
             "CONFLICT",
-            "Món chiên rán nhiều dầu hoặc muối chua dễ kích ứng niêm mạc dạ dày.",
+            "Tên món hoặc cách chế biến khớp nhóm chiên, ngâm hoặc muối chua mà bộ lọc loại trừ.",
             conflict_field="recipe_name",
             conflict_text=str(cand.get("name") or ""),
         )
@@ -366,7 +445,7 @@ def _eval_gastritis(
                 "health_condition",
                 "nguoi_dau_da_day",
                 "CONFLICT",
-                "Chứa thành phần chua/lên men làm tăng tiết axit dạ dày.",
+                "Dòng nguyên liệu khớp nhóm vị chua hoặc lên men mà bộ lọc loại trừ.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
@@ -391,7 +470,8 @@ def _eval_gastritis(
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
                     suggested_display="Bỏ ớt/tiêu/sa tế khi nấu",
-                    reason="Tránh gia vị cay giúp bảo vệ niêm mạc dạ dày.",
+                    suggested_display_en="Omit chili, pepper or chili paste when cooking.",
+                    reason="Bỏ gia vị này sẽ giảm độ cay của món.",
                 )
             )
 
@@ -400,21 +480,20 @@ def _eval_gastritis(
             "health_condition",
             "nguoi_dau_da_day",
             "ADAPTABLE",
-            "Phù hợp cho dạ dày khi bỏ gia vị cay nóng.",
+            "Công thức có gia vị cay có thể bỏ khi nấu.",
             adaptations=tuple(adaptations[:2]),
         )
     return ConditionEvaluation(
         "health_condition",
         "nguoi_dau_da_day",
         "FIT",
-        "Món thanh nhẹ, không cay chua, êm dạ dày.",
+        "Không nhận diện dấu hiệu cay, chua hoặc chiên rán mà bộ lọc đang xét.",
     )
 
 
 def _eval_keto(
     cand: dict[str, Any], recipe_ings: list[dict[str, Any]]
 ) -> ConditionEvaluation:
-    carbs = _fnum(cand.get("carbs_per_serving"))
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
         txt = _ing_text(ing)
@@ -424,7 +503,7 @@ def _eval_keto(
                 "health_condition",
                 "an_kieng_keto_lowcarb",
                 "CONFLICT",
-                "Món chứa tinh bột cốt lõi vượt ngưỡng chế độ Keto/Low-carb.",
+                "Công thức có nguồn tinh bột chính thuộc danh sách loại trừ của bộ lọc.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
@@ -439,32 +518,44 @@ def _eval_keto(
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
                     suggested_display="Bỏ đường nêm và bột tạo sánh để giảm tinh bột ẩn",
-                    reason="Giữ lượng tinh bột nạp vào ở mức thấp theo mục tiêu Low-carb.",
+                    suggested_display_en="Omit added sugar and starch thickeners.",
+                    reason="Bỏ nguyên liệu này khi nấu; chưa tính lại carbohydrate của phần ăn sau khi bỏ.",
                 )
             )
 
+    carbs = _nonnegative(cand.get("carbs_per_serving"))
+    if carbs is None:
+        return ConditionEvaluation(
+            "health_condition", "an_kieng_keto_lowcarb", "UNKNOWN",
+            "Chưa có lượng carbohydrate hợp lệ cho mỗi khẩu phần.",
+        )
     if carbs > 25.0:
         return ConditionEvaluation(
             "health_condition",
             "an_kieng_keto_lowcarb",
             "CONFLICT",
-            "Tổng carbohydrate mỗi khẩu phần vượt mức cho phép của Keto/Low-carb.",
+            "Ước tính carbohydrate mỗi phần vượt ngưỡng 25 g của bộ lọc.",
             conflict_field="carbs_per_serving",
             conflict_text=f"{carbs:.1f} g",
         )
-    if adaptations or carbs > 15.0:
+    if adaptations:
         return ConditionEvaluation(
             "health_condition",
             "an_kieng_keto_lowcarb",
             "ADAPTABLE",
-            "Phù hợp Low-carb khi bỏ đường và bột tạo sánh.",
+            "Có thể bỏ chất tạo ngọt hoặc bột tạo sánh; chưa tính lại carbohydrate sau khi đổi.",
             adaptations=tuple(adaptations[:2]),
+        )
+    if carbs > 15:
+        return ConditionEvaluation(
+            "health_condition", "an_kieng_keto_lowcarb", "UNKNOWN",
+            "Carbohydrate vượt ngưỡng của bộ lọc nhưng không xác định được nguyên liệu để giảm.",
         )
     return ConditionEvaluation(
         "health_condition",
         "an_kieng_keto_lowcarb",
         "FIT",
-        "Ít tinh bột (≤ 15 g/suất), hợp Keto/Low-carb.",
+        f"Catalog ước tính {carbs:g} g carbohydrate mỗi phần.",
     )
 
 
@@ -478,7 +569,7 @@ def _eval_kidney_stone(
                 "health_condition",
                 "nguoi_soi_than",
                 "CONFLICT",
-                "Chứa thực phẩm giàu oxalat dễ kết tinh sỏi canxi-oxalat.",
+                "Dòng nguyên liệu khớp danh sách đối chiếu oxalat; chưa đo lượng oxalat mỗi phần.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
@@ -488,13 +579,15 @@ def _eval_kidney_stone(
                 "health_condition",
                 "nguoi_soi_than",
                 "CONFLICT",
-                "Chứa nội tạng giàu purine hoặc đồ muối khô quá mặn.",
+                "Dòng nguyên liệu khớp nhóm nội tạng hoặc thực phẩm muối khô mà bộ lọc loại trừ.",
                 conflict_ingredient_id=_ing_id(ing),
                 conflict_field="cleaned_name",
                 conflict_text=_ing_display(ing),
             )
 
-    sodium = _fnum(cand.get("sodium_mg_per_serving"))
+    sodium = sodium_for_comparison(cand, recipe_ings)
+    if sodium is None:
+        return _unknown_sodium("nguoi_soi_than")
     adaptations: list[CulinaryAdaptation] = []
     for ing in recipe_ings:
         txt = _ing_text(ing)
@@ -507,33 +600,41 @@ def _eval_kidney_stone(
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Giảm 30–50% muối/nước mắm khi nêm; uống đủ nước",
-                    reason="Giảm muối giúp hạn chế đào thải canxi qua nước tiểu.",
+                    suggested_display="Dùng ít gia vị này hơn khi nêm.",
+                    suggested_display_en="Use less of this seasoning.",
+                    reason="Điều chỉnh gia vị mặn của công thức; lượng natri sau khi nêm còn tùy lượng thực dùng.",
                 )
             )
             if len(adaptations) >= 2:
                 break
 
-    if adaptations or sodium > 500.0:
+    if adaptations:
         return ConditionEvaluation(
             "health_condition",
             "nguoi_soi_than",
             "ADAPTABLE",
-            "Phù hợp cho người sỏi thận khi giảm bớt gia vị mặn.",
+            "Công thức có gia vị mặn có thể giảm khi nêm.",
             adaptations=tuple(adaptations),
+        )
+    if sodium > 500:
+        return ConditionEvaluation(
+            "health_condition", "nguoi_soi_than", "UNKNOWN",
+            "Natri vượt ngưỡng của bộ lọc nhưng không xác định được gia vị để điều chỉnh.",
         )
     return ConditionEvaluation(
         "health_condition",
         "nguoi_soi_than",
         "FIT",
-        "Ít muối, ít oxalat, phù hợp người sỏi thận.",
+        f"Catalog ước tính {sodium:g} mg natri mỗi phần; bộ lọc không đo lượng oxalat.",
     )
 
 
 def vegetarian_seasoning_adaptations(
     swappable_ings: list[dict[str, Any]],
+    *,
+    omit_only: bool,
 ) -> tuple[CulinaryAdaptation, ...]:
-    """Build SUBSTITUTE adaptations for plant-core dishes using fish/oyster sauce seasoning."""
+    """Omit rather than introduce an unchecked substitute for a restricted profile."""
     out: list[CulinaryAdaptation] = []
     for ing in swappable_ings:
         txt = _ing_text(ing)
@@ -542,12 +643,19 @@ def vegetarian_seasoning_adaptations(
                 CulinaryAdaptation(
                     restriction_type="diet",
                     restriction="vegetarian",
-                    action="SUBSTITUTE",
+                    action="OMIT" if omit_only else "SUBSTITUTE",
                     ingredient_name=_ing_name(ing),
                     ingredient_code=_ing_code(ing),
                     original_display=_ing_display(ing),
-                    suggested_display="Thay bằng nước tương hoặc nước mắm chay / dầu hào chay nấm hương",
-                    reason="Món thuần thực vật, chỉ cần đổi gia vị mặn sang gia vị chay.",
+                    suggested_display=(
+                        "Bỏ gia vị này khi nấu" if omit_only else
+                        "Thay bằng nước tương hoặc nước mắm chay / dầu hào chay nấm hương"
+                    ),
+                    suggested_display_en=(
+                        "Leave out this seasoning." if omit_only else
+                        "Use soy sauce, vegan fish sauce or vegetarian mushroom sauce instead."
+                    ),
+                    reason="Điều chỉnh gia vị để nấu theo chế độ chay.",
                 )
             )
-    return tuple(out[:2])
+    return tuple(out)

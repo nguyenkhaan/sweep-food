@@ -23,6 +23,10 @@ class ExtractionBadResponseError(ExtractionError):
     """Raised when an AI provider returns an invalid or unparseable response."""
 
 
+class ImagePreprocessingError(ExtractionError):
+    """Raised when image decoding fails."""
+
+
 class ImageNotSupportedError(ExtractionError):
     """Raised when an image is not supported by the requested extraction."""
 

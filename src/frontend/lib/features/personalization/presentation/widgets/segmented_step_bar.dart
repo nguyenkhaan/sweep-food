@@ -25,7 +25,10 @@ class SegmentedStepBar extends StatelessWidget {
     final curve = AppMotion.resolveCurve(context, AppMotion.easeOutEmil);
 
     return Semantics(
-      label: 'Bước ${currentStep + 1} trên $totalSteps',
+      label: context.l10n.persStepProgressSemantics(
+        currentStep + 1,
+        totalSteps,
+      ),
       child: Row(
         children: [
           for (var i = 0; i < totalSteps; i++) ...[

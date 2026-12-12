@@ -70,9 +70,20 @@ def test_fit_ranks_above_adaptable_on_tie():
                 ingredient_code="11001",
                 original_display="Đường 2 mcf",
                 suggested_display="Giảm 50%",
+                suggested_display_en="Use half the sugar.",
                 reason="Giảm đường",
             )
         ],
     )
     assert fit_delta > adapt_delta
     assert any("Gợi ý giảm Đường" in r for r in adapt_reasons)
+
+
+def test_missing_or_partial_sodium_earns_no_balanced_diet_bonus():
+    recipe = {"calories_per_serving": 300, "protein_per_serving": 20}
+
+    def score(**nutrients):
+        return compute_profile_adjustment({**recipe, **nutrients}, [], {})[0]
+
+    assert score(sodium_mg_per_serving=0, sodium_mg_coverage=1) > score()
+    assert score(sodium_mg_per_serving=0, sodium_mg_coverage=0.8) == score()

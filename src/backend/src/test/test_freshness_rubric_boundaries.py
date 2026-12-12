@@ -1,11 +1,11 @@
 """Regression tests verifying distinct sensory rubrics and boundary safety."""
 
-from collections.abc import Sequence
-from datetime import UTC, datetime
 import json
-from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -44,7 +44,9 @@ class _FakeScalarResult:
 class _InMemoryFreshCheckSession:
     """Session serving the active KB artifact and reviewed manifest mappings."""
 
-    def __init__(self, kb_data: dict[str, object], mappings_by_id: dict[UUID, str]) -> None:
+    def __init__(
+        self, kb_data: dict[str, object], mappings_by_id: dict[UUID, str]
+    ) -> None:
         self.kb_version = str(kb_data["kb_version"])
         self.kb_data = kb_data
         self.mappings_by_id = mappings_by_id
@@ -117,7 +119,9 @@ def reviewed_manifest() -> dict[UUID, str]:
 
     payload = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     manifest = parse_mapping_manifest(payload)
-    return {m.master_ingredient_id: m.freshcheck_ingredient_id for m in manifest.mappings}
+    return {
+        m.master_ingredient_id: m.freshcheck_ingredient_id for m in manifest.mappings
+    }
 
 
 def _make_service(
@@ -164,8 +168,15 @@ def test_release_has_one_distinct_food_rubric_per_ingredient(
     for archetype in archetypes.values():
         rubric = archetype["inspection_rubric"]
         assert 3 <= len(rubric) <= 5
-        assert any(option.get("hard_stop") is True for axis in rubric for option in axis["options"])
-        assert all(any(option["value"] == "not_observed" for option in axis["options"]) for axis in rubric)
+        assert any(
+            option.get("hard_stop") is True
+            for axis in rubric
+            for option in axis["options"]
+        )
+        assert all(
+            any(option["value"] == "not_observed" for option in axis["options"])
+            for axis in rubric
+        )
 
 
 @pytest.mark.anyio
@@ -186,7 +197,9 @@ async def test_representative_foods_have_distinct_mapped_profiles(
         service = _make_service(built_kb_data, reviewed_manifest, master_id)
         profile = await service.questions(master_id)
         assert profile.archetype_id == expected
-        profiles[expected] = tuple(question.question_vi for question in profile.questions)
+        profiles[expected] = tuple(
+            question.question_vi for question in profile.questions
+        )
     assert len(set(profiles.values())) == len(profiles)
 
 
@@ -199,18 +212,30 @@ async def test_pork_hard_stop_and_missing_observation(
     rubric = built_kb_data["archetypes"]["FOOD_7018"]["inspection_rubric"]
     stop_axis, stop_option = next(
         (axis["axis"], option["value"])
-        for axis in rubric for option in axis["options"] if option.get("hard_stop") is True
+        for axis in rubric
+        for option in axis["options"]
+        if option.get("hard_stop") is True
     )
-    incomplete = await service.preview(FreshnessPreviewRequestDTO(
-        master_ingredient_id=PORK_BELLY_MASTER_ID, storage_mode=StorageMode.REFRIGERATED,
-        purchased_at=NOW, answers={},
-    ), now=NOW)
+    incomplete = await service.preview(
+        FreshnessPreviewRequestDTO(
+            master_ingredient_id=PORK_BELLY_MASTER_ID,
+            storage_mode=StorageMode.REFRIGERATED,
+            purchased_at=NOW,
+            answers={},
+        ),
+        now=NOW,
+    )
     assert incomplete.reason_code == "incomplete_observation"
     assert incomplete.score is None and incomplete.expires_at is None
-    spoiled = await service.preview(FreshnessPreviewRequestDTO(
-        master_ingredient_id=PORK_BELLY_MASTER_ID, storage_mode=StorageMode.REFRIGERATED,
-        purchased_at=NOW, answers={stop_axis: stop_option},
-    ), now=NOW)
+    spoiled = await service.preview(
+        FreshnessPreviewRequestDTO(
+            master_ingredient_id=PORK_BELLY_MASTER_ID,
+            storage_mode=StorageMode.REFRIGERATED,
+            purchased_at=NOW,
+            answers={stop_axis: stop_option},
+        ),
+        now=NOW,
+    )
     assert spoiled.blocked and spoiled.tier == "tier_4_spoiled"
     assert spoiled.expires_at == NOW
 
@@ -223,14 +248,20 @@ async def test_invalid_cross_food_answers_rejected(
     service = _make_service(built_kb_data, reviewed_manifest, PORK_BELLY_MASTER_ID)
     pork = built_kb_data["archetypes"]["FOOD_7018"]["inspection_rubric"]
     fish = built_kb_data["archetypes"]["FOOD_8022"]["inspection_rubric"]
-    allowed = {axis["axis"]: {option["value"] for option in axis["options"]} for axis in pork}
+    allowed = {
+        axis["axis"]: {option["value"] for option in axis["options"]} for axis in pork
+    }
     axis, value = next(
-        (axis["axis"], option["value"]) for axis in fish for option in axis["options"]
+        (axis["axis"], option["value"])
+        for axis in fish
+        for option in axis["options"]
         if option["value"] not in allowed.get(axis["axis"], set())
     )
     request = FreshnessPreviewRequestDTO(
-        master_ingredient_id=PORK_BELLY_MASTER_ID, storage_mode=StorageMode.REFRIGERATED,
-        purchased_at=NOW, answers={axis: value},
+        master_ingredient_id=PORK_BELLY_MASTER_ID,
+        storage_mode=StorageMode.REFRIGERATED,
+        purchased_at=NOW,
+        answers={axis: value},
     )
     with pytest.raises(FreshCheckAssessmentInputError):
         await service.preview(request, now=NOW)

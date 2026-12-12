@@ -68,7 +68,12 @@ class FakeFreshCheckSession:
                             "axis": "appearance",
                             "question_vi": "Lá có còn tươi không?",
                             "options": [
-                                {"value": "fresh", "label_vi": "Tươi", "reason_vi": "Lý do đánh giá.", "guidance_vi": "Quan sát lá dưới ánh sáng đủ rõ."},
+                                {
+                                    "value": "fresh",
+                                    "label_vi": "Tươi",
+                                    "reason_vi": "Lý do đánh giá.",
+                                    "guidance_vi": "Quan sát lá dưới ánh sáng đủ rõ.",
+                                },
                                 {"value": "wilted", "label_vi": "Héo"},
                             ],
                         }
@@ -110,7 +115,10 @@ async def test_questions_use_the_active_reviewed_mapping() -> None:
     assert response.freshcheck_ingredient_id == "rau_muong"
     assert response.archetype_id == "LEAFY_VEG"
     assert response.questions[0].axis == "appearance"
-    assert response.questions[0].options[0].guidance_vi == "Quan sát lá dưới ánh sáng đủ rõ."
+    assert (
+        response.questions[0].options[0].guidance_vi
+        == "Quan sát lá dưới ánh sáng đủ rõ."
+    )
 
 
 @pytest.mark.anyio

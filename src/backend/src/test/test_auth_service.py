@@ -31,8 +31,8 @@ from src.module.auth.auth_service import (
 from src.service.jwt_service import JwtService
 from src.service.otp_delivery_service import OTPDeliveryRequest
 from src.service.otp_service import (
-    OTPInvalidDestinationError,
     OTPInvalidCodeError,
+    OTPInvalidDestinationError,
     OTPService,
 )
 from src.test.test_otp_service import FakeOTPStore
@@ -204,25 +204,34 @@ async def test_invalid_stored_phone_never_receives_password_change_sms() -> None
 
 
 @pytest.mark.anyio
-async def test_e164_registration_delivers_normally(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_e164_registration_delivers_normally(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     phone = "+84901234991"
     monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
     sms_delivery = FakeOTPDeliveryService()
     email_delivery = FakeOTPDeliveryService()
-    service = _service(FakeDatabaseSession(query_values=[None, None]), sms_delivery, email_delivery)
+    service = _service(
+        FakeDatabaseSession(query_values=[None, None]), sms_delivery, email_delivery
+    )
     await service.register(
         RegisterRequestDTO(phone=phone, password="new-password", email="qa@example.com")
     )
     assert sms_delivery.requests[0].otp == "654321"
     assert email_delivery.requests[0].otp == "654321"
     with pytest.raises(OTPInvalidCodeError):
-        await service.verify_register(VerifyRegisterRequestDTO(phone=phone, otp="123456"))
+        await service.verify_register(
+            VerifyRegisterRequestDTO(phone=phone, otp="123456")
+        )
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("purpose", [OTPPurpose.RESET_PASSWORD, OTPPurpose.CHANGE_PASSWORD])
+@pytest.mark.parametrize(
+    "purpose", [OTPPurpose.RESET_PASSWORD, OTPPurpose.CHANGE_PASSWORD]
+)
 async def test_password_otps_require_delivered_code(
-    purpose: OTPPurpose, monkeypatch: pytest.MonkeyPatch,
+    purpose: OTPPurpose,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     phone = "+84901234991"
     monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
@@ -236,13 +245,15 @@ async def test_password_otps_require_delivered_code(
     else:
         await service.request_password_change(user.id)
     assert delivery.requests[0].otp == "654321"
-    verification = dict(
-        phone=phone,
-        purpose=PasswordOTPVerificationPurpose(purpose.value),
-        new_password="replacement-password",
-    )
+    verification = {
+        "phone": phone,
+        "purpose": PasswordOTPVerificationPurpose(purpose.value),
+        "new_password": "replacement-password",
+    }
     with pytest.raises(OTPInvalidCodeError):
-        await service.verify_change_password(VerifyPasswordRequestDTO(otp="123456", **verification))
+        await service.verify_change_password(
+            VerifyPasswordRequestDTO(otp="123456", **verification)
+        )
     await service.verify_change_password(
         VerifyPasswordRequestDTO(otp=delivery.requests[0].otp, **verification)
     )

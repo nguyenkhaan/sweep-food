@@ -161,9 +161,7 @@ async def test_role_dependency_allows_any_matching_role() -> None:
 async def test_role_dependency_rejects_unmatched_role() -> None:
     """A principal without a required role receives HTTP 403."""
     with pytest.raises(HTTPException) as error:
-        await require_role(UserRole.ADMIN)(
-            AuthenticatedUser(USER_ID, (UserRole.USER,))
-        )
+        await require_role(UserRole.ADMIN)(AuthenticatedUser(USER_ID, (UserRole.USER,)))
 
     assert error.value.status_code == 403
 

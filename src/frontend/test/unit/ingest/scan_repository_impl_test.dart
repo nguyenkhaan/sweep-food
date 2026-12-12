@@ -135,79 +135,168 @@ void main() {
     },
   );
 
-  test('scanFridge preserves visible counts and requires unknowns to be edited', () async {
-    when(
-      () => api.postMultipart(
-        ApiPaths.extractionPhotoIngredients,
-        fields: any(named: 'fields'),
-        files: any(named: 'files'),
-        receiveTimeout: any(named: 'receiveTimeout'),
-      ),
-    ).thenAnswer(
-      (_) async => {
-        'request_id': 'photo-1',
-        'status': 'PARTIAL',
-        'provider': 'SWEEP_FOOD_AI',
-        'raw_text': '',
-        'fields': {
-          'line_items': [
-            {
-              'name': 'Trứng gà',
-              'raw_name': 'trứng gà',
-              'master_ingredient_id': 'egg-id',
-              'category': 'Trứng',
-              'quantity': 6,
-              'unit': 'PIECE',
-              'confidence': 'HIGH',
-              'note': null,
-            },
-            {
-              'name': 'Sữa',
-              'master_ingredient_id': 'milk-id',
-              'quantity': 2,
-              'unit': 'PACK',
-            },
-            {'name': 'Rau', 'quantity': null, 'unit': null},
-            {'name': 'Thịt', 'quantity': 5, 'unit': 'KG'},
-          ],
+  test(
+    'scanFridge preserves visible counts and requires unknowns to be edited',
+    () async {
+      when(
+        () => api.postMultipart(
+          ApiPaths.extractionPhotoIngredients,
+          fields: any(named: 'fields'),
+          files: any(named: 'files'),
+          receiveTimeout: any(named: 'receiveTimeout'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'request_id': 'photo-1',
+          'status': 'PARTIAL',
+          'provider': 'SWEEP_FOOD_AI',
+          'raw_text': '',
+          'fields': {
+            'line_items': [
+              {
+                'name': 'Trứng gà',
+                'raw_name': 'trứng gà',
+                'master_ingredient_id': 'egg-id',
+                'category': 'Trứng',
+                'quantity': 6,
+                'unit': 'PIECE',
+                'confidence': 'HIGH',
+                'note': null,
+              },
+              {
+                'name': 'Sữa',
+                'master_ingredient_id': 'milk-id',
+                'quantity': 2,
+                'unit': 'PACK',
+              },
+              {'name': 'Rau', 'quantity': null, 'unit': null},
+              {'name': 'Thịt', 'quantity': 5, 'unit': 'KG'},
+            ],
+          },
+          'confidence': <String, dynamic>{},
+          'warnings': ['LOW_CONFIDENCE_ITEMS'],
+          'persisted': false,
         },
-        'confidence': <String, dynamic>{},
-        'warnings': ['LOW_CONFIDENCE_ITEMS'],
-        'persisted': false,
-      },
-    );
+      );
 
-    final job = rightOrFail(await repo.scanFridge('/tmp/fridge.jpg'));
-    expect(job.type, ScanType.fridge);
-    expect(job.status, ScanStatus.completed);
-    expect(job.sourcePath, '/tmp/fridge.jpg');
-    expect(job.items, hasLength(4));
-    expect(job.items[0].quantity, 6);
-    expect(job.items[0].unit, MeasurementUnit.piece);
-    expect(job.items[0].ingredientId, 'egg-id');
-    expect(job.items[0].expiryDate, isNull);
-    expect(job.items[1].quantity, 2);
-    expect(job.items[1].unit, MeasurementUnit.pack);
-    expect(job.items[2].quantity, 0);
-    expect(job.items[2].isValid, isFalse);
-    expect(job.items[3].quantity, 0);
-    expect(job.items[3].isValid, isFalse);
-    verify(
-      () => api.postMultipart(
-        ApiPaths.extractionPhotoIngredients,
-        fields: any(named: 'fields'),
-        files: any(named: 'files'),
-        receiveTimeout: any(named: 'receiveTimeout'),
-      ),
-    ).called(1);
-  });
+      final job = rightOrFail(await repo.scanFridge('/tmp/fridge.jpg'));
+      expect(job.type, ScanType.fridge);
+      expect(job.status, ScanStatus.completed);
+      expect(job.sourcePath, '/tmp/fridge.jpg');
+      expect(job.items, hasLength(4));
+      expect(job.items[0].quantity, 6);
+      expect(job.items[0].unit, MeasurementUnit.piece);
+      expect(job.items[0].ingredientId, 'egg-id');
+      expect(job.items[0].expiryDate, isNull);
+      expect(job.items[1].quantity, 2);
+      expect(job.items[1].unit, MeasurementUnit.pack);
+      expect(job.items[2].quantity, 0);
+      expect(job.items[2].isValid, isFalse);
+      expect(job.items[3].quantity, 0);
+      expect(job.items[3].isValid, isFalse);
+      verify(
+        () => api.postMultipart(
+          ApiPaths.extractionPhotoIngredients,
+          fields: any(named: 'fields'),
+          files: any(named: 'files'),
+          receiveTimeout: any(named: 'receiveTimeout'),
+        ),
+      ).called(1);
+    },
+  );
 
-  test('mock fridge extraction fails instead of inventing detections', () async {
-    await expectLater(
-      fixtures.MockApiClient().postMultipart(ApiPaths.extractionPhotoIngredients),
-      throwsA(isA<MockFixtureException>()),
-    );
-  });
+  test(
+    'scanFridge sends explicit image/png MIME type and parses ingredient photo response',
+    () async {
+      when(
+        () => api.postMultipart(
+          ApiPaths.extractionPhotoIngredients,
+          fields: any(named: 'fields'),
+          files: any(named: 'files'),
+          receiveTimeout: any(named: 'receiveTimeout'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'request_id': 'b43a80cf-84ab-409e-b1cf-192055c42296',
+          'status': 'SUCCEEDED',
+          'provider': 'SWEEP_FOOD_AI',
+          'raw_text': '',
+          'fields': {
+            'line_items': [
+              {
+                'name': 'Nấm mỡ (Nấm tây)',
+                'raw_name': 'nấm mỡ',
+                'master_ingredient_id': '7ac7978a-9a18-58e7-9e7b-10d5e569b8ad',
+                'category': 'Rau, quả, củ dùng làm rau',
+                'quantity': null,
+                'unit': null,
+                'confidence': 'HIGH',
+                'note': 'trong hộp thủy tinh ngăn trên giữa',
+              },
+              {
+                'name': '',
+                'raw_name': 'cà chua bi',
+                'master_ingredient_id': '5f12fc66-fa2f-5dd4-98fe-fa0daed4537a',
+                'category': 'Rau, quả, củ dùng làm rau',
+                'quantity': null,
+                'unit': null,
+                'confidence': 'LOW',
+                'note': '   ',
+              },
+            ],
+          },
+          'confidence': <String, dynamic>{},
+          'warnings': <String>[],
+          'persisted': false,
+        },
+      );
+
+      final job = rightOrFail(await repo.scanFridge('/tmp/tidy_11.png'));
+
+      verify(
+        () => api.postMultipart(
+          ApiPaths.extractionPhotoIngredients,
+          fields: const <String, dynamic>{},
+          files: const [
+            (
+              field: 'file',
+              path: '/tmp/tidy_11.png',
+              filename: null,
+              contentType: 'image/png',
+            ),
+          ],
+          receiveTimeout: const Duration(seconds: 75),
+        ),
+      ).called(1);
+      expect(job.id, 'b43a80cf-84ab-409e-b1cf-192055c42296');
+      expect(job.type, ScanType.fridge);
+      expect(job.status, ScanStatus.completed);
+      expect(job.items, hasLength(2));
+      expect(job.items[0].name, 'Nấm mỡ (Nấm tây)');
+      expect(job.items[0].ingredientId, '7ac7978a-9a18-58e7-9e7b-10d5e569b8ad');
+      expect(job.items[0].category, 'Rau, quả, củ dùng làm rau');
+      expect(job.items[0].quantity, 0);
+      expect(job.items[0].unit, MeasurementUnit.piece);
+      expect(job.items[0].photoConfidence, 'HIGH');
+      expect(job.items[0].photoNote, 'trong hộp thủy tinh ngăn trên giữa');
+      expect(job.items[0].priceVnd, isNull);
+      expect(job.items[1].name, 'cà chua bi');
+      expect(job.items[1].photoConfidence, 'LOW');
+      expect(job.items[1].photoNote, isNull);
+    },
+  );
+
+  test(
+    'mock fridge extraction fails instead of inventing detections',
+    () async {
+      await expectLater(
+        fixtures.MockApiClient().postMultipart(
+          ApiPaths.extractionPhotoIngredients,
+        ),
+        throwsA(isA<MockFixtureException>()),
+      );
+    },
+  );
 
   test('lookupBarcode maps BarcodeExtractionResponse to ScanJob', () async {
     when(

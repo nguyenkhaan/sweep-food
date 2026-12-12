@@ -130,12 +130,9 @@ def extract_image_from_html(html: str, page_url: str) -> str | None:
 
         for node in nodes:
             raw_type = node.get("@type")
-            is_recipe = (
-                (isinstance(raw_type, str) and "Recipe" in raw_type)
-                or (
-                    isinstance(raw_type, list)
-                    and any(isinstance(t, str) and "Recipe" in t for t in raw_type)
-                )
+            is_recipe = (isinstance(raw_type, str) and "Recipe" in raw_type) or (
+                isinstance(raw_type, list)
+                and any(isinstance(t, str) and "Recipe" in t for t in raw_type)
             )
 
             if not is_recipe or "image" not in node:
@@ -235,9 +232,7 @@ def normalize_steps(
     return []
 
 
-async def validate_image_url(
-    client: httpx.AsyncClient, url: str
-) -> tuple[bool, str]:
+async def validate_image_url(client: httpx.AsyncClient, url: str) -> tuple[bool, str]:
     """Validate that an image URL returns status 200/206 with an image/* content type."""
     headers = {
         "Accept": "image/*",
@@ -249,7 +244,9 @@ async def validate_image_url(
             content_type = response.headers.get("content-type", "").lower()
             if status in (403, 405, 416):
                 # Fallback to GET without Range header if host rejects byte-range requests
-                async with client.stream("GET", url, headers={"Accept": "image/*"}) as retry_resp:
+                async with client.stream(
+                    "GET", url, headers={"Accept": "image/*"}
+                ) as retry_resp:
                     retry_status = retry_resp.status_code
                     retry_ct = retry_resp.headers.get("content-type", "").lower()
                     if retry_status not in (200, 206):
@@ -270,6 +267,7 @@ async def validate_image_url(
         return False, "connect_error"
     except (httpx.HTTPError, OSError) as exc:
         return False, f"http_error_{type(exc).__name__}"
+
 
 async def scrape_article_image(
     client: httpx.AsyncClient,
@@ -350,6 +348,7 @@ def load_recipe_overrides(
 
     return overrides_by_id
 
+
 async def run_builder(
     raw_path: Path,
     detailed_path: Path,
@@ -397,7 +396,9 @@ async def run_builder(
 
         override = overrides_by_id.get(recipe_id)
 
-        det_steps = cast(list[dict[str, object]] | None, det.get("steps") if det else None)
+        det_steps = cast(
+            list[dict[str, object]] | None, det.get("steps") if det else None
+        )
         raw_instructions = cast(
             list[dict[str, object]] | None, raw.get("instructions") if raw else None
         )
@@ -446,16 +447,18 @@ async def run_builder(
         if not media_url and not no_network:
             recipes_needing_scrape.append(recipe_row)
 
-        intermediate.append({
-            "id": recipe_id,
-            "platform": platform,
-            "source_url": source_url,
-            "media_url": media_url,
-            "media_source": media_source,
-            "steps_source": steps_source,
-            "steps": steps,
-            "chef_tips": chef_tips,
-        })
+        intermediate.append(
+            {
+                "id": recipe_id,
+                "platform": platform,
+                "source_url": source_url,
+                "media_url": media_url,
+                "media_source": media_source,
+                "steps_source": steps_source,
+                "steps": steps,
+                "chef_tips": chef_tips,
+            }
+        )
 
     # Step 2: Article page scraping for missing images
     if recipes_needing_scrape and not no_network:
@@ -506,17 +509,14 @@ async def run_builder(
             follow_redirects=True,
             timeout=httpx.Timeout(10.0, connect=5.0),
         ) as client:
-            async def validate_one(
-                idx: int, url: str
-            ) -> tuple[int, bool, str]:
+
+            async def validate_one(idx: int, url: str) -> tuple[int, bool, str]:
                 async with val_sem:
                     await asyncio.sleep(0.01)
                     valid, reason = await validate_image_url(client, url)
                     return idx, valid, reason
 
-            val_tasks = [
-                validate_one(idx, url) for idx, url in candidates_to_validate
-            ]
+            val_tasks = [validate_one(idx, url) for idx, url in candidates_to_validate]
             val_results = await asyncio.gather(*val_tasks)
 
         for idx, valid, reason in val_results:
@@ -552,14 +552,16 @@ async def run_builder(
             # Had candidate but validation failed
             stats["failed"] += 1
 
-        final_records.append({
-            "id": item["id"],
-            "media_url": item["media_url"],
-            "media_source": item["media_source"],
-            "steps_source": item["steps_source"],
-            "steps": item["steps"],
-            "chef_tips": item["chef_tips"],
-        })
+        final_records.append(
+            {
+                "id": item["id"],
+                "media_url": item["media_url"],
+                "media_source": item["media_source"],
+                "steps_source": item["steps_source"],
+                "steps": item["steps"],
+                "chef_tips": item["chef_tips"],
+            }
+        )
 
     total_recipes = len(final_records)
     with_image_count = sum(1 for r in final_records if r["media_url"] is not None)

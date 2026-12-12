@@ -362,6 +362,7 @@ async def test_recipe_availability_returns_unknown_and_validates_servings(
     api_client: httpx.AsyncClient,
 ) -> None:
     """A missing quantity remains null over HTTP; invalid servings are rejected."""
+
     class AvailabilityService:
         async def recipe_availability(
             self, user_id: UUID, request: RecipeAvailabilityRequestDTO
@@ -371,16 +372,18 @@ async def test_recipe_availability_returns_unknown_and_validates_servings(
                 recipe_id=request.recipe_id,
                 servings=request.servings,
                 state="unknown",
-                items=[RecipeAvailabilityItemDTO(
-                    recipe_ingredient_id=MEAL_PLAN_ITEM_ID,
-                    ingredient_name="Unknown quantity",
-                    required_quantity=None,
-                    unit=MeasurementUnit.GRAM,
-                    available_quantity=None,
-                    missing_quantity=None,
-                    state="unknown",
-                    is_optional=False,
-                )],
+                items=[
+                    RecipeAvailabilityItemDTO(
+                        recipe_ingredient_id=MEAL_PLAN_ITEM_ID,
+                        ingredient_name="Unknown quantity",
+                        required_quantity=None,
+                        unit=MeasurementUnit.GRAM,
+                        available_quantity=None,
+                        missing_quantity=None,
+                        state="unknown",
+                        is_optional=False,
+                    )
+                ],
             )
 
     async def service() -> AvailabilityService:

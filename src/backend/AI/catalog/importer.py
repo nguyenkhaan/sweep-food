@@ -35,16 +35,18 @@ logger = logging.getLogger(__name__)
 DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parent.parent / "data"
 UNCLASSIFIED_CATEGORY = "Chưa phân loại"
 VALID_MEASUREMENT_UNITS = frozenset(MeasurementUnit.__members__.keys())
-PRIMARY_MASTER_NUTRIENT_COLS = frozenset({
-    "code",
-    "name_vi",
-    "energy_kcal",
-    "protein_g",
-    "fat_g",
-    "carbs_g",
-    "sugar_g",
-    "sodium_mg",
-})
+PRIMARY_MASTER_NUTRIENT_COLS = frozenset(
+    {
+        "code",
+        "name_vi",
+        "energy_kcal",
+        "protein_g",
+        "fat_g",
+        "carbs_g",
+        "sugar_g",
+        "sodium_mg",
+    }
+)
 
 
 def parse_csv_value(value: str) -> object:
@@ -94,6 +96,7 @@ def derive_nutrition_status(incomplete_flag: object, anomaly_flag: object) -> st
         return "INCOMPLETE"
     return "PARTIAL" if anom else "COMPLETE"
 
+
 def values_differ(val1: object, val2: object) -> bool:
     """Compare two database column values for equality across Decimals, Enums, and JSONB."""
     if val1 == val2:
@@ -108,7 +111,9 @@ def values_differ(val1: object, val2: object) -> bool:
         val2 = val2.value
     if val1 == val2:
         return False
-    if isinstance(val1, (int, float, Decimal)) and isinstance(val2, (int, float, Decimal)):
+    if isinstance(val1, (int, float, Decimal)) and isinstance(
+        val2, (int, float, Decimal)
+    ):
         try:
             return abs(float(val1) - float(val2)) > 1e-6
         except (ValueError, TypeError):
@@ -118,6 +123,7 @@ def values_differ(val1: object, val2: object) -> bool:
     if isinstance(val1, str) and isinstance(val2, str):
         return val1.strip() != val2.strip()
     return True
+
 
 @dataclass
 class ImportReport:
@@ -167,9 +173,9 @@ class ImportReport:
     def summary(self) -> str:
         """Return a concise summary with per-reason breakdown of the import outcome."""
         breakdown = self.rejection_breakdown()
-        rejection_details = ", ".join(
-            f"{k}={v}" for k, v in breakdown.items() if v > 0
-        ) or "none"
+        rejection_details = (
+            ", ".join(f"{k}={v}" for k, v in breakdown.items() if v > 0) or "none"
+        )
         placeholders_note = (
             f" [placeholders={len(self.created_placeholders)}]"
             if self.created_placeholders
@@ -181,6 +187,7 @@ class ImportReport:
             f"({rejection_details}) redirected={len(self.redirected)}"
         )
 
+
 @dataclass(frozen=True)
 class CatalogBundleRaw:
     """Raw CSV rows loaded directly from the catalog bundle."""
@@ -190,6 +197,7 @@ class CatalogBundleRaw:
     master_nutrition: list[dict[str, str]]
     redirects: list[dict[str, str]]
     recipe_media: list[dict[str, object]] = field(default_factory=list)
+
 
 @dataclass(frozen=True)
 class CatalogTransformedData:
@@ -211,6 +219,7 @@ def load_csv_rows(path: Path) -> list[dict[str, str]]:
         reader = csv.DictReader(file_handle)
         return list(reader)
 
+
 def load_recipe_media(path: Path) -> list[dict[str, object]]:
     """Load and validate recipe_media.json next to the catalog bundle."""
     if not path.is_file():
@@ -228,7 +237,6 @@ def load_recipe_media(path: Path) -> list[dict[str, object]]:
         if not isinstance(item, dict) or "id" not in item:
             raise TypeError(f"Recipe media entries must be objects with 'id': {path}")
     return cast(list[dict[str, object]], data)
-
 
 
 def load_catalog_bundle(bundle_dir: Path) -> CatalogBundleRaw:
@@ -295,7 +303,9 @@ def transform_masters(
         norm_cat = normalize_text(row.get("category_vi", ""))
         category_uuid = categories_lookup.get(norm_cat)
         if category_uuid is None:
-            raise ValueError(f"Master ingredient {code} has unknown category {norm_cat!r}")
+            raise ValueError(
+                f"Master ingredient {code} has unknown category {norm_cat!r}"
+            )
 
         other_nutrients: dict[str, object] = {}
         for key, val in row.items():
@@ -303,24 +313,26 @@ def transform_masters(
                 other_nutrients[key] = parse_csv_value(val)
 
         name_vi = normalize_text(row.get("name_vi", ""))
-        masters.append({
-            "id": master_uuid,
-            "name": name_vi,
-            "description": None,
-            "category_id": category_uuid,
-            "default_media_url": None,
-            "canonical_unit": MeasurementUnit.GRAM,
-            "calories": decimal_value(row.get("energy_kcal")),
-            "protein_g": decimal_value(row.get("protein_g")),
-            "fat_g": decimal_value(row.get("fat_g")),
-            "carbs_g": decimal_value(row.get("carbs_g")),
-            "sugar_g": decimal_value(row.get("sugar_g")),
-            "sodium_mg": decimal_value(row.get("sodium_mg")),
-            "other_nutrients": other_nutrients,
-            "default_storage_mode": None,
-            "is_verified": True,
-            "source_code": code,
-        })
+        masters.append(
+            {
+                "id": master_uuid,
+                "name": name_vi,
+                "description": None,
+                "category_id": category_uuid,
+                "default_media_url": None,
+                "canonical_unit": MeasurementUnit.GRAM,
+                "calories": decimal_value(row.get("energy_kcal")),
+                "protein_g": decimal_value(row.get("protein_g")),
+                "fat_g": decimal_value(row.get("fat_g")),
+                "carbs_g": decimal_value(row.get("carbs_g")),
+                "sugar_g": decimal_value(row.get("sugar_g")),
+                "sodium_mg": decimal_value(row.get("sodium_mg")),
+                "other_nutrients": other_nutrients,
+                "default_storage_mode": None,
+                "is_verified": True,
+                "source_code": code,
+            }
+        )
     return masters
 
 
@@ -353,13 +365,17 @@ def transform_aliases(
                 )
                 continue
             seen_aliases[norm_alias] = code
-            alias_uuid = uuid5(NAMESPACE_URL, f"sweep-food:ingredient-alias:{norm_alias}")
-            aliases.append({
-                "id": alias_uuid,
-                "master_ingredient_id": master_uuid,
-                "alias": raw_alias,
-                "normalized_alias": norm_alias,
-            })
+            alias_uuid = uuid5(
+                NAMESPACE_URL, f"sweep-food:ingredient-alias:{norm_alias}"
+            )
+            aliases.append(
+                {
+                    "id": alias_uuid,
+                    "master_ingredient_id": master_uuid,
+                    "alias": raw_alias,
+                    "normalized_alias": norm_alias,
+                }
+            )
     return aliases
 
 
@@ -400,7 +416,9 @@ def transform_recipes(
             report.add("rejected", f"recipe:{recipe_uuid} duplicate name {name!r}")
             continue
         if source_url in seen_urls:
-            report.add("rejected", f"recipe:{recipe_uuid} duplicate source_url {source_url!r}")
+            report.add(
+                "rejected", f"recipe:{recipe_uuid} duplicate source_url {source_url!r}"
+            )
             continue
 
         seen_ids.add(recipe_uuid)
@@ -408,7 +426,9 @@ def transform_recipes(
         seen_urls.add(source_url)
 
         try:
-            default_servings = Decimal(str(row.get("default_servings", "4.0"))).quantize(Decimal("0.01"))
+            default_servings = Decimal(
+                str(row.get("default_servings", "4.0"))
+            ).quantize(Decimal("0.01"))
             if default_servings <= 0:
                 default_servings = Decimal("4.00")
         except (InvalidOperation, ValueError):
@@ -481,11 +501,17 @@ def transform_recipes(
                         raw_title = s.get("title")
                         title = str(raw_title).strip() if raw_title is not None else ""
                         raw_content = s.get("content")
-                        content = str(raw_content).strip() if raw_content is not None else ""
+                        content = (
+                            str(raw_content).strip() if raw_content is not None else ""
+                        )
                         if not content and isinstance(s.get("text"), str):
                             content = cast(str, s["text"]).strip()
 
-                        if title and title != f"Bước {order}" and not content.startswith(title):
+                        if (
+                            title
+                            and title != f"Bước {order}"
+                            and not content.startswith(title)
+                        ):
                             text = f"{title}: {content}" if content else title
                         else:
                             text = content or title
@@ -503,27 +529,33 @@ def transform_recipes(
 
                 instructions = {"steps": formatted_steps}
 
-        recipes.append({
-            "id": recipe_uuid,
-            "name": name,
-            "description": factual_description(name, dish_type, cooking_method, str(default_servings)),
-            "instructions": instructions,
-            "media_url": media_url,
-            "source_platform": normalize_text(row.get("source_platform", "internal")),
-            "source_url": source_url,
-            "default_servings": default_servings,
-            "estimated_cooking_minutes": cooking_minutes,
-            "estimated_cost": None,
-            "total_calories": decimal_value(row.get("total_calories")),
-            "total_protein_g": decimal_value(row.get("total_protein_g")),
-            "total_fat_g": decimal_value(row.get("total_fat_g")),
-            "total_carbs_g": decimal_value(row.get("total_carbs_g")),
-            "total_sugar_g": decimal_value(row.get("total_sugar_g")),
-            "other_nutrients": other_nutrients,
-            "nutrition_status": status,
-            "tags": tags,
-            "ai_features": ai_features,
-        })
+        recipes.append(
+            {
+                "id": recipe_uuid,
+                "name": name,
+                "description": factual_description(
+                    name, dish_type, cooking_method, str(default_servings)
+                ),
+                "instructions": instructions,
+                "media_url": media_url,
+                "source_platform": normalize_text(
+                    row.get("source_platform", "internal")
+                ),
+                "source_url": source_url,
+                "default_servings": default_servings,
+                "estimated_cooking_minutes": cooking_minutes,
+                "estimated_cost": None,
+                "total_calories": decimal_value(row.get("total_calories")),
+                "total_protein_g": decimal_value(row.get("total_protein_g")),
+                "total_fat_g": decimal_value(row.get("total_fat_g")),
+                "total_carbs_g": decimal_value(row.get("total_carbs_g")),
+                "total_sugar_g": decimal_value(row.get("total_sugar_g")),
+                "other_nutrients": other_nutrients,
+                "nutrition_status": status,
+                "tags": tags,
+                "ai_features": ai_features,
+            }
+        )
     return recipes
 
 
@@ -550,23 +582,34 @@ def transform_recipe_ingredients(
         try:
             recipe_uuid = UUID(raw_recipe_id)
         except ValueError:
-            report.add("rejected", f"recipe_ingredient:{ingredient_uuid} invalid recipe UUID {raw_recipe_id!r}")
+            report.add(
+                "rejected",
+                f"recipe_ingredient:{ingredient_uuid} invalid recipe UUID {raw_recipe_id!r}",
+            )
             continue
 
         if recipe_uuid not in valid_recipe_ids:
-            report.add("rejected", f"recipe_ingredient:{ingredient_uuid} references unknown recipe:{recipe_uuid}")
+            report.add(
+                "rejected",
+                f"recipe_ingredient:{ingredient_uuid} references unknown recipe:{recipe_uuid}",
+            )
             continue
 
         raw_code = row.get("master_ingredient_code", "").strip()
         code = raw_code
         if code in redirect_map:
             canonical_code = redirect_map[code]
-            report.add("redirected", f"recipe_ingredient:{ingredient_uuid} code {code} -> {canonical_code}")
+            report.add(
+                "redirected",
+                f"recipe_ingredient:{ingredient_uuid} code {code} -> {canonical_code}",
+            )
             code = canonical_code
 
         if not code:
             cleaned_name = normalize_text(
-                row.get("cleaned_name") or row.get("raw_text") or "Nguyên liệu chưa định danh"
+                row.get("cleaned_name")
+                or row.get("raw_text")
+                or "Nguyên liệu chưa định danh"
             )
             placeholder_id = uuid5(
                 NAMESPACE_URL,
@@ -586,20 +629,29 @@ def transform_recipe_ingredients(
                     "carbs_g": None,
                     "sugar_g": None,
                     "sodium_mg": None,
-                    "other_nutrients": {"source_type": "placeholder", "cleaned_name": cleaned_name},
+                    "other_nutrients": {
+                        "source_type": "placeholder",
+                        "cleaned_name": cleaned_name,
+                    },
                     "default_storage_mode": None,
                     "is_verified": False,
                     "source_code": None,
                 }
             master_uuid = placeholder_id
         elif code not in master_code_to_id:
-            report.add("rejected", f"recipe_ingredient:{ingredient_uuid} unknown master code: {raw_code!r}")
+            report.add(
+                "rejected",
+                f"recipe_ingredient:{ingredient_uuid} unknown master code: {raw_code!r}",
+            )
             continue
         else:
             master_uuid = master_code_to_id[code]
 
         if ingredient_uuid in seen_ids:
-            report.add("rejected", f"recipe_ingredient:{ingredient_uuid} duplicate ingredient ID")
+            report.add(
+                "rejected",
+                f"recipe_ingredient:{ingredient_uuid} duplicate ingredient ID",
+            )
             continue
         seen_ids.add(ingredient_uuid)
 
@@ -612,21 +664,23 @@ def transform_recipe_ingredients(
         weight_parsed = decimal_value(raw_weight)
         has_weight = weight_parsed is not None and weight_parsed > 0
         unit_is_measurable = (
-            raw_unit in VALID_MEASUREMENT_UNITS and raw_unit != MeasurementUnit.OTHER.value
+            raw_unit in VALID_MEASUREMENT_UNITS
+            and raw_unit != MeasurementUnit.OTHER.value
         )
         req_qty_parsed = decimal_value(raw_qty)
         has_qty = req_qty_parsed is not None and req_qty_parsed > 0
         if has_qty and (unit_is_measurable or not has_weight):
             req_qty = req_qty_parsed
-            unit = MeasurementUnit(raw_unit) if raw_unit in VALID_MEASUREMENT_UNITS else MeasurementUnit.OTHER
+            unit = (
+                MeasurementUnit(raw_unit)
+                if raw_unit in VALID_MEASUREMENT_UNITS
+                else MeasurementUnit.OTHER
+            )
             # Guard against CSV rows where unit_vi is 'kg'/'lít' and estimated_weight_g is
             # in the thousands, but raw_unit was mistakenly labeled 'GRAM'/'ML' (e.g. 1.0 GRAM for 1 kg).
-            if (
-                unit in {MeasurementUnit.GRAM, MeasurementUnit.ML}
-                and (
-                    (has_weight and weight_parsed >= req_qty_parsed * Decimal(100))
-                    or (not has_weight and req_qty_parsed < Decimal(20))
-                )
+            if unit in {MeasurementUnit.GRAM, MeasurementUnit.ML} and (
+                (has_weight and weight_parsed >= req_qty_parsed * Decimal(100))
+                or (not has_weight and req_qty_parsed < Decimal(20))
             ):
                 if unit_vi_lower == "kg":
                     unit = MeasurementUnit.KG
@@ -643,7 +697,11 @@ def transform_recipe_ingredients(
                 unit = MeasurementUnit.GRAM
             else:
                 req_qty = Decimal("1.000")
-                unit = MeasurementUnit(raw_unit) if raw_unit in VALID_MEASUREMENT_UNITS else MeasurementUnit.OTHER
+                unit = (
+                    MeasurementUnit(raw_unit)
+                    if raw_unit in VALID_MEASUREMENT_UNITS
+                    else MeasurementUnit.OTHER
+                )
             display_qty = req_qty_parsed if has_qty else None
             display_unit = raw_unit_vi or None
 
@@ -653,19 +711,20 @@ def transform_recipe_ingredients(
             key: val for key, val in row.items() if key not in ("id", "recipe_id")
         }
 
-
-        recipe_ingredients.append({
-            "id": ingredient_uuid,
-            "recipe_id": recipe_uuid,
-            "master_ingredient_id": master_uuid,
-            "required_quantity": req_qty,
-            "unit": unit,
-            "display_quantity": display_qty,
-            "display_unit": display_unit,
-            "is_optional": role_lower == "seasoning",
-            "preparation_note": preparation_note,
-            "ai_attributes": ai_attributes,
-        })
+        recipe_ingredients.append(
+            {
+                "id": ingredient_uuid,
+                "recipe_id": recipe_uuid,
+                "master_ingredient_id": master_uuid,
+                "required_quantity": req_qty,
+                "unit": unit,
+                "display_quantity": display_qty,
+                "display_unit": display_unit,
+                "is_optional": role_lower == "seasoning",
+                "preparation_note": preparation_note,
+                "ai_attributes": ai_attributes,
+            }
+        )
     return recipe_ingredients
 
 
@@ -684,11 +743,15 @@ def transform_catalog_bundle(
     }
 
     categories = transform_categories(bundle.master_nutrition)
-    categories_lookup = {cast(str, cat["name"]): cast(UUID, cat["id"]) for cat in categories}
+    categories_lookup = {
+        cast(str, cat["name"]): cast(UUID, cat["id"]) for cat in categories
+    }
     unclassified_cat_uuid = categories_lookup[UNCLASSIFIED_CATEGORY]
 
     masters = transform_masters(bundle.master_nutrition, categories_lookup)
-    master_code_to_id = {cast(str, m["source_code"]): cast(UUID, m["id"]) for m in masters}
+    master_code_to_id = {
+        cast(str, m["source_code"]): cast(UUID, m["id"]) for m in masters
+    }
 
     aliases = transform_aliases(bundle.master_nutrition, master_code_to_id, report)
 
@@ -741,9 +804,7 @@ async def _upsert_table_batch(
     for start in range(0, len(rows), batch_size):
         batch = rows[start : start + batch_size]
         stmt = insert(table).values(batch)
-        updates = {
-            col: stmt.excluded[col] for col in batch[0] if col != "id"
-        }
+        updates = {col: stmt.excluded[col] for col in batch[0] if col != "id"}
         await session.execute(
             stmt.on_conflict_do_update(index_elements=[table.c.id], set_=updates)
         )
@@ -765,7 +826,9 @@ async def _classify_and_upsert_table(
         return
 
     existing_result = await session.execute(select(table))
-    existing_by_id = {row_mapping["id"]: row_mapping for row_mapping in existing_result.mappings()}
+    existing_by_id = {
+        row_mapping["id"]: row_mapping for row_mapping in existing_result.mappings()
+    }
 
     rows_to_upsert: list[dict[str, object]] = []
 
@@ -806,7 +869,9 @@ async def import_catalog(
 ) -> ImportReport:
     """Upsert validated catalog data into PostgreSQL inside one transaction."""
     if dry_run and not database_url:
-        logger.info("Dry-run without database URL; classifying all validated records as created.")
+        logger.info(
+            "Dry-run without database URL; classifying all validated records as created."
+        )
         for cat in data.categories:
             report.add("created", f"category:{cat['id']}")
         for m in data.masters:
@@ -947,6 +1012,7 @@ def parse_args(args: Sequence[str] | None = None) -> argparse.Namespace:
     )
     return parser.parse_args(args)
 
+
 def resolve_database_url(url: str | None = None) -> str | None:
     """Return database URL from argument, setting, or environment lazily."""
     if url:
@@ -988,6 +1054,7 @@ async def run_importer(
     await import_catalog(resolved_db_url, data, report, dry_run=dry_run)
     return report
 
+
 def main(args: Sequence[str] | None = None) -> None:
     """CLI entrypoint for python -m AI.catalog.importer."""
     parsed = parse_args(args)
@@ -1011,6 +1078,7 @@ def main(args: Sequence[str] | None = None) -> None:
             )
         )
         print(f"Catalog import completed: {report.summary()}")
+
 
 if __name__ == "__main__":
     main()

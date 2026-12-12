@@ -51,7 +51,9 @@ class FakeRecipeResult:
 
     recipe: MealPlanItemModel | RecipeModel | dict[str, object] | None
 
-    def scalar_one_or_none(self) -> MealPlanItemModel | RecipeModel | dict[str, object] | None:
+    def scalar_one_or_none(
+        self,
+    ) -> MealPlanItemModel | RecipeModel | dict[str, object] | None:
         """Return the configured recipe result."""
         return self.recipe
 
@@ -96,7 +98,6 @@ class FakeDatabaseSession:
     write_method_called: bool = field(default=False)
     statements: list[object] = field(default_factory=list)
     no_autoflush = nullcontext()
-
 
     async def execute(
         self,
@@ -257,12 +258,14 @@ async def test_preview_returns_not_found_for_an_unowned_meal_plan_item() -> None
 async def test_recipe_availability_is_read_only_and_scales_servings() -> None:
     line, ingredient = build_recipe_ingredient()
     batch = build_batch()
-    database = FakeDatabaseSession(results=[
-        FakeRecipeResult({}),
-        FakeRecipeResult(build_recipe()),
-        FakeIngredientResult([(line, ingredient)]),
-        FakeBatchResult([batch]),
-    ])
+    database = FakeDatabaseSession(
+        results=[
+            FakeRecipeResult({}),
+            FakeRecipeResult(build_recipe()),
+            FakeIngredientResult([(line, ingredient)]),
+            FakeBatchResult([batch]),
+        ]
+    )
     service = CookingService(cast(AsyncSession, database), FEFOService())
     result = await service.recipe_availability(
         USER_ID, RecipeAvailabilityRequestDTO(recipe_id=RECIPE_ID, servings=6)
@@ -290,7 +293,9 @@ def test_availability_shared_batches_expiry_and_incompatible_units() -> None:
     expired = build_batch()
     expired.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a020")
     expired.expires_at = datetime.now(UTC) - timedelta(days=1)
-    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    helper = CookingService(
+        cast(AsyncSession, FakeDatabaseSession([])), FEFOService()
+    ).helper
     result = helper.build_availability(
         build_recipe(), [(first, ingredient), (second, ingredient)], [batch, expired], 2
     )
@@ -298,7 +303,9 @@ def test_availability_shared_batches_expiry_and_incompatible_units() -> None:
     assert result.items[1].available_quantity == 500
     assert result.items[1].missing_quantity == 100
     batch.unit = MeasurementUnit.GRAM
-    unknown = helper.build_availability(build_recipe(), [(first, ingredient)], [batch], 2)
+    unknown = helper.build_availability(
+        build_recipe(), [(first, ingredient)], [batch], 2
+    )
     assert unknown.state == "unknown"
     assert unknown.items[0].available_quantity is None
     assert unknown.items[0].missing_quantity is None
@@ -320,8 +327,12 @@ def test_availability_rejects_nonfinite_and_extra_input() -> None:
 def test_availability_unknown_for_indeterminate_required_quantity(quantity) -> None:
     line, ingredient = build_recipe_ingredient()
     line.required_quantity = quantity
-    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
-    result = helper.build_availability(build_recipe(), [(line, ingredient)], [build_batch()], 2)
+    helper = CookingService(
+        cast(AsyncSession, FakeDatabaseSession([])), FEFOService()
+    ).helper
+    result = helper.build_availability(
+        build_recipe(), [(line, ingredient)], [build_batch()], 2
+    )
     assert result.state == "unknown"
     assert result.items[0].state == "unknown"
     assert result.items[0].required_quantity is None
@@ -330,11 +341,16 @@ def test_availability_unknown_for_indeterminate_required_quantity(quantity) -> N
 
 
 def test_availability_unknown_when_no_evaluable_lines() -> None:
-    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    helper = CookingService(
+        cast(AsyncSession, FakeDatabaseSession([])), FEFOService()
+    ).helper
     assert helper.build_availability(build_recipe(), [], [], 2).state == "unknown"
     line, ingredient = build_recipe_ingredient()
     line.ai_attributes = {"nutrition_scope": "excluded"}
-    assert helper.build_availability(build_recipe(), [(line, ingredient)], [], 2).state == "unknown"
+    assert (
+        helper.build_availability(build_recipe(), [(line, ingredient)], [], 2).state
+        == "unknown"
+    )
 
 
 def test_optional_unknown_does_not_hide_required_shortage() -> None:
@@ -343,7 +359,9 @@ def test_optional_unknown_does_not_hide_required_shortage() -> None:
     optional.required_quantity = None
     required, _ = build_recipe_ingredient()
     required.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a019")
-    helper = CookingService(cast(AsyncSession, FakeDatabaseSession([])), FEFOService()).helper
+    helper = CookingService(
+        cast(AsyncSession, FakeDatabaseSession([])), FEFOService()
+    ).helper
     result = helper.build_availability(
         build_recipe(), [(optional, ingredient), (required, ingredient)], [], 2
     )
@@ -359,25 +377,37 @@ async def test_availability_proposals_use_shared_batch_once_without_writes() -> 
     second, _ = build_recipe_ingredient()
     second.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5a019")
     batch = build_batch()
-    database = FakeDatabaseSession(results=[
-        FakeRecipeResult({}),
-        FakeRecipeResult(build_recipe()),
-        FakeIngredientResult([(first, ingredient), (second, ingredient)]),
-        FakeBatchResult([batch]),
-    ])
+    database = FakeDatabaseSession(
+        results=[
+            FakeRecipeResult({}),
+            FakeRecipeResult(build_recipe()),
+            FakeIngredientResult([(first, ingredient), (second, ingredient)]),
+            FakeBatchResult([batch]),
+        ]
+    )
     service = CookingService(cast(AsyncSession, database), FEFOService())
     result = await service.recipe_availability(
-        USER_ID, RecipeAvailabilityRequestDTO(recipe_id=RECIPE_ID, servings=2),
+        USER_ID,
+        RecipeAvailabilityRequestDTO(recipe_id=RECIPE_ID, servings=2),
     )
     assert result.state == "sufficient"
-    assert [(item.recipe_ingredient_id, item.batch_id, item.quantity)
-            for item in result.proposed_deductions] == [
+    assert [
+        (item.recipe_ingredient_id, item.batch_id, item.quantity)
+        for item in result.proposed_deductions
+    ] == [
         (first.id, batch.id, 0.5),
         (second.id, batch.id, 0.5),
     ]
-    assert all(item.master_ingredient_id == ingredient.id for item in result.proposed_deductions)
-    assert all(item.unit == MeasurementUnit.LITER for item in result.proposed_deductions)
-    assert all(item.recipe_unit == MeasurementUnit.ML for item in result.proposed_deductions)
+    assert all(
+        item.master_ingredient_id == ingredient.id
+        for item in result.proposed_deductions
+    )
+    assert all(
+        item.unit == MeasurementUnit.LITER for item in result.proposed_deductions
+    )
+    assert all(
+        item.recipe_unit == MeasurementUnit.ML for item in result.proposed_deductions
+    )
     assert all(item.recipe_quantity == 500 for item in result.proposed_deductions)
     assert batch.current_quantity == 1
     assert not database.write_method_called

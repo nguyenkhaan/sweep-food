@@ -83,9 +83,7 @@ class OpenAIVisionOCR:
             if reasoning_effort is not None
             else OPENAI_OCR_REASONING_EFFORT
         )
-        self.timeout = (
-            timeout if timeout is not None else float(OPENAI_TIMEOUT_SECONDS)
-        )
+        self.timeout = timeout if timeout is not None else float(OPENAI_TIMEOUT_SECONDS)
         self._client = http_client
         self.openai_client = openai_client or OpenAIClient(
             api_key=self.api_key,
@@ -94,6 +92,7 @@ class OpenAIVisionOCR:
             timeout=self.timeout,
             http_client=http_client,
         )
+
     def _parse_llm_json(self, response_text: str) -> dict[str, Any]:
         """Extract and parse JSON block from LLM completion text."""
 
@@ -133,7 +132,7 @@ class OpenAIVisionOCR:
         b64_str, stats = await asyncio.to_thread(
             encode_image_to_base64, image_bytes, max_dim=max_dim
         )
-        data_url = f"data:image/webp;base64,{b64_str}"
+        data_url = f"data:{stats.get('mime_type', 'image/webp')};base64,{b64_str}"
 
         messages = [
             {

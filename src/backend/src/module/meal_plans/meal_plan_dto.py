@@ -96,6 +96,7 @@ class MealPlanViewDTO(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
 class MealPlanDTO(BaseModel):
     """Public state of a user's meal plan and its ordered slots."""
 

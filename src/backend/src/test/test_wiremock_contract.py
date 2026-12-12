@@ -5,6 +5,7 @@ from typing import cast
 import httpx
 import pytest
 
+
 @pytest.mark.wiremock
 def test_wiremock_sms_fixture(
     wiremock_is_available: bool,

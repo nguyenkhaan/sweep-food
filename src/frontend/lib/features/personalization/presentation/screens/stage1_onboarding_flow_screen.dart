@@ -147,10 +147,10 @@ class _StepBasics extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text('Thông tin cơ bản của bạn', style: context.text.headlineMedium),
+        Text(context.l10n.persBasicsTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
         Text(
-          'Giúp SweepFood gợi ý khẩu phần và dinh dưỡng sát với thể trạng của bạn.',
+          context.l10n.persBasicsSubtitle,
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Gap.lg),
@@ -158,7 +158,7 @@ class _StepBasics extends StatelessWidget {
           children: [
             Expanded(
               child: SelectionOptionCard(
-                title: 'Nam',
+                title: context.l10n.persSexMale,
                 icon: AppIcons.profile,
                 selected: state.biometrics.sex == BiologicalSex.male,
                 onTap: () => ctrl.setSex(BiologicalSex.male),
@@ -167,7 +167,7 @@ class _StepBasics extends StatelessWidget {
             const SizedBox(width: Gap.sm),
             Expanded(
               child: SelectionOptionCard(
-                title: 'Nữ',
+                title: context.l10n.persSexFemale,
                 icon: AppIcons.profile,
                 selected: state.biometrics.sex == BiologicalSex.female,
                 onTap: () => ctrl.setSex(BiologicalSex.female),
@@ -177,8 +177,8 @@ class _StepBasics extends StatelessWidget {
         ),
         const SizedBox(height: Gap.md),
         TactileRulerPicker(
-          label: 'Tuổi',
-          unit: 'tuổi',
+          label: context.l10n.persAgeLabel,
+          unit: context.l10n.persAgeUnit,
           min: BiometricsProfile.minAge,
           max: BiometricsProfile.maxAge,
           value: state.biometrics.age,
@@ -200,15 +200,15 @@ class _StepHeightWeight extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text('Chiều cao & Cân nặng', style: context.text.headlineMedium),
+        Text(context.l10n.persHeightWeightTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
         Text(
-          'Cuộn chọn chiều cao và kéo thước cân nặng.',
+          context.l10n.persHeightWeightSubtitle,
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Gap.lg),
         HeightDrumPicker(
-          label: 'Chiều cao',
+          label: context.l10n.persHeightLabel,
           unit: 'cm',
           minCm: BiometricsProfile.minHeightCm,
           maxCm: BiometricsProfile.maxHeightCm,
@@ -217,7 +217,7 @@ class _StepHeightWeight extends StatelessWidget {
         ),
         const SizedBox(height: Gap.md),
         TactileRulerPicker(
-          label: 'Cân nặng',
+          label: context.l10n.persWeightLabel,
           unit: 'kg',
           min: BiometricsProfile.minWeightKg,
           max: BiometricsProfile.maxWeightKg,
@@ -268,25 +268,25 @@ class _StepDietAndHealth extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
         Text(
-          'Bạn có theo chế độ ăn hay kiêng khem gì không?',
+          l10n.persDietHealthTitle,
           style: context.text.headlineMedium,
         ),
         const SizedBox(height: Gap.xs),
         Text(
-          'Mặc định gợi ý mọi món ngon. Chọn nếu bạn cần lọc riêng.',
+          l10n.persDietHealthSubtitle,
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Gap.md),
         FoodIconGridTile(
-          title: 'Ăn uống cân bằng',
-          subtitle: 'Không kiêng đặc biệt — mọi nguyên liệu trong kho',
+          title: l10n.persDietBalancedTitle,
+          subtitle: l10n.persDietBalancedSubtitle,
           foodIconKey: _dietIcon(DietaryPreference.balanced),
           selected: state.diet == DietaryPreference.balanced,
           onTap: () => onSelectDiet(DietaryPreference.balanced),
         ),
         const SizedBox(height: Gap.md),
         Text(
-          'Chế độ ưu tiên',
+          l10n.persDietPrioritySection,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),
@@ -329,7 +329,7 @@ class _StepDietAndHealth extends StatelessWidget {
         ),
         const SizedBox(height: Gap.md),
         Text(
-          'Lưu ý sức khỏe (chọn nhiều)',
+          l10n.persHealthNotesSection,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),

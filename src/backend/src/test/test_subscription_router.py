@@ -116,7 +116,9 @@ async def test_subscription_routes_require_bearer_authentication(
 
 
 @pytest.mark.anyio
-async def test_subscription_interest_route_returns_the_error_envelope_on_failure() -> None:
+async def test_subscription_interest_route_returns_the_error_envelope_on_failure() -> (
+    None
+):
     """A failed persistence path never serializes registered=true."""
     failing_service = FailingSubscriptionService()
 
@@ -128,7 +130,9 @@ async def test_subscription_interest_route_returns_the_error_envelope_on_failure
         """Authenticate the request so the write error reaches the app handler."""
         return AuthenticatedUser(USER_ID, (UserRole.USER,))
 
-    app.dependency_overrides[get_subscription_service] = get_failing_subscription_service
+    app.dependency_overrides[get_subscription_service] = (
+        get_failing_subscription_service
+    )
     app.dependency_overrides[require_authentication] = get_authenticated_user
     try:
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)

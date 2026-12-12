@@ -381,15 +381,16 @@ class CulinaryAdaptationDto {
     required this.guidanceEn,
   });
 
-  factory CulinaryAdaptationDto.fromJson(Map<String, dynamic> json) {
-    return CulinaryAdaptationDto(
-      condition: (json['condition'] ?? '').toString(),
-      action: (json['action'] ?? 'note').toString(),
-      ingredientName: (json['ingredient_name'] ?? '').toString(),
-      guidanceVi: (json['guidance_vi'] ?? '').toString(),
-      guidanceEn: (json['guidance_en'] ?? '').toString(),
-    );
-  }
+  factory CulinaryAdaptationDto.fromJson(Map<String, dynamic> json) =>
+      CulinaryAdaptationDto(
+        condition: (json['restriction'] ?? json['condition'] ?? '').toString(),
+        action: (json['action'] ?? 'note').toString().toLowerCase(),
+        ingredientName: (json['ingredient_name'] ?? '').toString(),
+        guidanceVi: (json['suggested_display'] ?? json['guidance_vi'] ?? '')
+            .toString(),
+        guidanceEn: (json['suggested_display_en'] ?? json['guidance_en'] ?? '')
+            .toString(),
+      );
 
   final String condition;
   final String action;

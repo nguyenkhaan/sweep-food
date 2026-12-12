@@ -7,6 +7,7 @@ import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/stage1_onboarding_flow_screen.dart';
+import 'package:sweepfood/features/personalization/presentation/widgets/ingredient_chip_cloud.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 class _SyncedWizard extends Stage1OnboardingController {
@@ -17,12 +18,12 @@ class _SyncedWizard extends Stage1OnboardingController {
   Future<bool> submit({bool skipped = false}) async => true;
 }
 
-Widget _wrap(Widget child, {ThemeData? theme, bool disableAnimations = false, double textScale = 1.0}) {
+Widget _wrap(Widget child, {ThemeData? theme, bool disableAnimations = false, double textScale = 1.0, Locale locale = const Locale('vi')}) {
   return MaterialApp(
     theme: theme ?? AppTheme.light,
     localizationsDelegates: AppL10n.localizationsDelegates,
     supportedLocales: AppL10n.supportedLocales,
-    locale: const Locale('vi'),
+    locale: locale,
     home: MediaQuery(
       data: MediaQueryData(
         disableAnimations: disableAnimations,
@@ -64,6 +65,81 @@ void main() {
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(find.text('Bạn có dị ứng thực phẩm nào không?'), findsOneWidget);
+  });
+
+  testWidgets('profile basics and diet choices use the selected English locale', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: _wrap(const Stage1OnboardingFlowScreen(), locale: const Locale('en')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your basic info'), findsOneWidget);
+    expect(find.text('Male'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Height & Weight'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Any diet or restrictions?'), findsOneWidget);
+    expect(find.text('Balanced diet'), findsOneWidget);
+  });
+
+  testWidgets('localized quick ingredient preserves the canonical avoided value', (tester) async {
+    final selected = <String>[];
+    var displayLabel = 'Scallion';
+    late StateSetter refresh;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                refresh = setState;
+                return IngredientChipCloud(
+                  title: 'Avoid',
+                  subtitle: 'Avoided ingredients',
+                  hintText: 'Search',
+                  selectedItems: selected,
+                  quickSuggestions: [
+                    QuickIngredientSuggestion('Hành lá', 'ing_onion', displayLabel: displayLabel),
+                  ],
+                  onAdd: (value) => setState(() => selected.add(value)),
+                  onRemove: (value) => setState(() => selected.remove(value)),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Scallion +'));
+    await tester.pumpAndSettle();
+    expect(selected, ['Hành lá']);
+    expect(find.text('Scallion'), findsOneWidget);
+
+    refresh(() => displayLabel = 'Hành lá');
+    await tester.pumpAndSettle();
+    expect(selected, ['Hành lá']);
+    expect(find.text('Hành lá'), findsOneWidget);
+
+    refresh(() {
+      selected.clear();
+      displayLabel = 'Scallion';
+    });
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  ScAlLiOn  ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(selected, ['Hành lá']);
+    expect(find.text('Scallion'), findsOneWidget);
   });
 
   testWidgets('profile setup can be skipped, reopened and saved to the same tab', (tester) async {

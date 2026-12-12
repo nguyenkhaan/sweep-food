@@ -38,7 +38,10 @@ def test_clean_url_edge_cases() -> None:
     assert clean_url("food.jpg", base) == "https://example.com/recipes/food.jpg"
 
     # Protocol upgrading from HTTP to HTTPS
-    assert clean_url("http://cdn.example.com/pic.png", base) == "https://cdn.example.com/pic.png"
+    assert (
+        clean_url("http://cdn.example.com/pic.png", base)
+        == "https://cdn.example.com/pic.png"
+    )
 
     # Non-HTTP(S) schemes rejected
     assert clean_url("ftp://example.com/pic.jpg", base) is None
@@ -63,7 +66,10 @@ def test_extract_image_json_ld_single_and_object() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_single, "https://example.com") == "https://example.com/pho.jpg"
+    assert (
+        extract_image_from_html(html_single, "https://example.com")
+        == "https://example.com/pho.jpg"
+    )
 
     # ImageObject with url
     html_object = """
@@ -82,7 +88,10 @@ def test_extract_image_json_ld_single_and_object() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_object, "https://example.com") == "https://example.com/pho-obj.jpg"
+    assert (
+        extract_image_from_html(html_object, "https://example.com")
+        == "https://example.com/pho-obj.jpg"
+    )
 
     # Array of images (prefers last/highest resolution)
     html_list = """
@@ -101,7 +110,10 @@ def test_extract_image_json_ld_single_and_object() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_list, "https://example.com") == "https://example.com/pho-1000.jpg"
+    assert (
+        extract_image_from_html(html_list, "https://example.com")
+        == "https://example.com/pho-1000.jpg"
+    )
 
 
 def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
@@ -120,7 +132,10 @@ def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
       </script>
     </html>
     """
-    assert extract_image_from_html(html_graph, "https://example.com") == "https://example.com/graph-recipe.jpg"
+    assert (
+        extract_image_from_html(html_graph, "https://example.com")
+        == "https://example.com/graph-recipe.jpg"
+    )
 
     # OpenGraph meta fallback when JSON-LD is absent
     html_og = """
@@ -130,7 +145,10 @@ def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_og, "https://example.com") == "https://example.com/og-image.jpg"
+    assert (
+        extract_image_from_html(html_og, "https://example.com")
+        == "https://example.com/og-image.jpg"
+    )
 
     # OpenGraph reversed attribute order (content before property)
     html_og_rev = """
@@ -140,7 +158,10 @@ def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_og_rev, "https://example.com") == "https://example.com/og-rev.jpg"
+    assert (
+        extract_image_from_html(html_og_rev, "https://example.com")
+        == "https://example.com/og-rev.jpg"
+    )
 
     # Twitter meta fallback when JSON-LD and og:image are absent
     html_tw = """
@@ -150,7 +171,10 @@ def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_tw, "https://example.com") == "https://example.com/twitter-image.jpg"
+    assert (
+        extract_image_from_html(html_tw, "https://example.com")
+        == "https://example.com/twitter-image.jpg"
+    )
 
     # Precedence: JSON-LD beats OpenGraph
     html_both = """
@@ -163,16 +187,26 @@ def test_extract_image_json_ld_graph_and_meta_fallbacks() -> None:
       </head>
     </html>
     """
-    assert extract_image_from_html(html_both, "https://example.com") == "https://example.com/jsonld-winner.jpg"
+    assert (
+        extract_image_from_html(html_both, "https://example.com")
+        == "https://example.com/jsonld-winner.jpg"
+    )
 
     # Missing image
-    assert extract_image_from_html("<html><body><p>No images</p></body></html>", "https://example.com") is None
+    assert (
+        extract_image_from_html(
+            "<html><body><p>No images</p></body></html>", "https://example.com"
+        )
+        is None
+    )
 
 
 def test_normalize_step_and_normalize_steps() -> None:
     """normalize_step structures step number, title, and content."""
     # Standard detailed step
-    step1 = normalize_step({"step": 1, "title": "Sơ chế", "content": "Rửa sạch rau."}, 1)
+    step1 = normalize_step(
+        {"step": 1, "title": "Sơ chế", "content": "Rửa sạch rau."}, 1
+    )
     assert step1 == {"step": 1, "title": "Sơ chế", "content": "Rửa sạch rau."}
 
     # Step number as string and missing title
@@ -202,54 +236,83 @@ def test_normalize_step_and_normalize_steps() -> None:
 @pytest.mark.anyio
 async def test_validate_image_url_with_mock_transport() -> None:
     """validate_image_url verifies status 200/206 and image/* content type using MockTransport."""
+
     def handler(request: httpx.Request) -> httpx.Response:
         url_str = str(request.url)
         if url_str == "https://cdn.example.com/valid.jpg":
-            return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"\xff\xd8\xff")
+            return httpx.Response(
+                200, headers={"content-type": "image/jpeg"}, content=b"\xff\xd8\xff"
+            )
         if url_str == "https://cdn.example.com/valid-partial.png":
-            return httpx.Response(206, headers={"content-type": "image/png"}, content=b"\x89PNG")
+            return httpx.Response(
+                206, headers={"content-type": "image/png"}, content=b"\x89PNG"
+            )
         if url_str == "https://cdn.example.com/not-found.jpg":
-            return httpx.Response(404, headers={"content-type": "text/html"}, content=b"Not found")
+            return httpx.Response(
+                404, headers={"content-type": "text/html"}, content=b"Not found"
+            )
         if url_str == "https://cdn.example.com/html-page.jpg":
-            return httpx.Response(200, headers={"content-type": "text/html; charset=utf-8"}, content=b"<html>")
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                content=b"<html>",
+            )
         if url_str == "https://cdn.example.com/range-rejected.jpg":
             # Rejects Range header with 403, accepts GET without Range
             if "Range" in request.headers:
-                return httpx.Response(403, headers={"content-type": "text/plain"}, content=b"Forbidden")
-            return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"image-data")
+                return httpx.Response(
+                    403, headers={"content-type": "text/plain"}, content=b"Forbidden"
+                )
+            return httpx.Response(
+                200, headers={"content-type": "image/jpeg"}, content=b"image-data"
+            )
         if url_str == "https://cdn.example.com/forbidden.jpg":
-            return httpx.Response(403, headers={"content-type": "text/plain"}, content=b"Forbidden")
+            return httpx.Response(
+                403, headers={"content-type": "text/plain"}, content=b"Forbidden"
+            )
         return httpx.Response(500, content=b"Server error")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport) as client:
         # Valid 200 image
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/valid.jpg")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/valid.jpg"
+        )
         assert valid is True
         assert reason == "valid"
 
         # Valid 206 partial content image
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/valid-partial.png")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/valid-partial.png"
+        )
         assert valid is True
         assert reason == "valid"
 
         # 404 status
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/not-found.jpg")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/not-found.jpg"
+        )
         assert valid is False
         assert reason == "status_404"
 
         # 200 with invalid content type
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/html-page.jpg")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/html-page.jpg"
+        )
         assert valid is False
         assert reason == "invalid_content_type_text/html"
 
         # Range header rejected with 403, retried without Range -> succeeds
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/range-rejected.jpg")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/range-rejected.jpg"
+        )
         assert valid is True
         assert reason == "valid"
 
         # 403 on both Range and full GET
-        valid, reason = await validate_image_url(client, "https://cdn.example.com/forbidden.jpg")
+        valid, reason = await validate_image_url(
+            client, "https://cdn.example.com/forbidden.jpg"
+        )
         assert valid is False
         assert reason == "status_403"
 
@@ -257,26 +320,37 @@ async def test_validate_image_url_with_mock_transport() -> None:
 @pytest.mark.anyio
 async def test_validate_image_url_network_errors() -> None:
     """validate_image_url maps httpx network exceptions to structured failure reasons."""
+
     def timeout_handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectTimeout("Connection timed out", request=request)
 
-    async with httpx.AsyncClient(transport=httpx.MockTransport(timeout_handler)) as client:
-        valid, reason = await validate_image_url(client, "https://example.com/timeout.jpg")
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(timeout_handler)
+    ) as client:
+        valid, reason = await validate_image_url(
+            client, "https://example.com/timeout.jpg"
+        )
         assert valid is False
         assert reason == "connect_timeout"
 
     def connect_error_handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("Connection refused", request=request)
 
-    async with httpx.AsyncClient(transport=httpx.MockTransport(connect_error_handler)) as client:
-        valid, reason = await validate_image_url(client, "https://example.com/error.jpg")
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(connect_error_handler)
+    ) as client:
+        valid, reason = await validate_image_url(
+            client, "https://example.com/error.jpg"
+        )
         assert valid is False
         assert reason == "connect_error"
 
 
 def test_parse_args_cli() -> None:
     """parse_args parses command line options correctly."""
-    args = parse_args(["--raw", "raw.json", "--detailed", "detailed.json", "--no-network"])
+    args = parse_args(
+        ["--raw", "raw.json", "--detailed", "detailed.json", "--no-network"]
+    )
     assert args.raw == Path("raw.json")
     assert args.detailed == Path("detailed.json")
     assert args.no_network is True
@@ -304,8 +378,13 @@ def test_extract_image_json_ld_with_control_characters() -> None:
       </head>
     </html>
     """
-    extracted = extract_image_from_html(html_with_control_chars, "https://monngonmoingay.com")
-    assert extracted == "https://monngonmoingay.com/wp-content/uploads/2023/08/tom-vien.jpg"
+    extracted = extract_image_from_html(
+        html_with_control_chars, "https://monngonmoingay.com"
+    )
+    assert (
+        extracted
+        == "https://monngonmoingay.com/wp-content/uploads/2023/08/tom-vien.jpg"
+    )
 
 
 def test_thumbnail_preference_and_ranking() -> None:
@@ -338,7 +417,9 @@ def test_thumbnail_preference_and_ranking() -> None:
         "https://example.com/dish-300x150.jpg",
         "https://example.com/dish-1024x202.jpg",
     ]
-    assert select_best_image_candidate(cands4) == "https://example.com/dish-1024x202.jpg"
+    assert (
+        select_best_image_candidate(cands4) == "https://example.com/dish-1024x202.jpg"
+    )
 
     # Empty candidate list
     assert select_best_image_candidate([]) is None
@@ -398,13 +479,22 @@ def test_recipe_media_builder_determinism_and_steps_source() -> None:
 
     # Deterministic ID ordering
     ids = [str(r["id"]) for r in records]
-    assert ids == sorted(ids), "recipe_media.json records must be sorted deterministically by ID"
+    assert ids == sorted(ids), (
+        "recipe_media.json records must be sorted deterministically by ID"
+    )
 
     # Every entry has steps_source set
-    valid_sources = {"detailed", "raw", "article_rewritten", "composed_from_article_tips"}
+    valid_sources = {
+        "detailed",
+        "raw",
+        "article_rewritten",
+        "composed_from_article_tips",
+    }
     for r in records:
         assert "steps_source" in r, f"Record {r['id']} missing steps_source"
-        assert r["steps_source"] in valid_sources, f"Record {r['id']} has invalid steps_source: {r['steps_source']}"
+        assert r["steps_source"] in valid_sources, (
+            f"Record {r['id']} has invalid steps_source: {r['steps_source']}"
+        )
 
     # The 7 curated recipes specifically have their override steps_source
     overridden_ids = {
@@ -418,4 +508,7 @@ def test_recipe_media_builder_determinism_and_steps_source() -> None:
     }
     for r in records:
         if r["id"] in overridden_ids:
-            assert r["steps_source"] in {"article_rewritten", "composed_from_article_tips"}
+            assert r["steps_source"] in {
+                "article_rewritten",
+                "composed_from_article_tips",
+            }

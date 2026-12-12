@@ -106,7 +106,9 @@ class WasteReductionEventModel(CreatedAtUUIDModel):
         DateTime(timezone=True),
         nullable=True,
     )
-    consumed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     warning_days: Mapped[int] = mapped_column(Integer, nullable=False)
     metric_version: Mapped[str] = mapped_column(String(32), nullable=False)
     is_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False)

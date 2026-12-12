@@ -133,9 +133,10 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 **Mapping hồ sơ BE → AI Engine (`RecommendationEngine.recommend`):**
 - `household_size`: đọc từ `users.preferences.household_size` (`1..10`, mặc định `4`).
 - `diet`: đọc từ `users.preferences.diet` (fallback `dietary_preference` cũ, mặc định `"balanced"`).
-- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) + `users.preferences.health_conditions` (giữ thứ tự, không trùng). Hỗ trợ 6 bệnh nền: `nguoi_tieu_duong`, `nguoi_cao_huyet_ap`, `nguoi_benh_gut`, `nguoi_dau_da_day`, `nguoi_an_keto`, `nguoi_soi_than`.
-- `personalization_tier` (`FIT` | `ADAPTABLE` | `CONFLICT`), `adaptations` (danh sách `CulinaryAdaptationDTO`: `condition`, `action`, `ingredient_name`, `guidance_vi`, `guidance_en`), và `fit_reasons` được trả về trên từng item của `POST /recommendations` và `POST /meal-plans/propose`.
+- `scenario_types`: gộp `["an_chay"]` (nếu `diet == "vegetarian"`) với `users.preferences.health_conditions`, giữ thứ tự và bỏ trùng. Các mã được hỗ trợ: `nguoi_tieu_duong`, `nguoi_cao_huyet_ap`, `nguoi_benh_gout`, `nguoi_dau_da_day`, `an_kieng_keto_lowcarb`, `nguoi_soi_than`.
+- `POST /recommendations` và `POST /meal-plans/proposals` trả `personalization_tier` (`FIT` | `ADAPTABLE`), `adaptations` và `fit_reasons` trên món được chọn. Mỗi điều chỉnh có `restriction_type`, `restriction`, `action` (`REDUCE` | `OMIT` | `SUBSTITUTE`), `ingredient_name`, `ingredient_code`, `original_display`, `suggested_display` (tiếng Việt), `suggested_display_en` (tiếng Anh) và `reason`. Client đọc `suggested_display` khi server cũ không có bản tiếng Anh.
 - `warnings`: có thể chứa `HEALTH_CONDITION_GUIDANCE_ONLY` khi có bệnh nền và `CANDIDATES_LIMITED_TO_STRATIFIED_64` khi pool OR-Tools bị giới hạn 64 món phân tầng.
+- `ALLERGEN_CHECK_REQUIRED` là cảnh báo cấp phản hồi: hiển thị nhắc kiểm tra nhãn, thành phần và tiếp xúc chéo trên danh sách gợi ý và trước khi xác nhận thực đơn, kể cả khi hồ sơ trên máy chưa có dị ứng. Không có mã này không đồng nghĩa công thức không chứa dị nguyên.
 - `scenario_type`: tương thích ngược — lấy `scenario_types[0]` nếu không rỗng, ngược lại `"custom"`.
 - `dietary_restrictions`: `[diet]` (tương thích ngược).
 - `allergies`: đọc từ `users.preferences.allergies`.
@@ -203,7 +204,9 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 
 `rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi kho gửi lên không trống nhưng không có ứng viên, `warnings` chứa `"NO_CANDIDATE_MATCH"`; khi ứng viên bị lọc hết, chứa `"NO_MATCH_AFTER_FILTERS"`. `analysis.summary` giữ thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
 
-Khi xét hạn chế, snapshot đọc thêm `instructions.steps` từ dữ liệu công thức. Bước nấu nhắc đến nguyên liệu người dùng tránh hoặc dấu hiệu dị nguyên chưa xác minh là `UNKNOWN` và món bị giữ lại; từ khóa trong bước viết lại không đủ để khẳng định có dị nguyên hay món an toàn. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc. Thay đổi bước nấu làm đổi revision snapshot DB khi được tải lại.
+Khi xét dị ứng, engine đối chiếu từ khóa dương tính trong tên món, từng dòng nguyên liệu và bước nấu. Nếu có dấu hiệu dị nguyên tương ứng, món bị chặn; nếu chưa rõ thành phần hoặc tiếp xúc chéo, kết luận vẫn là `UNKNOWN`: món có thể được gợi ý kèm `ALLERGEN_CHECK_REQUIRED`, không được coi là an toàn. Tên nguyên liệu chuẩn đọc từ DB được dùng khi kiểm tra. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc; bước nấu thay đổi làm đổi revision snapshot DB khi tải lại.
+
+Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
 
 Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
 

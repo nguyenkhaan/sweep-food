@@ -1,4 +1,5 @@
 """Explanations for one blocked, actually evaluated recipe."""
+
 from typing import Literal
 
 from pydantic import BaseModel
@@ -27,4 +28,5 @@ class CulinaryAdaptationDTO(BaseModel):
     ingredient_code: str | None = None
     original_display: str
     suggested_display: str
+    suggested_display_en: str = ""
     reason: str

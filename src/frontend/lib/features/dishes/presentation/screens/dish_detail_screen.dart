@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
@@ -9,7 +10,6 @@ import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
@@ -18,6 +18,7 @@ import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_missin
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
+import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/cooking_steps_view.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/culinary_adaptation_card.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/guided_cook_sheet.dart';
@@ -52,7 +53,17 @@ class DishDetailScreen extends ConsumerWidget {
     final user = ref.watch(sessionControllerProvider).asData?.value?.user;
     final cs = context.colors;
 
-    return EmeraldSystemOverlay(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: cs.surfaceContainerLowest,
+        systemNavigationBarIconBrightness:
+            Theme.of(context).brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
       child: Scaffold(
         backgroundColor: cs.surface,
         body: AsyncValueWidget<Dish>(
@@ -754,6 +765,9 @@ Future<void> _previewCookDish(
         servings: servings,
         missingIngredients: preview.missingIngredients,
         scaledIngredients: preview.scaledIngredients,
+        onRecheck: () => _previewCookDish(
+          context, ref, dish, onServingsChanged,
+        ),
         onReduceServings: servings > 1
             ? () {
                 final newServings = servings == 4 ? 2 : 1;
@@ -815,6 +829,9 @@ class _CookBarState extends ConsumerState<_CookBar> {
             servings: servings,
             missingIngredients: preview.missingIngredients,
             scaledIngredients: preview.scaledIngredients,
+            onRecheck: () => _previewCookDish(
+              context, ref, widget.dish, widget.onServingsChanged,
+            ),
             onReduceServings: servings > 1
                 ? () {
                     final newServings = servings == 4 ? 2 : 1;

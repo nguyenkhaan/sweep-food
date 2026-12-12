@@ -277,4 +277,3 @@ class CookingHistoryDetailResponseDTO(BaseModel):
     consumptions: list[CookingConsumptionDTO]
     leftover_batch_id: UUID | None
     completed_at: datetime | None
-

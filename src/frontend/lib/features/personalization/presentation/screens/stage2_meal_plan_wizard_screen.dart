@@ -10,6 +10,7 @@ import 'package:sweepfood/features/personalization/presentation/widgets/ingredie
 import 'package:sweepfood/features/personalization/presentation/widgets/meal_photo_toggle_card.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/repeat_pattern_card.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/selection_option_card.dart';
+import 'package:sweepfood/l10n/app_localizations.dart';
 
 /// The weekly input pages, hosted by the unified personalization wizard.
 class Stage2WizardStep extends StatelessWidget {
@@ -41,45 +42,44 @@ class _StepActivity extends StatelessWidget {
   final Stage2WizardState state;
   final Stage2MealPlanWizardController ctrl;
 
-  static (String, String) _copy(ActivityLevel level) => switch (level) {
-    ActivityLevel.sedentary => (
-      'Ít vận động',
-      'Ngồi văn phòng là chính, ít tập thể dục',
-    ),
-    ActivityLevel.lightlyActive => (
-      'Vận động nhẹ',
-      'Tập nhẹ 1–2 buổi/tuần hoặc hay đi bộ',
-    ),
-    ActivityLevel.moderatelyActive => (
-      'Vận động vừa',
-      'Tập thể thao 3–4 buổi/tuần',
-    ),
-    ActivityLevel.veryActive => (
-      'Rất năng động',
-      'Tập nặng 5–6 buổi/tuần',
-    ),
-    ActivityLevel.athlete => (
-      'Cường độ cao',
-      'Tập mỗi ngày hoặc công việc lao động thể lực',
-    ),
-  };
+  static (String, String) _copy(ActivityLevel level, AppL10n l10n) =>
+      switch (level) {
+        ActivityLevel.sedentary => (
+          l10n.persActivitySedentary,
+          l10n.persActivitySedentaryDesc,
+        ),
+        ActivityLevel.lightlyActive => (
+          l10n.persActivityLight,
+          l10n.persActivityLightDesc,
+        ),
+        ActivityLevel.moderatelyActive => (
+          l10n.persActivityModerate,
+          l10n.persActivityModerateDesc,
+        ),
+        ActivityLevel.veryActive => (
+          l10n.persActivityVery,
+          l10n.persActivityVeryDesc,
+        ),
+        ActivityLevel.athlete => (
+          l10n.persActivityAthlete,
+          l10n.persActivityAthleteDesc,
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text('Mức độ vận động của bạn?', style: context.text.headlineMedium),
+        Text(l10n.persActivityTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
-        Text(
-          'Tính cả tập thể dục và cường độ đi lại trong công việc hàng ngày.',
-          style: context.text.bodyMedium,
-        ),
+        Text(l10n.persActivitySubtitle, style: context.text.bodyMedium),
         const SizedBox(height: Gap.lg),
         for (final level in ActivityLevel.values) ...[
           SelectionOptionCard(
-            title: _copy(level).$1,
-            subtitle: _copy(level).$2,
+            title: _copy(level, l10n).$1,
+            subtitle: _copy(level, l10n).$2,
             icon: level.icon,
             selected: state.biometrics.activityLevel == level,
             onTap: () => ctrl.setActivityLevel(level),
@@ -113,15 +113,13 @@ class _StepTargets extends StatelessWidget {
       goal: goal,
     );
 
+    final l10n = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text('Mục tiêu mỗi ngày của bạn', style: context.text.headlineMedium),
+        Text(l10n.persTargetsTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
-        Text(
-          'Thực đơn tuần sẽ cố gắng bám sát hai con số này mỗi ngày.',
-          style: context.text.bodyMedium,
-        ),
+        Text(l10n.persTargetsSubtitle, style: context.text.bodyMedium),
         const SizedBox(height: Gap.lg),
         EditableTargetCard(
           dailyProteinG: state.targets.dailyProteinG,
@@ -134,8 +132,9 @@ class _StepTargets extends StatelessWidget {
         const SizedBox(height: Gap.md),
         FormulaDisclosureCard(
           breakdown: breakdown,
-          activityLabel:
-              '× ${state.biometrics.activityLevel.tdeeFactor} mức độ vận động',
+          activityLabel: l10n.persTargetsActivityMultiplier(
+            '${state.biometrics.activityLevel.tdeeFactor}',
+          ),
           weightKg: state.biometrics.weightKg,
           isCustomOverride: state.targets.isCustomOverride,
         ),
@@ -149,22 +148,45 @@ class _StepStyleAndTaste extends StatelessWidget {
   final Stage2WizardState state;
   final Stage2MealPlanWizardController ctrl;
 
-  static (String, String) _styleCopy(CookingStyle s) => switch (s) {
-    CookingStyle.homeRice => ('Cơm nhà quen thuộc', 'Món mặn, canh, rau'),
-    CookingStyle.quickEasy => ('Nhanh gọn', 'Ít công đoạn'),
-    CookingStyle.batchCooking => (
-      'Nấu 1 lần nhiều bữa',
-      'Tiết kiệm thời gian đứng bếp',
-    ),
-    CookingStyle.spicyBold => ('Đậm đà / Cay nồng', 'Kho tiêu, sả ớt'),
-    CookingStyle.lightVeggie => ('Thanh đạm nhiều rau', 'Luộc, hấp, canh'),
-    CookingStyle.eatClean => ('Eat Clean', 'Ít dầu mỡ'),
-    CookingStyle.noodleSoup => ('Món nước đổi gió', 'Bún, phở, miến'),
-    CookingStyle.budgetFriendly => ('Tiết kiệm bình dân', 'Nguyên liệu dễ mua'),
-  };
+  static (String, String) _styleCopy(CookingStyle s, AppL10n l10n) =>
+      switch (s) {
+        CookingStyle.homeRice => (
+          l10n.persStyleHomeRice,
+          l10n.persStyleHomeRiceDesc,
+        ),
+        CookingStyle.quickEasy => (
+          l10n.persStyleQuickEasy,
+          l10n.persStyleQuickEasyDesc,
+        ),
+        CookingStyle.batchCooking => (
+          l10n.persStyleBatch,
+          l10n.persStyleBatchDesc,
+        ),
+        CookingStyle.spicyBold => (
+          l10n.persStyleSpicy,
+          l10n.persStyleSpicyDesc,
+        ),
+        CookingStyle.lightVeggie => (
+          l10n.persStyleLightVeggie,
+          l10n.persStyleLightVeggieDesc,
+        ),
+        CookingStyle.eatClean => (
+          l10n.persStyleEatClean,
+          l10n.persStyleEatCleanDesc,
+        ),
+        CookingStyle.noodleSoup => (
+          l10n.persStyleNoodleSoup,
+          l10n.persStyleNoodleSoupDesc,
+        ),
+        CookingStyle.budgetFriendly => (
+          l10n.persStyleBudget,
+          l10n.persStyleBudgetDesc,
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final styles = CookingStyle.values
         .where((s) => s != CookingStyle.quickEasy)
         .toList();
@@ -179,8 +201,8 @@ class _StepStyleAndTaste extends StatelessWidget {
             children: [
               Expanded(
                 child: FoodIconGridTile(
-                  title: _styleCopy(a).$1,
-                  subtitle: _styleCopy(a).$2,
+                  title: _styleCopy(a, l10n).$1,
+                  subtitle: _styleCopy(a, l10n).$2,
                   foodIconKey: a.foodIconKey,
                   selected: state.cookingStyles.contains(a),
                   onTap: () => ctrl.toggleCookingStyle(a),
@@ -190,8 +212,8 @@ class _StepStyleAndTaste extends StatelessWidget {
               Expanded(
                 child: b != null
                     ? FoodIconGridTile(
-                        title: _styleCopy(b).$1,
-                        subtitle: _styleCopy(b).$2,
+                        title: _styleCopy(b, l10n).$1,
+                        subtitle: _styleCopy(b, l10n).$2,
                         foodIconKey: b.foodIconKey,
                         selected: state.cookingStyles.contains(b),
                         onTap: () => ctrl.toggleCookingStyle(b),
@@ -209,54 +231,48 @@ class _StepStyleAndTaste extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text(
-          'Gu ăn uống trong tuần của bạn?',
-          style: context.text.headlineMedium,
-        ),
+        Text(l10n.persStyleTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
-        Text(
-          'Chọn tối đa 3 phong cách và thêm nguyên liệu bạn thích hoặc muốn tránh.',
-          style: context.text.bodyMedium,
-        ),
+        Text(l10n.persStyleSubtitle, style: context.text.bodyMedium),
         const SizedBox(height: Gap.md),
         ...rows,
         const SizedBox(height: Gap.sm),
         IngredientChipCloud(
-          title: 'Nguyên liệu muốn tránh',
-          subtitle: 'Sẽ không đưa vào thực đơn tuần của bạn.',
-          hintText: 'Tìm nguyên liệu (vd: hành lá, khổ qua...)',
+          title: l10n.persAvoidIngredientsTitle,
+          subtitle: l10n.persAvoidIngredientsSubtitle,
+          hintText: l10n.persAvoidIngredientsHint,
           selectedItems: state.dislikedIngredients,
-          quickSuggestions: const [
-            QuickIngredientSuggestion('Hành lá', 'ing_onion'),
-            QuickIngredientSuggestion('Rau mùi', 'ing_herb'),
-            QuickIngredientSuggestion('Nấm', 'ing_mushroom'),
-            QuickIngredientSuggestion('Đậu phụ', 'ing_tofu'),
-            QuickIngredientSuggestion('Ớt cay', 'ing_chili'),
-            QuickIngredientSuggestion('Khổ qua', 'ing_bitter_melon'),
+          quickSuggestions: [
+            QuickIngredientSuggestion('Hành lá', 'ing_onion', displayLabel: l10n.persIngredientScallion),
+            QuickIngredientSuggestion('Rau mùi', 'ing_herb', displayLabel: l10n.persIngredientCilantro),
+            QuickIngredientSuggestion('Nấm', 'ing_mushroom', displayLabel: l10n.persIngredientMushroom),
+            QuickIngredientSuggestion('Đậu phụ', 'ing_tofu', displayLabel: l10n.persIngredientTofu),
+            QuickIngredientSuggestion('Ớt cay', 'ing_chili', displayLabel: l10n.persIngredientChili),
+            QuickIngredientSuggestion('Khổ qua', 'ing_bitter_melon', displayLabel: l10n.persIngredientBitterMelon),
           ],
           onAdd: ctrl.addDislikedIngredient,
           onRemove: ctrl.removeDislikedIngredient,
         ),
         const SizedBox(height: Gap.md),
         IngredientChipCloud(
-          title: 'Nguyên liệu yêu thích',
-          subtitle: 'Ưu tiên xuất hiện thường xuyên hơn khi phù hợp.',
-          hintText: 'Tìm nguyên liệu (vd: thịt gà, trứng...)',
+          title: l10n.persLovedIngredientsTitle,
+          subtitle: l10n.persLovedIngredientsSubtitle,
+          hintText: l10n.persLovedIngredientsHint,
           selectedItems: state.lovedIngredients,
-          quickSuggestions: const [
-            QuickIngredientSuggestion('Thịt gà', 'ing_chicken'),
-            QuickIngredientSuggestion('Thịt bò', 'ing_beef'),
-            QuickIngredientSuggestion('Thịt heo', 'ing_pork'),
-            QuickIngredientSuggestion('Tôm', 'ing_shrimp'),
-            QuickIngredientSuggestion('Trứng', 'ing_egg'),
-            QuickIngredientSuggestion('Khoai lang', 'ing_sweet_potato'),
+          quickSuggestions: [
+            QuickIngredientSuggestion('Thịt gà', 'ing_chicken', displayLabel: l10n.persIngredientChicken),
+            QuickIngredientSuggestion('Thịt bò', 'ing_beef', displayLabel: l10n.persIngredientBeef),
+            QuickIngredientSuggestion('Thịt heo', 'ing_pork', displayLabel: l10n.persIngredientPork),
+            QuickIngredientSuggestion('Tôm', 'ing_shrimp', displayLabel: l10n.persIngredientShrimp),
+            QuickIngredientSuggestion('Trứng', 'ing_egg', displayLabel: l10n.persIngredientEgg),
+            QuickIngredientSuggestion('Khoai lang', 'ing_sweet_potato', displayLabel: l10n.persIngredientSweetPotato),
           ],
           onAdd: ctrl.addLovedIngredient,
           onRemove: ctrl.removeLovedIngredient,
         ),
         const SizedBox(height: Gap.sm),
         Text(
-          'Mục này chỉ điều chỉnh sở thích — không thay thế cài đặt Dị ứng an toàn.',
+          l10n.persTasteNotAllergyNote,
           textAlign: TextAlign.center,
           style: context.text.bodySmall?.copyWith(
             color: context.sweep.textTertiary,
@@ -272,42 +288,37 @@ class _StepSchedule extends StatelessWidget {
   final Stage2WizardState state;
   final Stage2MealPlanWizardController ctrl;
 
-  static const _weekdays = [
-    (1, 'Thứ 2'),
-    (2, 'Thứ 3'),
-    (3, 'Thứ 4'),
-    (4, 'Thứ 5'),
-    (5, 'Thứ 6'),
-    (6, 'Thứ 7'),
-    (7, 'Chủ nhật'),
+  static List<(int, String)> _weekdays(AppL10n l10n) => [
+    (1, l10n.persWeekdayMon),
+    (2, l10n.persWeekdayTue),
+    (3, l10n.persWeekdayWed),
+    (4, l10n.persWeekdayThu),
+    (5, l10n.persWeekdayFri),
+    (6, l10n.persWeekdaySat),
+    (7, l10n.persWeekdaySun),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final s = state.schedule;
     final now = DateTime.now();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text(
-          'Lên kế hoạch cho bữa nào và ngày nào?',
-          style: context.text.headlineMedium,
-        ),
+        Text(l10n.persScheduleTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
-        Text(
-          'Tắt những bữa bạn tự ăn ngoài để thực đơn gọn và sát thực tế.',
-          style: context.text.bodyMedium,
-        ),
+        Text(l10n.persScheduleSubtitle, style: context.text.bodyMedium),
         const SizedBox(height: Gap.md),
         MealPhotoToggleCard(
-          title: 'Bữa sáng',
+          title: l10n.persSlotBreakfast,
           imageAsset: 'assets/images/meal_slots/meal_breakfast.webp',
           enabled: s.hasBreakfast,
           onToggle: () => ctrl.toggleMainMealSlot('BREAKFAST'),
           showSegmentWhenEnabled: false,
-          toggleLeftLabel: 'Mình không ăn sáng',
-          toggleRightLabel: 'Mình tự lo bữa sáng',
+          toggleLeftLabel: l10n.persBreakfastSkip,
+          toggleRightLabel: l10n.persBreakfastSelfManaged,
           isRightSelected:
               s.breakfastOffReason == BreakfastOffReason.selfManaged,
           onSegmentChanged: (right) => ctrl.setBreakfastOffReason(
@@ -316,14 +327,14 @@ class _StepSchedule extends StatelessWidget {
         ),
         const SizedBox(height: Gap.sm),
         MealPhotoToggleCard(
-          title: 'Bữa trưa',
+          title: l10n.persSlotLunch,
           imageAsset: 'assets/images/meal_slots/meal_lunch.webp',
           enabled: s.hasLunch,
           onToggle: () => ctrl.toggleMainMealSlot('LUNCH'),
         ),
         const SizedBox(height: Gap.sm),
         MealPhotoToggleCard(
-          title: 'Bữa tối',
+          title: l10n.persSlotDinner,
           imageAsset: 'assets/images/meal_slots/meal_dinner.webp',
           enabled: s.hasDinner,
           onToggle: () => ctrl.toggleMainMealSlot('DINNER'),
@@ -331,19 +342,21 @@ class _StepSchedule extends StatelessWidget {
         const SizedBox(height: Gap.sm),
         Material(
           color: context.colors.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(borderRadius: Radii.brLg,
-              side: BorderSide(color: context.sweep.hairline)),
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brLg,
+            side: BorderSide(color: context.sweep.hairline),
+          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Bữa phụ sáng'),
+                title: Text(l10n.persSnackMorning),
                 value: s.includeMorningSnack,
                 onChanged: ctrl.setMorningSnack,
               ),
               Divider(height: 1, color: context.sweep.hairline),
               SwitchListTile.adaptive(
-                title: const Text('Bữa phụ chiều'),
+                title: Text(l10n.persSnackAfternoon),
                 value: s.includeAfternoonSnack,
                 onChanged: ctrl.setAfternoonSnack,
               ),
@@ -352,7 +365,7 @@ class _StepSchedule extends StatelessWidget {
         ),
         const SizedBox(height: Gap.lg),
         Text(
-          'Các ngày lên thực đơn',
+          l10n.persPlannedDaysSection,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),
@@ -360,7 +373,7 @@ class _StepSchedule extends StatelessWidget {
           spacing: Gap.xs,
           runSpacing: Gap.xs,
           children: [
-            for (final (dayNum, label) in _weekdays)
+            for (final (dayNum, label) in _weekdays(l10n))
               FilterChip(
                 label: Text(label),
                 selected: s.plannedWeekdays.contains(dayNum),
@@ -370,7 +383,7 @@ class _StepSchedule extends StatelessWidget {
         ),
         const SizedBox(height: Gap.lg),
         Text(
-          'Ngày bắt đầu',
+          l10n.persStartDateSection,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: Gap.xs),
@@ -382,9 +395,9 @@ class _StepSchedule extends StatelessWidget {
               ChoiceChip(
                 label: Text(
                   offset == 0
-                      ? 'Hôm nay'
+                      ? l10n.persToday
                       : (offset == 1
-                            ? 'Ngày mai'
+                            ? l10n.persTomorrow
                             : '${now.add(Duration(days: offset)).day}/${now.add(Duration(days: offset)).month}'),
                 ),
                 selected: s.startOffsetDays == offset,
@@ -404,23 +417,18 @@ class _StepRepeat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final pref = state.schedule.repeatPreference;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
       children: [
-        Text(
-          'Bạn thoải mái ăn lặp món tới mức nào?',
-          style: context.text.headlineMedium,
-        ),
+        Text(l10n.persRepeatTitle, style: context.text.headlineMedium),
         const SizedBox(height: Gap.xs),
-        Text(
-          'Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.',
-          style: context.text.bodyMedium,
-        ),
+        Text(l10n.persRepeatSubtitle, style: context.text.bodyMedium),
         const SizedBox(height: Gap.lg),
         RepeatPatternCard(
-          title: 'Đổi món liên tục',
-          subtitle: 'Không lặp quá 2 lần cả tuần. Đa dạng nhất.',
+          title: l10n.persRepeatVarietyHigh,
+          subtitle: l10n.persRepeatVarietyHighDesc,
           icon: RepeatPreference.varietyHigh.icon,
           dayIconKeys: const [
             'diet_more_veg',
@@ -436,8 +444,8 @@ class _StepRepeat extends StatelessWidget {
         ),
         const SizedBox(height: Gap.sm),
         RepeatPatternCard(
-          title: 'Cân bằng tiện lợi',
-          subtitle: 'Vài bữa trưa nấu gọn 2 lần, bữa tối đổi món đa dạng.',
+          title: l10n.persRepeatBalanced,
+          subtitle: l10n.persRepeatBalancedDesc,
           icon: RepeatPreference.balanced.icon,
           dayIconKeys: const [
             'diet_more_veg',
@@ -453,8 +461,8 @@ class _StepRepeat extends StatelessWidget {
         ),
         const SizedBox(height: Gap.sm),
         RepeatPatternCard(
-          title: 'Nấu 1 mẻ ăn nhiều bữa',
-          subtitle: 'Nấu 1 nồi lớn cho nhiều bữa trưa. Ít đứng bếp nhất.',
+          title: l10n.persRepeatBatchHeavyTitle,
+          subtitle: l10n.persRepeatBatchHeavyDesc,
           icon: RepeatPreference.batchHeavy.icon,
           dayIconKeys: List.filled(7, 'diet_more_veg'),
           selected: pref == RepeatPreference.batchHeavy,

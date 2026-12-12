@@ -1,7 +1,7 @@
 """Unit tests for deterministic FreshCheck mapping candidates."""
 
-from uuid import UUID
 from unittest.mock import AsyncMock, Mock
+from uuid import UUID
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,9 +32,10 @@ def test_build_mapping_candidates_only_emits_unambiguous_exact_names() -> None:
 
     report = build_mapping_candidates(catalog, freshcheck)
 
-    assert [(item.master_ingredient_id, item.freshcheck_ingredient_id) for item in report.exact_name] == [
-        (UUID("00000000-0000-0000-0000-000000000001"), "FC-SALMON")
-    ]
+    assert [
+        (item.master_ingredient_id, item.freshcheck_ingredient_id)
+        for item in report.exact_name
+    ] == [(UUID("00000000-0000-0000-0000-000000000001"), "FC-SALMON")]
     assert report.ambiguous[0].master_ingredient_id == UUID(
         "00000000-0000-0000-0000-000000000002"
     )

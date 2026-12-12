@@ -6,9 +6,9 @@ an allergen. No reviewed product/cross-contact evidence is available here.
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
+from AI.ingredient_names import normalize_text
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
-    ALLERGEN_PATTERNS,
     positive_allergen_in_text,
 )
 from AI.recommendation.culinary_adaptations import evaluate_health_condition
@@ -37,10 +37,7 @@ def safety_detail(recipe_id: str, decisions: list[RestrictionDecision]) -> str:
     """Keep the existing string-shaped HTTP error detail while explaining a block."""
     parts = []
     for decision in decisions:
-        if decision.status == "SUPPORTED_IN_SCOPE" or (
-            decision.restriction_type == "allergy" and decision.status == "UNKNOWN"
-            and ALLERGEN_ALIASES.get(decision.restriction, decision.restriction) in ALLERGEN_PATTERNS
-        ):
+        if decision.status == "SUPPORTED_IN_SCOPE":
             continue
         line = f" [{decision.ingredient_id or decision.ingredient_field}: {decision.ingredient_text}]" if decision.ingredient_text else ""
         parts.append(f"{decision.restriction} ({decision.status}): {decision.reason}{line}")
@@ -57,7 +54,7 @@ def restriction_decisions(
     Names in a recipe are not product-variant or cross-contact evidence.
     """
     decisions: list[RestrictionDecision] = []
-    for restriction in dict.fromkeys(value.strip().casefold() for value in allergies):
+    for restriction in dict.fromkeys(normalize_text(value) for value in allergies):
         allergen = ALLERGEN_ALIASES.get(restriction, restriction)
         match = None
         for ingredient in ingredients:

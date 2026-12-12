@@ -130,7 +130,7 @@ async def test_update_profile_changes_only_the_current_users_fields() -> None:
     assert profile.name == "New name"
     assert profile.preferences == {"locale": "en"}
     assert database.commits == 1
-    assert getattr(database.statements[0], "_for_update_arg") is not None
+    assert database.statements[0]._for_update_arg is not None
 
 
 @pytest.mark.anyio
@@ -166,7 +166,7 @@ async def test_update_profile_shallow_merges_and_normalizes_nutrition_preference
                 ],
                 "allergies": ["shellfish", "peanut", "shellfish"],
                 "disliked_ingredients": [" rau mùi ", "", "Rau Mùi", "Hành tây"],
-            }
+            },
         ),
     )
 
@@ -181,7 +181,7 @@ async def test_update_profile_shallow_merges_and_normalizes_nutrition_preference
         "disliked_ingredients": ["rau mùi", "Hành tây"],
     }
     assert database.commits == 1
-    assert getattr(database.statements[0], "_for_update_arg") is not None
+    assert database.statements[0]._for_update_arg is not None
 
 
 @pytest.mark.anyio
@@ -189,7 +189,9 @@ async def test_conditional_writers_conflict_atomically_and_replay() -> None:
     user = build_user()
     user.preferences = {"allergies": [], "locale": "vi"}
     database = FakeDatabaseSession(query_values=[user, user, user])
-    service = build_service(database, FakeOTPDeliveryService(), FakeOTPDeliveryService())
+    service = build_service(
+        database, FakeOTPDeliveryService(), FakeOTPDeliveryService()
+    )
     first = ConditionalUserProfileRequestDTO(
         expected_user_id=USER_ID,
         expected_preferences={"allergies": [], "locale": "vi"},
@@ -215,7 +217,9 @@ async def test_conditional_compares_absence_null_and_unpatched_safety() -> None:
     user = build_user()
     user.preferences = {"locale": None, "dietary_preference": "vegetarian"}
     database = FakeDatabaseSession(query_values=[user, user])
-    service = build_service(database, FakeOTPDeliveryService(), FakeOTPDeliveryService())
+    service = build_service(
+        database, FakeOTPDeliveryService(), FakeOTPDeliveryService()
+    )
     for expected in (
         {"dietary_preference": "vegetarian"},
         {"locale": None, "dietary_preference": None},
@@ -235,9 +239,13 @@ async def test_conditional_compares_absence_null_and_unpatched_safety() -> None:
 @pytest.mark.anyio
 async def test_conditional_rejects_wrong_account_without_querying() -> None:
     database = FakeDatabaseSession()
-    service = build_service(database, FakeOTPDeliveryService(), FakeOTPDeliveryService())
+    service = build_service(
+        database, FakeOTPDeliveryService(), FakeOTPDeliveryService()
+    )
     request = ConditionalUserProfileRequestDTO(
-        expected_user_id=UUID(int=0), expected_preferences={}, preferences={"locale": "en"}
+        expected_user_id=UUID(int=0),
+        expected_preferences={},
+        preferences={"locale": "en"},
     )
     with pytest.raises(HTTPException) as exc:
         await service.update_profile_conditional(USER_ID, request)
@@ -250,7 +258,9 @@ async def test_replay_rejects_unreviewed_safety_change() -> None:
     user = build_user()
     user.preferences = {"locale": "en", "allergies": ["peanut"]}
     database = FakeDatabaseSession(query_values=[user])
-    service = build_service(database, FakeOTPDeliveryService(), FakeOTPDeliveryService())
+    service = build_service(
+        database, FakeOTPDeliveryService(), FakeOTPDeliveryService()
+    )
     request = ConditionalUserProfileRequestDTO(
         expected_user_id=USER_ID,
         expected_preferences={"locale": "vi", "allergies": []},
@@ -263,7 +273,14 @@ async def test_replay_rejects_unreviewed_safety_change() -> None:
 
 
 @pytest.mark.parametrize(
-    "key", ["diet", "dietary_preference", "health_conditions", "allergies", "disliked_ingredients"]
+    "key",
+    [
+        "diet",
+        "dietary_preference",
+        "health_conditions",
+        "allergies",
+        "disliked_ingredients",
+    ],
 )
 def test_legacy_profile_rejects_safety_preferences(key: str) -> None:
     value = "balanced" if key in {"diet", "dietary_preference"} else []
@@ -293,7 +310,9 @@ async def test_request_and_verify_email_uses_verify_email_otp_scope() -> None:
     assert user.email_verified_at is not None
     assert not sms_delivery.requests
     assert database.commits == 1
-    assert await service.pending_contact_store.get(f"user:pending-email:{USER_ID}") is None
+    assert (
+        await service.pending_contact_store.get(f"user:pending-email:{USER_ID}") is None
+    )
 
 
 @pytest.mark.anyio
@@ -352,7 +371,9 @@ async def test_request_and_confirm_phone_change_uses_change_phone_scope() -> Non
     assert user.phone_e164 == "+84907654321"
     assert user.phone_verified_at is not None
     assert database.commits == 1
-    assert await service.pending_contact_store.get(f"user:pending-phone:{USER_ID}") is None
+    assert (
+        await service.pending_contact_store.get(f"user:pending-phone:{USER_ID}") is None
+    )
 
 
 @pytest.mark.anyio
@@ -368,8 +389,12 @@ async def test_invalid_stored_phone_never_receives_contact_change_sms() -> None:
     )
     assert not sms_delivery.requests
     await service.request_phone_change(USER_ID, PhoneRequestDTO(phone="+84907654321"))
-    assert [request.destination for request in sms_delivery.requests] == ["+84907654321"]
-    assert all(request.destination != user.phone_e164 for request in sms_delivery.requests)
+    assert [request.destination for request in sms_delivery.requests] == [
+        "+84907654321"
+    ]
+    assert all(
+        request.destination != user.phone_e164 for request in sms_delivery.requests
+    )
 
 
 @pytest.mark.anyio
@@ -387,7 +412,9 @@ async def test_phone_change_requires_delivered_sms(
     assert sms_delivery.requests[0].otp == "654321"
     assert email_delivery.requests[0].otp == "654321"
     with pytest.raises(OTPInvalidCodeError):
-        await service.confirm_phone_change(USER_ID, PhoneVerificationRequestDTO(otp="123456"))
+        await service.confirm_phone_change(
+            USER_ID, PhoneVerificationRequestDTO(otp="123456")
+        )
     await service.confirm_phone_change(
         USER_ID, PhoneVerificationRequestDTO(otp=sms_delivery.requests[0].otp)
     )

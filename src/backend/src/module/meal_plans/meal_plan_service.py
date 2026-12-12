@@ -77,7 +77,9 @@ class MealPlanService:
     def __init__(self, db_session: AsyncSession) -> None:
         self.db_session = db_session
 
-    async def create(self, user_id: UUID, body: CreateMealPlanRequestDTO) -> MealPlanDTO:
+    async def create(
+        self, user_id: UUID, body: CreateMealPlanRequestDTO
+    ) -> MealPlanDTO:
         """Persist an empty plan with a valid inclusive date range."""
         plan = MealPlanModel(
             user_id=user_id,
@@ -101,6 +103,7 @@ class MealPlanService:
         except SQLAlchemyError:
             await self.db_session.rollback()
             raise
+
     async def get_all(
         self,
         user_id: UUID,
@@ -126,6 +129,7 @@ class MealPlanService:
             )
             for meal_plan in result.scalars().all()
         ]
+
     async def add_item(
         self,
         user_id: UUID,
@@ -167,7 +171,9 @@ class MealPlanService:
             plan = await self._find_plan(user_id, plan_id, lock=True)
             item = await self._find_item(plan.id, item_id, lock=True)
             await self._ensure_item_is_unused(item)
-            selected_recipe_id = body.recipe_id if body.recipe_id is not None else item.recipe_id
+            selected_recipe_id = (
+                body.recipe_id if body.recipe_id is not None else item.recipe_id
+            )
             recipe = await self._find_recipe(selected_recipe_id)
             await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
             recipe_name = recipe.name
@@ -287,7 +293,9 @@ class MealPlanService:
         if not isinstance(planned_for, type(plan.starts_on)) or not (
             plan.starts_on <= planned_for <= plan.ends_on
         ):
-            raise MealPlanConflictError("Planned date must be within the meal plan range")
+            raise MealPlanConflictError(
+                "Planned date must be within the meal plan range"
+            )
 
     @staticmethod
     def _to_item_dto(item: MealPlanItemModel, recipe_name: str) -> MealPlanItemDTO:

@@ -163,6 +163,7 @@ class SuggestionRepositoryImpl implements SuggestionRepository {
 
         return SuggestionResults(
           await Future.wait(futures),
+          warnings: response.warnings,
           safetyDiagnostic: response.safetyDiagnostic == null
               ? null
               : SafetyDiagnosticDto.fromJson(response.safetyDiagnostic!).toEntity(),

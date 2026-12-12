@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from AI.recommendation.culinary_adaptations import CulinaryAdaptation
+from AI.recommendation.culinary_adaptations import (
+    CulinaryAdaptation,
+    sodium_for_comparison,
+)
 
 _VEG_CATEGORIES = frozenset(
     {
@@ -98,7 +101,6 @@ def compute_profile_adjustment(
     kcal = _fnum(recipe.get("calories_per_serving"), 0.0)
     prot = _fnum(recipe.get("protein_per_serving"), 0.0)
     fiber = _fnum(recipe.get("fiber_g_per_serving"), 0.0)
-    sodium = _fnum(recipe.get("sodium_mg_per_serving"), 0.0)
     method = str(recipe.get("cooking_method") or "")
 
     reasons: list[str] = []
@@ -127,8 +129,9 @@ def compute_profile_adjustment(
         phi_diet = min(1.0, veg_share * 1.4 + min(0.4, fiber / 8.0))
         if veg_share >= 0.35 or fiber >= 2.5:
             reasons.append("Nhiều rau xanh & chất xơ")
-    else:
-        if 150.0 <= kcal <= 550.0 and prot >= 15.0 and sodium <= 1100.0:
+    elif 150.0 <= kcal <= 550.0 and prot >= 15.0:
+        sodium = sodium_for_comparison(recipe, rows)
+        if sodium is not None and sodium <= 1100.0:
             phi_diet = 0.4
 
     # 2. Daily Kcal / Protein target alignment (0..1)

@@ -16,8 +16,10 @@ extension SuggestionCardChips on DishSuggestion {
       ),
     if (personalizationTier == 'ADAPTABLE')
       (
-        label: l10n.chipAdaptableDish,
+        label: l10n.adaptationCardTitle,
         tone: SuggestionChipTone.toBuy,
       ),
+    if (toBuyCount > 0)
+      (label: l10n.chipToBuy(toBuyCount), tone: SuggestionChipTone.toBuy),
   ];
 }

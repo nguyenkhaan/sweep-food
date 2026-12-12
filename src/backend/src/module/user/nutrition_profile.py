@@ -217,7 +217,9 @@ def validate_preferences_patch(
     if "diet" in normalized:
         normalized["diet"] = _validate_diet(normalized["diet"])
     if "dietary_preference" in normalized:
-        normalized["dietary_preference"] = _validate_diet(normalized["dietary_preference"])
+        normalized["dietary_preference"] = _validate_diet(
+            normalized["dietary_preference"]
+        )
     if "health_conditions" in normalized:
         normalized["health_conditions"] = _normalize_enum_list(
             normalized["health_conditions"],
@@ -260,11 +262,11 @@ def parse_nutrition_profile(
     health_conditions = tuple(
         _stored_safety_values(preferences, "health_conditions", VALID_HEALTH_CONDITIONS)
     )
-    allergies = tuple(
-        _stored_safety_values(preferences, "allergies", VALID_ALLERGIES)
-    )
+    allergies = tuple(_stored_safety_values(preferences, "allergies", VALID_ALLERGIES))
     disliked_ingredients = tuple(
-        _normalize_disliked_ingredients(preferences.get("disliked_ingredients"), strict=False)
+        _normalize_disliked_ingredients(
+            preferences.get("disliked_ingredients"), strict=False
+        )
     )
     return UserNutritionProfile(
         household_size=household_size,
@@ -290,7 +292,9 @@ def _stored_safety_values(
             values[INVALID_STORED_SAFETY_VALUE] = None
         else:
             normalized = item.strip().lower()
-            values[normalized if normalized in allowed else INVALID_STORED_SAFETY_VALUE] = None
+            values[
+                normalized if normalized in allowed else INVALID_STORED_SAFETY_VALUE
+            ] = None
     return list(values)
 
 
@@ -421,13 +425,23 @@ def _validate_meal_plan_profile(value: object) -> dict[str, object]:
     bio = out.get("biometrics")
     if isinstance(bio, dict):
         age = bio.get("age")
-        if age is not None and (isinstance(age, bool) or not isinstance(age, int) or not 14 <= age <= 85):
+        if age is not None and (
+            isinstance(age, bool) or not isinstance(age, int) or not 14 <= age <= 85
+        ):
             raise ValueError("biometrics.age must be between 14 and 85")
         height = bio.get("height_cm")
-        if height is not None and (isinstance(height, bool) or not isinstance(height, int) or not 120 <= height <= 230):
+        if height is not None and (
+            isinstance(height, bool)
+            or not isinstance(height, int)
+            or not 120 <= height <= 230
+        ):
             raise ValueError("biometrics.height_cm must be between 120 and 230")
         weight = bio.get("weight_kg")
-        if weight is not None and (isinstance(weight, bool) or not isinstance(weight, int) or not 30 <= weight <= 200):
+        if weight is not None and (
+            isinstance(weight, bool)
+            or not isinstance(weight, int)
+            or not 30 <= weight <= 200
+        ):
             raise ValueError("biometrics.weight_kg must be between 30 and 200")
         act = bio.get("activity_level")
         if act is not None and str(act).strip().lower() not in VALID_ACTIVITY_LEVELS:
@@ -435,20 +449,30 @@ def _validate_meal_plan_profile(value: object) -> dict[str, object]:
     targets = out.get("targets")
     if isinstance(targets, dict):
         kcal = targets.get("daily_kcal")
-        if kcal is not None and (isinstance(kcal, bool) or not isinstance(kcal, int) or not 1000 <= kcal <= 4500):
+        if kcal is not None and (
+            isinstance(kcal, bool)
+            or not isinstance(kcal, int)
+            or not 1000 <= kcal <= 4500
+        ):
             raise ValueError("targets.daily_kcal must be between 1000 and 4500")
         protein = targets.get("daily_protein_g")
-        if protein is not None and (isinstance(protein, bool) or not isinstance(protein, int) or not 40 <= protein <= 250):
+        if protein is not None and (
+            isinstance(protein, bool)
+            or not isinstance(protein, int)
+            or not 40 <= protein <= 250
+        ):
             raise ValueError("targets.daily_protein_g must be between 40 and 250")
     sched = out.get("schedule")
     if isinstance(sched, dict):
         weekdays = sched.get("planned_weekdays")
-        if weekdays is not None:
-            if not isinstance(weekdays, list) or not all(
+        if weekdays is not None and (
+            not isinstance(weekdays, list)
+            or not all(
                 not isinstance(d, bool) and isinstance(d, int) and 1 <= d <= 7
                 for d in weekdays
-            ):
-                raise ValueError("schedule.planned_weekdays must contain integers 1..7")
+            )
+        ):
+            raise ValueError("schedule.planned_weekdays must contain integers 1..7")
         rep = sched.get("repeat_preference")
         if rep is not None and str(rep).strip().lower() not in VALID_REPEAT_PREFERENCES:
             raise ValueError(f"Unsupported repeat_preference: {rep}")

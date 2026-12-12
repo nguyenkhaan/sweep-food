@@ -81,7 +81,11 @@ def load_snapshot_from_bundle(
     if media_path.is_file():
         with media_path.open(encoding="utf-8") as fh:
             media = json.load(fh)
-        media_by_id = {str(entry["id"]): entry for entry in media if isinstance(entry, dict) and entry.get("id")}
+        media_by_id = {
+            str(entry["id"]): entry
+            for entry in media
+            if isinstance(entry, dict) and entry.get("id")
+        }
         for recipe in recipes:
             entry = media_by_id.get(str(recipe.get("id")))
             if entry is not None:
@@ -128,9 +132,12 @@ def load_snapshot_from_bundle(
         hash_data = f"{len(recipes)}:{len(ingredients)}:{len(master_rows)}"
         rev_hash = hashlib.sha256(hash_data.encode("utf-8")).hexdigest()[:12]
         revision = f"catalog-bundle-{rev_hash}"
-    revision += "-" + hashlib.sha256(
-        json.dumps(media, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    ).hexdigest()[:12]
+    revision += (
+        "-"
+        + hashlib.sha256(
+            json.dumps(media, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        ).hexdigest()[:12]
+    )
 
     return CatalogSnapshot(
         recipes=recipes,
@@ -186,7 +193,9 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         master_filter = MasterIngredientModel.source_code.is_not(None)
 
     master_result = await session.execute(
-        select(MasterIngredientModel).where(master_filter).order_by(MasterIngredientModel.id)
+        select(MasterIngredientModel)
+        .where(master_filter)
+        .order_by(MasterIngredientModel.id)
     )
     master_models = list(master_result.scalars().all())
     master_ids = [m.id for m in master_models]
@@ -219,22 +228,38 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
             "source_platform": getattr(r, "source_platform", "internal"),
             "source_url": getattr(r, "source_url", ""),
             "instructions": getattr(r, "instructions", None),
-            "default_servings": float(r.default_servings) if r.default_servings is not None else 4.0,
-            "estimated_cooking_minutes": int(r.estimated_cooking_minutes) if r.estimated_cooking_minutes is not None else 30,
-            "total_calories": float(r.total_calories) if getattr(r, "total_calories", None) is not None else None,
-            "total_protein_g": float(r.total_protein_g) if getattr(r, "total_protein_g", None) is not None else None,
-            "total_fat_g": float(r.total_fat_g) if getattr(r, "total_fat_g", None) is not None else None,
-            "total_carbs_g": float(r.total_carbs_g) if getattr(r, "total_carbs_g", None) is not None else None,
-            "total_sugar_g": float(r.total_sugar_g) if getattr(r, "total_sugar_g", None) is not None else None,
+            "default_servings": float(r.default_servings)
+            if r.default_servings is not None
+            else 4.0,
+            "estimated_cooking_minutes": int(r.estimated_cooking_minutes)
+            if r.estimated_cooking_minutes is not None
+            else 30,
+            "total_calories": float(r.total_calories)
+            if getattr(r, "total_calories", None) is not None
+            else None,
+            "total_protein_g": float(r.total_protein_g)
+            if getattr(r, "total_protein_g", None) is not None
+            else None,
+            "total_fat_g": float(r.total_fat_g)
+            if getattr(r, "total_fat_g", None) is not None
+            else None,
+            "total_carbs_g": float(r.total_carbs_g)
+            if getattr(r, "total_carbs_g", None) is not None
+            else None,
+            "total_sugar_g": float(r.total_sugar_g)
+            if getattr(r, "total_sugar_g", None) is not None
+            else None,
         }
         recipes.append(r_dict)
         recipes_by_id[r_id] = r_dict
 
     ingredients: list[dict[str, Any]] = []
     ingredients_by_recipe: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    masters_by_id = {str(master.id): master for master in master_models}
     for ing in ing_models:
         r_id = str(ing.recipe_id)
         ai_attrs = getattr(ing, "ai_attributes", None) or {}
+        master = masters_by_id.get(str(ing.master_ingredient_id))
         unit_val = getattr(ing, "unit", "")
         if hasattr(unit_val, "value"):
             unit_str = str(unit_val.value)
@@ -243,12 +268,16 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         ing_dict: dict[str, Any] = {
             **ai_attrs,
             "id": str(ing.id),
+            "master_ingredient_name": master.name if master is not None else None,
             "recipe_id": r_id,
-            "required_quantity": float(ing.required_quantity) if getattr(ing, "required_quantity", None) is not None else 0.0,
+            "required_quantity": float(ing.required_quantity)
+            if getattr(ing, "required_quantity", None) is not None
+            else 0.0,
             "unit": unit_str,
             "display_quantity": (
                 float(ing.display_quantity)
-                if getattr(ing, "display_quantity", None) is not None else None
+                if getattr(ing, "display_quantity", None) is not None
+                else None
             ),
             "display_unit": getattr(ing, "display_unit", None),
         }
@@ -264,7 +293,9 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         code = str(source_code or "")
         db_aliases = aliases_by_master_id.get(m_id, [])
         csv_aliases = other_nutrients.get("aliases") or ""
-        all_aliases_set = set(filter(None, [a.strip() for a in str(csv_aliases).split(";")]))
+        all_aliases_set = set(
+            filter(None, [a.strip() for a in str(csv_aliases).split(";")])
+        )
         for da in db_aliases:
             if da.strip():
                 all_aliases_set.add(da.strip())
@@ -278,12 +309,22 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
             "name_en": other_nutrients.get("name_en", ""),
             "category_vi": other_nutrients.get("category_vi", ""),
             "aliases": combined_aliases,
-            "energy_kcal": float(m.calories) if getattr(m, "calories", None) is not None else None,
-            "protein_g": float(m.protein_g) if getattr(m, "protein_g", None) is not None else None,
+            "energy_kcal": float(m.calories)
+            if getattr(m, "calories", None) is not None
+            else None,
+            "protein_g": float(m.protein_g)
+            if getattr(m, "protein_g", None) is not None
+            else None,
             "fat_g": float(m.fat_g) if getattr(m, "fat_g", None) is not None else None,
-            "carbs_g": float(m.carbs_g) if getattr(m, "carbs_g", None) is not None else None,
-            "sugar_g": float(m.sugar_g) if getattr(m, "sugar_g", None) is not None else None,
-            "sodium_mg": float(m.sodium_mg) if getattr(m, "sodium_mg", None) is not None else None,
+            "carbs_g": float(m.carbs_g)
+            if getattr(m, "carbs_g", None) is not None
+            else None,
+            "sugar_g": float(m.sugar_g)
+            if getattr(m, "sugar_g", None) is not None
+            else None,
+            "sodium_mg": float(m.sodium_mg)
+            if getattr(m, "sodium_mg", None) is not None
+            else None,
         }
         master_rows.append(m_dict)
         if code:
@@ -342,7 +383,8 @@ async def get_catalog_snapshot(
             session is None
             or (
                 _SNAPSHOT_LOADED_AT is not None
-                and monotonic() - _SNAPSHOT_LOADED_AT < _SNAPSHOT_REFRESH_INTERVAL_SECONDS
+                and monotonic() - _SNAPSHOT_LOADED_AT
+                < _SNAPSHOT_REFRESH_INTERVAL_SECONDS
             )
         ):
             return _SNAPSHOT_CACHE
@@ -386,6 +428,4 @@ async def warm_up(session: AsyncSession) -> None:
         else:
             logger.info("Catalog database empty on startup; staying lazy.")
     except SQLAlchemyError as exc:
-        logger.warning(
-            "Catalog warm-up skipped (database query failed): %s", exc
-        )
+        logger.warning("Catalog warm-up skipped (database query failed): %s", exc)

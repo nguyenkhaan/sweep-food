@@ -64,9 +64,7 @@ UNIT_MULTIPLIERS: dict[str, float] = {
 }
 
 
-def parse_spoken_quantity_grams(
-    segment: str, food_name: str
-) -> tuple[float, bool]:
+def parse_spoken_quantity_grams(segment: str, food_name: str) -> tuple[float, bool]:
     """Extracts numeric weight from spoken context around the food item.
 
     Returns:

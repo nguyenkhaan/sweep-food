@@ -4237,60 +4237,6 @@ abstract class AppL10n {
   /// **'Tinh bột ≤ 20g / suất'**
   String get healthCondKetoLowCarbDesc;
 
-  /// No description provided for @healthCondKidneyStone.
-  ///
-  /// In vi, this message translates to:
-  /// **'Người sỏi thận'**
-  String get healthCondKidneyStone;
-
-  /// No description provided for @healthCondKidneyStoneDesc.
-  ///
-  /// In vi, this message translates to:
-  /// **'Hạn chế oxalat cao, giảm mặn và nội tạng'**
-  String get healthCondKidneyStoneDesc;
-
-  /// No description provided for @chipAdaptableDish.
-  ///
-  /// In vi, this message translates to:
-  /// **'Có thể điều chỉnh'**
-  String get chipAdaptableDish;
-
-  /// No description provided for @adaptationCardTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Hướng dẫn điều chỉnh món cho bạn'**
-  String get adaptationCardTitle;
-
-  /// No description provided for @adaptationCardReadOnlyHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.'**
-  String get adaptationCardReadOnlyHint;
-
-  /// No description provided for @adaptationActionReduce.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giảm'**
-  String get adaptationActionReduce;
-
-  /// No description provided for @adaptationActionSubstitute.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thay thế'**
-  String get adaptationActionSubstitute;
-
-  /// No description provided for @adaptationActionOmit.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bỏ'**
-  String get adaptationActionOmit;
-
-  /// No description provided for @adaptationActionNote.
-  ///
-  /// In vi, this message translates to:
-  /// **'Lưu ý'**
-  String get adaptationActionNote;
-
   /// No description provided for @allergyShellfish.
   ///
   /// In vi, this message translates to:
@@ -4864,7 +4810,7 @@ abstract class AppL10n {
   /// No description provided for @allergyUnverifiedWarning.
   ///
   /// In vi, this message translates to:
-  /// **'Lưu ý dị ứng: Công thức chỉ được kiểm tra theo thông tin hiện có, không bảo đảm an toàn. Kiểm tra kỹ nhãn, thành phần và nguy cơ tiếp xúc chéo trước khi mua hoặc ăn.'**
+  /// **'Lưu ý dị ứng: Chưa thể đảm bảo an toàn. Kiểm tra nhãn, thành phần và nguy cơ tiếp xúc chéo.'**
   String get allergyUnverifiedWarning;
 
   /// No description provided for @fridgeReviewTitle.
@@ -4897,257 +4843,17 @@ abstract class AppL10n {
   /// **'Dùng tên nhập tay'**
   String get fridgeReviewUseManual;
 
-  /// No description provided for @homeGreetingWithCount.
+  /// No description provided for @healthCondKidneyStone.
   ///
   /// In vi, this message translates to:
-  /// **'{greeting} · Kho có {count} món'**
-  String homeGreetingWithCount(String greeting, int count);
+  /// **'Người sỏi thận'**
+  String get healthCondKidneyStone;
 
-  /// No description provided for @homeNearExpiryTitle.
+  /// No description provided for @healthCondKidneyStoneDesc.
   ///
   /// In vi, this message translates to:
-  /// **'{count} món đến hạn trong 2 ngày'**
-  String homeNearExpiryTitle(int count);
-
-  /// No description provided for @homeNearExpiryExtra.
-  ///
-  /// In vi, this message translates to:
-  /// **' · +{count} món'**
-  String homeNearExpiryExtra(int count);
-
-  /// No description provided for @homeRescueNowCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Cứu ngay'**
-  String get homeRescueNowCta;
-
-  /// No description provided for @homeOpenPantryCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở kho ›'**
-  String get homeOpenPantryCta;
-
-  /// No description provided for @homeFindFromPantryCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Tìm món từ đồ sẵn có ›'**
-  String get homeFindFromPantryCta;
-
-  /// No description provided for @homeCookNowCountCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nấu ngay được {count} món từ đồ sẵn có ›'**
-  String homeCookNowCountCta(int count);
-
-  /// No description provided for @homeUpcomingMealTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bữa ăn sắp tới'**
-  String get homeUpcomingMealTitle;
-
-  /// No description provided for @homeFullWeekScheduleCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Lịch cả tuần'**
-  String get homeFullWeekScheduleCta;
-
-  /// No description provided for @homeMealMinutes.
-  ///
-  /// In vi, this message translates to:
-  /// **'{minutes} phút'**
-  String homeMealMinutes(int minutes);
-
-  /// No description provided for @homeMealServings.
-  ///
-  /// In vi, this message translates to:
-  /// **'{servings} phần'**
-  String homeMealServings(String servings);
-
-  /// No description provided for @homeMealUnscheduled.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bữa này chưa lên lịch'**
-  String get homeMealUnscheduled;
-
-  /// No description provided for @homeMealSelectedFallback.
-  ///
-  /// In vi, this message translates to:
-  /// **'Món đã chọn'**
-  String get homeMealSelectedFallback;
-
-  /// No description provided for @homeMealUnscheduledHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chọn món từ nguyên liệu trong kho'**
-  String get homeMealUnscheduledHint;
-
-  /// No description provided for @homeMealPickForSlotCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chọn món cho bữa {slot}'**
-  String homeMealPickForSlotCta(String slot);
-
-  /// No description provided for @homeMealViewRecipeAgainCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Xem lại công thức'**
-  String get homeMealViewRecipeAgainCta;
-
-  /// No description provided for @homeMealViewCookGuideCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Xem cách nấu'**
-  String get homeMealViewCookGuideCta;
-
-  /// No description provided for @homeWeeklyPlanTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kế hoạch tuần này'**
-  String get homeWeeklyPlanTitle;
-
-  /// No description provided for @homeWeeklyPlanSetupTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thiết lập thực đơn tuần'**
-  String get homeWeeklyPlanSetupTitle;
-
-  /// No description provided for @homeWeeklyPlanTargetSummary.
-  ///
-  /// In vi, this message translates to:
-  /// **'{kcal} kcal · {protein}g đạm/ngày'**
-  String homeWeeklyPlanTargetSummary(String kcal, int protein);
-
-  /// No description provided for @homeWeeklyPlanSetupHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Cá nhân hóa calo & ưu tiên đồ sắp hết hạn'**
-  String get homeWeeklyPlanSetupHint;
-
-  /// No description provided for @homeWeeklyPlanMealsUnit.
-  ///
-  /// In vi, this message translates to:
-  /// **'bữa'**
-  String get homeWeeklyPlanMealsUnit;
-
-  /// No description provided for @homeWeekDayShortMon.
-  ///
-  /// In vi, this message translates to:
-  /// **'T2'**
-  String get homeWeekDayShortMon;
-
-  /// No description provided for @homeWeekDayShortTue.
-  ///
-  /// In vi, this message translates to:
-  /// **'T3'**
-  String get homeWeekDayShortTue;
-
-  /// No description provided for @homeWeekDayShortWed.
-  ///
-  /// In vi, this message translates to:
-  /// **'T4'**
-  String get homeWeekDayShortWed;
-
-  /// No description provided for @homeWeekDayShortThu.
-  ///
-  /// In vi, this message translates to:
-  /// **'T5'**
-  String get homeWeekDayShortThu;
-
-  /// No description provided for @homeWeekDayShortFri.
-  ///
-  /// In vi, this message translates to:
-  /// **'T6'**
-  String get homeWeekDayShortFri;
-
-  /// No description provided for @homeWeekDayShortSat.
-  ///
-  /// In vi, this message translates to:
-  /// **'T7'**
-  String get homeWeekDayShortSat;
-
-  /// No description provided for @homeWeekDayShortSun.
-  ///
-  /// In vi, this message translates to:
-  /// **'CN'**
-  String get homeWeekDayShortSun;
-
-  /// No description provided for @homeWeekDotSemantic.
-  ///
-  /// In vi, this message translates to:
-  /// **'{day}, {todayPrefix}{status}'**
-  String homeWeekDotSemantic(String day, String todayPrefix, String status);
-
-  /// No description provided for @homeWeekDotTodayPrefix.
-  ///
-  /// In vi, this message translates to:
-  /// **'hôm nay, '**
-  String get homeWeekDotTodayPrefix;
-
-  /// No description provided for @homeWeekDotCooked.
-  ///
-  /// In vi, this message translates to:
-  /// **'đã nấu'**
-  String get homeWeekDotCooked;
-
-  /// No description provided for @homeWeekDotNotCooked.
-  ///
-  /// In vi, this message translates to:
-  /// **'chưa nấu'**
-  String get homeWeekDotNotCooked;
-
-  /// No description provided for @homeRescueLogTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nhật ký giải cứu'**
-  String get homeRescueLogTitle;
-
-  /// No description provided for @homeDetailsCta.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chi tiết ›'**
-  String get homeDetailsCta;
-
-  /// No description provided for @homeMonthLabel.
-  ///
-  /// In vi, this message translates to:
-  /// **'Tháng {month}'**
-  String homeMonthLabel(int month);
-
-  /// No description provided for @homeReportUnavailable.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không thể tải báo cáo lúc này.'**
-  String get homeReportUnavailable;
-
-  /// No description provided for @homeReportEmptyHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Dùng nguyên liệu sắp hạn để bắt đầu ghi nhận thành tích tháng này.'**
-  String get homeReportEmptyHint;
-
-  /// No description provided for @homeRescueSavedLabel.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã cứu'**
-  String get homeRescueSavedLabel;
-
-  /// No description provided for @homeRescueOnTimeLabel.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kịp hạn'**
-  String get homeRescueOnTimeLabel;
-
-  /// No description provided for @homeRescueItemsLabel.
-  ///
-  /// In vi, this message translates to:
-  /// **'Món đã cứu'**
-  String get homeRescueItemsLabel;
-
-  /// No description provided for @homeRescueItemsValue.
-  ///
-  /// In vi, this message translates to:
-  /// **'{count} món'**
-  String homeRescueItemsValue(int count);
+  /// **'Hạn chế oxalat cao, giảm mặn và nội tạng'**
+  String get healthCondKidneyStoneDesc;
 
   /// No description provided for @persBackSemantics.
   ///
@@ -5677,6 +5383,78 @@ abstract class AppL10n {
   /// **'Mục này chỉ điều chỉnh sở thích — không thay thế cài đặt Dị ứng an toàn.'**
   String get persTasteNotAllergyNote;
 
+  /// No description provided for @persIngredientScallion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành lá'**
+  String get persIngredientScallion;
+
+  /// No description provided for @persIngredientCilantro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rau mùi'**
+  String get persIngredientCilantro;
+
+  /// No description provided for @persIngredientMushroom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nấm'**
+  String get persIngredientMushroom;
+
+  /// No description provided for @persIngredientTofu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậu phụ'**
+  String get persIngredientTofu;
+
+  /// No description provided for @persIngredientChili.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ớt cay'**
+  String get persIngredientChili;
+
+  /// No description provided for @persIngredientBitterMelon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khổ qua'**
+  String get persIngredientBitterMelon;
+
+  /// No description provided for @persIngredientChicken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt gà'**
+  String get persIngredientChicken;
+
+  /// No description provided for @persIngredientBeef.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt bò'**
+  String get persIngredientBeef;
+
+  /// No description provided for @persIngredientPork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thịt heo'**
+  String get persIngredientPork;
+
+  /// No description provided for @persIngredientShrimp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tôm'**
+  String get persIngredientShrimp;
+
+  /// No description provided for @persIngredientEgg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trứng'**
+  String get persIngredientEgg;
+
+  /// No description provided for @persIngredientSweetPotato.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoai lang'**
+  String get persIngredientSweetPotato;
+
   /// No description provided for @persScheduleTitle.
   ///
   /// In vi, this message translates to:
@@ -5808,6 +5586,54 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.'**
   String get persRepeatSubtitle;
+
+  /// No description provided for @scoreCoreCoverage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ phủ nguyên liệu chính'**
+  String get scoreCoreCoverage;
+
+  /// No description provided for @scoreSecondaryCoverage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ phủ nguyên liệu phụ'**
+  String get scoreSecondaryCoverage;
+
+  /// No description provided for @adaptationCardTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng dẫn điều chỉnh món cho bạn'**
+  String get adaptationCardTitle;
+
+  /// No description provided for @adaptationCardReadOnlyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ mang tính hướng dẫn nấu ăn — định lượng nguyên liệu trong tủ lạnh và danh sách mua sắm giữ nguyên.'**
+  String get adaptationCardReadOnlyHint;
+
+  /// No description provided for @adaptationActionReduce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm'**
+  String get adaptationActionReduce;
+
+  /// No description provided for @adaptationActionSubstitute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay thế'**
+  String get adaptationActionSubstitute;
+
+  /// No description provided for @adaptationActionOmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get adaptationActionOmit;
+
+  /// No description provided for @adaptationActionNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý'**
+  String get adaptationActionNote;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

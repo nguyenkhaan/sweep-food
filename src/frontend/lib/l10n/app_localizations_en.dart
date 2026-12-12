@@ -2347,35 +2347,6 @@ class AppL10nEn extends AppL10n {
   String get healthCondKetoLowCarbDesc => 'Carbs ≤ 20g / serving';
 
   @override
-  String get healthCondKidneyStone => 'Kidney stone';
-
-  @override
-  String get healthCondKidneyStoneDesc =>
-      'Limit high-oxalate foods, excess sodium, and organ meats';
-
-  @override
-  String get chipAdaptableDish => 'Adaptable';
-
-  @override
-  String get adaptationCardTitle => 'Culinary adaptation guide';
-
-  @override
-  String get adaptationCardReadOnlyHint =>
-      'Cooking guidance only — pantry deduction and shopping quantities remain unchanged.';
-
-  @override
-  String get adaptationActionReduce => 'Reduce';
-
-  @override
-  String get adaptationActionSubstitute => 'Substitute';
-
-  @override
-  String get adaptationActionOmit => 'Omit';
-
-  @override
-  String get adaptationActionNote => 'Note';
-
-  @override
   String get allergyShellfish => 'Shellfish';
 
   @override
@@ -2704,7 +2675,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get allergyUnverifiedWarning =>
-      'Allergy warning: Recipes are checked only against available information and are not guaranteed safe. Check product labels, ingredients and cross-contact before buying or eating.';
+      'Allergy warning: Safety cannot be guaranteed. Check labels, ingredients and cross-contact risks.';
 
   @override
   String get fridgeReviewTitle => 'Review ingredients';
@@ -2724,155 +2695,11 @@ class AppL10nEn extends AppL10n {
   String get fridgeReviewUseManual => 'Use this name manually';
 
   @override
-  String homeGreetingWithCount(String greeting, int count) {
-    return '$greeting · $count items in pantry';
-  }
+  String get healthCondKidneyStone => 'Kidney stone';
 
   @override
-  String homeNearExpiryTitle(int count) {
-    return '$count items expiring within 2 days';
-  }
-
-  @override
-  String homeNearExpiryExtra(int count) {
-    return ' · +$count more';
-  }
-
-  @override
-  String get homeRescueNowCta => 'Rescue now';
-
-  @override
-  String get homeOpenPantryCta => 'Open pantry ›';
-
-  @override
-  String get homeFindFromPantryCta => 'Find dishes from your pantry ›';
-
-  @override
-  String homeCookNowCountCta(int count) {
-    return 'Cook $count dishes now from your pantry ›';
-  }
-
-  @override
-  String get homeUpcomingMealTitle => 'Upcoming meal';
-
-  @override
-  String get homeFullWeekScheduleCta => 'Full week';
-
-  @override
-  String homeMealMinutes(int minutes) {
-    return '$minutes min';
-  }
-
-  @override
-  String homeMealServings(String servings) {
-    return '$servings servings';
-  }
-
-  @override
-  String get homeMealUnscheduled => 'Not scheduled yet';
-
-  @override
-  String get homeMealSelectedFallback => 'Selected dish';
-
-  @override
-  String get homeMealUnscheduledHint =>
-      'Pick a dish from your pantry ingredients';
-
-  @override
-  String homeMealPickForSlotCta(String slot) {
-    return 'Pick a dish for $slot';
-  }
-
-  @override
-  String get homeMealViewRecipeAgainCta => 'View recipe again';
-
-  @override
-  String get homeMealViewCookGuideCta => 'View cooking guide';
-
-  @override
-  String get homeWeeklyPlanTitle => 'This week\'s plan';
-
-  @override
-  String get homeWeeklyPlanSetupTitle => 'Set up weekly meal plan';
-
-  @override
-  String homeWeeklyPlanTargetSummary(String kcal, int protein) {
-    return '$kcal kcal · ${protein}g protein/day';
-  }
-
-  @override
-  String get homeWeeklyPlanSetupHint =>
-      'Personalize calories & prioritize near-expiry items';
-
-  @override
-  String get homeWeeklyPlanMealsUnit => 'meals';
-
-  @override
-  String get homeWeekDayShortMon => 'Mon';
-
-  @override
-  String get homeWeekDayShortTue => 'Tue';
-
-  @override
-  String get homeWeekDayShortWed => 'Wed';
-
-  @override
-  String get homeWeekDayShortThu => 'Thu';
-
-  @override
-  String get homeWeekDayShortFri => 'Fri';
-
-  @override
-  String get homeWeekDayShortSat => 'Sat';
-
-  @override
-  String get homeWeekDayShortSun => 'Sun';
-
-  @override
-  String homeWeekDotSemantic(String day, String todayPrefix, String status) {
-    return '$day, $todayPrefix$status';
-  }
-
-  @override
-  String get homeWeekDotTodayPrefix => 'today, ';
-
-  @override
-  String get homeWeekDotCooked => 'cooked';
-
-  @override
-  String get homeWeekDotNotCooked => 'not cooked';
-
-  @override
-  String get homeRescueLogTitle => 'Rescue log';
-
-  @override
-  String get homeDetailsCta => 'Details ›';
-
-  @override
-  String homeMonthLabel(int month) {
-    return 'Month $month';
-  }
-
-  @override
-  String get homeReportUnavailable => 'Unable to load report right now.';
-
-  @override
-  String get homeReportEmptyHint =>
-      'Use near-expiry ingredients to start tracking this month\'s impact.';
-
-  @override
-  String get homeRescueSavedLabel => 'Saved';
-
-  @override
-  String get homeRescueOnTimeLabel => 'On time';
-
-  @override
-  String get homeRescueItemsLabel => 'Items saved';
-
-  @override
-  String homeRescueItemsValue(int count) {
-    return '$count items';
-  }
+  String get healthCondKidneyStoneDesc =>
+      'Limit high-oxalate foods, excess sodium, and organ meats';
 
   @override
   String get persBackSemantics => 'Back';
@@ -3178,6 +3005,42 @@ class AppL10nEn extends AppL10n {
       'This only tunes taste preferences — it does not replace safety Allergy settings.';
 
   @override
+  String get persIngredientScallion => 'Scallion';
+
+  @override
+  String get persIngredientCilantro => 'Cilantro';
+
+  @override
+  String get persIngredientMushroom => 'Mushroom';
+
+  @override
+  String get persIngredientTofu => 'Tofu';
+
+  @override
+  String get persIngredientChili => 'Chili';
+
+  @override
+  String get persIngredientBitterMelon => 'Bitter melon';
+
+  @override
+  String get persIngredientChicken => 'Chicken';
+
+  @override
+  String get persIngredientBeef => 'Beef';
+
+  @override
+  String get persIngredientPork => 'Pork';
+
+  @override
+  String get persIngredientShrimp => 'Shrimp';
+
+  @override
+  String get persIngredientEgg => 'Egg';
+
+  @override
+  String get persIngredientSweetPotato => 'Sweet potato';
+
+  @override
   String get persScheduleTitle => 'Which meals and days to plan?';
 
   @override
@@ -3245,4 +3108,29 @@ class AppL10nEn extends AppL10n {
   @override
   String get persRepeatSubtitle =>
       'Cooking once for 2–3 meals saves time, while some prefer constant variety.';
+
+  @override
+  String get scoreCoreCoverage => 'Main ingredient coverage';
+
+  @override
+  String get scoreSecondaryCoverage => 'Secondary ingredient coverage';
+
+  @override
+  String get adaptationCardTitle => 'Culinary adaptation guide';
+
+  @override
+  String get adaptationCardReadOnlyHint =>
+      'Cooking guidance only — pantry deduction and shopping quantities remain unchanged.';
+
+  @override
+  String get adaptationActionReduce => 'Reduce';
+
+  @override
+  String get adaptationActionSubstitute => 'Substitute';
+
+  @override
+  String get adaptationActionOmit => 'Omit';
+
+  @override
+  String get adaptationActionNote => 'Note';
 }

@@ -161,7 +161,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Đã mua (2)'), findsOneWidget);
+      expect(find.text('ĐÃ MUA'), findsOneWidget);
       await tester.tap(find.text('Chuyển 2 món đã mua vào Kho'));
       await tester.pumpAndSettle();
       final chicken = find.byKey(const ValueKey('item-1'));

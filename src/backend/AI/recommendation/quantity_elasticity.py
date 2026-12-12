@@ -32,7 +32,9 @@ def determine_elasticity_profile(cleaned_name: str, role: str) -> str:
     n = cleaned_name.strip().lower()
 
     # 1. Baking agents / structure critical
-    if any(k in n for k in ("bột nở", "men nở", "baking powder", "gelatin", "men bánh")):
+    if any(
+        k in n for k in ("bột nở", "men nở", "baking powder", "gelatin", "men bánh")
+    ):
         return ElasticityProfile.VERY_LOW
 
     # 2. Flour / Starches

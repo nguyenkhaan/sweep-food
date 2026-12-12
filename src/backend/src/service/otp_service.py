@@ -48,8 +48,12 @@ class OTPStore(Protocol):
 
     @abstractmethod
     async def compare_and_update(
-        self, key: str, expected: str, replacement: str | None,
-        cooldown_key: str | None = None, cooldown_seconds: int = 0,
+        self,
+        key: str,
+        expected: str,
+        replacement: str | None,
+        cooldown_key: str | None = None,
+        cooldown_seconds: int = 0,
     ) -> bool:
         """Atomically update a matching value while preserving its TTL."""
         raise NotImplementedError

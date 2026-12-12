@@ -1141,5 +1141,19 @@
   "persToday": "Hôm nay",
   "persTomorrow": "Ngày mai",
   "persRepeatTitle": "Bạn thoải mái ăn lặp món tới mức nào?",
-  "persRepeatSubtitle": "Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục."
+  "persRepeatSubtitle": "Nấu một lần ăn 2–3 bữa giúp tiết kiệm thời gian bếp núc, nhưng có người lại thích đổi món liên tục.",
+  "scoreCoreCoverage": "Độ phủ nguyên liệu chính",
+  "scoreSecondaryCoverage": "Độ phủ nguyên liệu phụ",
+  "persIngredientScallion": "Hành lá",
+  "persIngredientCilantro": "Rau mùi",
+  "persIngredientMushroom": "Nấm",
+  "persIngredientTofu": "Đậu phụ",
+  "persIngredientChili": "Ớt cay",
+  "persIngredientBitterMelon": "Khổ qua",
+  "persIngredientChicken": "Thịt gà",
+  "persIngredientBeef": "Thịt bò",
+  "persIngredientPork": "Thịt heo",
+  "persIngredientShrimp": "Tôm",
+  "persIngredientEgg": "Trứng",
+  "persIngredientSweetPotato": "Khoai lang"
 }

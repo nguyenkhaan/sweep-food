@@ -84,15 +84,7 @@ async def test_openai_client_retry_429_with_backoff() -> None:
             )
         return httpx.Response(
             200,
-            json={
-                "choices": [
-                    {
-                        "message": {
-                            "content": json.dumps({"retried": True})
-                        }
-                    }
-                ]
-            },
+            json={"choices": [{"message": {"content": json.dumps({"retried": True})}}]},
         )
 
     mock_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -113,6 +105,7 @@ async def test_openai_client_retry_429_with_backoff() -> None:
 @pytest.mark.anyio
 async def test_openai_client_timeout_mapping() -> None:
     """OpenAIClient maps httpx.TimeoutException to ExtractionTimeoutError."""
+
     def timeout_handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("Read timed out", request=request)
 
@@ -136,7 +129,9 @@ async def test_openai_client_error_mappings() -> None:
     """OpenAIClient maps HTTP 503 to ExtractionUnavailableError and 500 to ExtractionBadResponseError."""
     # 503
     mock_client_503 = httpx.AsyncClient(
-        transport=httpx.MockTransport(lambda req: httpx.Response(503, text="Unavailable"))
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(503, text="Unavailable")
+        )
     )
     client_503 = OpenAIClient(
         api_key="sk-test",
@@ -145,11 +140,15 @@ async def test_openai_client_error_mappings() -> None:
         http_client=mock_client_503,
     )
     with pytest.raises(ExtractionUnavailableError):
-        await client_503.create_chat_completion_json(messages=[{"role": "user", "content": "hi"}])
+        await client_503.create_chat_completion_json(
+            messages=[{"role": "user", "content": "hi"}]
+        )
 
     # 500
     mock_client_500 = httpx.AsyncClient(
-        transport=httpx.MockTransport(lambda req: httpx.Response(500, text="Internal Error"))
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(500, text="Internal Error")
+        )
     )
     client_500 = OpenAIClient(
         api_key="sk-test",
@@ -158,7 +157,9 @@ async def test_openai_client_error_mappings() -> None:
         http_client=mock_client_500,
     )
     with pytest.raises(ExtractionBadResponseError):
-        await client_500.create_chat_completion_json(messages=[{"role": "user", "content": "hi"}])
+        await client_500.create_chat_completion_json(
+            messages=[{"role": "user", "content": "hi"}]
+        )
 
 
 def test_smart_parser_tiers_1_2_4_reference_sentences() -> None:
@@ -176,7 +177,10 @@ def test_smart_parser_tiers_1_2_4_reference_sentences() -> None:
 
     # Item 1: Thịt ba rọi -> resolved to Thịt ba chỉ
     item_pork = items[0]
-    assert "thịt ba chỉ" in item_pork["name"].lower() or "ba chỉ" in item_pork["name"].lower()
+    assert (
+        "thịt ba chỉ" in item_pork["name"].lower()
+        or "ba chỉ" in item_pork["name"].lower()
+    )
     assert item_pork["code"] == "7018"
     assert item_pork["quantity_g"] == 500.0
     assert item_pork["storage_mode"] == "fridge_2_4c"
@@ -315,7 +319,15 @@ async def test_smart_parser_llm_tier_graceful_degradation(error_mode: str) -> No
         else:  # missing_key
             return httpx.Response(
                 200,
-                json={"choices": [{"message": {"content": json.dumps({"unexpected": "structure"})}}]},
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps({"unexpected": "structure"})
+                            }
+                        }
+                    ]
+                },
             )
 
     mock_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -337,7 +349,10 @@ async def test_smart_parser_llm_tier_graceful_degradation(error_mode: str) -> No
 
     # Fallback to Tier 4 produces valid, sane extracted items without raising
     assert len(items) == 2
-    assert "thịt ba chỉ" in items[0]["name"].lower() or "ba chỉ" in items[0]["name"].lower()
+    assert (
+        "thịt ba chỉ" in items[0]["name"].lower()
+        or "ba chỉ" in items[0]["name"].lower()
+    )
     assert items[0]["quantity_g"] == 500.0
     assert items[0]["hours_to_expire"] > 0
     assert "cà chua" in items[1]["name"].lower()

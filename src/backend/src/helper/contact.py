@@ -7,6 +7,8 @@ from pydantic import AfterValidator, Field
 
 _PHONE_E164_PATTERN = re.compile(r"^\+[1-9][0-9]{7,14}$")
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 def is_e164_phone(value: str) -> bool:
     return _PHONE_E164_PATTERN.fullmatch(value) is not None
 

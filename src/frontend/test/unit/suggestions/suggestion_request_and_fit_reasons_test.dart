@@ -4,6 +4,53 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_reques
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 
 void main() {
+  test('parses every cooking adaptation from the recommendation', () {
+    final dto = RecommendationItemDto.fromJson({
+      'recipe_id': 'r1',
+      'recipe_name': 'Canh',
+      'adaptations': [
+        {
+          'restriction': 'nguoi_soi_than',
+          'action': 'REDUCE',
+          'ingredient_name': 'bột ngọt',
+          'suggested_display': 'Dùng ít bột ngọt.',
+          'suggested_display_en': 'Use less MSG.',
+        },
+        {
+          'restriction': 'nguoi_soi_than',
+          'action': 'REDUCE',
+          'ingredient_name': 'hạt nêm',
+          'suggested_display': 'Dùng ít hạt nêm.',
+          'suggested_display_en': 'Use less seasoning.',
+        },
+      ],
+    });
+    expect(dto.adaptations.map((a) => a.ingredientName), ['bột ngọt', 'hạt nêm']);
+    expect(dto.adaptations.first.action, 'reduce');
+    expect(dto.adaptations.last.guidanceVi, 'Dùng ít hạt nêm.');
+  });
+
+  test('parses legacy cooking adaptation fields and personalization tier', () {
+    final dto = RecommendationItemDto.fromJson({
+      'recipe_id': 'r2',
+      'recipe_name': 'Canh',
+      'personalization_tier': 'ADAPTABLE',
+      'adaptations': [
+        {
+          'condition': 'nguoi_soi_than',
+          'action': 'reduce',
+          'ingredient_name': 'muối',
+          'guidance_vi': 'Nêm nhạt hơn.',
+          'guidance_en': 'Use less salt.',
+        },
+      ],
+    });
+
+    expect(dto.personalizationTier, 'ADAPTABLE');
+    expect(dto.adaptations.single.condition, 'nguoi_soi_than');
+    expect(dto.adaptations.single.guidanceEn, 'Use less salt.');
+  });
+
   test('recommendation uses scaled nutrition instead of recipe defaults', () {
     final dto = RecommendationItemDto.fromJson({
       'recipe_id': 'r1',

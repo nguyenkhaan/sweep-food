@@ -273,8 +273,10 @@ class NotificationService:
         """Merge and persist notification preferences inside `users.preferences`."""
         try:
             result = await self.db_session.execute(
-                select(UserModel).where(UserModel.id == user_id)
-                .with_for_update().execution_options(populate_existing=True),
+                select(UserModel)
+                .where(UserModel.id == user_id)
+                .with_for_update()
+                .execution_options(populate_existing=True),
             )
             user = result.scalar_one_or_none()
             if user is None:

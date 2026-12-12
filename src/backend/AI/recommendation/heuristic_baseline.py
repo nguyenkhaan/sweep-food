@@ -44,7 +44,8 @@ def compute_domain_heuristic_score(
                 continue
             first_qty, second_qty = current.get("quantity_g"), item.get("quantity_g")
             current["quantity_g"] = (
-                None if first_qty is None or second_qty is None
+                None
+                if first_qty is None or second_qty is None
                 else float(first_qty) + float(second_qty)
             )
             first_hours = current.get("hours_to_expire")
@@ -52,8 +53,12 @@ def compute_domain_heuristic_score(
             if first_hours is None:
                 current["hours_to_expire"] = second_hours
             elif second_hours is not None:
-                current["hours_to_expire"] = min(float(first_hours), float(second_hours))
-            current["is_staple"] = bool(current.get("is_staple")) and bool(item.get("is_staple"))
+                current["hours_to_expire"] = min(
+                    float(first_hours), float(second_hours)
+                )
+            current["is_staple"] = bool(current.get("is_staple")) and bool(
+                item.get("is_staple")
+            )
 
     elastic_scores: list[float] = []
     missing_core_count = 0
@@ -76,7 +81,10 @@ def compute_domain_heuristic_score(
 
         if role != IngredientRole.STAPLE_SPICE:
             elastic_scores.append(el["elastic_score"])
-            if not el["usable"] and role in (IngredientRole.CORE_PROTEIN, IngredientRole.CORE_PRODUCE):
+            if not el["usable"] and role in (
+                IngredientRole.CORE_PROTEIN,
+                IngredientRole.CORE_PRODUCE,
+            ):
                 missing_core_count += 1
 
         if p_item and not p_item.get("is_staple", False):

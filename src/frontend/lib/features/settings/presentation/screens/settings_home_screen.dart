@@ -1,64 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sweepfood/app/locale_controller.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
-import 'package:sweepfood/app/theme/app_typography.dart';
-import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/app/theme/theme_mode_controller.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
-import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/core/widgets/app_dialog.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/auth/presentation/widgets/kitchen_avatar.dart';
-import 'package:sweepfood/features/cooking/presentation/controllers/cooking_history_controller.dart';
-import 'package:sweepfood/features/favorites/presentation/controllers/favorite_menus_controller.dart';
-import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
-import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
-import 'package:sweepfood/features/reports/data/repositories/report_repository_impl.dart';
-import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/rating_dialog.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/settings_group.dart';
-import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
-final _monthlyRescueProvider =
-    FutureProvider.autoDispose<WasteReductionSummary>((ref) async {
-      final result = await ref
-          .watch(reportRepositoryProvider)
-          .wasteReduction(ReportPeriod.month);
-      return result.valueOrThrow;
-    });
-
-final _packageInfoProvider = FutureProvider<PackageInfo>(
-  (ref) => PackageInfo.fromPlatform(),
-);
-
-/// The user's kitchen identity, impact, shortcuts and settings.
+/// P-01 Cá nhân (Concept B · Format 1: Emerald Identity Hero + 2×2 Kitchen
+/// Bento Shortcuts + Grouped Settings with 100% Lucide icons).
 class SettingsHomeScreen extends ConsumerWidget {
   const SettingsHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final vi = Localizations.localeOf(context).languageCode == 'vi';
     final sweep = context.sweep;
+    final cs = context.colors;
     final user = ref.watch(sessionControllerProvider).asData?.value?.user;
     final langCode = ref.watch(localeControllerProvider).languageCode;
     final themeMode = ref.watch(themeModeControllerProvider);
-    final rescue = ref.watch(_monthlyRescueProvider).asData?.value;
-    final plan = ref.watch(mealPlanControllerProvider).asData?.value;
-    final profile = ref.watch(personalizationControllerProvider).mealPlan;
-    final recipes = ref.watch(favoriteRecipesControllerProvider).asData?.value;
-    final menus = ref.watch(favoriteMenusControllerProvider).asData?.value;
-    final history = ref.watch(cookingHistoryControllerProvider).asData?.value;
-    final version = ref.watch(_packageInfoProvider).asData?.value;
 
     final progress = FoodSetupProgress.fromPreferences(user?.rawPreferences ?? const {});
     final configured = progress == FoodSetupProgress.complete;
@@ -69,9 +40,19 @@ class SettingsHomeScreen extends ConsumerWidget {
           user.nutritionProfile.householdSize, user.nutritionProfile.diet.label(l10n)),
     };
 
-    return EmeraldSystemOverlay(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: cs.surfaceContainerLowest,
+        systemNavigationBarIconBrightness:
+            Theme.of(context).brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
       child: Scaffold(
-        backgroundColor: context.homeCanvas,
+        backgroundColor: cs.surface,
         body: CustomScrollView(
           slivers: [
             SliverAppBar(
@@ -126,19 +107,18 @@ class SettingsHomeScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _ProfileEmeraldHero(
                 name: user?.name ?? '—',
-                subtitle: user?.email?.trim().isNotEmpty == true
-                    ? user!.email!
-                    : (vi ? 'Bếp gia đình' : 'Family kitchen'),
+                subtitle: dietSummary.isNotEmpty
+                    ? dietSummary
+                    : (user?.email ?? ''),
                 initials: user?.name ?? '',
                 onEdit: () => context.push(Routes.settingsProfile),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.sm),
+              padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, 96),
               sliver: SliverList.list(
                 children: [
-                  _RescueHero(summary: rescue),
-                  Gap.gapMd,
+                  // 2×2 Quick Kitchen Bento Shortcuts
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,32 +126,55 @@ class SettingsHomeScreen extends ConsumerWidget {
                         Expanded(
                           child: _KitchenBentoTile(
                             icon: AppIcons.calendar,
-                            title: vi ? 'Thực đơn' : 'Meal plan',
-                            subtitle:
-                                '${plan?.filledCount ?? '—'} / ${profile.completed ? profile.schedule.totalPlannedMeals : '—'}',
+                            iconBg: cs.primaryContainer,
+                            iconFg: cs.primary,
+                            title: l10n.mealPlanTitle,
+                            subtitle: Localizations.localeOf(context).languageCode == 'vi'
+                                ? 'Lên lịch bữa ăn' : 'Schedule meals',
                             onTap: () => context.push(Routes.mealPlan),
                           ),
                         ),
-                        const SizedBox(width: Gap.xs),
+                        const SizedBox(width: Gap.sm),
                         Expanded(
                           child: _KitchenBentoTile(
                             icon: AppIcons.heart,
-                            title: vi ? 'Đã lưu' : 'Saved',
-                            subtitle: recipes == null || menus == null
-                                ? '—'
-                                : '${recipes.length + menus.length}',
+                            iconBg: sweep.expired.bg,
+                            iconFg: sweep.expired.fg,
+                            title: l10n.favoritesTitle,
+                            subtitle: Localizations.localeOf(context).languageCode == 'vi'
+                                ? 'Món và thực đơn lưu' : 'Saved recipes and menus',
                             onTap: () => context.push(Routes.favorites),
                           ),
                         ),
-                        const SizedBox(width: Gap.xs),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Gap.sm),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Expanded(
                           child: _KitchenBentoTile(
                             icon: AppIcons.history,
-                            title: vi ? 'Đã nấu' : 'Cooked',
-                            subtitle: history == null
-                                ? '—'
-                                : '${history.length}',
+                            iconBg: sweep.soon.bg,
+                            iconFg: sweep.soon.fg,
+                            title: l10n.cookingHistoryTitle,
+                            subtitle: Localizations.localeOf(context).languageCode == 'vi'
+                                ? 'Các bữa đã nấu' : 'Meals cooked',
                             onTap: () => context.push(Routes.cookHistory),
+                          ),
+                        ),
+                        const SizedBox(width: Gap.sm),
+                        Expanded(
+                          child: _KitchenBentoTile(
+                            icon: AppIcons.leaf,
+                            iconBg: sweep.culinaryAccentBg,
+                            iconFg: sweep.culinaryAccent,
+                            title: l10n.reportsTitle,
+                            subtitle: Localizations.localeOf(context).languageCode == 'vi'
+                                ? 'Thống kê tiết kiệm' : 'Savings statistics',
+                            onTap: () => context.push(Routes.reports),
                           ),
                         ),
                       ],
@@ -179,15 +182,25 @@ class SettingsHomeScreen extends ConsumerWidget {
                   ),
                   Gap.gapLg,
                   SettingsGroup(
-                    label: vi ? 'Căn bếp & tài khoản' : 'Kitchen & account',
+                    label: l10n.settingsGroupAccount,
                     rows: [
                       SettingsRow(
                         icon: AppIcons.shield,
                         label: l10n.nutritionProfileTitle,
-                        trailing: dietSummary.isEmpty ? null : dietSummary,
-                        onTap: () => context.push(configured
-                            ? Routes.settingsNutritionProfile
-                            : Routes.settingsNutritionSetup),
+                        trailing:
+                            user == null ||
+                                user.nutritionProfile.activeConstraintCount > 0
+                            ? null
+                            : dietSummary,
+                        badge:
+                            user != null &&
+                                user.nutritionProfile.activeConstraintCount > 0
+                            ? l10n.nutritionProfileFilterBadge(
+                                user.nutritionProfile.activeConstraintCount,
+                              )
+                            : null,
+                        onTap: () =>
+                            context.push(configured ? Routes.settingsNutritionProfile : Routes.settingsNutritionSetup),
                       ),
                       SettingsRow(
                         icon: AppIcons.profile,
@@ -197,7 +210,7 @@ class SettingsHomeScreen extends ConsumerWidget {
                       SettingsRow(
                         icon: AppIcons.award,
                         label: l10n.settingsPlan,
-                        badge: l10n.settingsPremiumSoon,
+                        trailing: l10n.settingsPremiumSoon,
                         onTap: () => context.push(Routes.settingsSubscription),
                       ),
                     ],
@@ -232,6 +245,12 @@ class SettingsHomeScreen extends ConsumerWidget {
                         trailing: langCode == 'en' ? l10n.langEn : l10n.langVi,
                         onTap: () => context.push(Routes.settingsPreferences),
                       ),
+                    ],
+                  ),
+                  Gap.gapMd,
+                  SettingsGroup(
+                    label: l10n.settingsGroupOther,
+                    rows: [
                       SettingsRow(
                         icon: AppIcons.info,
                         label: l10n.settingsAboutData,
@@ -242,32 +261,14 @@ class SettingsHomeScreen extends ConsumerWidget {
                         label: l10n.aboutRateApp,
                         onTap: () => RatingDialog.show(context),
                       ),
+                      SettingsRow(
+                        icon: AppIcons.logOut,
+                        label: l10n.settingsSignOut,
+                        danger: true,
+                        onTap: () => _confirmSignOut(context, ref),
+                      ),
                     ],
                   ),
-                  Gap.gapMd,
-                  OutlinedButton.icon(
-                    onPressed: () => _confirmSignOut(context, ref),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      backgroundColor: context.homeCard,
-                      foregroundColor: context.colors.error,
-                      side: BorderSide(color: context.homeLine),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: Radii.brLg,
-                      ),
-                    ),
-                    icon: const Icon(AppIcons.logOut, size: 18),
-                    label: Text(l10n.settingsSignOut),
-                  ),
-                  if (version != null) ...[
-                    Gap.gapMd,
-                    Center(
-                      child: Text(
-                        '${vi ? "Phiên bản" : "Version"} ${version.version}',
-                        style: context.text.bodySmall,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -332,7 +333,7 @@ class _ProfileEmeraldHero extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    KitchenAvatar(name: initials, size: 52),
+                    KitchenAvatar(name: name, size: 54),
                     const SizedBox(width: Gap.sm + 4),
                     Expanded(
                       child: Column(
@@ -340,7 +341,8 @@ class _ProfileEmeraldHero extends StatelessWidget {
                         children: [
                           Text(
                             name,
-                            softWrap: true,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: context.text.titleLarge?.copyWith(
                               color: sweep.onHeroSurface,
                               fontWeight: FontWeight.w800,
@@ -350,7 +352,8 @@ class _ProfileEmeraldHero extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               subtitle,
-                              softWrap: true,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: context.text.bodySmall?.copyWith(
                                 color: sweep.onHeroMuted,
                               ),
@@ -379,158 +382,75 @@ class _ProfileEmeraldHero extends StatelessWidget {
   }
 }
 
-class _RescueHero extends StatelessWidget {
-  const _RescueHero({required this.summary});
-  final WasteReductionSummary? summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final mass = summary?.wasteAvoidedKg;
-    final locale = Localizations.localeOf(context).toString();
-    final massText = mass == null
-        ? '—'
-        : mass < 1
-        ? '${(mass * 1000).round()} g'
-        : '${NumberFormat('0.#', locale).format(mass)} kg';
-    return Material(
-      color: context.colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: Radii.brLg,
-        side: BorderSide(color: context.sweep.hairline),
-      ),
-      child: InkWell(
-        borderRadius: Radii.brLg,
-        onTap: () => context.push(Routes.reports),
-        child: Padding(
-          padding: Insets.card,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      locale.startsWith('vi')
-                          ? 'Dấu ấn căn bếp · Tháng ${DateTime.now().month}'
-                          : 'Kitchen impact · ${DateFormat.MMMM(locale).format(DateTime.now())}',
-                      style: context.text.titleSmall,
-                    ),
-                  ),
-                  Text(
-                    locale.startsWith('vi') ? 'Chi tiết ›' : 'Details ›',
-                    style: context.text.labelMedium,
-                  ),
-                ],
-              ),
-              Gap.gapSm,
-              if (mass == 0 && summary?.dishesCooked == 0)
-                Text(
-                  locale.startsWith('vi')
-                      ? 'Nấu món đầu tiên từ đồ sẵn có để ghi nhận dấu ấn căn bếp tháng này'
-                      : 'Cook with your pantry to start recording this month’s impact.',
-                )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _PassportMetric(
-                        value: massText,
-                        label: l10n.passportSavedMass,
-                      ),
-                    ),
-                    Expanded(
-                      child: _PassportMetric(
-                        value: summary?.onTimePercent == null
-                            ? '—'
-                            : '${summary!.onTimePercent}%',
-                        label: l10n.passportOnTime,
-                      ),
-                    ),
-                    Expanded(
-                      child: _PassportMetric(
-                        value: summary == null
-                            ? '—'
-                            : '${summary!.dishesCooked}',
-                        label: l10n.passportMeals,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PassportMetric extends StatelessWidget {
-  const _PassportMetric({required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(value, style: AppTypography.tabular(context.text.titleLarge)),
-      Text(label, style: context.text.bodySmall),
-    ],
-  );
-}
-
 class _KitchenBentoTile extends StatelessWidget {
   const _KitchenBentoTile({
     required this.icon,
+    required this.iconBg,
+    required this.iconFg,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
+
   final IconData icon;
+  final Color iconBg;
+  final Color iconFg;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainerLowest,
-    shape: RoundedRectangleBorder(
-      borderRadius: Radii.brLg,
-      side: BorderSide(color: context.sweep.hairline),
-    ),
-    child: InkWell(
-      borderRadius: Radii.brLg,
+  Widget build(BuildContext context) {
+    return TactileCard(
+      color: context.colors.surfaceContainerLowest,
+      borderColor: context.sweep.hairline,
+      boxShadow: Shadows.e1,
+      padding: const EdgeInsets.all(Gap.md - 2),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: context.homeBrand),
-                Gap.gapXxs,
-                Expanded(
-                  child: Text(
-                    subtitle,
-                    textAlign: TextAlign.end,
-                    style: AppTypography.tabular(context.text.titleSmall),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: Radii.brMd,
                 ),
-              ],
+                child: Icon(icon, size: 18, color: iconFg),
+              ),
+              const Spacer(),
+              Icon(
+                AppIcons.chevronRight,
+                size: 15,
+                color: context.sweep.textTertiary,
+              ),
+            ],
+          ),
+          const SizedBox(height: Gap.sm + 2),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.2,
             ),
-            Gap.gapSm,
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.titleSmall,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(
+              color: context.sweep.textTertiary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
@@ -42,10 +43,23 @@ class ShoppingListScreen extends ConsumerWidget {
     return EmeraldSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
+        floatingActionButton: currentList == null ? null : FloatingActionButton.extended(
+          heroTag: 'shopping_fab',
+          backgroundColor: sweep.ctaWarm,
+          foregroundColor: sweep.onCtaWarm,
+          shape: const RoundedRectangleBorder(borderRadius: Radii.brLg),
+          onPressed: () {
+            AppHaptics.light();
+            AddShoppingItemSheet.show(context);
+          },
+          icon: const Icon(AppIcons.add, size: 20),
+          label: Text(l10n.shoppingAddItem),
+        ),
         body: Column(
           children: [
             _ShoppingEmeraldHeader(
               bought: bought,
+              list: currentList,
               total: bought + needed.length,
               onOpenMealPlan: () => context.push(Routes.mealPlan),
             ),
@@ -97,9 +111,17 @@ class ShoppingListScreen extends ConsumerWidget {
                         Gap.lg,
                         Gap.sm,
                         Gap.lg,
-                        Gap.xl,
+                        96,
                       ),
                       children: [
+                        if (list.items.isEmpty)
+                          const EmptyState(
+                            illustrationAsset:
+                                'assets/illustrations/empty_shopping.svg',
+                            title: 'Danh sách đã sẵn sàng',
+                            message:
+                                'Thực đơn hiện không có nguyên liệu nào cần mua thêm. Dùng nút “Thêm món” để bổ sung thủ công.',
+                          ),
                         for (final aisle in MarketAisle.values)
                           if (needed.any((g) => g.aisle == aisle))
                             _CartSection(
@@ -110,14 +132,6 @@ class ShoppingListScreen extends ConsumerWidget {
                               onToggle: (g) => _select(context, ref, g),
                               onRemove: (g) => _removeGroup(context, ref, g),
                             ),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            onPressed: () => AddShoppingItemSheet.show(context),
-                            icon: const Icon(AppIcons.add),
-                            label: Text(l10n.shoppingAddItem),
-                          ),
-                        ),
                         if (stored.isNotEmpty)
                           _CartSection(
                             title: l10n.cartStocked,
@@ -257,7 +271,6 @@ class _CartSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = '$title (${groups.length})';
     final children = [
       for (final group in groups) ...[
         if (group != groups.first)
@@ -272,141 +285,329 @@ class _CartSection extends StatelessWidget {
         ),
       ],
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-      child: Material(
-        color: context.colors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: Radii.brLg,
-          side: BorderSide(color: context.sweep.hairline),
+    if (collapsible) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Gap.md),
+        child: Material(
+          color: context.colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brXl,
+            side: BorderSide(color: context.sweep.hairline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            key: PageStorageKey(title),
+            title: Text('$title (${groups.length})'),
+            children: children,
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: collapsible
-            ? ExpansionTile(
-                key: PageStorageKey(title),
-                title: Text(label),
-                children: children,
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      Gap.md,
-                      Gap.md,
-                      Gap.md,
-                      Gap.xs,
-                    ),
-                    child: Row(
-                      children: [
-                        if (groups.first.section == ShoppingSection.needed) ...[
-                          Icon(
-                            AppIcons.forCategory(
-                              title,
-                              fallbackName: groups.first.item.name,
-                            ),
-                            size: 18,
-                            color: context.colors.primary,
-                          ),
-                          Gap.gapXs,
-                        ],
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: context.text.labelLarge?.copyWith(
-                              color: context.sweep.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, Gap.md + 2, 2, Gap.xs + 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  style: context.text.labelSmall?.copyWith(
+                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w800,
+                    color: context.sweep.textTertiary,
                   ),
-                  ...children,
-                ],
+                ),
               ),
-      ),
+              Text(
+                '${groups.length} món',
+                style: context.text.labelSmall?.copyWith(
+                  letterSpacing: 0,
+                  color: context.sweep.textTertiary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Material(
+          color: context.colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brXl,
+            side: BorderSide(color: context.sweep.hairline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        ),
+      ],
     );
   }
 }
 
 class _ShoppingEmeraldHeader extends StatelessWidget {
-  const _ShoppingEmeraldHeader({
-    required this.onOpenMealPlan,
-    required this.bought,
-    required this.total,
-  });
+  const _ShoppingEmeraldHeader({required this.onOpenMealPlan, required this.bought, required this.total, this.list});
+
   final int bought, total;
 
+  final ShoppingList? list;
   final VoidCallback onOpenMealPlan;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
-    return ColoredBox(
-      color: sweep.heroSurface,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            Gap.lg,
-            Gap.xs,
-            Gap.md,
-            Gap.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.shoppingTitle,
-                      style: context.text.titleLarge?.copyWith(
-                        color: sweep.onHeroSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.mealPlanTitle,
-                    onPressed: onOpenMealPlan,
-                    icon: Icon(AppIcons.calendar, color: sweep.onHeroMuted),
-                  ),
-                ],
+    final cs = context.colors;
+
+    final hasItems = total > 0;
+    final totalItems = total;
+    final boughtItems = bought;
+    final allDone = hasItems && boughtItems >= totalItems;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final progress = totalItems == 0
+        ? 0.0
+        : (boughtItems / totalItems).clamp(0.0, 1.0);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: sweep.heroSurface),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.lg,
+                Gap.sm,
+                Gap.lg,
+                Gap.md,
               ),
-              if (total > 0)
-                Row(
-                  children: [
-                    Text(
-                      l10n.shoppingProgressLabel(bought, total),
-                      style: context.text.labelMedium?.copyWith(
-                        color: sweep.onHeroSurface,
-                      ),
-                    ),
-                    Gap.gapSm,
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: bought / total,
-                        borderRadius: Radii.brSm,
-                        color: sweep.onHeroSurface,
-                        backgroundColor: sweep.heroSurfaceElevated,
-                      ),
-                    ),
-                    Gap.gapSm,
-                    Text(
-                      '${(100 * bought / total).round()}%',
-                      style: AppTypography.tabular(
-                        context.text.labelMedium?.copyWith(
-                          color: sweep.onHeroMuted,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.shoppingTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.headlineSmall?.copyWith(
+                                color: sweep.onHeroSurface,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (list?.sourceLabel != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                list!.sourceLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: sweep.onHeroMuted,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: Gap.sm),
+                      Tooltip(
+                        message: l10n.mealPlanTitle,
+                        child: Material(
+                          color: sweep.heroSurfaceElevated,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: Radii.brMd,
+                            side: BorderSide(
+                              color: sweep.onHeroSurface.withValues(
+                                alpha: 0.14,
+                              ),
+                            ),
+                          ),
+                          child: InkWell(
+                            borderRadius: Radii.brMd,
+                            onTap: () {
+                              AppHaptics.selection();
+                              onOpenMealPlan();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.sm + 2,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    AppIcons.calendar,
+                                    size: 16,
+                                    color: sweep.onHeroMuted,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Thực đơn',
+                                    style: context.text.labelSmall?.copyWith(
+                                      letterSpacing: 0,
+                                      color: sweep.onHeroSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (hasItems) ...[
+                    Gap.gapMd,
+                    Container(
+                      padding: const EdgeInsets.all(Gap.sm + 4),
+                      decoration: BoxDecoration(
+                        color: sweep.heroSurfaceElevated,
+                        borderRadius: Radii.brLg,
+                        border: Border.all(
+                          color: sweep.onHeroSurface.withValues(alpha: 0.14),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                allDone
+                                    ? AppIcons.badgeCheck
+                                    : AppIcons.shopping,
+                                size: 15,
+                                color: allDone
+                                    ? sweep.onHeroSurface
+                                    : sweep.onHeroMuted,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  l10n.shoppingProgressLabel(
+                                    boughtItems,
+                                    totalItems,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.tabular(
+                                    context.text.labelMedium?.copyWith(
+                                      color: sweep.onHeroSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AnimatedSwitcher(
+                                duration: AppMotion.resolve(
+                                  context,
+                                  context.motion.medium,
+                                ),
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(
+                                      scale: CurvedAnimation(
+                                        parent: anim,
+                                        curve: AppMotion.resolveCurve(
+                                          context,
+                                          Curves.easeOutBack,
+                                        ),
+                                      ),
+                                      child: FadeTransition(
+                                        opacity: anim,
+                                        child: child,
+                                      ),
+                                    ),
+                                child: allDone
+                                    ? Container(
+                                        key: const ValueKey('all-done-pill'),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: sweep.ctaWarm,
+                                          borderRadius: BorderRadius.circular(
+                                            Radii.pill,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          isVi ? 'Hoàn tất!' : 'All done!',
+                                          maxLines: 1,
+                                          style: context.text.labelSmall
+                                              ?.copyWith(
+                                                letterSpacing: 0,
+                                                color: sweep.onCtaWarm,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                        ),
+                                      )
+                                    : Text(
+                                        l10n.shoppingRemainingLabel(
+                                          total - bought,
+                                        ),
+                                        key: const ValueKey('remaining-label'),
+                                        maxLines: 1,
+                                        style: context.text.labelSmall
+                                            ?.copyWith(
+                                              letterSpacing: 0,
+                                              color: sweep.onHeroMuted,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: Gap.sm),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: progress),
+                              duration: AppMotion.resolve(
+                                context,
+                                context.motion.medium,
+                              ),
+                              curve: AppMotion.resolveCurve(
+                                context,
+                                context.motion.enterCurve,
+                              ),
+                              builder: (_, val, __) => LinearProgressIndicator(
+                                value: val,
+                                minHeight: 6,
+                                backgroundColor: sweep.onHeroSurface.withValues(
+                                  alpha: 0.16,
+                                ),
+                                valueColor: AlwaysStoppedAnimation(
+                                  sweep.ctaWarm,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
+          Container(
+            height: 20,
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(26),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
