@@ -48,6 +48,9 @@ abstract class DishSuggestion with _$DishSuggestion {
     /// nutrition profile (e.g. low sodium, allergen-free, kcal/protein).
     @Default(<String>[]) List<String> fitReasons,
 
+    /// Personalization tier (`FIT` or `ADAPTABLE`).
+    @Default('FIT') String personalizationTier,
+
     /// Cooking guidance from the recommendation; never changes the recipe.
     @Default(<CulinaryAdaptation>[]) List<CulinaryAdaptation> adaptations,
 
@@ -80,6 +83,7 @@ abstract class DishSuggestion with _$DishSuggestion {
   String get statusLabel => 'Kiểm tra nguyên liệu';
 }
 
+/// Read-only culinary adaptation guidance attached to a dish suggestion.
 class CulinaryAdaptation {
   const CulinaryAdaptation({
     required this.condition,

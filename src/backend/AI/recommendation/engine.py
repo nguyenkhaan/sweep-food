@@ -132,6 +132,7 @@ class EngineResult:
     recommendations: list[EngineRecommendation]
     message: str = ""
     safety_diagnostic: dict[str, Any] | None = None
+    empty_reason: Literal["no_candidates", "filtered"] | None = None
 
 
 class RecommendationEngine:
@@ -208,6 +209,7 @@ class RecommendationEngine:
                     ranker_ms=0.0,
                 ),
                 recommendations=[],
+                empty_reason="no_candidates",
                 message="Không tìm thấy món ăn phù hợp với nguyên liệu hiện tại. Thử thêm thịt, cá hoặc rau nhé!",
             )
 
@@ -216,23 +218,35 @@ class RecommendationEngine:
         adaptations_by_id: dict[str, list[CulinaryAdaptation]] = {}
         tiers_by_id: dict[str, Literal["FIT", "ADAPTABLE"]] = {}
         blocked_diagnostic = None
-        for cand in raw_candidates:
-            r_id = str(cand["id"])
-            if r_id == excluded_id:
-                continue
-            r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
-            ok, decisions, adaptations, tier = evaluate_candidate_restrictions(
-                cand, r_ings, self.categories_map, req_dict
-            )
-            if ok:
-                filtered_candidates.append(cand)
-                adaptations_by_id[r_id] = adaptations
-                tiers_by_id[r_id] = tier
-                # Bound ranker work only after finding eligible pantry matches.
-                if excluded_id is not None and len(filtered_candidates) == 35:
+        evaluated_candidates = False
+        seen_ids: set[str] = set()
+        for phase in range(2):
+            if phase:
+                if len(filtered_candidates) >= 7:
                     break
-            elif decisions and blocked_diagnostic is None:
-                blocked_diagnostic = safety_diagnostic(r_id, decisions)
+                raw_candidates = self.candidate_generator.retrieve_candidates(
+                    pantry_dict["items"], top_n=None,
+                )
+            for cand in raw_candidates:
+                r_id = str(cand["id"])
+                if r_id == excluded_id or r_id in seen_ids:
+                    continue
+                seen_ids.add(r_id)
+                evaluated_candidates = True
+                r_ings = self.snapshot.ingredients_by_recipe.get(r_id, [])
+                ok, decisions, adaptations, tier = evaluate_candidate_restrictions(
+                    cand, r_ings, self.categories_map, req_dict
+                )
+                if ok:
+                    filtered_candidates.append(cand)
+                    adaptations_by_id[r_id] = adaptations
+                    tiers_by_id[r_id] = tier
+                    if (phase and len(filtered_candidates) >= 7) or (
+                        excluded_id is not None and len(filtered_candidates) >= 35
+                    ):
+                        break
+                elif decisions and blocked_diagnostic is None:
+                    blocked_diagnostic = safety_diagnostic(r_id, decisions)
 
         if not filtered_candidates:
             total_time_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -248,6 +262,7 @@ class RecommendationEngine:
                     ranker_ms=0.0,
                 ),
                 recommendations=[],
+                empty_reason="filtered" if evaluated_candidates else "no_candidates",
                 safety_diagnostic=blocked_diagnostic,
                 message="Không tìm thấy món ăn phù hợp với yêu cầu dinh dưỡng và nguyên liệu hiện tại.",
             )

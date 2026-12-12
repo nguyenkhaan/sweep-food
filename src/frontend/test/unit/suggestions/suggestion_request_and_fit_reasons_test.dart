@@ -30,6 +30,27 @@ void main() {
     expect(dto.adaptations.last.guidanceVi, 'Dùng ít hạt nêm.');
   });
 
+  test('parses legacy cooking adaptation fields and personalization tier', () {
+    final dto = RecommendationItemDto.fromJson({
+      'recipe_id': 'r2',
+      'recipe_name': 'Canh',
+      'personalization_tier': 'ADAPTABLE',
+      'adaptations': [
+        {
+          'condition': 'nguoi_soi_than',
+          'action': 'reduce',
+          'ingredient_name': 'muối',
+          'guidance_vi': 'Nêm nhạt hơn.',
+          'guidance_en': 'Use less salt.',
+        },
+      ],
+    });
+
+    expect(dto.personalizationTier, 'ADAPTABLE');
+    expect(dto.adaptations.single.condition, 'nguoi_soi_than');
+    expect(dto.adaptations.single.guidanceEn, 'Use less salt.');
+  });
+
   test('recommendation uses scaled nutrition instead of recipe defaults', () {
     final dto = RecommendationItemDto.fromJson({
       'recipe_id': 'r1',

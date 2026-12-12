@@ -202,13 +202,17 @@ Khi người dùng chọn **Tìm món khác từ cùng tủ**, gửi lại cùng
 }
 ```
 
-`rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi `items` rỗng dù kho gửi lên không trống (do lọc sức khoẻ/dị ứng chặt), `warnings` chứa `"NO_MATCH_AFTER_FILTERS"` và `analysis.summary` giữ nguyên thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
+`rank_score` là điểm raw, không bị chặn trong `0..1` và **không được hiển thị như phần trăm**. Thứ tự chính thức là `rank`, vì AI còn áp dụng feasibility tier/diversity sau điểm LightGBM. `status_badge` ∈ `ready|elastic|shopping`. `fit_reasons` là danh sách 0–3+ lý do ngắn tiếng Việt giải thích vì sao món hợp hồ sơ người dùng (mặc định `[]` nếu engine chưa trả). Khi kho gửi lên không trống nhưng không có ứng viên, `warnings` chứa `"NO_CANDIDATE_MATCH"`; khi ứng viên bị lọc hết, chứa `"NO_MATCH_AFTER_FILTERS"`. `analysis.summary` giữ thông điệp từ engine; app **không** tự nới lỏng bộ lọc dị ứng. Card dùng `recipe_summary`; màn chi tiết vẫn gọi `GET /recipes/{recipe_id}`.
 
 Khi xét dị ứng, engine đối chiếu từ khóa dương tính trong tên món, từng dòng nguyên liệu và bước nấu. Nếu có dấu hiệu dị nguyên tương ứng, món bị chặn; nếu chưa rõ thành phần hoặc tiếp xúc chéo, kết luận vẫn là `UNKNOWN`: món có thể được gợi ý kèm `ALLERGEN_CHECK_REQUIRED`, không được coi là an toàn. Tên nguyên liệu chuẩn đọc từ DB được dùng khi kiểm tra. Recommendation và các thao tác lập, đổi, xác nhận thực đơn dùng cùng bộ lọc; bước nấu thay đổi làm đổi revision snapshot DB khi tải lại.
 
 Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
 
+Các trường dinh dưỡng cấp item là tổng theo `servings`, ngoại trừ `calories_per_serving` là mỗi khẩu phần; chúng có thể là `null` khi không đủ dữ liệu đáng tin cậy. Không diễn giải `null` là 0 hoặc thay bằng tổng cũ trong `recipe_summary`. Các nhóm nguyên liệu có thêm `display`, `is_staple`, `is_present`, `is_optional`; `staple_ingredients` chứa gia vị cần hiển thị.
+
 Kho lưu mỗi lần nhập là một lô riêng. Backend gộp các `items` trùng tên thành một nguyên liệu, rồi lấy tổng gam và hạn sớm nhất từ các lô còn dùng được của user. `rescued_items` không lặp tên. `rescued_details` chia lượng món cần (`required_g`, đã nhân theo `household_size`) cho các lô theo FEFO: `rescued_g` là phần lấy từ lô hết hạn trong 24h, `expiring_g` là tổng gam sắp hết hạn trong 24h, `expires_at` là hạn sớm nhất trong phần được giải cứu. Lô tính theo cái/gói không quy ra gam nên không có trong `rescued_g`.
+
+Nguyên liệu đã hết hạn không được dùng để gợi ý; tên đồng nghĩa được đối chiếu với mã catalog khi xác định lô đã lưu. Nếu lượng theo cái/gói không quy đổi được sang gam, API không suy đoán `rescued_g`. `0` giờ là cận hạn, không phải hạn dùng chưa biết. Dầu hào/dầu hàu là dấu hiệu xung đột với hồ sơ dị ứng hải sản có vỏ; cảnh báo kiểm tra nhãn vẫn bắt buộc.
 ---
 
 ## 4. Cooking — `/cooking`
@@ -274,6 +278,8 @@ POST   /meal-plans/{id}/proposal-items   (auth) { items: [{recipe_id, planned_fo
 **FE muốn hiển thị "thực đơn tuần" phải tự quản lý:** tạo 1 plan bao trọn tuần (`starts_on`=thứ 2, `ends_on`=chủ nhật), lưu `plan_id` cục bộ (hoặc gọi `GET /meal-plans/` để tìm plan có khoảng ngày trùng tuần đang xem), rồi thêm/sửa/xoá từng item.
 
 `proposals` dùng OR-Tools CP-SAT cho tối đa 7 ngày; `slots` là danh sách enum không trùng. Kết quả gồm `status` (`OPTIMAL`, `FEASIBLE`, `INFEASIBLE`, `UNKNOWN`), `items` và `warnings`. `UNKNOWN` không chứng minh vô nghiệm. Hệ thống không giữ chỗ tồn kho và có thể cần mua thêm; thời hạn không xác định không được tính vào lượng có sẵn. `proposal-items` kiểm tra lại quyền sở hữu, profile, catalog và ô đã có món; từ chối toàn bộ nếu xung đột. Đề xuất không tự tạo hoặc thay đổi plan. Công thức thiếu bằng chứng an toàn cho allergy/bệnh nền bị loại, nên nhiều profile hiện có thể không nhận được thực đơn.
+
+Đề xuất dùng snapshot catalog trong bộ nhớ của từng tiến trình, làm mới sau tối đa 60 giây ở yêu cầu kế tiếp; thay đổi catalog có thể chưa xuất hiện ngay. Khi xác nhận, server vẫn tải catalog mới từ DB và kiểm tra lại từng món cùng hồ sơ hiện hành trước khi ghi.
 
 Các trường tùy chọn của `proposals`: `planned_dates` (không trùng, trong khoảng `starts_on` đến `starts_on + days - 1`), `repeat_preference`, `cooking_styles`, `loved_ingredients`, `target_daily_kcal`, `target_daily_protein_g`, `lunch_style` và `breakfast_self_managed`. Mục tiêu là cho **một người**, không phải tổng hộ gia đình. Nếu tự lo bữa sáng ngoài kế hoạch, solver dùng 80% mục tiêu gốc; phong cách bữa trưa chỉ tác động slot `LUNCH`. Phong cách và nguyên liệu thích là tín hiệu mềm sau bộ lọc; không phải đảm bảo chi phí, thực đơn điều trị hay giá trị dinh dưỡng đo được.
 

@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from AI.recommendation.culinary_adaptations import CulinaryAdaptation, sodium_for_comparison
+from AI.recommendation.culinary_adaptations import (
+    CulinaryAdaptation,
+    sodium_for_comparison,
+)
 
 _VEG_CATEGORIES = frozenset(
     {

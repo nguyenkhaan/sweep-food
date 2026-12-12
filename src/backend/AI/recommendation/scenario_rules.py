@@ -89,14 +89,15 @@ def default_master_category_map() -> dict[str, str]:
 # mixed ingredient line that may also name meat.
 _PLANT_PHRASES = re.compile(
     r"\b(?:nấm\s+(?:bào ngư|sò|đùi gà|hủ đùi gà|mỡ|mối|rơm|kim châm)|"
-    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|bòa?[\s‑]?rô|bò[\s‑]?rau)\b"
-    r"|\b(?:nước mắm|dầu hào|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
+    r"đậu gà|tép tỏi|khoai mỡ|xà lách mỡ|thịt khóm|bòa?[\s‑]?rô|bò[\s‑]?rau|"
+    r"cắt\s+(?:miếng\s+)?móng\s+lợn)\b"
+    r"|\b(?:nước mắm(?:\s+ớt)?|dầu hào|dầu hàu|hạt nêm|mắm\s+(?:tôm|tép|cá|ruốc|nêm)|"
     r"thịt(?:\s+(?:bò|gà|heo|lợn|vịt|3 chỉ|ba chỉ|ba rọi|cua|nguội))?|"
     r"giò sống(?:\s+gà)?|bò(?:\s+lát)?|cá(?:\s+(?:hồi|thu|lóc|kèo|cơm))?|"
     r"tôm|cua|mực|trứng|vịt|gà|sườn(?:\s+non)?|ba rọi|ba chỉ|chả lụa|chả|pate|lạp xưởng|"
-    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát)?\b"
+    r"xúc xích|bò viên|cá viên)\s+chay(?:\s+lát|\s*\([^)]*\))?\b"
 )
-_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào)\b", re.IGNORECASE)
+_SWAPPABLE_VEG_SEASONING = re.compile(r"\b(?:nước mắm|dầu hào|dầu hàu)\b", re.IGNORECASE)
 _DEEP_COOKWARE = re.compile(r"\b(?:chảo|nồi|đĩa|dĩa|bát|tô)\s+sâu\s+lòng\b", re.IGNORECASE)
 
 
