@@ -249,6 +249,7 @@ class MealPlanService:
             await self.db_session.execute(
                 select(CookingSessionModel)
                 .where(CookingSessionModel.meal_plan_item_id == item.id)
+                .limit(1)
                 .with_for_update()
             )
         ).scalar_one_or_none()

@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
@@ -129,12 +129,14 @@ class FakeDatabaseSession:
     rollback_count: int = 0
     raise_integrity_error_on_commit: bool = False
     raise_event_write_error: bool = False
+    statements: list[Any] = field(default_factory=list)
 
     async def execute(
         self,
-        _statement: object,
+        statement: Any,
     ) -> FakeScalarResult | FakeIngredientResult | FakeBatchResult:
-        """Return queued query results in their expected execution order."""
+        """Record the statement and return queued results in execution order."""
+        self.statements.append(statement)
         return self.results.pop(0)
 
     def add(self, record: object) -> None:
@@ -445,6 +447,7 @@ async def test_create_session_derives_recipe_from_an_owned_meal_plan_item() -> N
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item(servings=4.0)),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -483,6 +486,7 @@ async def test_create_session_supports_decimal_backed_recipe_values() -> None:
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item(servings=4.0)),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(recipe),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -510,6 +514,7 @@ async def test_create_session_rejects_missing_inventory_without_writes() -> None
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(recipe_ingredient, ingredient)]),
@@ -735,6 +740,7 @@ async def test_create_rejects_indeterminate_recipe_without_writes(quantity) -> N
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([(line, ingredient)]),
@@ -784,6 +790,7 @@ async def test_empty_recipe_rejects_creation_and_existing_completion() -> None:
         results=[
             FakeScalarResult(build_meal_plan()),
             FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(None),
             FakeScalarResult({}),
             FakeScalarResult(build_recipe()),
             FakeIngredientResult([]),
@@ -831,3 +838,31 @@ async def test_half_completion_accepts_stock_for_half_portion() -> None:
     assert response.session.status is CookingSessionStatus.COMPLETED
     assert batch.current_quantity == 0
     assert database.commit_count == 1
+
+
+@pytest.mark.anyio
+async def test_create_session_returns_existing_planned_session() -> None:
+    """A retried create returns the item's planned session instead of a duplicate."""
+    existing = build_session()
+    database = FakeDatabaseSession(
+        results=[
+            FakeScalarResult(build_meal_plan()),
+            FakeScalarResult(build_meal_plan_item()),
+            FakeScalarResult(existing),
+        ]
+    )
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+
+    response = await service.create_session(
+        USER_ID, CreateCookingSessionRequestDTO(meal_plan_item_id=MEAL_PLAN_ITEM_ID)
+    )
+
+    assert response.id == existing.id
+    assert response.status is CookingSessionStatus.PLANNED
+    assert not database.added
+    assert database.commit_count == 0
+    assert database.rollback_count == 1
+    lookup = str(database.statements[2].compile())
+    assert "cooking_sessions.meal_plan_item_id" in lookup
+    assert "cooking_sessions.status" in lookup
+    assert "LIMIT" in lookup

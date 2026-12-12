@@ -235,7 +235,7 @@ Lỗi: `create_session` không kiểm tra session đã có cho item; `MealPlanSe
 - Modify: `src/backend/src/module/meal_plans/meal_plan_service.py:243-255`
 - Test: `src/backend/src/test/test_cooking_service.py`, `src/backend/src/test/test_meal_plan_lifecycle_service.py`
 
-- [ ] **Step 1: Viết test thất bại**
+- [x] **Step 1: Viết test thất bại**
 
 ```python
 async def test_create_session_returns_existing_planned_session() -> None:
@@ -250,13 +250,14 @@ async def test_item_session_guard_reads_at_most_one_row() -> None:
     assert "LIMIT" in str(database.executed[2].compile())  # _MealPlanSession ghi lại statement
 ```
 
-- [ ] **Step 2: Chạy** → FAIL.
+- [x] **Step 2: Chạy** → FAIL.
 
-- [ ] **Step 3: Sửa.** `create_session`: ngay sau `_find_locked_meal_plan_item` + `_ensure_meal_plan_item_is_planned`, query session `meal_plan_item_id == item.id AND status == PLANNED` `.limit(1)`; có → `await self.db_session.rollback()` (nhả khoá FOR UPDATE) rồi `return self.helper.to_session_dto(existing)`; router vẫn trả 201 cho session cũ — chấp nhận. Query này đặt **trước** `ensure_plan_recipe_allowed`, nên hàng đợi của các test `create_session` hiện có thêm một kết quả `None` ngay sau item. `_ensure_item_is_unused`: thêm `.limit(1)`, giữ `.scalar_one_or_none()`.
+- [x] **Step 3: Sửa.** `create_session`: ngay sau `_find_locked_meal_plan_item` + `_ensure_meal_plan_item_is_planned`, query session `meal_plan_item_id == item.id AND status == PLANNED` `.limit(1)`; có → `await self.db_session.rollback()` (nhả khoá FOR UPDATE) rồi `return self.helper.to_session_dto(existing)`; router vẫn trả 201 cho session cũ — chấp nhận. Query này đặt **trước** `ensure_plan_recipe_allowed`, nên hàng đợi của các test `create_session` hiện có thêm một kết quả `None` ngay sau item. `_ensure_item_is_unused`: thêm `.limit(1)`, giữ `.scalar_one_or_none()`.
 
-- [ ] **Step 4: Chạy** `uv run pytest src/test/test_cooking_service.py src/test/test_cooking_router.py src/test/test_meal_plan_lifecycle_service.py -q` → PASS.
+- [x] **Step 4: Chạy** `uv run pytest src/test/test_cooking_service.py src/test/test_cooking_router.py src/test/test_meal_plan_lifecycle_service.py -q` → PASS.
 
-- [ ] **Step 5: Commit** `fix(cooking): reuse planned cooking session for a meal plan item`
+- [x] **Đã thực hiện (2026-12-12).** Thêm helper `_find_planned_session_for_item` (PLANNED, ORDER BY created_at, id, LIMIT 1); thêm `None` vào 5 hàng đợi test `create_session`; toàn bộ suite 1178 passed.
+- [x] **Step 5: Commit** `fix(cooking): reuse planned cooking session for a meal plan item`
 
 ---
 

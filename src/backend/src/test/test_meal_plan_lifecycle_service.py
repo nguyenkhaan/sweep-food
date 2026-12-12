@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
@@ -48,10 +48,12 @@ class _ScalarResult:
 class _MealPlanSession:
     results: list[_ScalarResult]
     deleted: list[object] = field(default_factory=list)
+    executed: list[Any] = field(default_factory=list)
     commit_count: int = 0
     rollback_count: int = 0
 
-    async def execute(self, _statement: object) -> _ScalarResult:
+    async def execute(self, statement: Any) -> _ScalarResult:
+        self.executed.append(statement)
         return self.results.pop(0)
 
     async def commit(self) -> None:
@@ -380,3 +382,18 @@ async def test_plan_recipe_check_skips_snapshot_without_restrictions(monkeypatch
     )
 
     await ensure_plan_recipe_allowed(cast(AsyncSession, database), USER_ID, RECIPE_ID)
+
+
+@pytest.mark.anyio
+async def test_item_session_guard_reads_at_most_one_row() -> None:
+    """Duplicate legacy sessions cannot turn the guard into a 500."""
+    database = _MealPlanSession(
+        [_ScalarResult(_plan()), _ScalarResult(_item()), _ScalarResult(_session())]
+    )
+    with pytest.raises(MealPlanConflictError):
+        await MealPlanService(cast(AsyncSession, database)).remove_item(
+            USER_ID, PLAN_ID, ITEM_ID
+        )
+    guard = str(database.executed[2].compile())
+    assert "cooking_sessions.meal_plan_item_id" in guard
+    assert "LIMIT" in guard

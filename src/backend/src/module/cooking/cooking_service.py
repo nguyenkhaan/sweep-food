@@ -133,6 +133,13 @@ class CookingService:
                 request.meal_plan_item_id,
             )
             self._ensure_meal_plan_item_is_planned(meal_plan_item)
+            existing_session = await self._find_planned_session_for_item(
+                meal_plan_item.id
+            )
+            if existing_session is not None:
+                # Idempotent retry: release the item locks, return the session.
+                await self.db_session.rollback()
+                return self.helper.to_session_dto(existing_session)
             await ensure_plan_recipe_allowed(
                 self.db_session, user_id, meal_plan_item.recipe_id
             )
@@ -452,6 +459,22 @@ class CookingService:
         except (CookingDomainError, SQLAlchemyError):
             await self.db_session.rollback()
             raise
+
+    async def _find_planned_session_for_item(
+        self,
+        meal_plan_item_id: UUID,
+    ) -> CookingSessionModel | None:
+        """Return the oldest PLANNED session already created for a plan item."""
+        result = await self.db_session.execute(
+            select(CookingSessionModel)
+            .where(
+                CookingSessionModel.meal_plan_item_id == meal_plan_item_id,
+                CookingSessionModel.status == CookingSessionStatus.PLANNED,
+            )
+            .order_by(CookingSessionModel.created_at, CookingSessionModel.id)
+            .limit(1),
+        )
+        return result.scalar_one_or_none()
 
     async def _find_leftover_batch(
         self,
