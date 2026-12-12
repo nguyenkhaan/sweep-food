@@ -471,5 +471,7 @@ Phần `_with_saved_stock` và alias index của `CandidateGenerator` là refact
 
 ### Task 13: Kiểm chứng toàn bộ
 
-- [ ] **Step 1:** `cd src/backend && uv run ruff check . && uv run pytest -q -m "not wiremock"` → toàn bộ PASS (so với baseline chạy trước Task 1; test fail sẵn trước đó phải được ghi lại riêng, không tính là hồi quy).
-- [ ] **Step 2:** `uv run alembic heads | wc -l` → `1`.
+- [x] **Step 1:** `cd src/backend && uv run ruff check . && uv run pytest -q -m "not wiremock"` → toàn bộ PASS (so với baseline chạy trước Task 1; test fail sẵn trước đó phải được ghi lại riêng, không tính là hồi quy).
+- [x] **Step 2:** `uv run alembic heads | wc -l` → `1`.
+
+- [x] **Kết quả (2026-12-12).** `pytest -q -m "not wiremock"`: 1195 passed, 19 skipped. `alembic heads`: 1 head (`a7c1d94e5b20`). `ruff check .`: 32 lỗi — trùng khít 32 lỗi có sẵn trên `dev`, nhánh không thêm lỗi mới.
