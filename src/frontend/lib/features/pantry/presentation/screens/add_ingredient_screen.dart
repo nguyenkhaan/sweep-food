@@ -297,6 +297,7 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
                           freshness: draft.freshness,
                           masterIngredientId: draft.ingredientId,
                           allowFreshness: !_isEditing,
+                          onDiscard: _isEditing ? null : () => context.pop(),
                           onChanged: _ctrl.setExpiry,
                         ),
                       ],

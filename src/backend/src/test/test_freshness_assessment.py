@@ -170,6 +170,7 @@ def _batch(*, manufacturer_expiry: bool = False) -> SimpleNamespace:
         master_ingredient_id=MASTER_INGREDIENT_ID,
         storage_mode=StorageMode.REFRIGERATED,
         purchased_at=datetime(2026, 10, 15, 10, tzinfo=UTC),
+        created_at=NOW,
         stored_at=None,
         expires_at=(
             datetime(2026, 10, 20, 10, tzinfo=UTC) if manufacturer_expiry else None
@@ -256,11 +257,11 @@ async def test_incomplete_assessment_does_not_expose_or_overwrite_existing_expir
 
 
 @pytest.mark.anyio
-async def test_missing_timing_does_not_expose_user_expiry_or_change_on_replay() -> None:
+async def test_recheck_uses_entry_time_and_preserves_an_earlier_user_expiry_on_replay() -> None:
     batch = _batch()
     batch.purchased_at = None
     batch.stored_at = None
-    batch.expires_at = NOW + timedelta(days=3)
+    batch.expires_at = NOW + timedelta(hours=3)
     batch.expiration_source = ExpirationSource.USER_OVERRIDE
     original_expiry = batch.expires_at
     session = FakeAssessmentSession(batch=batch)
@@ -268,8 +269,7 @@ async def test_missing_timing_does_not_expose_user_expiry_or_change_on_replay() 
     response = await _service(session).assess_batch(
         USER_ID, BATCH_ID, body, "missing-timing", now=NOW
     )
-    assert response.reason_code == "timing"
-    assert response.expires_at is None
+    assert response.expires_at == original_expiry
     assert batch.expires_at == original_expiry
     batch.expires_at = NOW + timedelta(days=7)
     replay_session = FakeAssessmentSession(batch=batch, existing=session.added[0])
@@ -278,6 +278,19 @@ async def test_missing_timing_does_not_expose_user_expiry_or_change_on_replay() 
     )
     assert replay == response
     assert batch.expires_at == NOW + timedelta(days=7)
+
+
+@pytest.mark.anyio
+async def test_new_observation_can_replace_a_shorter_unexpired_estimate() -> None:
+    batch = _batch()
+    batch.expires_at = NOW + timedelta(hours=1)
+    batch.expiration_source = ExpirationSource.ESTIMATED
+    session = FakeAssessmentSession(batch=batch)
+    response = await _service(session).assess_batch(
+        USER_ID, BATCH_ID, FreshnessAssessmentRequestDTO(answers={"appearance": "fresh"}),
+        "replace-estimate", now=NOW,
+    )
+    assert batch.expires_at == response.expires_at == NOW + timedelta(hours=28.8)
 
 
 @pytest.mark.anyio

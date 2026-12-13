@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.model.enum_model import FreshCheckKBVersionStatus
+from src.model.enum_model import FreshCheckKBVersionStatus, StorageMode
+from src.model.freshcheck_mapping_model import MasterIngredientFreshCheckMappingModel
 from src.model.freshcheck_model import (
     FreshCheckArchetypeModel,
     FreshCheckIngredientModel,
@@ -15,7 +19,30 @@ from src.service.freshcheck_engine import (
     FreshCheckArchetype,
     FreshCheckIngredient,
     FreshCheckKnowledgeBase,
+    unchecked_expiry,
 )
+
+
+async def default_batch_expiry(
+    session: AsyncSession, ingredient_id: UUID | None, storage_mode: StorageMode, entered_at: datetime,
+) -> datetime:
+    """Resolve the selected compartment against the active, reviewed food mapping."""
+    if ingredient_id is not None:
+        result = await session.execute(
+            select(FreshCheckIngredientModel.base_shelf_life_hours, FreshCheckArchetypeModel.preservation_protocols)
+            .select_from(MasterIngredientFreshCheckMappingModel)
+            .join(FreshCheckIngredientModel)
+            .join_from(FreshCheckIngredientModel, FreshCheckArchetypeModel)
+            .join_from(FreshCheckIngredientModel, FreshCheckKBVersionModel)
+            .where(
+                MasterIngredientFreshCheckMappingModel.master_ingredient_id == ingredient_id,
+                FreshCheckKBVersionModel.status == FreshCheckKBVersionStatus.ACTIVE,
+            )
+        )
+        row = result.one_or_none()
+        if row is not None:
+            return unchecked_expiry(row[0], row[1], storage_mode, entered_at)
+    return unchecked_expiry({}, {}, storage_mode, entered_at)
 
 
 class FreshCheckKBUnavailableError(RuntimeError):

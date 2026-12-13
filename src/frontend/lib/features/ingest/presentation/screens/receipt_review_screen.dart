@@ -186,6 +186,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                           expiryDate: state.items[i].expiryDate,
                           freshness: state.items[i].freshness,
                           masterIngredientId: state.items[i].ingredientId,
+                          onDiscard: () => controller.removeItem(i),
                           onChanged: (expiry, freshness) =>
                               controller.setItemExpiry(i, expiry, freshness),
                         ),

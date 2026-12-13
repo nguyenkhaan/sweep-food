@@ -3589,6 +3589,72 @@ abstract class AppL10n {
   /// **'Nơi bảo quản'**
   String get cartStorageLabel;
 
+  /// No description provided for @freshLotDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn ước tính của lô: {date}'**
+  String freshLotDate(String date);
+
+  /// No description provided for @freshUseDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng hạn {date}'**
+  String freshUseDate(String date);
+
+  /// No description provided for @freshDaysLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn khoảng {days} ngày'**
+  String freshDaysLeft(int days);
+
+  /// No description provided for @freshHoursLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn khoảng {hours} giờ'**
+  String freshHoursLeft(int hours);
+
+  /// No description provided for @freshUnderHour.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn dưới 1 giờ'**
+  String get freshUnderHour;
+
+  /// No description provided for @freshDueNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã đến hạn ước tính'**
+  String get freshDueNow;
+
+  /// No description provided for @freshWhyDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vì sao có hạn này?'**
+  String get freshWhyDate;
+
+  /// No description provided for @freshObservationDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiết đánh giá'**
+  String get freshObservationDetails;
+
+  /// No description provided for @freshUseSooner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dựa trên các dấu hiệu bạn chọn, FreshCheck đề xuất ưu tiên dùng lô này sớm.'**
+  String get freshUseSooner;
+
+  /// No description provided for @freshScore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm cảm quan: {score}/10'**
+  String freshScore(String score);
+
+  /// No description provided for @freshGuideContext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng dẫn bảo quản chung, không phải hạn của lô này.'**
+  String get freshGuideContext;
+
   /// No description provided for @storageGuideTitle.
   ///
   /// In vi, this message translates to:

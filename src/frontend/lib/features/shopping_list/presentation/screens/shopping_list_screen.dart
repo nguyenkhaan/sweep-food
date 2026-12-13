@@ -208,12 +208,13 @@ class ShoppingListScreen extends ConsumerWidget {
     List<ShoppingGroup> picked,
     ShoppingList list,
   ) async {
-    final ids = [for (final g in picked) ...g.ids];
     final purchase = await PurchaseDetailSheet.show(context, picked);
     if (purchase == null || !context.mounted) return;
+    final retained = picked.where((g) => purchase.containsKey(g.item.id));
+    final ids = [for (final group in retained) ...group.ids];
     final byId = {for (final line in list.items) line.id: line};
     final amounts = {
-      for (final group in picked)
+      for (final group in retained)
         for (final id in group.ids)
           id:
               byId[id]!.quantity *
@@ -225,7 +226,7 @@ class ShoppingListScreen extends ConsumerWidget {
           ids,
           'transfer',
           purchases: {
-            for (final group in picked)
+            for (final group in retained)
               for (final id in group.ids) id: purchase[group.item.id]!.purchase,
           },
           amounts: amounts,

@@ -26,13 +26,6 @@ class StorageReference extends StatelessWidget {
     if (match == null) return null;
     final n = int.parse(match[1]!);
     final unit = match[2];
-    // This is an earlier check reminder, not a replacement for the source.
-    if ((unit == 'D' && n > 30) ||
-        (unit == 'W' && n * 7 > 30) ||
-        (unit == 'M' && n > 1) ||
-        unit == 'Y') {
-      return DateTime(start.year, start.month, start.day + 15, start.hour, start.minute);
-    }
     if (unit == 'D' || unit == 'W') {
       return DateTime(
         start.year,
@@ -62,11 +55,6 @@ class StorageReference extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final modes = {
-      StorageTier.fridge: l.storageGuideFridge,
-      StorageTier.freezer: l.storageGuideFreezer,
-      StorageTier.pantryShelf: l.storageGuideShelf,
-    };
     final date = onReminder == null
         ? null
         : _reminder(guide['remind_${tier.backendWire}'], DateTime.now());
@@ -83,10 +71,7 @@ class StorageReference extends StatelessWidget {
               Text(l.storageGuideReference, style: context.text.labelMedium),
               Gap.gapXxs,
               Text(
-                date != null &&
-                        DateUtils.isSameDay(date, DateTime.now().add(const Duration(days: 15)))
-                    ? l.purchasePresetDays(15)
-                    : guide[tier.backendWire] ?? l.storageGuideUnknown,
+                guide[tier.backendWire] ?? l.storageGuideUnknown,
                 style: context.text.titleSmall,
               ),
               if (date != null)
@@ -141,39 +126,78 @@ class StorageReference extends StatelessWidget {
                   style: context.text.labelLarge,
                 ),
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(guide['scope']!, style: context.text.bodySmall),
-                  if (guide['prepared'] case final String prepared) ...[
-                    Gap.gapXxs,
-                    Text(prepared, style: context.text.bodySmall),
-                  ],
-                  Gap.gapXxs,
-                  Text(l.storageGuideNote, style: context.text.bodySmall),
-                  Gap.gapXs,
-                  if (guide[tier.backendWire] != null)
-                    Text('${modes[tier]}: ${guide[tier.backendWire]}', style: context.text.bodySmall),
-                  for (final entry in modes.entries)
-                    if (entry.key != tier)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Gap.xs),
-                        child: Text(
-                          '${entry.value}: ${guide[entry.key.backendWire] ?? l.storageGuideUnknown}',
-                          style: context.text.bodySmall,
-                        ),
-                      ),
-                  Text(guide['source']!, style: context.text.labelSmall),
-                  SelectableText(
-                    guide['url']!,
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.primary,
-                    ),
-                  ),
-                ],
+                children: [_GuideDetails(guide: guide, tier: tier)],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class FreshCheckEvidence extends StatelessWidget {
+  const FreshCheckEvidence({
+    required this.guide, required this.tier, required this.score,
+    required this.hasExpiry, super.key,
+  });
+
+  final Map<String, String> guide;
+  final StorageTier tier;
+  final double? score;
+  final bool hasExpiry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Material(
+      color: context.colors.surfaceContainerLow,
+      borderRadius: Radii.brMd,
+      child: ExpansionTile(
+        title: Text(hasExpiry ? l.freshWhyDate : l.freshObservationDetails),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        childrenPadding: const EdgeInsets.all(Gap.sm),
+        children: [
+          if (score case final value?) Text(l.freshScore(value.toStringAsFixed(1))),
+          if (guide.isNotEmpty) ...[
+            Gap.gapXs,
+            Text(l.freshGuideContext, style: context.text.titleSmall),
+            _GuideDetails(guide: guide, tier: tier),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GuideDetails extends StatelessWidget {
+  const _GuideDetails({required this.guide, required this.tier});
+  final Map<String, String> guide;
+  final StorageTier tier;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final modes = {
+      StorageTier.fridge: l.storageGuideFridge,
+      StorageTier.freezer: l.storageGuideFreezer,
+      StorageTier.pantryShelf: l.storageGuideShelf,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (guide[tier.backendWire] case final reference?)
+          Text('${modes[tier] ?? tier.label(l)}: $reference', style: context.text.titleSmall),
+        if (guide['scope'] case final scope?) Text(scope, style: context.text.bodySmall),
+        if (guide['prepared'] case final prepared?) Text(prepared, style: context.text.bodySmall),
+        Gap.gapXs,
+        Text(l.storageGuideNote, style: context.text.bodySmall),
+        for (final entry in modes.entries)
+          if (entry.key != tier)
+            Text('${entry.value}: ${guide[entry.key.backendWire] ?? l.storageGuideUnknown}', style: context.text.bodySmall),
+        if (guide['source'] case final source?) Text(source, style: context.text.labelSmall),
+        if (guide['url'] case final url?) SelectableText(url, style: context.text.bodySmall),
+      ],
     );
   }
 }

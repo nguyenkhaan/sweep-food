@@ -192,10 +192,10 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Xem kết quả'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dùng hạn này (04/01/2030)'));
+      await tester.tap(find.text('Dùng hạn 04/01'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('FreshCheck: còn 2–3 ngày'), findsOneWidget);
+      expect(find.text('FreshCheck: 04/01/2030'), findsOneWidget);
 
       // Save.
       await tester.tap(find.text('Thêm vào kho'));

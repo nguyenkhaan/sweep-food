@@ -192,7 +192,8 @@ class MockApiClient implements ApiClient {
   }
 
   Future<Map<String, dynamic>> _createInventoryBatch(Map<String, dynamic> body) async {
-    final now = DateTime.now().toIso8601String();
+    final enteredAt = DateTime.now().toUtc();
+    final now = enteredAt.toIso8601String();
     final quantity = body['quantity'];
     final batch = <String, dynamic>{
       'id': 'mock-${_autoId++}',
@@ -208,10 +209,10 @@ class MockApiClient implements ApiClient {
       'purchased_at': body['purchased_at'],
       'packaged_at': body['packaged_at'],
       'stored_at': body['stored_at'],
-      'expires_at': body['expires_at'],
+      'expires_at': body['expires_at'] ?? enteredAt.add(const Duration(days: 3)).toIso8601String(),
       'expiration_source': body['expires_at'] != null
           ? 'MANUFACTURER'
-          : 'UNKNOWN',
+          : 'ESTIMATED',
       'unit_cost': body['unit_cost'],
       'note': body['note'],
       'media_url': body['media_url'],
@@ -1826,12 +1827,14 @@ class MockApiClient implements ApiClient {
           line['purchased_quantity'] = quantity;
           final id = 'mock-${_autoId++}';
           final purchase = purchases![line['id']] as Map<String,dynamic>;
-          stock.add({...purchase, 'id': id, 'expiration_source': purchase['expires_at'] == null
-            ? 'UNKNOWN' : purchase['expiry_origin'] == 'custom' ? 'USER_OVERRIDE' : 'ESTIMATED',
+          final enteredAt = DateTime.now().toUtc();
+          stock.add({...purchase, 'id': id,
+            'expires_at': purchase['expires_at'] ?? enteredAt.add(const Duration(days: 3)).toIso8601String(),
+            'expiration_source': purchase['expiry_origin'] == 'custom' && purchase['expires_at'] != null ? 'USER_OVERRIDE' : 'ESTIMATED',
             'master_ingredient_id': line['master_ingredient_id'], 'custom_name': line['custom_name'],
             'ingredient_name': line['name'], 'initial_quantity': quantity,
             'current_quantity': quantity, 'unit': line['unit'], 'status': 'ACTIVE',
-            'batch_type': 'RAW_INGREDIENT', 'source': 'MANUAL', 'created_at': DateTime.now().toIso8601String()});
+            'batch_type': 'RAW_INGREDIENT', 'source': 'MANUAL', 'created_at': enteredAt.toIso8601String()});
           line['is_checked'] = true;
           line['inventory_batch_id'] = id;
         }

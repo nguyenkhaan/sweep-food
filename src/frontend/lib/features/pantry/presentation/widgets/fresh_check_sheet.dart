@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/primary_button.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/freshness_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/freshcheck_deadline.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/storage_reference.dart';
 
@@ -190,29 +192,27 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                             ),
                           ],
                         ),
-                        if (res.remainingDaysMax != null) ...[
-                          Gap.gapXs,
-                          Text(
-                            'Thời gian bảo quản ước tính còn lại: ${res.remainingDaysMin ?? 0} - ${res.remainingDaysMax} ngày',
-                            style: context.text.bodyMedium,
-                          ),
-                        ],
+                        if (!res.blocked && res.expiresAt != null)
+                          Text(res.score == null
+                              ? 'Hạn sử dụng: ${res.expiresAt!.ddMMyyyy}'
+                              : freshCheckDeadline(context.l10n, res.expiresAt!)),
+                        if (!res.blocked && res.tier == 'tier_2_acceptable' &&
+                            res.expiresAt?.isAfter(DateTime.now()) == true)
+                          Text(context.l10n.freshUseSooner),
                         if (!res.blocked && res.expiresAt == null) ...[
                           Gap.gapXs,
                           const Text(
                             'Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng.',
                           ),
                         ],
-                        if (!res.blocked && res.score != null)
-                          Text('Điểm cảm quan: ${res.score}'),
                       ],
                     ),
                   ),
-                  if (!res.blocked &&
-                      questionnaire != null &&
-                      questionnaire.storageGuide.isNotEmpty)
-                    StorageReference(
-                      guide: questionnaire.storageGuide,
+                  if (!res.blocked && (res.score != null || questionnaire?.storageGuide.isNotEmpty == true))
+                    FreshCheckEvidence(
+                      guide: questionnaire?.storageGuide ?? const {},
+                      score: res.score,
+                      hasExpiry: res.expiresAt != null,
                       tier: item.storageTier,
                     ),
                   if (res.reasonsVi.isNotEmpty) ...[
@@ -387,7 +387,6 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                       answers: _answers.selected,
                       otherAnswers: _answers.otherToSend,
                       storageMode: item.storageTier.backendWire,
-                      purchasedAt: item.addedAt,
                     );
                     if (!context.mounted || _assessmentIdentity != kb.identity)
                       return;

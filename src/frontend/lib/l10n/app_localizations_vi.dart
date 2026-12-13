@@ -1973,6 +1973,51 @@ class AppL10nVi extends AppL10n {
   String get cartStorageLabel => 'Nơi bảo quản';
 
   @override
+  String freshLotDate(String date) {
+    return 'Hạn ước tính của lô: $date';
+  }
+
+  @override
+  String freshUseDate(String date) {
+    return 'Dùng hạn $date';
+  }
+
+  @override
+  String freshDaysLeft(int days) {
+    return 'còn khoảng $days ngày';
+  }
+
+  @override
+  String freshHoursLeft(int hours) {
+    return 'còn khoảng $hours giờ';
+  }
+
+  @override
+  String get freshUnderHour => 'còn dưới 1 giờ';
+
+  @override
+  String get freshDueNow => 'đã đến hạn ước tính';
+
+  @override
+  String get freshWhyDate => 'Vì sao có hạn này?';
+
+  @override
+  String get freshObservationDetails => 'Chi tiết đánh giá';
+
+  @override
+  String get freshUseSooner =>
+      'Dựa trên các dấu hiệu bạn chọn, FreshCheck đề xuất ưu tiên dùng lô này sớm.';
+
+  @override
+  String freshScore(String score) {
+    return 'Điểm cảm quan: $score/10';
+  }
+
+  @override
+  String get freshGuideContext =>
+      'Hướng dẫn bảo quản chung, không phải hạn của lô này.';
+
+  @override
   String get storageGuideTitle => 'Ngăn khác & nguồn tham khảo';
 
   @override

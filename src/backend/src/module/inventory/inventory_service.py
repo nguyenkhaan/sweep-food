@@ -52,6 +52,7 @@ from src.module.inventory.inventory_dto import (
     WasteIngredientQueryDTO,
 )
 from src.service.fefo_service import are_units_compatible, convert_quantity
+from src.service.freshcheck_repository import default_batch_expiry
 
 _QUANTITY_EPSILON = 1e-9
 _PRODUCT_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -310,14 +311,16 @@ class InventoryService:
                 "quantity": quantity, "unit": MeasurementUnit(unit),
                 "unit_cost": None if body.unit_cost is None else body.unit_cost * (body.quantity / quantity),
             })
-        expires_at, expiration_source = resolve_expiration(
-            manufacturer_expires_at=body.expires_at,
-            stored_at=body.stored_at,
-            purchased_at=body.purchased_at,
-            shelf_life_days=None,
-            now=datetime.now(_PRODUCT_TIMEZONE),
-        )
+        entered_at = datetime.now(_PRODUCT_TIMEZONE)
+        expires_at = body.expires_at
+        expiration_source = ExpirationSource.MANUFACTURER
+        if expires_at is None:
+            expires_at = await default_batch_expiry(
+                self.db_session, body.master_ingredient_id, body.storage_mode, entered_at
+            )
+            expiration_source = ExpirationSource.ESTIMATED
         batch = InventoryBatchModel(
+            created_at=entered_at,
             user_id=user_id,
             master_ingredient_id=body.master_ingredient_id,
             custom_name=body.custom_name,
@@ -698,8 +701,7 @@ class InventoryService:
             if previous_storage_mode is body.storage_mode:
                 return await self._to_batch_dto(batch)
             batch.storage_mode = body.storage_mode
-            # Only rule-based estimates follow the storage mode; an UNKNOWN
-            # expiry stays unknown, matching batch creation.
+            # An unknown expiry is not evidence for a storage-based recalculation.
             if batch.expiration_source is ExpirationSource.ESTIMATED:
                 await self._recalculate_estimated_expiration(batch)
             self._add_zero_delta_audit(
