@@ -107,6 +107,9 @@ class FakeResult:
         """Return the configured optional scalar."""
         return self.value
 
+    def one_or_none(self) -> object:
+        return self.value
+
     def scalar_one(self) -> object:
         """Return the configured required scalar."""
         return self.value
@@ -152,7 +155,8 @@ class FakeDatabaseSession:
         self.added.append(record)
         if isinstance(record, InventoryBatchModel):
             record.id = BATCH_ID
-            record.created_at = NOW
+            if record.created_at is None:
+                record.created_at = NOW
             record.updated_at = NOW
         if isinstance(record, InventoryLedgerEntryModel):
             record.id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b203")
@@ -190,7 +194,7 @@ async def test_create_custom_batch_persists_initial_stock_atomically() -> None:
         other_nutrients={},
     )
     database = FakeDatabaseSession(
-        [FakeResult(None), FakeResult(ingredient), FakeResult(ingredient)]
+        [FakeResult(None), FakeResult(ingredient), FakeResult(None), FakeResult(ingredient)]
     )
     resolver = FakeResolver({"Thịt ba chỉ": ingredient_id})
     service = InventoryService(
@@ -218,7 +222,8 @@ async def test_create_custom_batch_persists_initial_stock_atomically() -> None:
     assert response.master_ingredient_id == ingredient_id
     assert response.custom_name is None
     assert response.ingredient_name == "Thịt ba chỉ"
-    assert response.expiration_source is ExpirationSource.UNKNOWN
+    assert response.expiration_source is ExpirationSource.ESTIMATED
+    assert response.expires_at == response.created_at + timedelta(days=3)
     assert batch.master_ingredient_id == ingredient_id
     assert batch.custom_name is None
     assert batch.current_quantity == 2.0
@@ -241,7 +246,7 @@ async def test_create_custom_batch_persists_initial_stock_atomically() -> None:
 ])
 async def test_kitchen_unit_persists_canonical_stock_and_ledger(code, unit, expected_qty, expected_unit):
     ingredient = MasterIngredientModel(id=USER_ID, name="Test", source_code=code)
-    database = FakeDatabaseSession([FakeResult(None), FakeResult(ingredient), FakeResult(ingredient)])
+    database = FakeDatabaseSession([FakeResult(None), FakeResult(ingredient), FakeResult(None), FakeResult(ingredient)])
     response = await InventoryService(cast(AsyncSession, database)).create_batch(
         USER_ID, CreateInventoryBatchRequestDTO(master_ingredient_id=ingredient.id,
         quantity=2, unit=unit, unit_cost=500, storage_mode=StorageMode.REFRIGERATED), "kitchen-unit",
@@ -253,8 +258,14 @@ async def test_kitchen_unit_persists_canonical_stock_and_ledger(code, unit, expe
 
 
 @pytest.mark.anyio
-async def test_create_catalog_batch_without_printed_expiry_is_not_estimated() -> None:
-    """A missing package date stays unknown even when a seeded shelf-life rule exists."""
+@pytest.mark.parametrize(("basis", "hours"), [
+    (({"freezer_-18c": {"value": 120}}, {}), 72),
+    (({"fridge_2_4c": {"value": 48}}, {}), 72),
+    (({}, {}), 72),
+    (({"freezer_-18c": 120}, {"household_storage": {"remind_FROZEN": "P2W"}}), 336),
+    (None, 72),
+])
+async def test_create_without_printed_expiry_uses_entry_time_and_reviewed_basis(basis, hours) -> None:
     ingredient_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b208")
     category_id = UUID("018f0f90-26e6-7ce7-8f61-8769f9e5b209")
     ingredient = MasterIngredientModel(
@@ -267,7 +278,7 @@ async def test_create_catalog_batch_without_printed_expiry_is_not_estimated() ->
         other_nutrients={},
     )
     database = FakeDatabaseSession(
-        [FakeResult(None), FakeResult(ingredient), FakeResult(ingredient)]
+        [FakeResult(None), FakeResult(ingredient), FakeResult(basis), FakeResult(ingredient)]
     )
     service = InventoryService(cast(AsyncSession, database))
 
@@ -277,14 +288,17 @@ async def test_create_catalog_batch_without_printed_expiry_is_not_estimated() ->
             master_ingredient_id=ingredient_id,
             quantity=500.0,
             unit=MeasurementUnit.GRAM,
-            storage_mode=StorageMode.REFRIGERATED,
+            storage_mode=StorageMode.FROZEN,
+            purchased_at=NOW - timedelta(days=2),
             stored_at=NOW,
         ),
         "create-catalog-1",
     )
 
-    assert response.expiration_source is ExpirationSource.UNKNOWN
-    assert response.expires_at is None
+    assert response.storage_mode is StorageMode.FROZEN
+    assert response.expiration_source is ExpirationSource.ESTIMATED
+    assert response.expires_at == response.created_at + timedelta(hours=hours)
+    assert len(database.added) == 2  # Only the batch and initial stock, never an assessment.
 
 
 @pytest.mark.anyio

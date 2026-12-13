@@ -85,15 +85,15 @@ class _Draft {
                 ('rau mùi tàu' || 'rau ngổ', StorageTier.fridge) => 4,
                 _ => null,
               };
-    return days != null && days > 30 ? 15 : days;
+    return days;
   }
 
   void changeTier(StorageTier value) {
     tier = value;
     origin = 'estimate';
     fresh = null;
-    final days = suggestedDays;
-    expiry = days == null ? null : _endOfDay(days);
+    // Leave an unselected date to the inventory API, which knows the active KB.
+    expiry = null;
   }
 }
 
@@ -160,6 +160,17 @@ class _PurchaseDetailSheetState extends State<PurchaseDetailSheet> {
                           : d.group.item.id,
                     ),
                     changed: () => setState(() {}),
+                    discard: () {
+                      if (drafts.length == 1) {
+                        Navigator.pop(context);
+                      } else {
+                        setState(() {
+                          drafts.remove(d);
+                          expanded = null;
+                        });
+                        d.amount.dispose();
+                      }
+                    },
                   );
                 },
               ),
@@ -186,11 +197,12 @@ class _IngredientCard extends ConsumerWidget {
     required this.expanded,
     required this.toggle,
     required this.changed,
+    required this.discard,
     super.key,
   });
   final _Draft draft;
   final bool expanded;
-  final VoidCallback toggle, changed;
+  final VoidCallback toggle, changed, discard;
 
   Future<void> _pickDate(BuildContext context) async {
     final now = DateTime.now();
@@ -216,6 +228,7 @@ class _IngredientCard extends ConsumerWidget {
       storageTier: draft.tier,
       initialAnswers: draft.fresh?.answers,
       initialOtherAnswers: draft.fresh?.otherAnswers,
+      onDiscard: discard,
     );
     if (result == null || result.blocked || !context.mounted) return;
     draft.fresh = result;
@@ -273,7 +286,7 @@ class _IngredientCard extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     draft.expiry = date;
-    draft.origin = 'custom';
+    draft.origin = 'estimate';
     draft.fresh = null;
     changed();
   }

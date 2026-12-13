@@ -63,7 +63,6 @@ void main() {
 
     expect(find.text('Nhập hạn'), findsOneWidget);
     expect(find.text('Kiểm tra hạn nhanh'), findsNothing);
-    expect(find.textContaining('Chưa có hạn'), findsOneWidget);
   });
 
   testWidgets('a matched, FreshCheck-supported item offers both options', (
@@ -105,7 +104,7 @@ void main() {
     expect(changed, (null, null));
   });
 
-  testWidgets('an accepted FreshCheck estimate is summarised in days', (
+  testWidgets('an accepted FreshCheck estimate shows the date that will be saved', (
     tester,
   ) async {
     await _pump(
@@ -119,7 +118,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('FreshCheck: còn 2–4 ngày'), findsOneWidget);
+    expect(find.text('FreshCheck: 03/09/2026'), findsOneWidget);
     expect(find.text('Nhập hạn'), findsNothing);
   });
 }

@@ -27,12 +27,14 @@ class ExpiryFreshnessRow extends ConsumerWidget {
     required this.freshness,
     required this.onChanged,
     this.masterIngredientId,
+    this.onDiscard,
     this.allowFreshness = true,
     this.needsReview = false,
     super.key,
   });
 
   final String itemName;
+  final VoidCallback? onDiscard;
   final StorageTier storageTier;
   final DateTime? expiryDate;
   final FreshnessEstimate? freshness;
@@ -77,7 +79,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       chips.add(
         InputChip(
           avatar: const Icon(AppIcons.shield, size: 16),
-          label: Text(_summary(freshness!)),
+          label: Text('FreshCheck: ${freshness!.expiresAt.ddMMyyyy}'),
           onPressed: () => _openFreshCheck(context),
           onDeleted: () => onChanged(null, null),
         ),
@@ -110,9 +112,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
         if (!hasAnyExpiry) ...[
           const SizedBox(height: Gap.xxs),
           Text(
-            freshCheckSupported
-                ? 'Chưa có hạn — nhập hạn in trên bao bì hoặc kiểm tra nhanh bằng FreshCheck.'
-                : 'Chưa có hạn — nhập hạn in trên bao bì.',
+            'Khi nhập kho, ứng dụng ước tính hạn theo thực phẩm và nơi bảo quản. Nếu không có mốc riêng, hạn ước tính là 3 ngày.',
             style: context.text.bodySmall?.copyWith(
               color: context.sweep.textSecondary,
             ),
@@ -149,16 +149,9 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       storageTier: storageTier,
       initialAnswers: freshness?.answers,
       initialOtherAnswers: freshness?.otherAnswers,
+      onDiscard: onDiscard,
     );
     if (estimate != null) onChanged(null, estimate);
   }
 
-  static String _summary(FreshnessEstimate e) {
-    final min = e.remainingDaysMin;
-    final max = e.remainingDaysMax;
-    final span = (min != null && max != null)
-        ? (min == max ? 'còn $min ngày' : 'còn $min–$max ngày')
-        : e.expiresAt.ddMMyyyy;
-    return 'FreshCheck: $span (≈ ${e.expiresAt.ddMM})';
-  }
 }

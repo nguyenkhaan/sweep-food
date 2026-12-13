@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import calendar
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import floor
+from zoneinfo import ZoneInfo
 
 from src.model.enum_model import StorageMode
 
-RULE_VERSION = "freshcheck-infer-v1.2"
+RULE_VERSION = "freshcheck-infer-v1.3"
 _LOWER_BOUND_FACTOR = 0.6
 _TIER_MAX_HOURS = {
     "tier_2_acceptable": 48.0,
     "tier_3_warning": 24.0,
 }
+_GUIDE_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 _STORAGE_KEYS = {
     StorageMode.ROOM_TEMPERATURE: "room_temp_25_30c",
     StorageMode.REFRIGERATED: "fridge_2_4c",
@@ -155,23 +159,23 @@ class FreshCheckEngine:
             )
         if request.manufacturer_expires_at is not None:
             return _manufacturer_result(knowledge_base, request)
-        storage_key = _STORAGE_KEYS.get(request.storage_mode)
-        shelf_life = (
-            ingredient.base_shelf_life_hours.get(storage_key) if storage_key else None
+        if not _has_timezone(request.purchased_at):
+            return _blocked_result(knowledge_base, request, "timezone")
+        if request.purchased_at is None:
+            return _blocked_result(knowledge_base, request, "timing")
+        storage_key = _STORAGE_KEYS[request.storage_mode]
+        hours, factor, claim = _storage_basis(
+            ingredient.base_shelf_life_hours, archetype.preservation_protocols,
+            request.storage_mode, request.purchased_at,
         )
-        shelf_life_hours, shelf_life_claim = _shelf_life_value(shelf_life)
-        if shelf_life_hours is not None:
-            if not _has_timezone(request.purchased_at):
-                return _blocked_result(knowledge_base, request, "timezone")
-            if request.purchased_at is None:
-                return _blocked_result(knowledge_base, request, "timing")
         return self._assess_sensory_state(
             knowledge_base,
             request,
             archetype,
             storage_key,
-            shelf_life_hours,
-            shelf_life_claim,
+            hours,
+            factor,
+            claim,
         )
 
     def _assess_sensory_state(
@@ -180,7 +184,8 @@ class FreshCheckEngine:
         request: FreshCheckAssessmentRequest,
         archetype: FreshCheckArchetype,
         storage_key: str | None,
-        shelf_life_hours: float | None,
+        shelf_life_hours: float,
+        lower_factor: float,
         shelf_life_claim: str | None,
     ) -> FreshCheckAssessmentResult:
         score = 10.0
@@ -220,29 +225,6 @@ class FreshCheckEngine:
                 claims,
             )
 
-        if shelf_life_hours is None:
-            return FreshCheckAssessmentResult(
-                kb_version=knowledge_base.kb_version,
-                rule_version=RULE_VERSION,
-                freshcheck_ingredient_id=request.freshcheck_ingredient_id,
-                archetype_id=archetype.archetype_id,
-                storage_key=storage_key,
-                blocked=False,
-                tier=tier,
-                score=score,
-                remaining_hours_min=None,
-                remaining_hours_max=None,
-                remaining_days_min=None,
-                remaining_days_max=None,
-                manufacturer_expires_at=request.manufacturer_expires_at,
-                reason_code="no_reviewed_storage_basis",
-                reasons_vi=tuple(reasons)
-                + (
-                    "Chưa có cơ sở bảo quản được thẩm định để ước tính thời gian còn lại.",
-                ),
-                storage_tips_vi=_protocol_tips(archetype, "prep"),
-                claims=tuple(sorted(set(claims))),
-            )
         assert request.purchased_at is not None
         elapsed_hours = max(
             0.0,
@@ -251,6 +233,12 @@ class FreshCheckEngine:
             ).total_seconds()
             / 3600,
         )
+        if shelf_life_hours == 0:
+            return _numeric_result(
+                knowledge_base, request, archetype.archetype_id, storage_key, tier, score,
+                _exact_window(0), (*reasons, "Không nên bảo quản thực phẩm ở ngăn đã chọn."),
+                _protocol_tips(archetype, "prep"), claims,
+            )
         remaining_hours = shelf_life_hours - elapsed_hours
         if remaining_hours <= 0:
             return _blocked_result(
@@ -278,7 +266,7 @@ class FreshCheckEngine:
             storage_key,
             tier,
             score,
-            _estimated_window(maximum_hours),
+            _HourWindow(maximum_hours * lower_factor, maximum_hours),
             tuple(reasons),
             _protocol_tips(archetype, "prep"),
             claims,
@@ -382,8 +370,43 @@ def _blocked_result(
     )
 
 
-def _estimated_window(maximum_hours: float) -> _HourWindow:
-    return _HourWindow(_LOWER_BOUND_FACTOR * maximum_hours, maximum_hours)
+_INTERVAL = re.compile(r"P([1-9]\d*)([DWMY])")
+_PLAIN_DURATION = re.compile(r"([1-9]\d*)(?:[–-][1-9]\d*)? (giờ|ngày|tuần|tháng|năm)")
+_TIME_UNITS = {"giờ": "H", "ngày": "D", "tuần": "W", "tháng": "M", "năm": "Y"}
+
+
+def _storage_basis(
+    base_hours: JsonRecord, protocols: JsonRecord, mode: StorageMode, start: datetime,
+) -> tuple[float, float, str | None]:
+    """Maximum hours, lower-bound factor, evidence. Never borrow another compartment's duration."""
+    guide = protocols.get("household_storage")
+    if isinstance(guide, Mapping):
+        description = guide.get(mode.value)
+        shelf = guide.get("DRY_SHELF") if mode is StorageMode.ROOM_TEMPERATURE else description
+        if isinstance(shelf, str) and shelf.startswith(("Không cất trên kệ", "Không khuyến nghị")):
+            return 0.0, 1.0, None
+        interval = guide.get(f"remind_{mode.value}")
+        match = _INTERVAL.fullmatch(interval) if isinstance(interval, str) else None
+        if match is None and isinstance(description, str):
+            # Only unconditional, standalone durations; never extract times from prose.
+            match = _PLAIN_DURATION.fullmatch(description)
+        if match is not None:
+            n = int(match[1])
+            unit = _TIME_UNITS.get(match[2], match[2])
+            if unit in ("M", "Y"):
+                start = start.astimezone(_GUIDE_TIMEZONE)
+                year, month = divmod(start.year * 12 + start.month - 1 + n * (12 if unit == "Y" else 1), 12)
+                end = start.replace(year=year, month=month + 1, day=min(start.day, calendar.monthrange(year, month + 1)[1]))
+                return (end - start).total_seconds() / 3600, 1.0, None
+            return float(n * {"H": 1, "D": 24, "W": 168}[unit]), 1.0, None
+    hours, claim = _shelf_life_value(base_hours.get(_STORAGE_KEYS[mode]))
+    return (hours, _LOWER_BOUND_FACTOR, claim) if hours is not None else (72.0, 1.0, None)
+
+
+def unchecked_expiry(base_hours: JsonRecord, protocols: JsonRecord, mode: StorageMode, start: datetime) -> datetime:
+    """Use the best-tier estimate without recording an unobserved assessment."""
+    hours, factor, _ = _storage_basis(base_hours, protocols, mode, start)
+    return start + timedelta(hours=round(hours * factor, 1))
 
 
 def _exact_window(hours: float) -> _HourWindow:

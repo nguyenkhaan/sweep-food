@@ -6,6 +6,7 @@ All notable backend changes are recorded in this file. The format follows [Keep 
 
 ### Changed
 
+- Recipe suggestions and meal plans now recognize snails, freshwater clams and other shellfish, plus additional ingredient names across all eight allergy groups. Similar names such as oyster mushrooms do not by themselves indicate an allergen; an unknown ingredient is still unverified.
 - Profile updates and recommendations now share normalization rules for health conditions, allergies, and disliked ingredients. Updates still reject invalid input; recommendations still tolerate malformed stored preferences.
 - Authentication and profile requests now share contact validators. Catalog import commands share text normalization, JSON I/O and nutrition-row naming. The Compose ARQ entry point (`src.module.notification.notification_worker.WorkerSettings`) is now the only notification worker implementation.
 - The catalog, pantry parser, cooking matcher and recommendation pipeline now source their ingredient name rules from `AI/ingredient_names.py`. Candidate retrieval reuses each pantry item's matches for diversity selection; recommendation response mapping lives in the API mapper.

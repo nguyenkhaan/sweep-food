@@ -325,7 +325,7 @@ class FreshnessAssessmentService:
             else None
         )
         storage_mode = body.storage_mode or batch.storage_mode
-        purchased_at = body.purchased_at or batch.purchased_at or batch.stored_at
+        purchased_at = body.purchased_at or batch.purchased_at or batch.stored_at or batch.created_at
         return FreshCheckAssessmentRequest(
             freshcheck_ingredient_id=freshcheck_ingredient_id,
             storage_mode=storage_mode,
@@ -405,8 +405,12 @@ def _apply_safe_expiry(
     if batch.expiration_source is ExpirationSource.MANUFACTURER:
         return None
     expires_at = _estimated_expiry(result, assessed_at)
-    if expires_at is None or (
-        batch.expires_at is not None and batch.expires_at <= expires_at
+    if expires_at is None:
+        return None
+    if batch.expires_at is not None and batch.expires_at <= expires_at and (
+        batch.expiration_source is not ExpirationSource.ESTIMATED
+        or batch.expires_at <= assessed_at
+        or batch.expires_at == expires_at
     ):
         return None
     batch.expires_at = expires_at

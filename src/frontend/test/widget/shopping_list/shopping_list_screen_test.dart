@@ -204,11 +204,6 @@ void main() {
       await tester.tap(find.text('Chuyển 2 món đã mua vào Kho'));
       await tester.pumpAndSettle();
       final chicken = find.byKey(const ValueKey('item-1'));
-      final bamboo = find.byKey(const ValueKey('item-2'));
-      expect(
-        find.descendant(of: bamboo, matching: find.textContaining('+14 ngày')),
-        findsOneWidget,
-      );
       await tester.enterText(
         find.descendant(of: chicken, matching: find.byType(TextFormField)),
         '300',
@@ -219,17 +214,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ngăn đông'));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: chicken,
-          matching: find.textContaining('· +30 ngày'),
-        ),
-        findsOneWidget,
-      );
       await tester.tap(find.text('Lưu 2 món vào kho'));
       await tester.pumpAndSettle();
       expect(controller.received, {'item-1': 300.0, 'item-2': 400.0});
       expect(controller.stored!['item-1']!.storageTier.backendWire, 'FROZEN');
+      expect(controller.stored!['item-1']!.expiryDate, isNull);
+      expect(controller.stored!['item-2']!.expiryDate, isNull);
       expect(
         controller.stored!['item-2']!.storageTier.backendWire,
         'REFRIGERATED',

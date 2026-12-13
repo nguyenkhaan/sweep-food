@@ -96,6 +96,7 @@ class LabelReviewScreen extends ConsumerWidget {
                     freshness: draft.freshness,
                     masterIngredientId: draft.ingredientId,
                     needsReview: draft.isExpiryWarn,
+                    onDiscard: () => context.go(Routes.pantry),
                     onChanged: controller.setExpiry,
                   ),
                   Gap.gapMd,

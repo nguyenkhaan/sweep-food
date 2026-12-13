@@ -11,9 +11,12 @@ import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_answer_set.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_estimate.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/freshness_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/freshcheck_deadline.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/freshness_questions_form.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/storage_reference.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
+
+enum _PreviewAction { discard }
 
 /// FreshCheck before an item is saved: the user answers the sensory questions,
 /// sees the estimated expiry, and accepts it. Nothing is written to the
@@ -26,6 +29,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
     required this.storageTier,
     this.initialAnswers,
     this.initialOtherAnswers,
+    this.allowDiscard = false,
     super.key,
   });
 
@@ -34,6 +38,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
   final StorageTier storageTier;
   final Map<String, String>? initialAnswers;
   final Map<String, String>? initialOtherAnswers;
+  final bool allowDiscard;
 
   /// Resolves to the accepted estimate, or `null` when dismissed.
   static Future<FreshnessEstimate?> show(
@@ -43,8 +48,9 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
     required StorageTier storageTier,
     Map<String, String>? initialAnswers,
     Map<String, String>? initialOtherAnswers,
-  }) {
-    return showAppBottomSheet<FreshnessEstimate>(
+    VoidCallback? onDiscard,
+  }) async {
+    final result = await showAppBottomSheet<Object>(
       context,
       builder: (_) => FreshnessPreviewSheet(
         masterIngredientId: masterIngredientId,
@@ -52,8 +58,11 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
         storageTier: storageTier,
         initialAnswers: initialAnswers,
         initialOtherAnswers: initialOtherAnswers,
+        allowDiscard: onDiscard != null,
       ),
     );
+    if (result == _PreviewAction.discard && context.mounted) onDiscard?.call();
+    return result is FreshnessEstimate ? result : null;
   }
 
   @override
@@ -173,7 +182,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (questionsAsync.asData?.value.storageGuide.isNotEmpty == true)
+            if (_result == null && questionsAsync.asData?.value.storageGuide.isNotEmpty == true)
               IconButton(
                 tooltip: 'Tham khảo bảo quản & nguồn dữ liệu',
                 icon: const Icon(AppIcons.info),
@@ -264,9 +273,11 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _ResultCard(result: result),
-                  if (!result.blocked && kb.storageGuide.isNotEmpty) ...[
+                  if (!result.blocked && (kb.storageGuide.isNotEmpty || result.score != null)) ...[
                     Gap.gapMd,
-                    StorageReference(
+                    FreshCheckEvidence(
+                      score: result.score,
+                      hasExpiry: result.expiresAt != null,
                       guide: kb.storageGuide,
                       tier: widget.storageTier,
                     ),
@@ -274,8 +285,13 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                   Gap.gapMd,
                   if (result.expiresAt != null && !result.blocked)
                     PrimaryButton(
-                      label: 'Dùng hạn này (${result.expiresAt!.ddMMyyyy})',
+                      label: context.l10n.freshUseDate(result.expiresAt!.ddMM),
                       onPressed: () => _accept(result),
+                    ),
+                  if (widget.allowDiscard && result.blocked && result.tier == 'tier_4_spoiled')
+                    PrimaryButton(
+                      label: 'Bỏ món này, không nhập kho',
+                      onPressed: () => Navigator.pop(context, _PreviewAction.discard),
                     ),
                   TextButton(
                     onPressed: () => setState(() => _result = null),
@@ -306,8 +322,6 @@ class _ResultCard extends StatelessWidget {
         : (blocked || noEstimate || result.tier == 'tier_3_warning')
         ? context.sweep.soon.fg
         : context.sweep.successFg;
-    final min = result.remainingDaysMin;
-    final max = result.remainingDaysMax;
 
     final headline = spoiled
         ? 'Không nên sử dụng: có dấu hiệu hư hỏng'
@@ -315,7 +329,7 @@ class _ResultCard extends StatelessWidget {
         ? 'Chưa thể đánh giá đầy đủ'
         : noEstimate
         ? 'Đã có đánh giá cảm quan, nhưng chưa đủ cơ sở để ước tính hạn sử dụng'
-        : 'Hạn ước tính: ${result.expiresAt!.ddMMyyyy}';
+        : freshCheckDeadline(context.l10n, result.expiresAt!);
 
     return Container(
       width: double.infinity,
@@ -335,24 +349,10 @@ class _ResultCard extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          if (!blocked && result.tier != null) ...[
+          if (!blocked && !noEstimate && result.tier == 'tier_2_acceptable' &&
+              result.expiresAt!.isAfter(DateTime.now())) ...[
             Gap.gapXs,
-            Text(
-              'Mức cảm quan: ${result.tier}',
-              style: context.text.bodyMedium,
-            ),
-          ],
-          if (!blocked && result.score != null)
-            Text(
-              'Điểm cảm quan: ${result.score}',
-              style: context.text.bodyMedium,
-            ),
-          if (!blocked && min != null && max != null) ...[
-            Gap.gapXs,
-            Text(
-              min == max ? 'Còn khoảng $min ngày' : 'Còn khoảng $min–$max ngày',
-              style: context.text.bodyMedium,
-            ),
+            Text(context.l10n.freshUseSooner, style: context.text.bodyMedium),
           ],
           for (final reason in result.reasonsVi) ...[
             Gap.gapXs,

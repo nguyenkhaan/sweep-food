@@ -6,6 +6,7 @@ never opens the configured application database or changes a shared KB release.
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 from datetime import UTC, datetime
 import json
@@ -112,7 +113,7 @@ TABLES = [
 ]
 
 
-async def run_smoke() -> int:
+async def run_smoke(acceptable_report: Path | None = None) -> int:
     artifact = parse_freshcheck_artifact(
         json.loads(KB_ARTIFACT_PATH.read_text(encoding="utf-8"))
     )
@@ -211,11 +212,8 @@ async def run_smoke() -> int:
                 outcome = preview.json()
                 assert outcome["blocked"] is False, (item["code"], outcome)
                 assert outcome["score"] == 10
-                if "fridge_2_4c" not in item["base_shelf_life_hours"]:
-                    assert outcome["expires_at"] is None
-                    assert outcome["reason_code"] == "no_reviewed_storage_basis"
-                else:
-                    assert outcome["remaining_hours_min"] > 0
+                assert outcome["expires_at"] is not None
+                assert outcome["remaining_hours_min"] > 0 or guide.get("REFRIGERATED", "").startswith("Không khuyến nghị")
                 hard_stop_axis, hard_stop = next(
                     (axis, option)
                     for axis in expected
@@ -258,6 +256,11 @@ async def run_smoke() -> int:
                 },
             )
             assert cross_food.status_code == 422
+            if acceptable_report is not None:
+                from freshcheck_acceptable_matrix import write_matrix
+
+                if not await write_matrix(client, artifact, masters, acceptable_report):
+                    return 1
         print("PASS: 100 distinct API questionnaires, 100 sensory assessments,")
         print("100 hard-stop decisions, idempotent mapping seed, scope and uncertainty.")
         return 0
@@ -274,4 +277,6 @@ async def run_smoke() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(run_smoke()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--acceptable-report", type=Path, help="Test every discrete tier-2 answer combination in every storage mode and write a per-case CSV.")
+    sys.exit(asyncio.run(run_smoke(parser.parse_args().acceptable_report)))
