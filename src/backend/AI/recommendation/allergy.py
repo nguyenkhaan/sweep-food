@@ -17,36 +17,76 @@ from typing import Any
 
 from AI.ingredient_names import normalize_text
 
-# These are deliberately positive clues, not an exhaustive list of sources.
-ALLERGEN_PATTERNS: dict[str, tuple[str, ...]] = {
-    "sesame": (r"\bmè\b", r"\bvừng\b", r"\bsesame\b", r"\btahini\b"),
-    "soy": (r"\bđậu nành\b", r"\bđậu tương\b", r"\bđậu phụ\b", r"\bđậu hũ\b", r"\btàu hũ\b", r"\bnước tương\b", r"\bxì dầu\b", r"\bsoy\b", r"\btofu\b", r"\bsoy(?:bean)? lecithin\b", r"\blecithin\s*\(\s*soy(?:bean)?s?\s*\)"),
-    "peanut": (r"\bđậu phộng\b", r"\blạc\b", r"\bpeanut\b"),
-    "shellfish": (r"\btôm\b", r"\bcua\b", r"\bghẹ\b", r"\bsò\b", r"\bngao\b", r"\bhàu\b", r"\bdầu hào\b", r"\bdầu hàu\b", r"\bmực\b", r"\bshellfish\b"),
-    "fish": (r"\bcá\b", r"\bnước mắm\b", r"\bfish\b"),
-    "egg": (r"\btrứng\b", r"\begg\b"),
-    "dairy": (r"\bsữa\b", r"\bphô mai\b", r"\bbơ sữa\b", r"\bdairy\b", r"\bmilk\b", r"\bcheese\b", r"\bwhey\b", r"\bcasein\b", r"\bsodium caseinate\b", r"\bluyện nhũ\b"),
-    "gluten": (r"\blúa mì\b", r"\bbột mì\b", r"\bwheat\b", r"\bgluten\b", r"\bbarley\b", r"\brye\b"),
+
+def _terms(alternatives: str) -> re.Pattern[str]:
+    return re.compile(rf"\b(?:{alternatives})\b")
+
+
+# Match whole culinary terms in NFC text; stripping accents would conflate ốc/óc and mè/me.
+ALLERGEN_PATTERNS = {
+    "shellfish": _terms(
+        r"tôm|tép|cua|ghẹ|rạm|bề bề|mắm ruốc|con ruốc|ốc|hến|nghêu|ngao|sò|hàu|hào sữa|dầu hào|"
+        r"trai|trùng trục|vẹm|tu hài|bào ngư|mực|bạch tuộ[ct]|shellfish|shrimps?|prawns?|"
+        r"crabs?|lobsters?|crayfish|snails?|clams?|cockles?|scallops?|mussels?|oysters?|"
+        r"abalones?|squids?|octopus(?:es)?|cuttlefish"
+    ),
+    "fish": _terms(
+        r"cá|lươn|nước mắm|mắm nêm|mắm bò hóc|surimi|fish|salmon|tuna|anchov(?:y|ies)|"
+        r"sardines?|mackerel|tilapia|cod|eels?"
+    ),
+    "egg": _terms(r"trứng|hột (?:gà|vịt|cút)|lòng (?:đỏ|trắng)|eggs?|egg whites?|yolks?"),
+    "soy": _terms(
+        r"(?:đậu|đỗ) (?:nành|tương)|(?:đậu|tàu|tầu) (?:phụ|hũ|hủ)|tào phớ|váng đậu|"
+        r"nước tương|xì dầu|tương hột|chao (?:đậu|trắng|đỏ|môn)|^chao$|"
+        r"soy(?:a|beans?)?|tofu|edamame|tempeh|miso"
+    ),
+    "peanut": _terms(r"đậu phộng|đậu phụng|lạc|peanuts?|groundnuts?"),
+    "sesame": _terms(r"mè|vừng|sesame|tahini|gomasio"),
+    "dairy": _terms(
+        r"sữa|luyện nhũ|phô mai|phó mát|pho mát|bơ (?:động vật|sữa|mặn)|"
+        r"kem (?:sữa|tươi|chua)|dairy|milk|buttermilk|butter|cheese|mozzarella|"
+        r"cheddar|parmesan|cream|yogh?urt|whey|casein|(?:sodium )?caseinate"
+    ),
+    "gluten": _terms(
+        r"(?:lúa|bột|bánh) m[ìỳ]|m[ìỳ] (?:căn|trứng|sợi|ý|udon|vằn thắn)|"
+        r"lúa mạch|lúa mạch đen|wheat|gluten|barley|rye|seitan|semolina|spaghetti|udon|bread"
+    ),
 }
 
-_COMPILED_PATTERNS = {
-    key: tuple(re.compile(pattern, re.IGNORECASE) for pattern in patterns)
-    for key, patterns in ALLERGEN_PATTERNS.items()
+# Remove only the homonym, not its whole line: “nấm sò xào hến” still contains shellfish.
+_NON_TARGET_PHRASES = {
+    "shellfish": _terms(
+        r"nấm (?:sò|bào ngư)|oyster mushrooms?|rau càng cua|ốc quế|xoắn ốc|"
+        r"tép (?:tỏi|hành|bưởi|cam|chanh)|tỏi tép|ngọc trai"
+    ),
+    "fish": _terms(r"diếp cá|rau dấp cá|(?:đậu phộng|lạc) da cá|bánh con cá"),
+    "egg": _terms(r"trứng (?:cá|tôm|cua|kiến)|đậu trứng cuốc|fish eggs?"),
+    "peanut": _terms(r"lạc tiên"),
+    "sesame": _terms(r"cá mè"),
+    "gluten": _terms(
+        r"(?:bánh m[ìỳ]|m[ìỳ] sợi) không (?:chứa )?gluten|"
+        r"m[ìỳ] sợi (?:gạo|khoai)|gluten[- ]free(?: bread| spaghetti| udon)?|(?:rice|corn) (?:spaghetti|udon)"
+    ),
+    "dairy": _terms(
+        r"sữa (?:bột )?(?:đậu nành|đậu tương|hạt|hạnh nhân|yến mạch|dừa)|vú sữa|"
+        r"(?:mực|hàu|hào|bắp|heo) sữa|"
+        r"(?:soy|soya|almond|oat|coconut|rice|cashew) milk|"
+        r"(?:peanut|almond|cashew|nut|seed|cocoa|shea|apple) butter|"
+        r"coconut cream|cream of tartar"
+    ),
 }
+_NEGATED = re.compile(r"\b(?:không|khong)\s+(?:có|chứa|co|chua)\s+$")
 
 
 def positive_allergen_in_text(allergen: str, text: str) -> bool:
     """Match an explicit clue, without treating absence as proof of safety."""
+    pattern = ALLERGEN_PATTERNS.get(allergen)
+    if not pattern:
+        return False
     text = normalize_text(text)
-    for pattern in _COMPILED_PATTERNS.get(allergen, ()):
-        for match in pattern.finditer(text):
-            prefix = text[max(0, match.start() - 24):match.start()]
-            if allergen == "sesame" and re.search(r"\bcá\s+$", prefix):
-                continue
-            if re.search(r"\b(?:không|khong)\s+(?:có|chứa|co|chua)\s+$", prefix):
-                continue
-            return True
-    return False
+    if non_target := _NON_TARGET_PHRASES.get(allergen):
+        text = non_target.sub(" ", text)
+    return any(not _NEGATED.search(text, 0, match.start()) for match in pattern.finditer(text))
 
 # Aliases normalize profile terminology only; wheat is conservatively treated
 # as gluten because the existing profile vocabulary has no separate wheat key.
@@ -61,13 +101,20 @@ ALLERGEN_ALIASES = {
 }
 
 
+def ingredient_allergen_evidence(allergen: str, ingredient: dict[str, Any]) -> tuple[str, str] | None:
+    for field in ("cleaned_name", "raw_text", "master_ingredient_name", "name"):
+        text = ingredient.get(field)
+        if isinstance(text, str) and positive_allergen_in_text(allergen, text):
+            return field, text
+    # “Bơ” alone also means avocado. Only catalog code 6001 identifies plain dairy butter.
+    if allergen == "dairy" and str(ingredient.get("master_ingredient_code")) == "6001":
+        return "master_ingredient_code", "6001"
+    return None
+
+
 def known_allergens(ingredient: dict[str, Any]) -> set[str]:
-    """Return positive text matches; absence from this set proves nothing."""
-    text = " ".join(
-        str(ingredient.get(key) or "").casefold()
-        for key in ("cleaned_name", "raw_text", "master_ingredient_name", "name")
-    )
-    return {allergen for allergen in _COMPILED_PATTERNS if positive_allergen_in_text(allergen, text)}
+    """Return positive ingredient matches; absence from this set proves nothing."""
+    return {key for key in ALLERGEN_PATTERNS if ingredient_allergen_evidence(key, ingredient)}
 
 
 def allergies_allow(allergies: list[str], ingredients: list[dict[str, Any]]) -> bool:
@@ -75,8 +122,8 @@ def allergies_allow(allergies: list[str], ingredients: list[dict[str, Any]]) -> 
     for allergy in allergies:
         name = normalize_text(allergy)
         allergen = ALLERGEN_ALIASES.get(name, name)
-        if allergen not in _COMPILED_PATTERNS:
+        if allergen not in ALLERGEN_PATTERNS:
             return False
-        if any(allergen in known_allergens(ingredient) for ingredient in ingredients):
+        if any(ingredient_allergen_evidence(allergen, ingredient) for ingredient in ingredients):
             return False
     return True

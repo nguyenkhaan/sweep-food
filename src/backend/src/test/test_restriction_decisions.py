@@ -75,6 +75,8 @@ def test_vegetarian_block_preserves_separate_health_and_ingredient_reasons():
     ("315f6b5f-9354-4a1a-9a63-0f9795e7af89", "sesame", "a96a87ab-c171-418c-a692-e563b75f75dd"),
     ("35da8a0e-429e-43f1-916c-4533a2d639b0", "sesame", "5bde738e-6e8b-46ec-aea9-b93e05abe151"),
     ("35da8a0e-429e-43f1-916c-4533a2d639b0", "shellfish", "f38a513b-0de2-4258-b0f7-129cc673faaa"),
+    ("34af91fd-7de8-4f96-b03c-6bb44ca662b9", "shellfish", "32f8bd16-fe3f-4180-a687-11b608945cd7"),  # Ốc xào khế
+    ("00c59bd8-b298-403b-ab1b-53b47828fe51", "shellfish", "d1b71252-ee54-4cc6-99bc-77ea1b1aac54"),  # Hến chiên trứng
     ("961e6af5-e19b-45f9-89aa-ce10673f021f", "shellfish", "91c6aa78-9ca5-4020-9102-97a8f7ba1c6f"),
 ])
 def test_real_bundle_positive_points_to_recipe_line(recipe_id, allergen, line_id):

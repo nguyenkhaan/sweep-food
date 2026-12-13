@@ -9,7 +9,7 @@ from typing import Any, Literal
 from AI.ingredient_names import normalize_text
 from AI.recommendation.allergy import (
     ALLERGEN_ALIASES,
-    positive_allergen_in_text,
+    ingredient_allergen_evidence,
 )
 from AI.recommendation.culinary_adaptations import evaluate_health_condition
 
@@ -60,12 +60,9 @@ def restriction_decisions(
         for ingredient in ingredients:
             if not isinstance(ingredient, dict):
                 continue
-            for field in ("cleaned_name", "raw_text", "master_ingredient_name", "name"):
-                value = ingredient.get(field)
-                if isinstance(value, str) and positive_allergen_in_text(allergen, value):
-                    match = (ingredient, field, value)
-                    break
-            if match:
+            evidence = ingredient_allergen_evidence(allergen, ingredient)
+            if evidence:
+                match = (ingredient, *evidence)
                 break
         if match:
             ingredient, field, text = match
