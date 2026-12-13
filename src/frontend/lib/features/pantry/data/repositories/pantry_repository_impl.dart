@@ -38,7 +38,7 @@ class PantryRepositoryImpl implements PantryRepository {
   /// Creates the batch, then — when the user accepted a FreshCheck estimate in
   /// place of a printed date — records it through the batch assessment. The
   /// item is already saved at that point, so an assessment failure keeps the
-  /// saved batch (without an expiry) instead of failing the whole add.
+  /// initial batch estimate instead of failing the whole add.
   Future<PantryItemDto> _addWithFreshness(
     PantryItemDraft draft, {
     String? idempotencyKey,
@@ -53,7 +53,7 @@ class PantryRepositoryImpl implements PantryRepository {
         saved.id,
         answers: estimate.answers,
         otherAnswers: estimate.otherAnswers,
-        purchasedAt: DateTime.now(),
+        purchasedAt: saved.createdAt,
       );
       final expiresAt = assessed.expiresAt;
       return expiresAt == null ? saved : saved.copyWith(expiresAt: expiresAt);

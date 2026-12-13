@@ -81,7 +81,7 @@ void main() {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     expect(DateUtils.isSameDay(selected, tomorrow), isTrue);
   });
-  testWidgets('long recommendations offer 15 days without changing source evidence', (tester) async {
+  testWidgets('a freezer reference uses the full calendar interval', (tester) async {
     DateTime? selected;
     final guide = {
       'scope': 'Chỉ gà nguyên con.',
@@ -99,15 +99,16 @@ void main() {
         guide: guide, tier: StorageTier.freezer, onReminder: (date) => selected = date,
       ))),
     ));
-    expect(find.text('+15 ngày'), findsOneWidget);
+    expect(find.text('12 tháng'), findsOneWidget);
     await tester.tap(find.text('Dùng ngày này'));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)).last);
     await tester.pumpAndSettle();
     final now = DateTime.now();
-    expect(DateUtils.isSameDay(selected, DateTime(now.year, now.month, now.day + 15)), isTrue);
+    final lastDay = DateUtils.getDaysInMonth(now.year + 1, now.month);
+    expect(DateUtils.isSameDay(selected, DateTime(now.year + 1, now.month, now.day.clamp(1, lastDay))), isTrue);
     await tester.tap(find.text('Ngăn khác & nguồn tham khảo'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('12 tháng'), findsOneWidget);
+    expect(find.textContaining('12 tháng'), findsWidgets);
   });
 }

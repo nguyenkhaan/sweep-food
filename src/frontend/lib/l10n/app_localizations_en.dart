@@ -2003,6 +2003,63 @@ class AppL10nEn extends AppL10n {
   String get cartStorageLabel => 'Storage';
 
   @override
+  String freshLotDate(String date) {
+    return 'Estimated use-by for this batch: $date';
+  }
+
+  @override
+  String freshUseDate(String date) {
+    return 'Use date $date';
+  }
+
+  @override
+  String freshDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'about $_temp0 left';
+  }
+
+  @override
+  String freshHoursLeft(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'about $_temp0 left';
+  }
+
+  @override
+  String get freshUnderHour => 'less than 1 hour left';
+
+  @override
+  String get freshDueNow => 'estimated use-by reached';
+
+  @override
+  String get freshWhyDate => 'Why this date?';
+
+  @override
+  String get freshObservationDetails => 'Assessment details';
+
+  @override
+  String get freshUseSooner =>
+      'Based on your observations, FreshCheck recommends using this batch sooner.';
+
+  @override
+  String freshScore(String score) {
+    return 'Sensory score: $score/10';
+  }
+
+  @override
+  String get freshGuideContext =>
+      'General storage guidance, not the use-by date for this batch.';
+
+  @override
   String get storageGuideTitle => 'Other storage options & source';
 
   @override

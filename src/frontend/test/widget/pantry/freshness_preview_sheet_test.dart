@@ -110,8 +110,9 @@ Map<String, dynamic> _preview({required bool blocked}) => {
 /// Opens the sheet; the returned notifier receives the accepted estimate.
 Future<ValueNotifier<FreshnessEstimate?>> _open(
   WidgetTester tester,
-  _MockApiClient api,
-) async {
+  _MockApiClient api, {
+  VoidCallback? onDiscard,
+}) async {
   final accepted = ValueNotifier<FreshnessEstimate?>(null);
   await tester.pumpWidget(
     ProviderScope(
@@ -130,6 +131,7 @@ Future<ValueNotifier<FreshnessEstimate?>> _open(
                   masterIngredientId: 'ing-1',
                   itemName: 'Rau muống',
                   storageTier: StorageTier.fridge,
+                  onDiscard: onDiscard,
                 );
               },
               child: const Text('open'),
@@ -157,9 +159,16 @@ void main() {
   testWidgets('previews the expiry and returns the accepted answers', (
     tester,
   ) async {
+    when(() => api.get(ApiPaths.freshnessQuestions, query: any(named: 'query')))
+        .thenAnswer((_) async => {
+          ..._questions(),
+          'storage_guide': {'REFRIGERATED': '3–5 ngày', 'source': 'Nguồn hướng dẫn'},
+        });
     when(
       () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
-    ).thenAnswer((_) async => _preview(blocked: false));
+    ).thenAnswer((_) async => {
+      ..._preview(blocked: false), 'tier': 'tier_2_acceptable', 'score': 7.5,
+    });
 
     final accepted = await _open(tester, api);
     await tester.tap(find.text('Héo'));
@@ -167,7 +176,16 @@ void main() {
     await tester.tap(find.text('Xem kết quả'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Hạn ước tính: 04/09/2026'), findsOneWidget);
+    expect(find.textContaining('Hạn ước tính của lô: 04/09/2026'), findsOneWidget);
+    expect(find.textContaining('3–5 ngày'), findsNothing);
+    expect(find.textContaining('7.5/10'), findsNothing);
+    expect(find.textContaining('tier_2_acceptable'), findsNothing);
+    await tester.ensureVisible(find.text('Vì sao có hạn này?'));
+    await tester.tap(find.text('Vì sao có hạn này?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3–5 ngày'), findsOneWidget);
+    expect(find.text('Nguồn hướng dẫn'), findsOneWidget);
+    expect(find.textContaining('7.5/10'), findsOneWidget);
     final sent =
         verify(
               () => api.post(
@@ -180,9 +198,9 @@ void main() {
     expect(sent['storage_mode'], 'REFRIGERATED');
     expect(sent['answers'], {'appearance': 'wilted'});
 
-    await tester.ensureVisible(find.text('Dùng hạn này (04/09/2026)'));
+    await tester.ensureVisible(find.text('Dùng hạn 04/09'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dùng hạn này (04/09/2026)'));
+    await tester.tap(find.text('Dùng hạn 04/09'));
     await tester.pumpAndSettle();
 
     expect(find.byType(FreshnessPreviewSheet), findsNothing);
@@ -197,15 +215,21 @@ void main() {
       () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
     ).thenAnswer((_) async => _preview(blocked: true));
 
-    final accepted = await _open(tester, api);
+    var discarded = false;
+    final accepted = await _open(tester, api, onDiscard: () => discarded = true);
     await tester.tap(find.text('Tươi'));
     await tester.pump();
     await tester.tap(find.text('Xem kết quả'));
     await tester.pumpAndSettle();
 
     expect(find.text('Không nên sử dụng: có dấu hiệu hư hỏng'), findsOneWidget);
-    expect(find.textContaining('Dùng hạn này'), findsNothing);
+    expect(find.textContaining('Dùng hạn '), findsNothing);
     expect(find.text('Sửa câu trả lời'), findsOneWidget);
+    await tester.ensureVisible(find.text('Bỏ món này, không nhập kho'));
+    await tester.tap(find.text('Bỏ món này, không nhập kho'));
+    await tester.pumpAndSettle();
+    expect(discarded, isTrue);
+    expect(find.byType(FreshnessPreviewSheet), findsNothing);
     expect(accepted.value, isNull);
   });
 
@@ -411,12 +435,12 @@ void main() {
       expect(sent['answers'], {'appearance': 'not_observed'});
       expect(find.text('Chưa thể đánh giá đầy đủ'), findsOneWidget);
       expect(find.text('Không nên sử dụng'), findsNothing);
-      expect(find.textContaining('Dùng hạn này'), findsNothing);
+      expect(find.textContaining('Dùng hạn '), findsNothing);
     },
   );
 
   testWidgets(
-    'quality-only result displays score and tier without expiry action',
+    'quality-only result offers assessment details but no date',
     (tester) async {
       when(
         () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
@@ -439,9 +463,10 @@ void main() {
         find.textContaining('chưa đủ cơ sở để ước tính hạn sử dụng'),
         findsOneWidget,
       );
-      expect(find.text('Mức cảm quan: tier_2'), findsOneWidget);
-      expect(find.text('Điểm cảm quan: 7.0'), findsOneWidget);
-      expect(find.textContaining('Dùng hạn này'), findsNothing);
+      await tester.tap(find.text('Chi tiết đánh giá'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('7.0/10'), findsOneWidget);
+      expect(find.textContaining('Dùng hạn '), findsNothing);
     },
   );
 
@@ -476,7 +501,7 @@ void main() {
         expect(sent['answers'], isEmpty);
         expect(sent['other_answers'], {'appearance': 'Lá hơi vàng ở mép'});
 
-        await tester.tap(find.text('Dùng hạn này (04/09/2026)'));
+        await tester.tap(find.text('Dùng hạn 04/09'));
         await tester.pumpAndSettle();
         expect(accepted.value?.answers, isEmpty);
         expect(accepted.value?.otherAnswers, {
@@ -527,7 +552,7 @@ void main() {
 
       const message = 'vui lòng trả lời liên quan tới câu hỏi';
       expect(find.text(message), findsOneWidget);
-      expect(find.textContaining('Hạn ước tính:'), findsNothing);
+      expect(find.textContaining('Hạn ước tính của lô:'), findsNothing);
       expect(find.text('Xem kết quả'), findsOneWidget); // can retry
       expect(
         tester.getTopLeft(find.text(message)).dy,

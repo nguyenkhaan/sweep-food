@@ -12,6 +12,7 @@ from src.service.freshcheck_engine import (
     FreshCheckEngine,
     FreshCheckIngredient,
     FreshCheckKnowledgeBase,
+    unchecked_expiry,
 )
 
 NOW = datetime(2026, 10, 16, 9, 0, tzinfo=UTC)
@@ -197,7 +198,7 @@ def test_incomplete_observation_withholds_even_printed_expiry(
     assert result.remaining_hours_max is None
 
 
-def test_no_reviewed_shelf_life_still_reports_sensory_tier() -> None:
+def test_missing_storage_basis_starts_at_three_days_and_changes_with_observations() -> None:
     from dataclasses import replace
 
     kb = _knowledge_base()
@@ -209,8 +210,22 @@ def test_no_reviewed_shelf_life_still_reports_sensory_tier() -> None:
     assert not result.blocked
     assert result.tier == "tier_1_fresh"
     assert result.score == 10
-    assert result.reason_code == "no_reviewed_storage_basis"
-    assert result.remaining_hours_min is None
+    assert result.remaining_hours_min == 72
+    warning = FreshCheckEngine().assess(kb, _request(answers={"appearance": "warning"}))
+    assert warning.remaining_hours_min == 24
+
+
+def test_ground_pork_uses_its_compartment_and_calendar_months() -> None:
+    protocols = {"household_storage": {
+        "remind_REFRIGERATED": "P1D", "remind_FROZEN": "P3M",
+        "DRY_SHELF": "Không cất trên kệ; giữ lạnh kể cả khi định nấu hôm nay.",
+    }}
+    start = datetime(2027, 11, 30, 17, tzinfo=UTC)
+    assert unchecked_expiry({}, protocols, StorageMode.REFRIGERATED, start) == start + timedelta(days=1)
+    assert unchecked_expiry({}, protocols, StorageMode.FROZEN, start) == start.replace(year=2028, month=2, day=29)
+    assert unchecked_expiry({}, protocols, StorageMode.ROOM_TEMPERATURE, start) == start
+    plain = {"household_storage": {"REFRIGERATED": "12–24 giờ"}}
+    assert unchecked_expiry({}, plain, StorageMode.REFRIGERATED, start) == start + timedelta(hours=12)
 
 
 def test_hard_stop_wins_over_missing_axis_and_printed_expiry() -> None:
