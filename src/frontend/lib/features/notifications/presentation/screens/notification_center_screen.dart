@@ -28,6 +28,19 @@ class NotificationCenterScreen extends ConsumerWidget {
     final cs = context.colors;
     final async = ref.watch(notificationsControllerProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    final markAllButton = unreadCount > 0
+        ? TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(kMinTapTarget, kMinTapTarget),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+            ),
+            onPressed: () => ref
+                .read(notificationsControllerProvider.notifier)
+                .markAllRead(),
+            child: Text(l10n.notifMarkAllRead),
+          )
+        : null;
 
     return SurfaceSystemOverlay(
       child: Scaffold(
@@ -37,19 +50,13 @@ class NotificationCenterScreen extends ConsumerWidget {
             AppPageHeader(
               showBack: true,
               title: l10n.notifTitle,
-              actions: [
-                if (unreadCount > 0)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-                      padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
-                    ),
-                    onPressed: () => ref
-                        .read(notificationsControllerProvider.notifier)
-                        .markAllRead(),
-                    child: Text(l10n.notifMarkAllRead),
-                  ),
-              ],
+              actions: [if (markAllButton != null && !largeText) markAllButton],
+              bottom: markAllButton != null && largeText
+                  ? Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: markAllButton,
+                    )
+                  : null,
             ),
             Expanded(
               child: RefreshIndicator(

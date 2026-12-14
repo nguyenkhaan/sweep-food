@@ -222,13 +222,15 @@ class _ExpiryPill extends StatelessWidget {
             ExcludeSemantics(child: Icon(icon, size: 13, color: fg)),
             const SizedBox(width: 4),
           ],
-          Text(
-            expiryText(daysUntilExpiry, context.l10n),
-            style: AppTypography.tabular(
-              context.text.labelSmall?.copyWith(
-                letterSpacing: 0,
-                color: fg,
-                fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              expiryText(daysUntilExpiry, context.l10n),
+              style: AppTypography.tabular(
+                context.text.labelSmall?.copyWith(
+                  letterSpacing: 0,
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

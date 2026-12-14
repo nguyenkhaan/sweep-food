@@ -813,30 +813,44 @@ class _AllPickedCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
+                  flex: 44,
                   child: OutlinedButton(
                     onPressed: onReviewPicked,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
                       shape: const RoundedRectangleBorder(
                         borderRadius: Radii.brMd,
                       ),
                     ),
-                    child: Text(isVi ? 'Xem lại giỏ' : 'Review'),
+                    child: Text(
+                      isVi ? 'Xem lại giỏ' : 'Review',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: Gap.sm),
                 Expanded(
+                  flex: 56,
                   child: FilledButton(
                     onPressed: onTransfer,
                     style: FilledButton.styleFrom(
                       backgroundColor: cs.primary,
                       foregroundColor: cs.onPrimary,
                       minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
                       shape: const RoundedRectangleBorder(
                         borderRadius: Radii.brMd,
                       ),
                     ),
-                    child: Text(isVi ? 'Chuyển vào Kho' : 'Move to pantry'),
+                    child: Text(
+                      isVi ? 'Chuyển vào Kho' : 'Move to pantry',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],

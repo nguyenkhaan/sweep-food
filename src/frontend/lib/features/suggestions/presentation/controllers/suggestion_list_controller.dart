@@ -14,6 +14,7 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_reques
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 
 part 'suggestion_list_controller.g.dart';
 
@@ -163,10 +164,13 @@ Future<List<DishSuggestion>> _fetchSuggestions(
       final user = session.asData?.value?.user;
       if (user == null) return null;
       final np = user.nutritionProfile;
-      return '${user.id}|${np.diet.wire}|'
-          '${np.allergies.map((a) => a.wire).join(',')}|'
-          '${np.healthConditions.map((c) => c.wire).join(',')}|'
-          '${np.dislikedIngredients.join(',')}';
+      final rawNp = NutritionProfile.fromPreferencesMap(user.rawPreferences);
+      String safetyPart(NutritionProfile p) =>
+          '${p.diet.wire}|'
+          '${p.allergies.map((a) => a.wire).join(',')}|'
+          '${p.healthConditions.map((c) => c.wire).join(',')}|'
+          '${p.dislikedIngredients.join(',')}';
+      return '${user.id}|${safetyPart(np)}|${safetyPart(rawNp)}';
     }),
   );
   if (!ref.watch(safetyActionsAllowedProvider)) {
