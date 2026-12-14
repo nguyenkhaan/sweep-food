@@ -8,13 +8,13 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
-import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_search_field.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_group_format.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
@@ -219,23 +219,36 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                       ],
                       Row(
                         children: [
-                          Text(
-                            'Đã chọn ${_selectedIds.length}',
-                            style: context.text.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: Gap.xs,
+                              children: [
+                                Text(
+                                  'Đã chọn ${_selectedIds.length}',
+                                  style: context.text.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Gap.xs,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _selectedIds.clear();
+                                      _showPromptInput = false;
+                                    });
+                                  },
+                                  child: const Text('Bỏ chọn'),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: Gap.xs),
-                          TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _selectedIds.clear();
-                                _showPromptInput = false;
-                              });
-                            },
-                            child: const Text('Bỏ chọn'),
-                          ),
-                          const Spacer(),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               minimumSize: Size.zero,
@@ -594,18 +607,19 @@ class _PantryList extends ConsumerWidget {
       );
     }
 
-    // Never add an expired quantity into a usable balance.
-    final lots = <(String, String, bool), List<PantryItem>>{};
+    // Never add an expired quantity into a usable balance, and group all
+    // lots of the same ingredient together regardless of unit (e.g. g + kg).
+    final lots = <(String, bool), List<PantryItem>>{};
     for (final item in items) {
       final expired = (item.daysUntilExpiry ?? 0) < 0;
-      (lots[(pantryIdentity(item), item.unit.name, expired)] ??= []).add(item);
+      (lots[(pantryIdentity(item), expired)] ??= []).add(item);
     }
     final expired = <List<PantryItem>>[];
     final near = <List<PantryItem>>[];
     final rest = <List<PantryItem>>[];
     for (final entry in lots.entries) {
       final group = entry.value;
-      if (entry.key.$3) {
+      if (entry.key.$2) {
         expired.add(group);
       } else if (group.any((i) => isRescueBatch(i, threshold: threshold))) {
         near.add(group);
@@ -653,7 +667,7 @@ class _PantryList extends ConsumerWidget {
   Widget _group(BuildContext context, WidgetRef ref, List<PantryItem> lots) {
     if (lots.length == 1) return _row(context, ref, lots.single);
     final first = lots.first;
-    final total = lots.fold<double>(0, (sum, item) => sum + item.quantity);
+    final l10n = context.l10n;
     final earliest = lots
         .map((i) => i.daysUntilExpiry)
         .whereType<int>()
@@ -662,36 +676,69 @@ class _PantryList extends ConsumerWidget {
           (best, day) => best == null || day < best ? day : best,
         );
     final locations = lots
-        .map((item) => item.storageTier.shortLabel(context.l10n))
+        .map((item) => item.storageTier.shortLabel(l10n))
         .toSet();
-    return ExpansionTile(
-      key: PageStorageKey((
-        pantryIdentity(first),
-        first.unit,
-        (earliest ?? 0) < 0,
-      )),
-      tilePadding: const EdgeInsets.symmetric(horizontal: Gap.sm),
-      childrenPadding: const EdgeInsetsDirectional.only(start: Gap.md),
-      leading: ExcludeSemantics(
-        child: CircleAvatar(
-          backgroundColor: context.sweep.subtleFill,
-          foregroundColor: context.colors.primary,
-          child: Icon(
-            AppIcons.forCategory(first.category, fallbackName: first.name),
+    final sweep = context.sweep;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xs),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.surfaceContainerLowest,
+          borderRadius: Radii.brLg,
+          border: Border.all(color: sweep.hairline),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: PageStorageKey((
+              pantryIdentity(first),
+              (earliest ?? 0) < 0,
+            )),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: Gap.sm + 2,
+              vertical: 2,
+            ),
+            childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+              Gap.sm,
+              0,
+              Gap.sm,
+              Gap.xs,
+            ),
+            leading: ExcludeSemantics(
+              child: CircleAvatar(
+                backgroundColor: sweep.subtleFill,
+                foregroundColor: context.colors.primary,
+                child: Icon(
+                  AppIcons.forCategory(
+                    first.category,
+                    fallbackName: first.name,
+                  ),
+                ),
+              ),
+            ),
+            initiallyExpanded: lots.any((i) => selectedIds.contains(i.id)),
+            title: Text(
+              first.name,
+              style: context.text.titleSmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              [
+                formatGroupedQuantities(lots, l10n),
+                '${lots.length} ${l10n.pantryLots}',
+                if (earliest != null) expiryText(earliest, l10n),
+                locations.join(' / '),
+              ].join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            children: [for (final lot in lots) _row(context, ref, lot)],
           ),
         ),
       ),
-      initiallyExpanded: lots.any((i) => selectedIds.contains(i.id)),
-      title: Text(first.name, style: context.text.titleSmall),
-      subtitle: Text(
-        [
-          formatQuantity(total, first.unit, decimals: 3),
-          '${lots.length} ${context.l10n.pantryLots}',
-          if (earliest != null) expiryText(earliest, context.l10n),
-          locations.join(' / '),
-        ].join(' · '),
-      ),
-      children: [for (final lot in lots) _row(context, ref, lot)],
     );
   }
 
