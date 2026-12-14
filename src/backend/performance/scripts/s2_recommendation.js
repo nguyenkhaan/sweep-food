@@ -57,6 +57,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '10m',
+  teardownTimeout: '10m',
   scenarios: { recommendation: { ...pickProfile(PROFILES, 's2_recommendation'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['heavy']), ...endpointMetrics(ENDPOINTS.recommend) },
   summaryTrendStats: SUMMARY_TREND_STATS,

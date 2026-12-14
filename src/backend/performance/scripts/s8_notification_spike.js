@@ -18,6 +18,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '15m',
+  teardownTimeout: '15m',
   scenarios: { notification: { ...pickProfile(PROFILES, 's8_notification_spike'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['read', 'write']), ...endpointMetrics(ENDPOINTS.notification) },
   summaryTrendStats: SUMMARY_TREND_STATS,

@@ -33,6 +33,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '10m',
+  teardownTimeout: '10m',
   scenarios: { inventory: { ...pickProfile(PROFILES, 's4_inventory'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['read', 'write']), ...endpointMetrics(ENDPOINTS.inventory) },
   summaryTrendStats: SUMMARY_TREND_STATS,
