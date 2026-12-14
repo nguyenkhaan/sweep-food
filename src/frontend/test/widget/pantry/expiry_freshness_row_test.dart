@@ -118,7 +118,7 @@ void main() {
       ),
     );
 
-    expect(find.text('FreshCheck: 03/09/2026'), findsOneWidget);
+    expect(find.text('03/09/2026'), findsOneWidget);
     expect(find.text('Nhập hạn'), findsNothing);
   });
 }

@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/network/api_client.dart';
+import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/network/network_providers.dart';
+import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
+import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
+import 'package:sweepfood/features/ingest/presentation/screens/receipt_review_screen.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/screens/add_ingredient_screen.dart';
+import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
+import 'package:sweepfood/l10n/app_localizations.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
+
+class _MockApiClient extends Mock implements ApiClient {}
+
+class _CrossUnitPantry extends PantryListController {
+  @override
+  Future<List<PantryItem>> build() async {
+    final base = PantryItem(
+      id: 'lot-1',
+      ingredientId: 'ing-cuke',
+      name: 'Dưa chuột',
+      category: '',
+      quantity: 1,
+      unit: MeasurementUnit.kilogram,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime(2026, 12, 14),
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+      expiryDate: DateTime.now().add(const Duration(days: 4)),
+    );
+    return [
+      base,
+      base.copyWith(id: 'lot-2', quantity: 3000, unit: MeasurementUnit.gram),
+    ];
+  }
+}
+
+void main() {
+  testWidgets(
+    'AddIngredientScreen handles 6-digit quantity, bottom-sheet unit picker, conversion hint, and long suggestions on 360x800 without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _MockApiClient();
+      when(
+        () => api.get(ApiPaths.ingredients, query: any(named: 'query')),
+      ).thenAnswer(
+        (_) async => {
+          'items': [
+            {
+              'id': 'ing-potato',
+              'name': 'Khoai tây',
+              'category': {'id': 'cat-1', 'name': 'Khoai củ và sản phẩm chế biến'},
+              'default_unit': 'GRAM',
+            },
+            {
+              'id': 'ing-long',
+              'name': 'Cà chua đóng hộp (xốt / paste cà chua đậm đặc xuất khẩu)',
+              'category': {'id': 'cat-2', 'name': 'Đồ hộp'},
+              'default_unit': 'GRAM',
+            },
+          ],
+          'total': 2,
+          'page': 1,
+          'per_page': 8,
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiClientProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const AddIngredientScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Long autocomplete chip must not overflow on 360px screen.
+      await tester.enterText(find.byType(TextField).first, 'Khoai tây');
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Cà chua đóng hộp'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Khoai tây').last);
+      await tester.pumpAndSettle();
+
+      // 2. Quantity field keeps plenty of width so 6-digit numbers do not clip.
+      final qtyField = find.byType(TextField).at(1);
+      expect(tester.getSize(qtyField).width, greaterThanOrEqualTo(90));
+      await tester.enterText(qtyField, '100000');
+      await tester.pumpAndSettle();
+      expect(find.text('100000'), findsOneWidget);
+
+      // 3. Unit combobox uses a compact bottom sheet (not DropdownButton) and
+      // displays live conversion preview for `củ`.
+      expect(find.byType(DropdownButton<MeasurementUnit>), findsNothing);
+      await tester.tap(find.text('g').hitTestable().first);
+      await tester.pumpAndSettle();
+      expect(find.text('Chọn đơn vị'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('củ').last);
+      await tester.tap(find.text('củ').last);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(qtyField, '1');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Sẽ quy đổi khi lưu: 1 củ ≈ 120 g'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'PantryScreen groups the same ingredient stored in kg and g into one tile',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pantryListControllerProvider.overrideWith(_CrossUnitPantry.new),
+          ],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const PantryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('4 kg · 2 lô'), findsOneWidget);
+      await tester.tap(find.textContaining('4 kg · 2 lô'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pantry-row-lot-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pantry-row-lot-2')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ReceiptReviewScreen edit sheet opens bottom-sheet unit picker without overflow on 360x800',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _MockApiClient();
+      when(
+        () => api.get(ApiPaths.ingredients, query: any(named: 'query')),
+      ).thenAnswer(
+        (_) async => {
+          'items': [
+            {
+              'id': 'ing-rosemary',
+              'name': 'Hương thảo khô (rosemary)',
+              'category': {'id': 'cat-1', 'name': 'Gia vị'},
+              'default_unit': 'GRAM',
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'per_page': 8,
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiClientProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const ReceiptReviewScreen(
+              job: ScanJob(
+                id: 'fridge-1',
+                type: ScanType.fridge,
+                items: [
+                  ParsedItemDraft(
+                    name: 'Hương thảo khô (rosemary)',
+                    quantity: 0,
+                    unit: MeasurementUnit.piece,
+                    ingredientId: 'ing-rosemary',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(AppIcons.edit).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DropdownButtonFormField<MeasurementUnit>), findsNothing);
+      await tester.ensureVisible(find.text('cái').last);
+      await tester.tap(find.text('cái').last);
+      await tester.pumpAndSettle();
+      expect(find.text('KHỐI LƯỢNG'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('bó').last);
+      await tester.tap(find.text('bó').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Đơn vị bó sẽ lưu thành phần trong kho'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
