@@ -24,6 +24,7 @@
     "sugar_g": 12.0,
     "other_nutrients": {}
   },
+  "catalog_nutrition": null,
   "ingredients": [
     {
       "recipe_ingredient_id": "ri1",

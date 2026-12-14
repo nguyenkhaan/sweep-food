@@ -8,8 +8,7 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
-import 'package:sweepfood/features/dishes/data/repositories/dish_repository_impl.dart';
-import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
+import 'package:sweepfood/features/dishes/presentation/controllers/dish_library_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
@@ -52,9 +51,9 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
   _PickerTab _tab = _PickerTab.suggestions;
   final TextEditingController _searchController = TextEditingController();
 
-  List<Dish> _searchResults = [];
-  bool _searching = false;
-  String? _searchError;
+  String _keyword = '';
+  String? _dishType;
+  int _page = 1;
 
   @override
   void dispose() {
@@ -62,22 +61,12 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
     super.dispose();
   }
 
-  Future<void> _doSearch(String query) async {
+  void _applyFilters(String? type) {
+    FocusScope.of(context).unfocus();
     setState(() {
-      _searching = true;
-      _searchError = null;
-    });
-
-    final repo = ref.read(dishRepositoryProvider);
-    final res = await repo.searchRecipes(query: query.trim());
-
-    if (!mounted) return;
-    setState(() {
-      _searching = false;
-      res.fold(
-        (err) => _searchError = 'Không thể tải danh sách món lúc này.',
-        (dishes) => _searchResults = dishes,
-      );
+      _keyword = _searchController.text.trim();
+      _dishType = type;
+      _page = 1;
     });
   }
 
@@ -88,6 +77,7 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
     final allowed = ref.watch(safetyActionsAllowedProvider);
     final asyncSuggestions = ref.watch(mealChoicesProvider(widget.query));
     final servings = ref.watch(personalizationControllerProvider.select((p) => p.nutrition.householdSize));
+    final library = dishLibraryProvider((keyword: _keyword, dishType: _dishType, page: _page));
 
     return SheetBody(
       icon: AppIcons.chefHat,
@@ -104,15 +94,15 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
               AllergyWarningBanner(warnings: asyncSuggestions.requireValue.warnings),
             SheetSegmentedControl<_PickerTab>(
               selected: _tab,
-              options: const [
+              options: [
                 (
                   value: _PickerTab.suggestions,
-                  label: 'Gợi ý AI',
+                  label: l10n.dishLibrarySuggestions,
                   icon: AppIcons.chefHat,
                 ),
                 (
                   value: _PickerTab.catalog,
-                  label: 'Thư viện món',
+                  label: l10n.dishLibrary,
                   icon: AppIcons.search,
                 ),
               ],
@@ -168,50 +158,69 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                         TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
-                            hintText: 'Tìm kiếm công thức món ăn...',
+                            hintText: l10n.dishLibrarySearch,
                             prefixIcon: const Icon(AppIcons.search, size: 18),
                             suffixIcon: IconButton(
+                              tooltip: l10n.dishLibrarySearch,
                               icon: const Icon(AppIcons.arrowRight, size: 18),
-                              onPressed: () =>
-                                  _doSearch(_searchController.text),
+                              onPressed: () => _applyFilters(_dishType),
                             ),
                             isDense: true,
                           ),
-                          onSubmitted: _doSearch,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _applyFilters(_dishType),
+                        ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            spacing: Gap.xs,
+                            children: [
+                              for (final (type, label) in <(String?, String)>[
+                                (null, l10n.suggestionsFilterAll),
+                                ('Món chính', l10n.dishLibraryMain),
+                                ('Canh', l10n.dishLibrarySoup),
+                                ('Món khai vị / Gỏi', l10n.dishLibraryStarter),
+                                ('Món ăn vặt', l10n.dishLibrarySnack),
+                              ])
+                                ChoiceChip(
+                                  label: Text(label),
+                                  selected: type == _dishType,
+                                  onSelected: (_) => _applyFilters(type),
+                                ),
+                            ],
+                          ),
                         ),
                         Gap.gapSm,
                         Expanded(
-                          child: _searching
-                              ? const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                )
-                              : _searchError != null
-                              ? Center(child: Text(_searchError!))
-                              : _searchResults.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    _searchController.text.isEmpty
-                                        ? 'Nhập từ khóa và bấm tìm kiếm để duyệt công thức.'
-                                        : 'Không tìm thấy công thức nào phù hợp.',
-                                    textAlign: TextAlign.center,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: sweep.textSecondary,
-                                    ),
-                                  ),
-                                )
-                              : SheetGroupCard(
+                          child: AsyncValueWidget(
+                            value: ref.watch(library),
+                            onRetry: () => ref.invalidate(library),
+                            data: (page) {
+                              if (page.items.isEmpty) {
+                                return Center(child: SingleChildScrollView(child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(l10n.dishLibraryEmpty, textAlign: TextAlign.center),
+                                    if (_keyword.isNotEmpty || _dishType != null)
+                                      TextButton(onPressed: () {
+                                        _searchController.clear();
+                                        _applyFilters(null);
+                                      }, child: Text(l10n.dishLibraryClear)),
+                                  ],
+                                )));
+                              }
+                              return Column(children: [
+                                Expanded(child: SheetGroupCard(
                                   child: ListView.separated(
-                                    itemCount: _searchResults.length,
-                                    separatorBuilder: (_, __) => Divider(
-                                      height: 1,
-                                      color: sweep.hairline,
-                                    ),
+                                    key: ValueKey((_keyword, _dishType, _page)),
+                                    itemCount: page.items.length,
+                                    separatorBuilder: (_, __) => Divider(height: 1, color: sweep.hairline),
                                     itemBuilder: (context, i) {
-                                      final dish = _searchResults[i];
+                                      final dish = page.items[i];
                                       return _DishPickRow(
                                         name: dish.name,
                                         subtitle:
-                                            '${dish.cookTimeMin} phút · ${l10n.homeMealServings(servings.toDouble())}',
+                                            '${l10n.minutesLabel(dish.cookTimeMin)} · ${l10n.homeMealServings(servings.toDouble())}',
                                         imageUrl: dish.imageUrl,
                                         onTap: () => Navigator.of(context).pop(
                                           DishPickResult(
@@ -224,7 +233,25 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                                       );
                                     },
                                   ),
-                                ),
+                                )),
+                                if (page.total > page.perPage)
+                                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    IconButton(
+                                      tooltip: MaterialLocalizations.of(context).previousPageTooltip,
+                                      onPressed: page.page > 1 ? () => setState(() => _page--) : null,
+                                      icon: const Icon(AppIcons.chevronLeft),
+                                    ),
+                                    Text(l10n.dishLibraryPage(page.page, (page.total / page.perPage).ceil())),
+                                    IconButton(
+                                      tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+                                      onPressed: page.page * page.perPage < page.total
+                                          ? () => setState(() => _page++) : null,
+                                      icon: const Icon(AppIcons.chevronRight),
+                                    ),
+                                  ]),
+                              ]);
+                            },
+                          ),
                         ),
                       ],
                     ),

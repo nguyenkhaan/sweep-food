@@ -30,7 +30,7 @@ recipe_router = APIRouter(prefix="/recipes", tags=["recipes"])
     response_model=RecipeListResponseDTO,
     summary="Browse seeded recipes",
     description=(
-        "Browse or search read-only seeded recipes by name, tag, and maximum "
+        "Browse or search read-only seeded recipes by name, dish type, tag, and maximum "
         "cooking time using deterministic page ordering."
     ),
 )
@@ -43,6 +43,7 @@ async def get_recipes(
     return await service.list_recipes(
         query=filters.query,
         tag=filters.tag,
+        dish_type=filters.dish_type,
         max_cooking_minutes=filters.max_cooking_minutes,
         page=filters.page,
         per_page=filters.per_page,

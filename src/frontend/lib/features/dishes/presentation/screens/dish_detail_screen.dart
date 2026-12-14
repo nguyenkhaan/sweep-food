@@ -312,21 +312,20 @@ class _DishDetailBody extends ConsumerWidget {
                             icon: AppIcons.clock,
                             label: '${dish.totalTimeMin} phút',
                           ),
-                        if (dish.nutritionPerServing.isAvailable)
+                        if (dish.nutritionPerServing.hasEnergy)
                           _MetaPill(
                             icon: AppIcons.flame,
-                            label:
-                                '${dish.nutritionPerServing.energyKcal.round()} kcal / phần',
+                            label: l10n.dishMetaKcalPerServing(
+                              dish.nutritionPerServing.energyKcal.round(),
+                            ),
                           ),
                       ],
                     ),
                     Gap.gapMd,
 
                     // Nutrition breakdown card
-                    if (dish.nutritionPerServing.isAvailable) ...[
-                      MacroBreakdown(nutrition: dish.nutritionPerServing),
-                      Gap.gapMd,
-                    ],
+                    MacroBreakdown(nutrition: dish.nutritionPerServing),
+                    Gap.gapMd,
 
                     if (suggestion != null &&
                         suggestion!.adaptations.isNotEmpty) ...[

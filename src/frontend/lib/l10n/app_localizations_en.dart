@@ -932,6 +932,18 @@ class AppL10nEn extends AppL10n {
       'Estimated per serving · source: National Institute of Nutrition';
 
   @override
+  String get macroCatalogEstimateNote =>
+      'Estimated per serving from the recipe. Actual energy depends on the quantities used.';
+
+  @override
+  String get macroMissingBreakdown =>
+      'Energy is available, but there is not enough data for a protein, carbohydrate and fat breakdown.';
+
+  @override
+  String get macroUnavailable =>
+      'There is not enough data to estimate energy for this dish.';
+
+  @override
   String ingredientCount(int count) {
     return '$count ingredients';
   }
@@ -1063,7 +1075,40 @@ class AppL10nEn extends AppL10n {
   String get mealPlanPickDish => 'Pick a dish';
 
   @override
-  String get mealPlanPickDishSub => 'From suggestions that fit your pantry';
+  String get mealPlanPickDishSub =>
+      'Choose a pantry suggestion or browse the recipe library.';
+
+  @override
+  String get dishLibrary => 'Recipe library';
+
+  @override
+  String get dishLibrarySuggestions => 'AI suggestions';
+
+  @override
+  String get dishLibrarySearch => 'Search by dish name';
+
+  @override
+  String get dishLibraryMain => 'Main dishes';
+
+  @override
+  String get dishLibrarySoup => 'Soups';
+
+  @override
+  String get dishLibraryStarter => 'Starters / Salads';
+
+  @override
+  String get dishLibrarySnack => 'Snacks';
+
+  @override
+  String get dishLibraryEmpty => 'No dishes match your selection.';
+
+  @override
+  String get dishLibraryClear => 'Clear filters and search';
+
+  @override
+  String dishLibraryPage(int page, int pages) {
+    return 'Page $page/$pages';
+  }
 
   @override
   String get mealSlotChosen => 'Chosen dish';

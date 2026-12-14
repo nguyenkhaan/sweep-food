@@ -1651,6 +1651,24 @@ abstract class AppL10n {
   /// **'Ước tính theo 1 khẩu phần · nguồn Viện Dinh dưỡng Quốc gia'**
   String get macroEstimateNote;
 
+  /// No description provided for @macroCatalogEstimateNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính cho 1 khẩu phần theo công thức. Năng lượng thực tế có thể thay đổi theo định lượng.'**
+  String get macroCatalogEstimateNote;
+
+  /// No description provided for @macroMissingBreakdown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có số liệu năng lượng, nhưng chưa đủ dữ liệu để chia theo đạm, tinh bột và chất béo.'**
+  String get macroMissingBreakdown;
+
+  /// No description provided for @macroUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu để ước tính năng lượng của món này.'**
+  String get macroUnavailable;
+
   /// No description provided for @ingredientCount.
   ///
   /// In vi, this message translates to:
@@ -1888,8 +1906,68 @@ abstract class AppL10n {
   /// No description provided for @mealPlanPickDishSub.
   ///
   /// In vi, this message translates to:
-  /// **'Từ gợi ý hợp tủ bếp của bạn'**
+  /// **'Chọn từ gợi ý theo kho hoặc tìm trong thư viện món.'**
   String get mealPlanPickDishSub;
+
+  /// No description provided for @dishLibrary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư viện món'**
+  String get dishLibrary;
+
+  /// No description provided for @dishLibrarySuggestions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý AI'**
+  String get dishLibrarySuggestions;
+
+  /// No description provided for @dishLibrarySearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm theo tên món'**
+  String get dishLibrarySearch;
+
+  /// No description provided for @dishLibraryMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món chính'**
+  String get dishLibraryMain;
+
+  /// No description provided for @dishLibrarySoup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Canh'**
+  String get dishLibrarySoup;
+
+  /// No description provided for @dishLibraryStarter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khai vị / Gỏi'**
+  String get dishLibraryStarter;
+
+  /// No description provided for @dishLibrarySnack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn vặt'**
+  String get dishLibrarySnack;
+
+  /// No description provided for @dishLibraryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có món nào khớp với lựa chọn này.'**
+  String get dishLibraryEmpty;
+
+  /// No description provided for @dishLibraryClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa bộ lọc và từ khóa'**
+  String get dishLibraryClear;
+
+  /// No description provided for @dishLibraryPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang {page}/{pages}'**
+  String dishLibraryPage(int page, int pages);
 
   /// No description provided for @mealSlotChosen.
   ///

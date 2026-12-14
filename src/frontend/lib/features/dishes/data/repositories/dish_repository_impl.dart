@@ -22,9 +22,10 @@ class DishRepositoryImpl implements DishRepository {
       runGuarded(() async => (await _remote.getById(id)).toEntity());
 
   @override
-  Future<Result<List<Dish>>> searchRecipes({
+  Future<Result<DishPage>> searchRecipes({
     String? query,
     String? tag,
+    String? dishType,
     int? maxCookingMinutes,
     int page = 1,
     int perPage = 20,
@@ -32,10 +33,14 @@ class DishRepositoryImpl implements DishRepository {
     final res = await _remote.searchRecipes(
       query: query,
       tag: tag,
+      dishType: dishType,
       maxCookingMinutes: maxCookingMinutes,
       page: page,
       perPage: perPage,
     );
-    return res.items.map((dto) => dto.toEntity()).toList();
+    return (
+      items: res.items.map((dto) => dto.toEntity()).toList(growable: false),
+      total: res.total, page: res.page, perPage: res.perPage,
+    );
   });
 }

@@ -1285,9 +1285,25 @@ class MockApiClient implements ApiClient {
       };
     }
     if (path == ApiPaths.recipes) {
-      final recipeData = await _load('recipe');
-      final list = [recipeData];
-      return {'items': list, 'total': list.length, 'page': 1, 'per_page': 20};
+      final keyword = (query?['q'] as String? ?? '').trim().toLowerCase();
+      final type = query?['dish_type'];
+      final page = query?['page'] as int? ?? 1;
+      final size = query?['per_page'] as int? ?? 20;
+      const dishTypes = {
+        'd1': 'Món khai vị / Gỏi', 'd2': 'Canh', 'd3': 'Món chính',
+        'd4': 'Món chính', 'd5': 'Món chính', 'd6': 'Canh',
+      };
+      final list = <Map<String, dynamic>>[];
+      for (final entry in dishTypes.entries) {
+        final dish = getLocalDish(entry.key);
+        if ((type != null && entry.value != type) || !dish.name.toLowerCase().contains(keyword)) continue;
+        list.add({
+          'id': dish.id, 'name': dish.name, 'default_servings': dish.servings,
+          'estimated_cooking_minutes': dish.totalTimeMin, 'tags': {'dish_type': entry.value},
+        });
+      }
+      list.sort((a, b) => (a['name'] as String).toLowerCase().compareTo((b['name'] as String).toLowerCase()));
+      return {'items': list.skip((page - 1) * size).take(size).toList(), 'total': list.length, 'page': page, 'per_page': size};
     }
     if (path == ApiPaths.activeShoppingList) {
       return _shoppingLists.reversed.firstWhereOrNull((l) => l['status'] == 'ACTIVE');

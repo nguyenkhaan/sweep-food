@@ -262,6 +262,11 @@ async def test_unmeasured_rule_seasonings_display_vua_du_and_exclude_fake_nutrit
     # presenting the measured ingredients' partial sum as a complete total.
     assert detail.nutrition.sugar_g is None
     assert detail.nutrition.other_nutrients == {}
+    estimate = detail.catalog_nutrition
+    assert estimate is not None
+    assert (estimate.calories, estimate.protein_g, estimate.fat_g, estimate.carbs_g) == (
+        Decimal(130), Decimal("7.5"), Decimal(10), Decimal(2)
+    )
 
     helper = CookingHelper(cast(AsyncSession, None), FEFOService())
     preview = helper.build_preview(recipe, rows, [], 1.0)

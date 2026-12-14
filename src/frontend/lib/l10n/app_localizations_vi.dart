@@ -912,6 +912,18 @@ class AppL10nVi extends AppL10n {
       'Ước tính theo 1 khẩu phần · nguồn Viện Dinh dưỡng Quốc gia';
 
   @override
+  String get macroCatalogEstimateNote =>
+      'Ước tính cho 1 khẩu phần theo công thức. Năng lượng thực tế có thể thay đổi theo định lượng.';
+
+  @override
+  String get macroMissingBreakdown =>
+      'Có số liệu năng lượng, nhưng chưa đủ dữ liệu để chia theo đạm, tinh bột và chất béo.';
+
+  @override
+  String get macroUnavailable =>
+      'Chưa có dữ liệu để ước tính năng lượng của món này.';
+
+  @override
   String ingredientCount(int count) {
     return '$count nguyên liệu';
   }
@@ -1042,7 +1054,40 @@ class AppL10nVi extends AppL10n {
   String get mealPlanPickDish => 'Chọn món';
 
   @override
-  String get mealPlanPickDishSub => 'Từ gợi ý hợp tủ bếp của bạn';
+  String get mealPlanPickDishSub =>
+      'Chọn từ gợi ý theo kho hoặc tìm trong thư viện món.';
+
+  @override
+  String get dishLibrary => 'Thư viện món';
+
+  @override
+  String get dishLibrarySuggestions => 'Gợi ý AI';
+
+  @override
+  String get dishLibrarySearch => 'Tìm theo tên món';
+
+  @override
+  String get dishLibraryMain => 'Món chính';
+
+  @override
+  String get dishLibrarySoup => 'Canh';
+
+  @override
+  String get dishLibraryStarter => 'Khai vị / Gỏi';
+
+  @override
+  String get dishLibrarySnack => 'Ăn vặt';
+
+  @override
+  String get dishLibraryEmpty => 'Không có món nào khớp với lựa chọn này.';
+
+  @override
+  String get dishLibraryClear => 'Xóa bộ lọc và từ khóa';
+
+  @override
+  String dishLibraryPage(int page, int pages) {
+    return 'Trang $page/$pages';
+  }
 
   @override
   String get mealSlotChosen => 'Món đã chọn';

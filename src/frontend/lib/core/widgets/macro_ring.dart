@@ -16,10 +16,11 @@ class MacroRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final protein = nutrition.proteinG;
-    final carb = nutrition.carbG;
-    final lipid = nutrition.lipidG;
-    final total = (protein + carb + lipid).clamp(1, double.infinity);
+    // Segment angles represent energy, not the relative weight in grams.
+    final protein = nutrition.proteinG * 4;
+    final carb = nutrition.carbG * 4;
+    final lipid = nutrition.lipidG * 9;
+    final total = protein + carb + lipid;
     final duration = AppMotion.resolve(context, context.motion.slow);
     final curve = AppMotion.resolveCurve(context, context.motion.enterCurve);
     final kcalText = nutrition.energyKcal.round().toString();
@@ -43,9 +44,9 @@ class MacroRing extends StatelessWidget {
               return CustomPaint(
                 painter: _RingPainter(
                   track: track,
-                  proteinFrac: (protein / total) * progress,
-                  carbFrac: (carb / total) * progress,
-                  lipidFrac: (lipid / total) * progress,
+                  proteinFrac: total > 0 ? protein / total * progress : 0,
+                  carbFrac: total > 0 ? carb / total * progress : 0,
+                  lipidFrac: total > 0 ? lipid / total * progress : 0,
                   proteinColor: proteinColor,
                   carbColor: carbColor,
                   lipidColor: lipidColor,

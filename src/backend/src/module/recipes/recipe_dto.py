@@ -147,6 +147,7 @@ class RecipeDetailDTO(RecipeListItemDTO):
     servings: Decimal
     instructions: dict[str, object]
     nutrition: RecipeNutritionDTO
+    catalog_nutrition: RecipeNutritionDTO | None = None
     ingredients: list[RecipeIngredientDTO]
 
 
