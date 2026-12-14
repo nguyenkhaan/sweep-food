@@ -74,4 +74,46 @@ void main() {
       expect(finished, isTrue);
     },
   );
+
+  testWidgets('GuidedCookSheet supports horizontal swipe between steps', (
+    tester,
+  ) async {
+    const steps = [
+      CookingStep(order: 1, text: 'Bước đầu tiên.'),
+      CookingStep(order: 2, text: 'Bước thứ hai.'),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => GuidedCookSheet.show(
+                context,
+                dishName: 'Món thử nghiệm',
+                steps: steps,
+              ),
+              child: const Text('Start'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/2'), findsOneWidget);
+
+    await tester.fling(find.text('Bước đầu tiên.'), const Offset(-300, 0), 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 2/2'), findsOneWidget);
+
+    await tester.fling(find.text('Bước thứ hai.'), const Offset(300, 0), 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/2'), findsOneWidget);
+  });
 }

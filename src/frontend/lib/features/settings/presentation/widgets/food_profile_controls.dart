@@ -184,8 +184,9 @@ class _ServingsState extends ConsumerState<DefaultServingsControl> {
           Gap.gapXs,
           DecoratedBox(
             decoration: BoxDecoration(
-              color: context.sweep.subtleFill,
+              color: context.colors.surfaceContainerLowest,
               borderRadius: Radii.brMd,
+              border: Border.all(color: context.sweep.hairline),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

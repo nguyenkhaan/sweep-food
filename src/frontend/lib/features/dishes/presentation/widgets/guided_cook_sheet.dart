@@ -42,15 +42,28 @@ class GuidedCookSheet extends StatefulWidget {
 
 class _GuidedCookSheetState extends State<GuidedCookSheet> {
   int _index = 0;
+  int _direction = 1;
   int? _manualMinutes;
   CookingStep get _current => widget.steps[_index];
 
   void _goTo(int nextIndex) {
+    final clamped = nextIndex.clamp(0, widget.steps.length - 1);
+    if (clamped == _index) return;
     AppHaptics.selection();
     setState(() {
-      _index = nextIndex.clamp(0, widget.steps.length - 1);
+      _direction = clamped > _index ? 1 : -1;
+      _index = clamped;
       _manualMinutes = null;
     });
+  }
+
+  void _onHorizontalSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < -220 && _index < widget.steps.length - 1) {
+      _goTo(_index + 1);
+    } else if (velocity > 220 && _index > 0) {
+      _goTo(_index - 1);
+    }
   }
 
   /// Extracts a suggested duration in minutes when a cooking instruction mentions
@@ -193,53 +206,87 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
       warmIcon: true,
       title: widget.dishName,
 
-      child: SingleChildScrollView(
-        key: ValueKey(_index),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.pill),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: progress),
-                duration: AppMotion.resolve(context, context.motion.medium),
-                curve: AppMotion.resolveCurve(
-                  context,
-                  context.motion.enterCurve,
-                ),
-                builder: (_, val, __) => LinearProgressIndicator(
-                  value: val,
-                  minHeight: 6,
-                  backgroundColor: sweep.subtleFill,
-                  valueColor: AlwaysStoppedAnimation(context.colors.primary),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: _onHorizontalSwipe,
+        child: SingleChildScrollView(
+          key: ValueKey(_index),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Radii.pill),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: progress),
+                  duration: AppMotion.resolve(context, context.motion.medium),
+                  curve: AppMotion.resolveCurve(
+                    context,
+                    context.motion.enterCurve,
+                  ),
+                  builder: (_, val, __) => LinearProgressIndicator(
+                    value: val,
+                    minHeight: 6,
+                    backgroundColor: sweep.subtleFill,
+                    valueColor: AlwaysStoppedAnimation(context.colors.primary),
+                  ),
                 ),
               ),
-            ),
-            Gap.gapMd,
-            SheetGroupCard(
-              padding: const EdgeInsets.all(Gap.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.sm + 2,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: sweep.heroSurface,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                    child: Text(
-                      l10n.dishStepOf(_index + 1, total),
-                      style: context.text.labelSmall?.copyWith(
-                        letterSpacing: 0,
-                        color: sweep.onHeroSurface,
-                        fontWeight: FontWeight.w700,
+              Gap.gapMd,
+              AnimatedSwitcher(
+                duration: AppMotion.resolve(context, context.motion.fast),
+                transitionBuilder: (child, anim) {
+                  final offset = Tween<Offset>(
+                    begin: Offset(0.08 * _direction, 0),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+                  );
+                  return FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(position: offset, child: child),
+                  );
+                },
+                child: SheetGroupCard(
+                  key: ValueKey('step-card-$_index'),
+                  padding: const EdgeInsets.all(Gap.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Gap.sm + 2,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sweep.heroSurface,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                            ),
+                            child: Text(
+                              l10n.dishStepOf(_index + 1, total),
+                              style: context.text.labelSmall?.copyWith(
+                                letterSpacing: 0,
+                                color: sweep.onHeroSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          if (total > 1)
+                            Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'vi'
+                                  ? 'Vuốt để chuyển bước'
+                                  : 'Swipe for steps',
+                              style: context.text.labelSmall?.copyWith(
+                                letterSpacing: 0,
+                                color: sweep.textTertiary,
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
-                  ),
                   Gap.gapSm,
                   Semantics(
                     liveRegion: true,
@@ -271,45 +318,47 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
                         _extractSuggestedMinutes(_current.text) ?? 10,
                       ),
                     ),
-                ],
-              ),
-            ),
-            Gap.gapMd,
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final previous = SheetCancelButton(
-                  icon: AppIcons.chevronLeft,
-                  label: l10n.dishPrevStep,
-                  onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
-                );
-                final next = SheetWarmButton(
-                  icon: isLast ? AppIcons.check : AppIcons.chevronRight,
-                  label: isLast ? l10n.dishFinishCooking : l10n.dishNextStep,
-                  onPressed: isLast
-                      ? () {
-                          AppHaptics.medium();
-                          Navigator.of(context).pop();
-                          widget.onFinishCooking?.call();
-                        }
-                      : () => _goTo(_index + 1),
-                );
-                if (constraints.maxWidth < 340 ||
-                    MediaQuery.textScalerOf(context).scale(16) > 19) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [next, Gap.gapSm, previous],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(flex: 4, child: previous),
-                    const SizedBox(width: Gap.sm),
-                    Expanded(flex: 6, child: next),
                   ],
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+              ),
+              Gap.gapMd,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final previous = SheetCancelButton(
+                    icon: AppIcons.chevronLeft,
+                    label: l10n.dishPrevStep,
+                    onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
+                  );
+                  final next = SheetWarmButton(
+                    icon: isLast ? AppIcons.check : AppIcons.chevronRight,
+                    label: isLast ? l10n.dishFinishCooking : l10n.dishNextStep,
+                    onPressed: isLast
+                        ? () {
+                            AppHaptics.medium();
+                            Navigator.of(context).pop();
+                            widget.onFinishCooking?.call();
+                          }
+                        : () => _goTo(_index + 1),
+                  );
+                  if (constraints.maxWidth < 340 ||
+                      MediaQuery.textScalerOf(context).scale(16) > 19) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [next, Gap.gapSm, previous],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 4, child: previous),
+                      const SizedBox(width: Gap.sm),
+                      Expanded(flex: 6, child: next),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -344,7 +393,7 @@ class _InlineTimerPicker extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Gap.sm + 2),
       decoration: BoxDecoration(
-        color: sweep.subtleFill,
+        color: cs.surface,
         borderRadius: Radii.brMd,
         border: Border.all(color: sweep.hairline),
       ),
@@ -537,13 +586,21 @@ class _StepTimerState extends State<_StepTimer> {
     final total = widget.minutes * 60;
     final done = rem == 0;
     final sweep = context.sweep;
-    return DecoratedBox(
+    final cs = context.colors;
+    return Container(
       decoration: BoxDecoration(
-        color: done ? sweep.successBg : sweep.subtleFill,
+        color: done
+            ? sweep.successBg
+            : cs.primaryContainer.withValues(alpha: 0.34),
         borderRadius: Radii.brLg,
+        border: Border.all(
+          color: done
+              ? sweep.successFg.withValues(alpha: 0.28)
+              : cs.primary.withValues(alpha: 0.16),
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(Gap.sm),
+        padding: const EdgeInsets.all(Gap.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -596,15 +653,23 @@ class _StepTimerState extends State<_StepTimer> {
               ),
             ),
             Gap.gapSm,
-            FilledButton.tonal(
+            FilledButton(
               onPressed: _toggleTimer,
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              style: FilledButton.styleFrom(
+                backgroundColor: _running ? cs.surfaceContainerLowest : cs.primary,
+                foregroundColor: _running ? cs.primary : cs.onPrimary,
+                side: _running ? BorderSide(color: cs.primary) : null,
+                elevation: 0,
+                minimumSize: const Size(0, 44),
+                shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
+              ),
               child: Text(
                 _running
                     ? l10n.dishTimerPause
                     : rem < total && rem > 0
                     ? l10n.dishTimerResume
                     : l10n.dishTimerStart(widget.minutes),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ],

@@ -612,13 +612,11 @@ class _IngredientsCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: sweep.subtleFill,
+                    color: cs.surface,
                     borderRadius: BorderRadius.circular(Radii.pill),
+                    border: Border.all(color: sweep.hairline),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -631,7 +629,7 @@ class _IngredientsCard extends StatelessWidget {
                             : null,
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
                           l10n.servingsCount(servings),
                           style: AppTypography.tabular(
@@ -695,26 +693,22 @@ class _StepperCircle extends StatelessWidget {
     final enabled = onTap != null;
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: kMinTapTarget,
-          height: kMinTapTarget,
-          child: Center(
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerLowest,
-                shape: BoxShape.circle,
-                border: Border.all(color: context.sweep.hairline),
-              ),
-              child: Icon(
-                icon,
-                size: 16,
-                color: enabled ? cs.primary : context.sweep.textTertiary,
-              ),
+      child: Material(
+        color: cs.surfaceContainerLowest,
+        shape: CircleBorder(
+          side: BorderSide(color: context.sweep.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: Icon(
+              icon,
+              size: 14,
+              color: enabled ? cs.primary : context.sweep.textTertiary,
             ),
           ),
         ),
