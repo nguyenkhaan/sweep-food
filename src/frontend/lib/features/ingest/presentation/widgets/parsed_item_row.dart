@@ -41,13 +41,18 @@ class ParsedItemRow extends StatelessWidget {
     final qty = item.quantity == item.quantity.roundToDouble()
         ? item.quantity.round().toString()
         : item.quantity.toStringAsFixed(1);
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final isEstimatedPhotoQty =
+        showMissingQuantity && item.quantity > 0 && item.photoConfidence != null;
+    final quantityText = showMissingQuantity && item.quantity <= 0
+        ? context.l10n.fridgeReviewMissingQuantity
+        : isEstimatedPhotoQty
+        ? '~$qty ${item.unit.label} (${isVi ? 'ước lượng' : 'est.'})'
+        : '$qty ${item.unit.label}';
     final subtitle = [
-      if (showMissingQuantity && item.quantity <= 0)
-        context.l10n.fridgeReviewMissingQuantity
-      else
-        '$qty ${item.unit.label}',
-      if (item.category.trim().isNotEmpty) item.category.trim(),
+      quantityText,
       item.storageTier.shortLabel(context.l10n),
+      if (item.category.trim().isNotEmpty) item.category.trim(),
     ].join(' · ');
 
     final card = Material(
@@ -136,7 +141,11 @@ class ParsedItemRow extends StatelessWidget {
               ],
               if (onEdit != null)
                 IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: context.l10n.commonEdit,
+                  constraints: const BoxConstraints(
+                    minWidth: kMinTapTarget,
+                    minHeight: kMinTapTarget,
+                  ),
                   icon: Icon(
                     AppIcons.edit,
                     size: 18,
@@ -146,7 +155,11 @@ class ParsedItemRow extends StatelessWidget {
                 ),
               if (onDelete != null)
                 IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: context.l10n.commonDelete,
+                  constraints: const BoxConstraints(
+                    minWidth: kMinTapTarget,
+                    minHeight: kMinTapTarget,
+                  ),
                   icon: Icon(
                     AppIcons.close,
                     size: 18,

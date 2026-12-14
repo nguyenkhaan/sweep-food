@@ -122,8 +122,12 @@ class SessionController extends _$SessionController {
   }
 
   Future<void> logOut() async {
-    // Unregister the device while the access token is still valid.
-    await ref.read(pushRegistrarProvider).clear();
+    final store = ref.read(secureStoreProvider);
+    final accessToken =
+        currentSession?.accessToken ?? await store.readAccessToken();
+    // Clear local state immediately so navigation to Login is instant (<50ms);
+    // remote push unregister and token revocation run in the background.
+    await ref.read(pushRegistrarProvider).clear(accessToken: accessToken);
     await ref.read(authRepositoryProvider).logout();
     await ref.read(sharedPreferencesProvider).remove(_cachedUserKey);
     state = const AsyncData(null);
@@ -150,6 +154,7 @@ class SessionController extends _$SessionController {
   }
 
   Future<void> _onExpired() async {
+    if (!isAuthenticated) return;
     await ref.read(pushRegistrarProvider).clear();
     await ref.read(secureStoreProvider).clear();
     await ref.read(sharedPreferencesProvider).remove(_cachedUserKey);

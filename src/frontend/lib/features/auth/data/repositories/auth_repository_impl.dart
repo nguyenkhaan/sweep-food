@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/network/api_result.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
@@ -86,13 +88,26 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<void>> logout() => guardVoid(() async {
-    try {
-      await _remote.logout(await _store.readRefreshToken());
-    } catch (_) {
-      // Best-effort: local sign-out proceeds even if the server call fails.
-    }
+    final accessToken = await _store.readAccessToken();
+    final refreshToken = await _store.readRefreshToken();
     await _store.clear();
+    unawaited(
+      _revokeRemoteLogout(refreshToken: refreshToken, accessToken: accessToken),
+    );
   });
+
+  Future<void> _revokeRemoteLogout({
+    String? refreshToken,
+    String? accessToken,
+  }) async {
+    try {
+      await _remote
+          .logout(refreshToken, accessToken: accessToken)
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Best-effort: local sign-out already completed immediately.
+    }
+  }
 
   @override
   Future<bool> hasStoredSession() async {

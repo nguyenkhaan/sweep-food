@@ -63,28 +63,73 @@ class AllergyWarningBanner extends ConsumerWidget {
     if (!hasAllergies && !requiresCheck) return const SizedBox.shrink();
 
     final l10n = context.l10n;
-    final color = context.sweep.soon.fg;
+    final sweep = context.sweep;
+    final fg = sweep.soon.fg;
+    final bg = sweep.soon.bg;
     return Semantics(
       hint: l10n.allergyNoticeDetails,
-      child: TextButton(
-        onPressed: () => _showDetails(context),
-        style: TextButton.styleFrom(
-          foregroundColor: color,
-          minimumSize: const Size(0, 48),
-          padding: Insets.screenH,
-        ),
-        child: Wrap(
-          spacing: Gap.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              requiresCheck
-                  ? l10n.allergyCheckRequiredTitle
-                  : l10n.allergyNoticeTitle,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, Gap.xs),
+        child: SizedBox(
+          width: double.infinity,
+          child: TextButton(
+            onPressed: () => _showDetails(context),
+            style: TextButton.styleFrom(
+              foregroundColor: fg,
+              backgroundColor: bg,
+              minimumSize: const Size(double.infinity, kMinTapTarget),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Gap.md,
+                vertical: Gap.sm,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: Radii.brMd,
+                side: BorderSide(color: fg.withValues(alpha: 0.3)),
+              ),
             ),
-            if (requiresCheck)
-              Text(l10n.allergyBannerSummary, style: context.text.bodySmall),
-          ],
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(AppIcons.warning, size: 18, color: fg),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        requiresCheck
+                            ? l10n.allergyCheckRequiredTitle
+                            : l10n.allergyNoticeTitle,
+                        style: context.text.labelLarge?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (requiresCheck)
+                        Text(
+                          l10n.allergyBannerSummary,
+                          style: context.text.bodySmall?.copyWith(color: fg),
+                        )
+                      else
+                        Text(
+                          l10n.allergyNoticeDetails,
+                          style: context.text.bodySmall?.copyWith(
+                            color: fg.withValues(alpha: 0.9),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Gap.xs),
+                ExcludeSemantics(
+                  child: Icon(AppIcons.chevronRight, size: 16, color: fg),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

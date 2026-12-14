@@ -22,6 +22,7 @@ import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/receipt_review_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/parsed_item_row.dart';
+import 'package:sweepfood/features/ingest/presentation/widgets/scan_source_photo_card.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
 import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -71,6 +72,16 @@ class ReceiptReviewScreen extends ConsumerWidget {
                 ),
                 children: [
                   if (isFridge) ...[
+                    if (job.sourcePath != null && job.sourcePath!.trim().isNotEmpty) ...[
+                      ScanSourcePhotoCard(
+                        sourcePath: job.sourcePath,
+                        title: l10n.fridgeCaptureTitle,
+                        retakeLabel: l10n.reviewRetake,
+                        fallbackIcon: AppIcons.camera,
+                        onRetake: () => context.pop(),
+                      ),
+                      Gap.gapSm,
+                    ],
                     Text(l10n.fridgeReviewIntro, style: context.text.bodyMedium),
                     if (job.warnings.contains('ITEMS_IN_OPAQUE_CONTAINERS'))
                       ListTile(
@@ -78,56 +89,31 @@ class ReceiptReviewScreen extends ConsumerWidget {
                         leading: const Icon(AppIcons.info),
                         title: Text(l10n.fridgeOpaque),
                         trailing: const Icon(AppIcons.chevronRight),
-                        onTap: () => context.push('${Routes.pantry}/${Routes.addIngredient}'),
+                        onTap: () async {
+                          final added = await context.push<ParsedItemDraft>(
+                            '${Routes.pantry}/${Routes.addIngredient}?returnDraft=true',
+                          );
+                          if (added == null || !context.mounted) return;
+                          controller.addItem(added);
+                          AppSnack.show(
+                            context,
+                            Localizations.localeOf(context).languageCode == 'vi'
+                                ? 'Đã thêm “${added.name}” vào danh sách duyệt'
+                                : 'Added “${added.name}” to the review list',
+                          );
+                        },
                       ),
                   ],
-                  if (!isFridge) Row(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: sweep.subtleFill,
-                          borderRadius: Radii.brMd,
-                          border: Border.all(color: sweep.hairline),
-                        ),
-                        child: Icon(
-                          AppIcons.receipt,
-                          size: 22,
-                          color: context.colors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: Gap.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              state.purchaseDate != null
-                                  ? '${state.storeName} · ${state.purchaseDate!.ddMM}'
-                                  : state.storeName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            GestureDetector(
-                              onTap: () => context.pop(),
-                              child: Text(
-                                l10n.reviewRetake,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: context.colors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (!isFridge)
+                    ScanSourcePhotoCard(
+                      sourcePath: job.sourcePath,
+                      title: state.purchaseDate != null
+                          ? '${state.storeName} · ${state.purchaseDate!.ddMM}'
+                          : state.storeName,
+                      retakeLabel: l10n.reviewRetake,
+                      fallbackIcon: AppIcons.receipt,
+                      onRetake: () => context.pop(),
+                    ),
                   Gap.gapMd,
                   if (isEmpty)
                     _EmptyReceiptResult(job: job)
@@ -199,6 +185,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                           onDiscard: () => controller.removeItem(i),
                           onChanged: (expiry, freshness) =>
                               controller.setItemExpiry(i, expiry, freshness),
+                          onStorageTierChanged: (tier) =>
+                              controller.setItemStorageTier(i, tier),
                         ),
                       ),
                       const SizedBox(height: Gap.sm),
@@ -376,16 +364,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                             l10n.fridgeReviewIdentityHint,
                             style: context.text.bodySmall,
                           ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () => setState(() {
-                                selectedIngredient = null;
-                                useManualName = true;
-                              }),
-                              child: Text(l10n.fridgeReviewUseManual),
-                            ),
-                          ),
+                          const SizedBox(height: Gap.xs),
                           Consumer(
                             builder: (context, ref, _) {
                               final results = ref.watch(
@@ -512,22 +491,29 @@ class ReceiptReviewScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         flex: 5,
-                        child: TextButton.icon(
+                        child: OutlinedButton.icon(
                           onPressed: () {
                             controller.removeItem(index);
                             ctx.pop();
                           },
-                          style: TextButton.styleFrom(
+                          style: OutlinedButton.styleFrom(
                             foregroundColor: context.colors.error,
+                            side: BorderSide(
+                              color: context.colors.error.withValues(alpha: 0.35),
+                            ),
                             minimumSize: const Size(0, 48),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: Gap.xs,
+                              horizontal: Gap.sm,
+                            ),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.brMd,
                             ),
                           ),
                           icon: const Icon(AppIcons.trash, size: 16),
                           label: Text(
                             l10n.reviewRemoveItem,
                             maxLines: 1,
+                            softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -560,6 +546,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
                                         : item.category),
                                 storageTier: selectedTier,
                                 isExpiryWarn: false,
+                                photoConfidence: null,
                                 ingredientId:
                                     selectedIngredient?.id ??
                                     (useManualName || renamed

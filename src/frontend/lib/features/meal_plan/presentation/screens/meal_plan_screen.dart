@@ -8,11 +8,11 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
+import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
-import 'package:sweepfood/core/widgets/staggered_reveal.dart';
-import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
@@ -20,6 +20,7 @@ import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confir
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/shopping_plan_sheet.dart';
@@ -30,9 +31,8 @@ import 'package:sweepfood/features/settings/presentation/controllers/nutrition_p
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
-
-/// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
-/// 7-Day Strip + Vertical Culinary Timeline Sáng → Trưa → Tối → Bữa phụ).
+/// M-01 Thực đơn tuần — crisp light M3 header with 48dp week navigation,
+/// 7-day strip, and grouped meal-slot cards (Sáng → Trưa → Tối → Bữa phụ).
 class MealPlanScreen extends ConsumerStatefulWidget {
   const MealPlanScreen({super.key});
 
@@ -59,8 +59,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     ];
     final weekStart = ref.watch(mealPlanWeekStartProvider);
     final async = ref.watch(mealPlanControllerProvider);
+    final slotTimes = ref.watch(mealSlotTimesProvider);
     final currentPlan = async.asData?.value;
-    final hasMeals = currentPlan?.entries.any((entry) => entry.status == MealPlanItemStatus.planned) ?? false;
+    final hasMeals =
+        currentPlan?.entries.any(
+          (entry) => entry.status == MealPlanItemStatus.planned,
+        ) ??
+        false;
     final weekLabel =
         '${weekStart.ddMM} – '
         '${weekStart.add(const Duration(days: 6)).ddMM}';
@@ -76,48 +81,90 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           '${dayLabels[safeIdx]}, ${day.ddMM} · $planned/${MealSlot.values.length} bữa';
     }
 
-    return EmeraldSystemOverlay(
+    return SurfaceSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            _MealPlanEmeraldHeader(
-              weekLabel: weekLabel,
-              subtitle: daySummarySubtitle,
-              dayLabels: dayLabels,
-              selectedIndex: _selectedDayIndex,
-              plan: currentPlan,
-              onPrevWeek: () {
-                AppHaptics.selection();
-                ref.read(mealPlanWeekStartProvider.notifier).previous();
-              },
-              onNextWeek: () {
-                AppHaptics.selection();
-                ref.read(mealPlanWeekStartProvider.notifier).next();
-              },
-              onSelectDay: (idx) {
-                AppHaptics.selection();
-                setState(() => _selectedDayIndex = idx);
-              },
+            AppPageHeader(
+              showBack: true,
+              title: l10n.mealPlanTitle,
+              actions: [
+                AppHeaderIconButton(
+                  icon: AppIcons.clock,
+                  tooltip: Localizations.localeOf(context).languageCode == 'vi'
+                      ? 'Cài đặt giờ ăn'
+                      : 'Configure meal times',
+                  onTap: () => _openMealTimesSheet(context),
+                ),
+              ],
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.lg,
+                0,
+                Gap.lg,
+                Gap.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      daySummarySubtitle ?? weekLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: sweep.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Gap.sm),
+                  _WeekNavigatorCapsule(
+                    weekLabel: weekLabel,
+                    onPrevWeek: () {
+                      AppHaptics.selection();
+                      ref.read(mealPlanWeekStartProvider.notifier).previous();
+                    },
+                    onNextWeek: () {
+                      AppHaptics.selection();
+                      ref.read(mealPlanWeekStartProvider.notifier).next();
+                    },
+                  ),
+                ],
+              ),
+            ),
+            if (currentPlan != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.lg,
+                  0,
+                  Gap.lg,
+                  Gap.sm,
+                ),
+                child: _DayStrip(
+                  days: currentPlan.days,
+                  dayLabels: dayLabels,
+                  selectedIndex: _selectedDayIndex.clamp(
+                    0,
+                    currentPlan.days.length - 1,
+                  ),
+                  plan: currentPlan,
+                  onSelected: (idx) {
+                    AppHaptics.selection();
+                    setState(() => _selectedDayIndex = idx);
+                  },
+                ),
+              ),
             Expanded(
               child: AsyncValueWidget<MealPlan>(
                 value: async,
+                loading: const MealPlanSkeleton(),
                 onRetry: () => ref.invalidate(mealPlanControllerProvider),
                 data: (plan) {
                   final days = plan.days;
                   final safeIdx = _selectedDayIndex.clamp(0, days.length - 1);
                   final selectedDay = days[safeIdx];
-                  final rows = <({MealSlot slot, MealPlanEntry? entry})>[];
-                  for (final slot in MealSlot.values) {
-                    final entries = plan.entries.where((e) => e.isAt(selectedDay, slot)).toList();
-                    if (entries.isEmpty) {
-                      rows.add((slot: slot, entry: null));
-                    } else {
-                      rows.addAll(entries.map((entry) => (slot: slot, entry: entry)));
-                      rows.add((slot: slot, entry: null));
-                    }
-                  }
 
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
@@ -127,25 +174,58 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
-                      Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l10n.mealNutritionBasis)),
-                      for (var i = 0; i < rows.length; i++)
-                        StaggeredReveal(
-                          index: i,
-                          child: _TimelineMealRow(
-                            slot: rows[i].slot,
-                            entry: rows[i].entry,
-                            isFirst: i == 0,
-                            isLast: i == rows.length - 1,
-                            onTap: () => rows[i].entry == null
-                                ? _assign(context, ref, selectedDay, rows[i].slot)
-                                : _entryActions(rows[i].entry!),
-                            onClear: () => _entryActions(rows[i].entry!),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Gap.sm),
+                        child: Text(
+                          l10n.mealNutritionBasis.replaceAll(
+                            'khẩu phần nấu.',
+                            'khẩu\u00A0phần\u00A0nấu.',
+                          ),
+                          style: context.text.labelSmall?.copyWith(
+                            letterSpacing: 0,
+                            color: sweep.textSecondary,
                           ),
                         ),
-                      TextButton.icon(
+                      ),
+                      for (final slot in MealSlot.values) ...[
+                        _MealSlotCard(
+                          slot: slot,
+                          scheduledTime: slotTimes[slot],
+                          entries: plan.entries
+                              .where((e) => e.isAt(selectedDay, slot))
+                              .toList(),
+                          onEditTime: () => _pickMealSlotTime(
+                            context,
+                            slot,
+                            slotTimes[slot],
+                          ),
+                          onAddDish: () =>
+                              _assign(context, ref, selectedDay, slot),
+                          onOpenDish: _openDish,
+                          onEntryActions: _entryActions,
+                        ),
+                        Gap.gapSm,
+                      ],
+                      Gap.gapXs,
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(
+                            double.infinity,
+                            kMinTapTarget,
+                          ),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: Radii.brLg,
+                          ),
+                          side: BorderSide(color: sweep.hairline),
+                        ),
                         onPressed: plan.id == null
                             ? null
-                            : () => _openSmartProposal(context, ref, plan.id!, plan.weekStart),
+                            : () => _openSmartProposal(
+                                context,
+                                ref,
+                                plan.id!,
+                                plan.weekStart,
+                              ),
                         icon: const Icon(AppIcons.sparkles, size: 18),
                         label: Text(l10n.mealPlanProposalButton),
                       ),
@@ -171,7 +251,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     Gap.sm,
                   ),
                   child: SizedBox(
-                    height: 48,
+                    height: kMinTapTarget,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: sweep.ctaWarm,
@@ -196,33 +276,94 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  Future<void> _openDish(MealPlanEntry entry) async {
+    if (entry.dishId.isEmpty) {
+      await _entryActions(entry);
+      return;
+    }
+    final servings = entry.servings.round();
+    final query = servings > 0 ? '?servings=$servings' : '';
+    await context.push('${Routes.suggestions}/dish/${entry.dishId}$query');
+  }
+
   Future<void> _entryActions(MealPlanEntry entry) async {
     final l10n = context.l10n;
     final planned = entry.status == MealPlanItemStatus.planned;
-    final action = await showModalBottomSheet<String>(context: context, useSafeArea: true,
-      builder: (context) => ListView(shrinkWrap:true, children: [
-        ListTile(title: Text(entry.dishName ?? l10n.mealSlotChosen)),
-        if (planned) ...[
-          const AllergyWarningBanner(),
-          if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
-          ListTile(leading: const Icon(AppIcons.utensils), title: Text(l10n.dishCookedThis),
-            onTap: () => Navigator.pop(context, 'cook')),
-          ListTile(leading: const Icon(AppIcons.arrowLeftRight), title: Text(l10n.mealReplaceDish),
-            onTap: () => Navigator.pop(context, 'replace')),
-          ListTile(leading: const Icon(AppIcons.calendar), title: Text(l10n.mealMove),
-            onTap: () => Navigator.pop(context, 'move')),
-          ListTile(leading: const Icon(AppIcons.arrowRight), title: Text(l10n.mealSkip),
-            onTap: () => Navigator.pop(context, 'skip')),
-        ],
-        if (entry.status == MealPlanItemStatus.skipped)
-          ListTile(title: Text(l10n.mealRestore), onTap: () => Navigator.pop(context, 'restore')),
-        if (entry.status == MealPlanItemStatus.completed)
-          Padding(padding: const EdgeInsets.all(24), child: Text(l10n.mealCompletedPreserved)),
-      ]));
+    final action = await showAppBottomSheet<String>(
+      context,
+      builder: (sheetCtx) => SheetBody(
+        title: entry.dishName ?? l10n.mealSlotChosen,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (planned) const AllergyWarningBanner(),
+              if (entry.dishId.isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(AppIcons.cook),
+                  title: Text(l10n.homeRecipe),
+                  onTap: () => Navigator.pop(sheetCtx, 'view'),
+                ),
+              if (planned) ...[
+                if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(AppIcons.utensils),
+                    title: Text(l10n.dishCookedThis),
+                    onTap: () => Navigator.pop(sheetCtx, 'cook'),
+                  ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(AppIcons.arrowLeftRight),
+                  title: Text(l10n.mealReplaceDish),
+                  onTap: () => Navigator.pop(sheetCtx, 'replace'),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(AppIcons.calendar),
+                  title: Text(l10n.mealMove),
+                  onTap: () => Navigator.pop(sheetCtx, 'move'),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(AppIcons.arrowRight),
+                  title: Text(l10n.mealSkip),
+                  onTap: () => Navigator.pop(sheetCtx, 'skip'),
+                ),
+              ],
+              if (entry.status == MealPlanItemStatus.skipped)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(AppIcons.refresh),
+                  title: Text(l10n.mealRestore),
+                  onTap: () => Navigator.pop(sheetCtx, 'restore'),
+                ),
+              if (entry.status == MealPlanItemStatus.completed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.md),
+                  child: Text(
+                    l10n.mealCompletedPreserved,
+                    style: context.text.bodyMedium,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
     if (action == null || !mounted) return;
+    if (action == 'view') {
+      await _openDish(entry);
+      return;
+    }
     if (!ref.read(safetyActionsAllowedProvider)) {
-      await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-        builder: (_) => const SafetySyncBanner());
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const SafetySyncBanner(),
+      );
       return;
     }
     try {
@@ -230,26 +371,58 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (action == 'replace') {
         await _assign(context, ref, entry.date, entry.slot, itemId: entry.id);
       } else if (action == 'skip' || action == 'restore') {
-        await controller.changeSchedule(entry, status: action == 'skip'
-            ? MealPlanItemStatus.skipped : MealPlanItemStatus.planned);
+        await controller.changeSchedule(
+          entry,
+          status: action == 'skip'
+              ? MealPlanItemStatus.skipped
+              : MealPlanItemStatus.planned,
+        );
       } else if (action == 'move') {
         final week = MealPlan.weekStartOf(entry.date);
-        final date = await showDatePicker(context: context, initialDate: entry.date,
-          firstDate: week, lastDate: week.add(const Duration(days: 6)));
+        final date = await showDatePicker(
+          context: context,
+          initialDate: entry.date,
+          firstDate: week,
+          lastDate: week.add(const Duration(days: 6)),
+        );
         if (date == null || !mounted) return;
-        final slot = await showModalBottomSheet<MealSlot>(context: context, useSafeArea: true,
-          builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final slot in MealSlot.values) ListTile(title: Text(slot.label(l10n)),
-              onTap: () => Navigator.pop(context, slot)),
-          ]));
-        if (slot != null && mounted) await controller.changeSchedule(entry, date: date, slot: slot);
+        final slot = await showAppBottomSheet<MealSlot>(
+          context,
+          builder: (sheetCtx) => SheetBody(
+            title: l10n.mealMove,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final slot in MealSlot.values)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(slot.label(l10n)),
+                    onTap: () => Navigator.pop(sheetCtx, slot),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (slot != null && mounted) {
+          await controller.changeSchedule(entry, date: date, slot: slot);
+        }
       } else if (action == 'cook') {
-        final preview = await ref.read(cookingControllerProvider.notifier).previewForItem(entry.id);
+        final preview = await ref
+            .read(cookingControllerProvider.notifier)
+            .previewForItem(entry.id);
         if (!mounted) return;
         if (preview.hasMissingIngredients) {
-          await CustomUsageSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+          await CustomUsageSheet.show(
+            context,
+            preview: preview,
+            dishName: entry.dishName ?? preview.recipeName,
+          );
         } else {
-          await PostCookConfirmSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+          await PostCookConfirmSheet.show(
+            context,
+            preview: preview,
+            dishName: entry.dishName ?? preview.recipeName,
+          );
         }
       }
     } catch (_) {
@@ -267,9 +440,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final prefs = ref.read(sessionControllerProvider).asData?.value?.user.rawPreferences;
-    if (FoodSetupProgress.fromPreferences(prefs ?? const {}) != FoodSetupProgress.complete) {
-      final shouldGenerate = await context.push<bool>(Routes.settingsNutritionSetup);
+    final prefs = ref
+        .read(sessionControllerProvider)
+        .asData
+        ?.value
+        ?.user
+        .rawPreferences;
+    if (FoodSetupProgress.fromPreferences(prefs ?? const {}) !=
+        FoodSetupProgress.complete) {
+      final shouldGenerate = await context.push<bool>(
+        Routes.settingsNutritionSetup,
+      );
       if (shouldGenerate != true || !context.mounted) return;
       _showProposalSheet(context, ref, planId, weekStart);
       return;
@@ -293,7 +474,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final servings = ref.read(nutritionProfileControllerProvider).profile.householdSize;
+    final servings = ref
+        .read(nutritionProfileControllerProvider)
+        .profile
+        .householdSize;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -305,13 +489,44 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  Future<void> _pickMealSlotTime(
+    BuildContext context,
+    MealSlot slot,
+    TimeOfDay? current,
+  ) async {
+    final fallback = switch (slot) {
+      MealSlot.breakfast => const TimeOfDay(hour: 7, minute: 0),
+      MealSlot.lunch => const TimeOfDay(hour: 12, minute: 0),
+      MealSlot.dinner => const TimeOfDay(hour: 18, minute: 30),
+      MealSlot.snack => const TimeOfDay(hour: 15, minute: 30),
+    };
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current ?? fallback,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    AppHaptics.selection();
+    await ref.read(mealSlotTimesProvider.notifier).setTime(slot, picked);
+  }
+
+  Future<void> _openMealTimesSheet(BuildContext context) async {
+    await showAppBottomSheet<void>(
+      context,
+      builder: (_) => const _MealTimesConfigSheet(),
+    );
+  }
+
   Future<void> _assign(
     BuildContext context,
     WidgetRef ref,
     DateTime day,
-    MealSlot slot,
-    {String? itemId}
-  ) async {
+    MealSlot slot, {
+    String? itemId,
+  }) async {
     if (!ref.read(safetyActionsAllowedProvider)) {
       context.showSnack(context.l10n.safetySyncPending);
       return;
@@ -339,171 +554,69 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   ) async {
     final plan = ref.read(mealPlanControllerProvider).asData?.value;
     if (plan?.id == null) return;
-    final updated = await showModalBottomSheet<bool>(context: context, isScrollControlled: true,
-      builder: (_) => ShoppingPlanSheet(plan: plan!));
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ShoppingPlanSheet(plan: plan!),
+    );
     if (updated == true && context.mounted) context.go(Routes.shopping);
   }
 }
 
-class _MealPlanEmeraldHeader extends StatelessWidget {
-  const _MealPlanEmeraldHeader({
+class _WeekNavigatorCapsule extends StatelessWidget {
+  const _WeekNavigatorCapsule({
     required this.weekLabel,
-    required this.dayLabels,
-    required this.selectedIndex,
     required this.onPrevWeek,
     required this.onNextWeek,
-    required this.onSelectDay,
-    this.subtitle,
-    this.plan,
   });
 
   final String weekLabel;
-  final String? subtitle;
-  final List<String> dayLabels;
-  final int selectedIndex;
-  final MealPlan? plan;
   final VoidCallback onPrevWeek;
   final VoidCallback onNextWeek;
-  final ValueChanged<int> onSelectDay;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final sweep = context.sweep;
     final cs = context.colors;
-    final canPop = Navigator.of(context).canPop();
-
-    return DecoratedBox(
-      decoration: BoxDecoration(color: sweep.heroSurface),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final sweep = context.sweep;
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        side: BorderSide(color: sweep.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.lg,
-                Gap.sm,
-                Gap.lg,
-                Gap.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (canPop)
-                        _HeaderIconBtn(
-                          icon: AppIcons.arrowLeft,
-                          tooltip: 'Quay lại',
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                      const Spacer(),
-                      // Compact week navigator capsule
-                      Container(
-                        decoration: BoxDecoration(
-                          color: sweep.heroSurfaceElevated,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          border: Border.all(
-                            color: sweep.onHeroSurface.withValues(alpha: 0.14),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            InkWell(
-                              borderRadius: BorderRadius.circular(Radii.pill),
-                              onTap: onPrevWeek,
-                              child: Padding(
-                                padding: const EdgeInsets.all(7),
-                                child: Icon(
-                                  AppIcons.chevronLeft,
-                                  size: 15,
-                                  color: sweep.onHeroSurface,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              weekLabel,
-                              style: AppTypography.tabular(
-                                context.text.labelSmall?.copyWith(
-                                  letterSpacing: 0,
-                                  color: sweep.onHeroSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(Radii.pill),
-                              onTap: onNextWeek,
-                              child: Padding(
-                                padding: const EdgeInsets.all(7),
-                                child: Icon(
-                                  AppIcons.chevronRight,
-                                  size: 15,
-                                  color: sweep.onHeroSurface,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Gap.sm + 2),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.mealPlanTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.headlineSmall?.copyWith(
-                            color: sweep.onHeroSurface,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(width: Gap.sm),
-                        Text(
-                          subtitle!,
-                          style: context.text.bodySmall?.copyWith(
-                            color: sweep.onHeroMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (plan != null) ...[
-                    Gap.gapMd,
-                    _HeroDayStrip(
-                      days: plan!.days,
-                      dayLabels: dayLabels,
-                      selectedIndex: selectedIndex.clamp(
-                        0,
-                        plan!.days.length - 1,
-                      ),
-                      plan: plan!,
-                      onSelected: onSelectDay,
-                    ),
-                  ],
-                ],
+          IconButton(
+            tooltip: 'Tuần trước',
+            constraints: const BoxConstraints(
+              minWidth: kMinTapTarget,
+              minHeight: kMinTapTarget,
+            ),
+            padding: EdgeInsets.zero,
+            onPressed: onPrevWeek,
+            icon: Icon(AppIcons.chevronLeft, size: 18, color: cs.onSurface),
+          ),
+          Text(
+            weekLabel,
+            style: AppTypography.tabular(
+              context.text.labelSmall?.copyWith(
+                letterSpacing: 0,
+                color: cs.onSurface,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          Container(
-            height: 20,
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
-              ),
+          IconButton(
+            tooltip: 'Tuần sau',
+            constraints: const BoxConstraints(
+              minWidth: kMinTapTarget,
+              minHeight: kMinTapTarget,
             ),
+            padding: EdgeInsets.zero,
+            onPressed: onNextWeek,
+            icon: Icon(AppIcons.chevronRight, size: 18, color: cs.onSurface),
           ),
         ],
       ),
@@ -511,44 +624,8 @@ class _MealPlanEmeraldHeader extends StatelessWidget {
   }
 }
 
-class _HeaderIconBtn extends StatelessWidget {
-  const _HeaderIconBtn({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = context.sweep;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: sweep.heroSurfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: Radii.brMd,
-          side: BorderSide(color: sweep.onHeroSurface.withValues(alpha: 0.14)),
-        ),
-        child: InkWell(
-          borderRadius: Radii.brMd,
-          onTap: onPressed,
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, size: 18, color: sweep.onHeroSurface),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroDayStrip extends StatelessWidget {
-  const _HeroDayStrip({
+class _DayStrip extends StatelessWidget {
+  const _DayStrip({
     required this.days,
     required this.dayLabels,
     required this.selectedIndex,
@@ -565,6 +642,7 @@ class _HeroDayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
+    final cs = context.colors;
     final now = DateTime.now();
 
     return Row(
@@ -572,7 +650,7 @@ class _HeroDayStrip extends StatelessWidget {
         for (var i = 0; i < days.length; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: i == days.length - 1 ? 0 : 6),
+              padding: EdgeInsets.only(right: i == days.length - 1 ? 0 : 5),
               child: Builder(
                 builder: (context) {
                   final d = days[i];
@@ -594,15 +672,15 @@ class _HeroDayStrip extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: Gap.sm),
                       decoration: BoxDecoration(
                         color: selected
-                            ? sweep.onHeroSurface
-                            : sweep.heroSurfaceElevated,
+                            ? cs.primary
+                            : cs.surfaceContainerLowest,
                         borderRadius: Radii.brMd,
                         border: Border.all(
                           color: selected
-                              ? sweep.onHeroSurface
+                              ? cs.primary
                               : isToday
-                              ? sweep.onHeroMuted.withValues(alpha: 0.7)
-                              : sweep.onHeroSurface.withValues(alpha: 0.12),
+                              ? cs.primary.withValues(alpha: 0.65)
+                              : sweep.hairline,
                         ),
                       ),
                       child: Column(
@@ -613,8 +691,8 @@ class _HeroDayStrip extends StatelessWidget {
                             style: context.text.labelSmall?.copyWith(
                               letterSpacing: 0,
                               color: selected
-                                  ? sweep.heroSurface
-                                  : sweep.onHeroMuted,
+                                  ? cs.onPrimary.withValues(alpha: 0.85)
+                                  : sweep.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -623,9 +701,7 @@ class _HeroDayStrip extends StatelessWidget {
                             '${d.day}',
                             style: AppTypography.tabular(
                               context.text.titleSmall?.copyWith(
-                                color: selected
-                                    ? sweep.heroSurface
-                                    : sweep.onHeroSurface,
+                                color: selected ? cs.onPrimary : cs.onSurface,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -644,9 +720,9 @@ class _HeroDayStrip extends StatelessWidget {
                                       shape: BoxShape.circle,
                                       color:
                                           (selected
-                                                  ? sweep.heroSurface
-                                                  : sweep.onHeroSurface)
-                                              .withValues(alpha: 0.25),
+                                                  ? cs.onPrimary
+                                                  : sweep.textTertiary)
+                                              .withValues(alpha: 0.35),
                                     ),
                                   )
                                 else
@@ -664,7 +740,9 @@ class _HeroDayStrip extends StatelessWidget {
                                         height: 5,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: sweep.ctaWarm,
+                                          color: selected
+                                              ? cs.onPrimary
+                                              : sweep.ctaWarm,
                                         ),
                                       ),
                                     ),
@@ -684,23 +762,24 @@ class _HeroDayStrip extends StatelessWidget {
   }
 }
 
-/// Format 2 — Vertical Culinary Timeline row connecting Sáng → Trưa → Tối → Phụ.
-class _TimelineMealRow extends StatelessWidget {
-  const _TimelineMealRow({
+class _MealSlotCard extends StatelessWidget {
+  const _MealSlotCard({
     required this.slot,
-    required this.entry,
-    required this.isFirst,
-    required this.isLast,
-    required this.onTap,
-    required this.onClear,
+    required this.scheduledTime,
+    required this.entries,
+    required this.onEditTime,
+    required this.onAddDish,
+    required this.onOpenDish,
+    required this.onEntryActions,
   });
 
   final MealSlot slot;
-  final MealPlanEntry? entry;
-  final bool isFirst;
-  final bool isLast;
-  final VoidCallback onTap;
-  final VoidCallback onClear;
+  final TimeOfDay? scheduledTime;
+  final List<MealPlanEntry> entries;
+  final VoidCallback onEditTime;
+  final VoidCallback onAddDish;
+  final ValueChanged<MealPlanEntry> onOpenDish;
+  final ValueChanged<MealPlanEntry> onEntryActions;
 
   IconData _slotIcon(MealSlot slot) => switch (slot) {
     MealSlot.breakfast => AppIcons.sun,
@@ -709,132 +788,187 @@ class _TimelineMealRow extends StatelessWidget {
     MealSlot.snack => AppIcons.coffee,
   };
 
-  String _slotTimeHint(MealSlot slot) => switch (slot) {
-    MealSlot.breakfast => '07:00',
-    MealSlot.lunch => '12:00',
-    MealSlot.dinner => '18:30',
-    MealSlot.snack => 'Phụ',
-  };
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final filled = entry != null;
-    final timeHint = _slotTimeHint(slot);
-    final slotHeader = slot == MealSlot.snack
-        ? slot.label(l10n).toUpperCase()
-        : '${slot.label(l10n).toUpperCase()} · $timeHint';
+    final filled = entries.isNotEmpty;
+    final timeLabel = scheduledTime != null
+        ? MealSlotTimesController.formatTime(scheduledTime!)
+        : null;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
 
-    return IntrinsicHeight(
-      child: Row(
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(
+          color: filled ? cs.primary.withValues(alpha: 0.28) : sweep.hairline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Left vertical timeline rail + Lucide meal-slot node
-          SizedBox(
-            width: 34,
-            child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Gap.md,
+              Gap.xs,
+              Gap.xs,
+              Gap.xs,
+            ),
+            child: Row(
               children: [
-                SizedBox(
-                  height: 16,
-                  child: isFirst
-                      ? null
-                      : Center(
-                          child: Container(width: 2, color: sweep.hairline),
-                        ),
-                ),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: filled ? cs.primaryContainer : sweep.subtleFill,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: filled
-                          ? cs.primary.withValues(alpha: 0.35)
-                          : sweep.hairline,
+                ExcludeSemantics(
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: filled ? cs.primaryContainer : sweep.subtleFill,
+                      borderRadius: Radii.brSm,
+                    ),
+                    child: Icon(
+                      _slotIcon(slot),
+                      size: 15,
+                      color: filled ? cs.primary : sweep.textTertiary,
                     ),
                   ),
-                  child: Icon(
-                    _slotIcon(slot),
-                    size: 15,
-                    color: filled ? cs.primary : sweep.textTertiary,
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Gap.xs,
+                    runSpacing: Gap.xxs,
+                    children: [
+                      Text(
+                        slot.label(l10n),
+                        style: context.text.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: filled ? cs.primary : sweep.textSecondary,
+                        ),
+                      ),
+                      Semantics(
+                        button: true,
+                        label: isVi
+                            ? 'Chỉnh giờ ${slot.label(l10n)}'
+                            : 'Edit ${slot.label(l10n)} time',
+                        child: InkWell(
+                          onTap: onEditTime,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sweep.subtleFill,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                              border: Border.all(color: sweep.hairline),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  AppIcons.clock,
+                                  size: 12,
+                                  color: sweep.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  timeLabel ?? (isVi ? 'Đặt giờ' : 'Set time'),
+                                  style: context.text.labelSmall?.copyWith(
+                                    letterSpacing: 0,
+                                    color: sweep.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Expanded(
-                  child: isLast
-                      ? const SizedBox.shrink()
-                      : Center(
-                          child: Container(width: 2, color: sweep.hairline),
-                        ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(kMinTapTarget, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                  ),
+                  onPressed: onAddDish,
+                  icon: const Icon(AppIcons.add, size: 16),
+                  label: Text(filled ? 'Thêm món' : 'Chọn món'),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: Gap.sm + 2),
-
-          // Right meal slot card
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : Gap.sm + 4),
-              child: TactileCard(
-                color: cs.surfaceContainerLowest,
-                borderColor: filled
-                    ? cs.primary.withValues(alpha: 0.28)
-                    : sweep.hairline,
-                boxShadow: filled ? Shadows.e1 : null,
-                padding: const EdgeInsets.all(Gap.sm + 4),
-                onTap: onTap,
-                child: Row(
-                  children: [
-                    if (filled && entry!.dishImageUrl != null) ...[
-                      ClipRRect(
-                        borderRadius: Radii.brMd,
-                        child: SizedBox(
-                          width: 52,
-                          height: 52,
-                          child: RecipeImage(
-                            imageUrl: entry!.dishImageUrl,
-                            fit: BoxFit.cover,
-                            iconSize: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.sm + 2),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            slotHeader,
-                            style: context.text.labelSmall?.copyWith(
-                              letterSpacing: 0.6,
-                              fontWeight: FontWeight.w800,
-                              color: filled ? cs.primary : sweep.textTertiary,
+          if (!filled)
+            InkWell(
+              onTap: onAddDish,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.md,
+                  0,
+                  Gap.md,
+                  Gap.md,
+                ),
+                child: Text(
+                  l10n.mealPlanDayEmpty,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: sweep.textTertiary,
+                  ),
+                ),
+              ),
+            )
+          else
+            for (var i = 0; i < entries.length; i++) ...[
+              Divider(height: 1, color: sweep.hairline),
+              InkWell(
+                onTap: () {
+                  AppHaptics.selection();
+                  onOpenDish(entries[i]);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Gap.md,
+                    Gap.sm + 2,
+                    Gap.xs,
+                    Gap.sm + 2,
+                  ),
+                  child: Row(
+                    children: [
+                      if (entries[i].dishImageUrl != null) ...[
+                        ClipRRect(
+                          borderRadius: Radii.brMd,
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: RecipeImage(
+                              imageUrl: entries[i].dishImageUrl,
+                              fit: BoxFit.cover,
+                              iconSize: 20,
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            filled
-                                ? (entry!.dishName ?? l10n.mealSlotChosen)
-                                : l10n.mealPlanDayEmpty,
-                            style: filled
-                                ? context.text.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  )
-                                : context.text.bodyMedium?.copyWith(
-                                    color: sweep.textTertiary,
-                                  ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (filled) ...[
+                        ),
+                        const SizedBox(width: Gap.sm + 2),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entries[i].dishName ?? l10n.mealSlotChosen,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                             const SizedBox(height: 2),
                             Text(
-                              '${l10n.servingsCount(entry!.servings.round())} · ${switch (entry!.status) {
+                              '${l10n.servingsCount(entries[i].servings.round())} · ${switch (entries[i].status) {
                                 MealPlanItemStatus.planned => l10n.mealStatusPlanned,
                                 MealPlanItemStatus.completed => l10n.mealStatusCompleted,
                                 MealPlanItemStatus.skipped => l10n.mealStatusSkipped,
@@ -844,32 +978,186 @@ class _TimelineMealRow extends StatelessWidget {
                               ),
                             ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Gap.xs),
-                    if (filled)
                       IconButton(
-                        tooltip: l10n.mealChooseDestination,
+                        tooltip: 'Tùy chọn bữa ăn',
+                        constraints: const BoxConstraints(
+                          minWidth: kMinTapTarget,
+                          minHeight: kMinTapTarget,
+                        ),
+                        onPressed: () {
+                          AppHaptics.selection();
+                          onEntryActions(entries[i]);
+                        },
                         icon: Icon(
                           AppIcons.moreVertical,
                           size: 18,
                           color: sweep.textTertiary,
                         ),
-                        onPressed: onClear,
-                      )
-                    else
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: cs.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(AppIcons.add, size: 16, color: cs.primary),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MealTimesConfigSheet extends ConsumerWidget {
+  const _MealTimesConfigSheet();
+
+  IconData _slotIcon(MealSlot slot) => switch (slot) {
+    MealSlot.breakfast => AppIcons.sun,
+    MealSlot.lunch => AppIcons.utensils,
+    MealSlot.dinner => AppIcons.moon,
+    MealSlot.snack => AppIcons.coffee,
+  };
+
+  TimeOfDay _fallbackFor(MealSlot slot) => switch (slot) {
+    MealSlot.breakfast => const TimeOfDay(hour: 7, minute: 0),
+    MealSlot.lunch => const TimeOfDay(hour: 12, minute: 0),
+    MealSlot.dinner => const TimeOfDay(hour: 18, minute: 30),
+    MealSlot.snack => const TimeOfDay(hour: 15, minute: 30),
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final times = ref.watch(mealSlotTimesProvider);
+    final controller = ref.read(mealSlotTimesProvider.notifier);
+
+    return SheetBody(
+      icon: AppIcons.clock,
+      title: isVi ? 'Cài đặt giờ ăn' : 'Meal schedule times',
+      subtitle: isVi
+          ? 'Chạm từng bữa để chọn giờ ăn phù hợp thói quen của bạn'
+          : 'Tap any meal to set your preferred time',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetGroupCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final slot in MealSlot.values) ...[
+                  if (slot != MealSlot.values.first)
+                    Divider(height: 1, color: sweep.hairline),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: times[slot] ?? _fallbackFor(slot),
+                        builder: (ctx, child) => MediaQuery(
+                          data: MediaQuery.of(ctx).copyWith(
+                            alwaysUse24HourFormat: true,
+                          ),
+                          child: child ?? const SizedBox.shrink(),
+                        ),
+                      );
+                      if (picked == null) return;
+                      AppHaptics.selection();
+                      await controller.setTime(slot, picked);
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Gap.md,
+                          vertical: Gap.sm,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: cs.primaryContainer,
+                                borderRadius: Radii.brSm,
+                              ),
+                              child: Icon(
+                                _slotIcon(slot),
+                                size: 17,
+                                color: cs.primary,
+                              ),
+                            ),
+                            const SizedBox(width: Gap.sm),
+                            Expanded(
+                              child: Text(
+                                slot.label(l10n),
+                                style: context.text.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.sm,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: sweep.subtleFill,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                                border: Border.all(color: sweep.hairline),
+                              ),
+                              child: Text(
+                                times[slot] != null
+                                    ? MealSlotTimesController.formatTime(
+                                        times[slot]!,
+                                      )
+                                    : (isVi ? 'Chưa đặt' : 'Not set'),
+                                style: context.text.labelMedium?.copyWith(
+                                  color: times[slot] != null
+                                      ? cs.primary
+                                      : sweep.textTertiary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (slot == MealSlot.snack &&
+                                times[slot] != null) ...[
+                              const SizedBox(width: Gap.xxs),
+                              IconButton(
+                                tooltip: l10n.commonDelete,
+                                icon: Icon(
+                                  AppIcons.close,
+                                  size: 16,
+                                  color: sweep.textTertiary,
+                                ),
+                                onPressed: () {
+                                  AppHaptics.selection();
+                                  controller.setTime(slot, null);
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Gap.gapSm,
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                AppHaptics.selection();
+                controller.resetDefaults();
+              },
+              icon: const Icon(AppIcons.refresh, size: 16),
+              label: Text(
+                isVi ? 'Đặt lại mặc định' : 'Reset defaults',
               ),
             ),
           ),

@@ -90,6 +90,7 @@ class _FreshnessImageViewerState extends State<FreshnessImageViewer> {
                           child: Image.network(
                             item.imageUrl!,
                             fit: BoxFit.contain,
+                            cacheWidth: 160,
                             excludeFromSemantics: true,
                             errorBuilder: (_, _, _) =>
                                 const Icon(Icons.broken_image_outlined),
@@ -312,6 +313,7 @@ class _ZoomPhotoState extends State<_ZoomPhoto> {
                         key: ValueKey(attempt),
                         semanticLabel: widget.option.labelVi,
                         fit: BoxFit.contain,
+                        cacheWidth: 1400,
                         frameBuilder: (_, child, frame, sync) =>
                             frame == null && !sync
                             ? const Center(child: CircularProgressIndicator())

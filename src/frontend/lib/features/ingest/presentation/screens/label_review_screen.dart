@@ -19,6 +19,7 @@ import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/label_review_controller.dart';
+import 'package:sweepfood/features/ingest/presentation/widgets/scan_source_photo_card.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
 import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -55,7 +56,13 @@ class LabelReviewScreen extends ConsumerWidget {
                   Gap.xxl * 2,
                 ),
                 children: [
-                  _Thumbnail(onRetake: () => context.pop()),
+                  ScanSourcePhotoCard(
+                    sourcePath: job.sourcePath,
+                    title: l10n.reviewLabelPhoto,
+                    retakeLabel: l10n.reviewRetake,
+                    fallbackIcon: AppIcons.receipt,
+                    onRetake: () => context.pop(),
+                  ),
                   Gap.gapMd,
                   if (fieldCount > 0) ...[
                     _Banner(text: l10n.reviewFieldsRead(fieldCount)),
@@ -99,6 +106,7 @@ class LabelReviewScreen extends ConsumerWidget {
                     needsReview: draft.isExpiryWarn,
                     onDiscard: () => context.go(Routes.pantry),
                     onChanged: controller.setExpiry,
+                    onStorageTierChanged: controller.setStorageTier,
                   ),
                   Gap.gapMd,
                   Text(
@@ -320,59 +328,6 @@ class LabelReviewScreen extends ConsumerWidget {
           decoration: InputDecoration(hintText: hint),
         ),
       ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.onRetake});
-
-  final VoidCallback onRetake;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = context.sweep;
-
-    return Row(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: sweep.subtleFill,
-            border: Border.all(color: sweep.hairline),
-            borderRadius: Radii.brMd,
-          ),
-          child: Icon(
-            AppIcons.receipt,
-            size: 22,
-            color: context.colors.primary,
-          ),
-        ),
-        const SizedBox(width: Gap.md),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.reviewLabelPhoto,
-              style: context.text.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: onRetake,
-              child: Text(
-                context.l10n.reviewRetake,
-                style: context.text.bodySmall?.copyWith(
-                  color: context.colors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

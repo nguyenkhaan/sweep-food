@@ -100,7 +100,7 @@ class EditableTargetCard extends StatelessWidget {
                 TextButton(
                   onPressed: onResetFormula,
                   style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(kMinTapTarget, kMinTapTarget),
                   ),
                   child: Text(l10n.persTargetResetCta),
                 ),

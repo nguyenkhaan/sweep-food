@@ -96,8 +96,16 @@ abstract class ScanJobDto with _$ScanJobDto {
             final rawName = li['raw_name']?.toString().trim() ?? '';
             final name = primaryName.isNotEmpty ? primaryName : rawName;
             final photoUnit = li['unit']?.toString().trim().toUpperCase();
+            const supportedPhotoUnits = {
+              'PIECE',
+              'PACK',
+              'GRAM',
+              'KG',
+              'ML',
+              'LITER',
+            };
             final supportedPhotoUnit =
-                photoUnit == 'PIECE' || photoUnit == 'PACK';
+                photoUnit != null && supportedPhotoUnits.contains(photoUnit);
             final rawQty = (li['quantity'] as num?)?.toDouble();
             // A zero quantity keeps unknown or unsupported units invalid until
             // the user corrects the draft. PIECE is only an editor placeholder.
@@ -110,7 +118,7 @@ abstract class ScanJobDto with _$ScanJobDto {
                       : 0.0)
                 : rawQty ?? 1.0;
             final unitStr = isFridge
-                ? (supportedPhotoUnit ? photoUnit! : 'PIECE')
+                ? (supportedPhotoUnit ? photoUnit : 'PIECE')
                 : li['unit']?.toString() ?? 'g';
             final unitPrice = (li['unit_price'] as num?)?.round();
             final totalPrice = (li['total_price'] as num?)?.round();

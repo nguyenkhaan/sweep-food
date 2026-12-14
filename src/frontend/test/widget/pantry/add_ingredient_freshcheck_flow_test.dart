@@ -326,7 +326,7 @@ void main() {
         find.text('Tự động nhận diện khi thực phẩm được hỗ trợ'),
         findsOneWidget,
       );
-      expect(find.text('NHÓM THỰC PHẨM'), findsOneWidget);
+      expect(find.text('Nhóm thực phẩm'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(2)); // name + quantity only
 
       await tester.enterText(find.byType(TextField).last, '2');

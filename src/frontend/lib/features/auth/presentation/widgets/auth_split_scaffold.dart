@@ -32,7 +32,7 @@ class AuthSplitScaffold extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    return EmeraldSystemOverlay(
+    return HeroSystemOverlay(
       child: Scaffold(
         backgroundColor: sweep.heroSurface,
         resizeToAvoidBottomInset: true,

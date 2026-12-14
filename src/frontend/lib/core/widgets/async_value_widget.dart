@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/core/error/error_mapper.dart';
 import 'package:sweepfood/core/error/failure.dart';
@@ -13,7 +13,9 @@ class AsyncValueWidget<T> extends StatelessWidget {
     required this.data,
     this.loading,
     this.onRetry,
+    this.errorBuilder,
     this.skeletonCount = 5,
+    this.delaySkeleton = true,
     super.key,
   });
 
@@ -21,7 +23,11 @@ class AsyncValueWidget<T> extends StatelessWidget {
   final Widget Function(T data) data;
   final Widget? loading;
   final VoidCallback? onRetry;
+  final Widget Function(Failure failure)? errorBuilder;
   final int skeletonCount;
+
+  /// Suppresses fast (<180ms) skeleton flashes by default (`ui-states-and-feedback`).
+  final bool delaySkeleton;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +35,14 @@ class AsyncValueWidget<T> extends StatelessWidget {
       skipLoadingOnReload: true,
       skipLoadingOnRefresh: true,
       data: data,
-      loading: () => loading ?? SkeletonList(count: skeletonCount),
+      loading: () {
+        final raw = loading ?? SkeletonList(count: skeletonCount);
+        if (!delaySkeleton || raw is DelayedSkeleton) return raw;
+        return DelayedSkeleton(child: raw);
+      },
       error: (err, st) {
         final failure = err is Failure ? err : mapError(err, st);
+        if (errorBuilder != null) return errorBuilder!(failure);
         return ErrorView.fromFailure(failure, onRetry: onRetry);
       },
     );

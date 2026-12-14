@@ -180,8 +180,7 @@ class _IngredientChipCloudState extends ConsumerState<IngredientChipCloud> {
                   for (var i = 0; i < matches.length; i++) ...[
                     if (i > 0) Divider(height: 1, color: sweep.hairline),
                     ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
+                      minVerticalPadding: Gap.sm,
                       leading: Icon(AppIcons.add, size: 18, color: cs.primary),
                       title: Text(
                         matches[i].name,

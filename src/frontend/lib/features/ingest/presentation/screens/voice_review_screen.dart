@@ -390,30 +390,38 @@ class _VoiceItemRow extends StatelessWidget {
           ),
           const SizedBox(width: Gap.sm),
           Expanded(
-            child: GestureDetector(
-              onTap: () async {
-                final res = await _prompt(
-                  context,
-                  context.l10n.pantryFieldName,
-                  item.name,
-                );
-                if (res != null && res.isNotEmpty) onNameChanged(res);
-              },
-              child: Text(
-                item.name.isEmpty ? context.l10n.scanNoName : item.name,
-                style: context.text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+            child: Semantics(
+              button: true,
+              label: context.l10n.pantryFieldName,
+              child: GestureDetector(
+                onTap: () async {
+                  final res = await _prompt(
+                    context,
+                    context.l10n.pantryFieldName,
+                    item.name,
+                  );
+                  if (res != null && res.isNotEmpty) onNameChanged(res);
+                },
+                child: Text(
+                  item.name.isEmpty ? context.l10n.scanNoName : item.name,
+                  style: context.text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
           IconButton(
-            visualDensity: VisualDensity.compact,
+            tooltip: context.l10n.commonDelete,
+            constraints: const BoxConstraints(
+              minWidth: kMinTapTarget,
+              minHeight: kMinTapTarget,
+            ),
             icon: Icon(
               AppIcons.close,
-              size: 17,
+              size: 18,
               color: sweep.textTertiary,
             ),
             onPressed: onDelete,

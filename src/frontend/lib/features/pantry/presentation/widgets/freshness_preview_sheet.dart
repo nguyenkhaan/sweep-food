@@ -30,6 +30,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
     this.initialAnswers,
     this.initialOtherAnswers,
     this.allowDiscard = false,
+    this.onStorageTierChanged,
     super.key,
   });
 
@@ -39,6 +40,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
   final Map<String, String>? initialAnswers;
   final Map<String, String>? initialOtherAnswers;
   final bool allowDiscard;
+  final ValueChanged<StorageTier>? onStorageTierChanged;
 
   /// Resolves to the accepted estimate, or `null` when dismissed.
   static Future<FreshnessEstimate?> show(
@@ -49,6 +51,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
     Map<String, String>? initialAnswers,
     Map<String, String>? initialOtherAnswers,
     VoidCallback? onDiscard,
+    ValueChanged<StorageTier>? onStorageTierChanged,
   }) async {
     final result = await showAppBottomSheet<Object>(
       context,
@@ -59,6 +62,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
         initialAnswers: initialAnswers,
         initialOtherAnswers: initialOtherAnswers,
         allowDiscard: onDiscard != null,
+        onStorageTierChanged: onStorageTierChanged,
       ),
     );
     if (result == _PreviewAction.discard && context.mounted) onDiscard?.call();
@@ -71,6 +75,7 @@ class FreshnessPreviewSheet extends ConsumerStatefulWidget {
 }
 
 class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
+  late StorageTier _storageTier;
   FreshnessAnswerSet _answers = const FreshnessAnswerSet();
   Map<String, String> _axisErrors = const {};
   String? _questionIdentity;
@@ -81,8 +86,17 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
   FreshnessPreviewDto? _result;
 
   @override
+  void initState() {
+    super.initState();
+    _storageTier = widget.storageTier;
+  }
+
+  @override
   void didUpdateWidget(covariant FreshnessPreviewSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.storageTier != widget.storageTier) {
+      _storageTier = widget.storageTier;
+    }
     if (oldWidget.masterIngredientId != widget.masterIngredientId) {
       _answers = const FreshnessAnswerSet();
       _axisErrors = const {};
@@ -92,6 +106,19 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
       _error = null;
       _result = null;
       _requestGeneration++;
+    }
+  }
+
+  void _onStorageTierSelected(StorageTier nextTier, Iterable<String> axes) {
+    if (nextTier == _storageTier) return;
+    final hadResult = _result != null;
+    setState(() {
+      _storageTier = nextTier;
+      _error = null;
+    });
+    widget.onStorageTierChanged?.call(nextTier);
+    if (hadResult) {
+      _preview(axes);
     }
   }
 
@@ -131,7 +158,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
           .read(freshnessRemoteDataSourceProvider)
           .preview(
             masterIngredientId: widget.masterIngredientId,
-            storageMode: widget.storageTier.backendWire,
+            storageMode: _storageTier.backendWire,
             answers: _answers.selected,
             otherAnswers: _answers.otherToSend,
           );
@@ -193,7 +220,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                     child: SingleChildScrollView(
                       child: StorageReference(
                         guide: questionsAsync.asData!.value.storageGuide,
-                        tier: widget.storageTier,
+                        tier: _storageTier,
                       ),
                     ),
                   ),
@@ -255,23 +282,46 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                 text: 'Không có câu hỏi cảm quan cho nguyên liệu này.',
               );
             }
+            final axes = kb.questions.map((q) => q.axis);
+            final tierBar = widget.onStorageTierChanged == null
+                ? null
+                : _StorageTierSwitchBar(
+                    selected: _storageTier,
+                    enabled: !_loading,
+                    onSelected: (tier) => _onStorageTierSelected(tier, axes),
+                  );
             final result = _result;
             if (result == null) {
-              return FreshnessQuestionsForm(
-                key: ValueKey('${widget.masterIngredientId}:${kb.identity}'),
-                questions: kb.questions,
-                answers: _answers,
-                axisErrors: _axisErrors,
-                enabled: !_loading,
-                errorMessage: _error,
-                onChanged: _onAnswersChanged,
-                onSubmit: () => _preview(kb.questions.map((q) => q.axis)),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (tierBar != null) ...[tierBar, Gap.gapSm],
+                  Expanded(
+                    child: FreshnessQuestionsForm(
+                      key: ValueKey(
+                        '${widget.masterIngredientId}:${kb.identity}',
+                      ),
+                      questions: kb.questions,
+                      answers: _answers,
+                      axisErrors: _axisErrors,
+                      enabled: !_loading,
+                      errorMessage: _error,
+                      onChanged: _onAnswersChanged,
+                      onSubmit: () => _preview(axes),
+                    ),
+                  ),
+                ],
               );
             }
             return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (tierBar != null) ...[tierBar, Gap.gapSm],
+                  if (_loading) ...[
+                    const LinearProgressIndicator(),
+                    Gap.gapSm,
+                  ],
                   _ResultCard(result: result),
                   if (!result.blocked && (kb.storageGuide.isNotEmpty || result.score != null)) ...[
                     Gap.gapMd,
@@ -279,14 +329,14 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                       score: result.score,
                       hasExpiry: result.expiresAt != null,
                       guide: kb.storageGuide,
-                      tier: widget.storageTier,
+                      tier: _storageTier,
                     ),
                   ],
                   Gap.gapMd,
                   if (result.expiresAt != null && !result.blocked)
                     PrimaryButton(
                       label: context.l10n.freshUseDate(result.expiresAt!.ddMM),
-                      onPressed: () => _accept(result),
+                      onPressed: _loading ? null : () => _accept(result),
                     ),
                   if (widget.allowDiscard && result.blocked && result.tier == 'tier_4_spoiled')
                     PrimaryButton(
@@ -294,7 +344,7 @@ class _FreshnessPreviewSheetState extends ConsumerState<FreshnessPreviewSheet> {
                       onPressed: () => Navigator.pop(context, _PreviewAction.discard),
                     ),
                   TextButton(
-                    onPressed: () => setState(() => _result = null),
+                    onPressed: _loading ? null : () => setState(() => _result = null),
                     child: const Text('Sửa câu trả lời'),
                   ),
                 ],
@@ -378,6 +428,75 @@ class _ResultCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _StorageTierSwitchBar extends StatelessWidget {
+  const _StorageTierSwitchBar({
+    required this.selected,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final StorageTier selected;
+  final bool enabled;
+  final ValueChanged<StorageTier> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = context.colors;
+    final sweep = context.sweep;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.reviewStorageTier,
+          style: context.text.labelSmall?.copyWith(
+            color: sweep.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: Gap.xxs),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final tier in StorageTier.values) ...[
+                if (tier != StorageTier.values.first)
+                  const SizedBox(width: Gap.xs),
+                ChoiceChip(
+                  avatar: Icon(
+                    AppIcons.forTier(tier),
+                    size: 15,
+                    color: tier == selected
+                        ? cs.onPrimaryContainer
+                        : sweep.textSecondary,
+                  ),
+                  label: Text(tier.shortLabel(l10n)),
+                  selected: tier == selected,
+                  showCheckmark: false,
+                  selectedColor: cs.primaryContainer,
+                  backgroundColor: cs.surfaceContainerLowest,
+                  side: BorderSide(
+                    color: tier == selected ? cs.primary : sweep.hairline,
+                  ),
+                  labelStyle: context.text.labelSmall?.copyWith(
+                    letterSpacing: 0,
+                    color: tier == selected
+                        ? cs.onPrimaryContainer
+                        : sweep.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  shape: const StadiumBorder(),
+                  onSelected: enabled ? (_) => onSelected(tier) : null,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

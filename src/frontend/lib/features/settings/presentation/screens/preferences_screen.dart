@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/locale_controller.dart';
-import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/theme_mode_controller.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/preferences_controller.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/settings_group.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
-/// P-03 Tùy chọn — dietary preference, default unit, language, theme.
+/// P-03 Tùy chọn — default unit, language, theme.
 class PreferencesScreen extends ConsumerWidget {
   const PreferencesScreen({super.key});
 
@@ -25,78 +23,7 @@ class PreferencesScreen extends ConsumerWidget {
     MeasurementUnit.piece,
   ];
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final prefs = ref.watch(preferencesControllerProvider);
-    final themeMode = ref.watch(themeModeControllerProvider);
-    final locale = ref.watch(localeControllerProvider);
-
-    return EmeraldSystemOverlay(
-      child: Scaffold(
-        backgroundColor: context.colors.surface,
-        body: Column(
-          children: [
-            EmeraldSplitHeader(title: l10n.prefsTitle),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Gap.lg,
-                  Gap.xs,
-                  Gap.lg,
-                  Gap.xxl,
-                ),
-                children: [
-                  SettingsGroup(
-                    label: l10n.prefsGroupMeal,
-                    rows: [
-                      SettingsRow(
-                        icon: AppIcons.shield,
-                        label: l10n.nutritionProfileTitle,
-                        trailing: prefs.dietaryPreference.label(l10n),
-                        onTap: () =>
-                            context.push(Routes.settingsNutritionProfile),
-                      ),
-                      SettingsRow(
-                        icon: AppIcons.ruler,
-                        label: l10n.prefsUnit,
-                        trailing: prefs.defaultUnit.label,
-                        onTap: () => _pickUnit(context, ref),
-                      ),
-                    ],
-                  ),
-                  Gap.gapMd,
-                  SettingsGroup(
-                    label: l10n.prefsGroupAppearance,
-                    rows: [
-                      SettingsRow(
-                        icon: AppIcons.globe,
-                        label: l10n.prefsLanguage,
-                        trailing: _localeLabel(l10n, locale),
-                        onTap: () => _pickLanguage(context, ref),
-                      ),
-                      SettingsRow(
-                        icon: AppIcons.sun,
-                        label: l10n.prefsTheme,
-                        trailing: switch (themeMode) {
-                          ThemeMode.light => l10n.themeLight,
-                          ThemeMode.dark => l10n.themeDark,
-                          ThemeMode.system => l10n.themeSystem,
-                        },
-                        onTap: () => _pickTheme(context, ref),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickUnit(BuildContext context, WidgetRef ref) async {
+  static Future<void> pickUnit(BuildContext context, WidgetRef ref) async {
     final selected = await showAppBottomSheet<MeasurementUnit>(
       context,
       builder: (_) => _OptionSheet<MeasurementUnit>(
@@ -115,7 +42,7 @@ class PreferencesScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {
+  static Future<void> pickTheme(BuildContext context, WidgetRef ref) async {
     final selected = await showAppBottomSheet<ThemeMode>(
       context,
       builder: (_) => _OptionSheet<ThemeMode>(
@@ -145,10 +72,10 @@ class PreferencesScreen extends ConsumerWidget {
     }
   }
 
-  static String _localeLabel(AppL10n l10n, Locale locale) =>
+  static String localeLabel(AppL10n l10n, Locale locale) =>
       locale.languageCode == 'en' ? l10n.langEn : l10n.langVi;
 
-  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+  static Future<void> pickLanguage(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final selected = await showAppBottomSheet<Locale>(
       context,
@@ -164,6 +91,70 @@ class PreferencesScreen extends ConsumerWidget {
     if (selected != null) {
       await ref.read(localeControllerProvider.notifier).set(selected);
     }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final prefs = ref.watch(preferencesControllerProvider);
+    final themeMode = ref.watch(themeModeControllerProvider);
+    final locale = ref.watch(localeControllerProvider);
+
+    return SurfaceSystemOverlay(
+      child: Scaffold(
+        backgroundColor: context.colors.surface,
+        body: Column(
+          children: [
+            AppPageHeader(showBack: true, title: l10n.prefsTitle),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Gap.lg,
+                  Gap.xs,
+                  Gap.lg,
+                  Gap.xxl + MediaQuery.paddingOf(context).bottom,
+                ),
+                children: [
+                  SettingsGroup(
+                    label: l10n.prefsGroupMeal,
+                    rows: [
+                      SettingsRow(
+                        icon: AppIcons.ruler,
+                        label: l10n.prefsUnit,
+                        trailing: prefs.defaultUnit.label,
+                        onTap: () => pickUnit(context, ref),
+                      ),
+                    ],
+                  ),
+                  Gap.gapMd,
+                  SettingsGroup(
+                    label: l10n.prefsGroupAppearance,
+                    rows: [
+                      SettingsRow(
+                        icon: AppIcons.globe,
+                        label: l10n.prefsLanguage,
+                        trailing: localeLabel(l10n, locale),
+                        onTap: () => pickLanguage(context, ref),
+                      ),
+                      SettingsRow(
+                        icon: AppIcons.sun,
+                        label: l10n.prefsTheme,
+                        trailing: switch (themeMode) {
+                          ThemeMode.light => l10n.themeLight,
+                          ThemeMode.dark => l10n.themeDark,
+                          ThemeMode.system => l10n.themeSystem,
+                        },
+                        onTap: () => pickTheme(context, ref),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -188,6 +179,7 @@ class _OptionSheet<T> extends StatelessWidget {
           for (final o in options)
             ListTile(
               contentPadding: EdgeInsets.zero,
+              minVerticalPadding: Gap.sm,
               onTap: () => Navigator.of(context).pop(o.value),
               title: Text(o.label),
               subtitle: o.subtitle == null ? null : Text(o.subtitle!),

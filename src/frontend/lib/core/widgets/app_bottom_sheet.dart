@@ -159,30 +159,27 @@ class SheetBody extends StatelessWidget {
                     ],
                     if (showCloseButton) ...[
                       const SizedBox(width: Gap.xs),
-                      Tooltip(
-                        message: 'Đóng',
-                        child: Material(
-                          color: cs.surfaceContainerLowest,
+                      IconButton(
+                        tooltip: 'Đóng',
+                        constraints: const BoxConstraints(
+                          minWidth: kMinTapTarget,
+                          minHeight: kMinTapTarget,
+                        ),
+                        style: IconButton.styleFrom(
+                          backgroundColor: cs.surfaceContainerLowest,
                           shape: RoundedRectangleBorder(
                             borderRadius: Radii.brSm,
                             side: BorderSide(color: sweep.hairline),
                           ),
-                          child: InkWell(
-                            borderRadius: Radii.brSm,
-                            onTap: () {
-                              AppHaptics.selection();
-                              Navigator.of(context).maybePop();
-                            },
-                            child: SizedBox(
-                              width: 34,
-                              height: 34,
-                              child: Icon(
-                                AppIcons.close,
-                                size: 16,
-                                color: sweep.textSecondary,
-                              ),
-                            ),
-                          ),
+                        ),
+                        onPressed: () {
+                          AppHaptics.selection();
+                          Navigator.of(context).maybePop();
+                        },
+                        icon: Icon(
+                          AppIcons.close,
+                          size: 18,
+                          color: sweep.textSecondary,
                         ),
                       ),
                     ],
@@ -237,7 +234,7 @@ class SheetGroupCard extends StatelessWidget {
     return Material(
       color: cs.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: Radii.brXl,
+        borderRadius: Radii.brLg,
         side: BorderSide(color: sweep.hairline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -274,59 +271,70 @@ class SheetSegmentedControl<T> extends StatelessWidget {
         children: [
           for (final opt in options)
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (opt.value == selected) return;
-                  AppHaptics.selection();
-                  onChanged(opt.value);
-                },
-                child: AnimatedContainer(
-                  duration: AppMotion.resolve(context, context.motion.fast),
-                  curve: AppMotion.resolveCurve(
-                    context,
-                    context.motion.enterCurve,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Gap.sm,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: opt.value == selected
-                        ? cs.surfaceContainerLowest
-                        : Colors.transparent,
-                    borderRadius: Radii.brMd,
-                    boxShadow: opt.value == selected ? Shadows.e1 : null,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (opt.icon != null) ...[
-                        Icon(
-                          opt.icon,
-                          size: 15,
-                          color: opt.value == selected
-                              ? cs.primary
-                              : sweep.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(
-                        child: Text(
-                          opt.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelMedium?.copyWith(
-                            color: opt.value == selected
-                                ? cs.primary
-                                : sweep.textSecondary,
-                            fontWeight: opt.value == selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
+              child: Semantics(
+                container: true,
+                button: true,
+                selected: opt.value == selected,
+                label: opt.label,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (opt.value == selected) return;
+                    AppHaptics.selection();
+                    onChanged(opt.value);
+                  },
+                  child: AnimatedContainer(
+                    duration: AppMotion.resolve(context, context.motion.fast),
+                    curve: AppMotion.resolveCurve(
+                      context,
+                      context.motion.enterCurve,
+                    ),
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Gap.sm,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: opt.value == selected
+                          ? cs.surfaceContainerLowest
+                          : Colors.transparent,
+                      borderRadius: Radii.brMd,
+                      border: opt.value == selected
+                          ? Border.all(color: sweep.hairline)
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (opt.icon != null) ...[
+                          ExcludeSemantics(
+                            child: Icon(
+                              opt.icon,
+                              size: 15,
+                              color: opt.value == selected
+                                  ? cs.primary
+                                  : sweep.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            opt.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelMedium?.copyWith(
+                              color: opt.value == selected
+                                  ? cs.primary
+                                  : sweep.textSecondary,
+                              fontWeight: opt.value == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

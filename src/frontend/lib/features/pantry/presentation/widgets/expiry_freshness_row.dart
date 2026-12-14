@@ -28,6 +28,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
     required this.onChanged,
     this.masterIngredientId,
     this.onDiscard,
+    this.onStorageTierChanged,
     this.allowFreshness = true,
     this.needsReview = false,
     super.key,
@@ -35,6 +36,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
 
   final String itemName;
   final VoidCallback? onDiscard;
+  final ValueChanged<StorageTier>? onStorageTierChanged;
   final StorageTier storageTier;
   final DateTime? expiryDate;
   final FreshnessEstimate? freshness;
@@ -158,6 +160,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       initialAnswers: freshness?.answers,
       initialOtherAnswers: freshness?.otherAnswers,
       onDiscard: onDiscard,
+      onStorageTierChanged: onStorageTierChanged,
     );
     if (estimate != null) onChanged(null, estimate);
   }

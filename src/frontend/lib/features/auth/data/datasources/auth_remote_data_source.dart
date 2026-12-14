@@ -89,9 +89,12 @@ class AuthRemoteDataSource {
   );
 
   /// `POST /auth/logout` — authenticated; revokes the given refresh session.
-  Future<void> logout(String? refreshToken) => _api.post(
+  Future<void> logout(String? refreshToken, {String? accessToken}) => _api.post(
     ApiPaths.logout,
     body: {if (refreshToken != null) 'refresh_token': refreshToken},
+    headers: accessToken != null && accessToken.isNotEmpty
+        ? {'Authorization': 'Bearer $accessToken'}
+        : null,
   );
 
   /// `GET /auth/sessions` — authenticated; the caller's active login sessions,

@@ -8,17 +8,17 @@ import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
+import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/features/notifications/domain/entities/app_notification.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:sweepfood/features/notifications/presentation/widgets/near_expiry_detail_sheet.dart';
 import 'package:sweepfood/features/notifications/presentation/widgets/notification_tile.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
-/// T-01 Trung tâm thông báo (Concept B · Format 1: Emerald Header + Day-Grouped
-/// Hairline Cards).
+/// T-01 Trung tâm thông báo — light M3 header + day-grouped flat 16dp cards.
 class NotificationCenterScreen extends ConsumerWidget {
   const NotificationCenterScreen({super.key});
 
@@ -29,21 +29,27 @@ class NotificationCenterScreen extends ConsumerWidget {
     final async = ref.watch(notificationsControllerProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
 
-    return EmeraldSystemOverlay(
+    return SurfaceSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            EmeraldSplitHeader(
+            AppPageHeader(
+              showBack: true,
               title: l10n.notifTitle,
-              trailing: unreadCount > 0
-                  ? EmeraldHeaderPill(
-                      label: l10n.notifMarkAllRead,
-                      onTap: () => ref
-                          .read(notificationsControllerProvider.notifier)
-                          .markAllRead(),
-                    )
-                  : null,
+              actions: [
+                if (unreadCount > 0)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(kMinTapTarget, kMinTapTarget),
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                    ),
+                    onPressed: () => ref
+                        .read(notificationsControllerProvider.notifier)
+                        .markAllRead(),
+                    child: Text(l10n.notifMarkAllRead),
+                  ),
+              ],
             ),
             Expanded(
               child: RefreshIndicator(
@@ -52,6 +58,7 @@ class NotificationCenterScreen extends ConsumerWidget {
                     .refresh(),
                 child: AsyncValueWidget(
                   value: async,
+                  loading: const SkeletonList(count: 6),
                   onRetry: () =>
                       ref.invalidate(notificationsControllerProvider),
                   data: (_) {
@@ -100,12 +107,11 @@ class NotificationCenterScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: cs.surfaceContainerLowest,
-                              borderRadius: Radii.brXl,
-                              border: Border.all(color: context.sweep.hairline),
-                              boxShadow: Shadows.e1,
+                          Material(
+                            color: cs.surfaceContainerLowest,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: Radii.brLg,
+                              side: BorderSide(color: context.sweep.hairline),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: Column(
@@ -113,7 +119,8 @@ class NotificationCenterScreen extends ConsumerWidget {
                                 for (var i = 0; i < g.items.length; i++) ...[
                                   NotificationTile(
                                     notification: g.items[i],
-                                    onTap: () => _open(context, ref, g.items[i]),
+                                    onTap: () =>
+                                        _open(context, ref, g.items[i]),
                                   ),
                                   if (i < g.items.length - 1)
                                     Divider(

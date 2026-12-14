@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sweepfood/app/theme/home_theme.dart';
+import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 
 /// Branch navigators remain at stable child indices. Only visited branches mount.
 class PeerTabStack extends StatefulWidget {
@@ -46,18 +46,10 @@ class _PeerTabStackState extends State<PeerTabStack>
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: context.homeCanvas,
+    color: context.colors.surface,
     child: Stack(
       fit: StackFit.expand,
       children: [
-        Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            height: MediaQuery.paddingOf(context).top + 90,
-            width: double.infinity,
-            child: ColoredBox(color: context.homeHero),
-          ),
-        ),
         for (var i = 0; i < widget.children.length; i++)
           if (visited.contains(i))
             Offstage(

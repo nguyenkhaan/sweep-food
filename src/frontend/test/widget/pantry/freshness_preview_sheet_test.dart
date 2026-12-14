@@ -583,4 +583,56 @@ void main() {
       );
     });
   });
+
+  testWidgets(
+    'switching storage tier inside FreshnessPreviewSheet updates storage_mode and notifies parent',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      when(
+        () => api.post(ApiPaths.freshnessPreview, body: any(named: 'body')),
+      ).thenAnswer((_) async => _preview(blocked: false));
+
+      StorageTier? notifiedTier;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiClientProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: FreshnessPreviewSheet(
+                masterIngredientId: 'ing-1',
+                itemName: 'Cà chua',
+                storageTier: StorageTier.fridge,
+                onStorageTierChanged: (tier) => notifiedTier = tier,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ngăn đông'));
+      await tester.pumpAndSettle();
+      expect(notifiedTier, StorageTier.freezer);
+
+      await tester.tap(find.text('Tươi'));
+      await tester.pump();
+      await tester.tap(find.text('Xem kết quả'));
+      await tester.pumpAndSettle();
+
+      final sent =
+          verify(
+                () => api.post(
+                  ApiPaths.freshnessPreview,
+                  body: captureAny(named: 'body'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(sent['storage_mode'], 'FROZEN');
+    },
+  );
 }

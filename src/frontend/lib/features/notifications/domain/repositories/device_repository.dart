@@ -7,5 +7,5 @@ abstract interface class DeviceRepository {
   Future<Result<String>> register(String fcmToken, {required String platform});
 
   /// `DELETE /users/me/devices/{device_id}`.
-  Future<Result<void>> unregister(String deviceId);
+  Future<Result<void>> unregister(String deviceId, {String? accessToken});
 }

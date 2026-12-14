@@ -23,6 +23,6 @@ class DeviceRepositoryImpl implements DeviceRepository {
   }) => runGuarded(() => _remote.register(fcmToken, platform: platform));
 
   @override
-  Future<Result<void>> unregister(String deviceId) =>
-      guardVoid(() => _remote.unregister(deviceId));
+  Future<Result<void>> unregister(String deviceId, {String? accessToken}) =>
+      guardVoid(() => _remote.unregister(deviceId, accessToken: accessToken));
 }

@@ -162,11 +162,11 @@ abstract final class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: Radii.brMd,
-          borderSide: BorderSide(color: sweep.hairline),
+          borderSide: BorderSide(color: scheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: Radii.brMd,
-          borderSide: BorderSide(color: sweep.hairline),
+          borderSide: BorderSide(color: scheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: Radii.brMd,
@@ -231,7 +231,8 @@ abstract final class AppTheme {
         backgroundColor: scheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
-        height: 68,
+        indicatorShape: const StadiumBorder(),
+        height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => textTheme.labelSmall?.copyWith(
             letterSpacing: 0,

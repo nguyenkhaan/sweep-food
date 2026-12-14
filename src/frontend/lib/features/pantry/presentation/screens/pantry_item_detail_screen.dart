@@ -11,8 +11,8 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_dialog.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
 import 'package:sweepfood/core/widgets/secondary_button.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
@@ -23,8 +23,8 @@ import 'package:sweepfood/features/pantry/presentation/widgets/fresh_check_sheet
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 
-/// K-02 — Chi tiết nguyên liệu (Concept B · Format 2: Radial Freshness Ring
-/// Hero + Unified Storage & Quick Actions Sheet).
+/// K-02 — Chi tiết nguyên liệu: light M3 header (Delete safely inside overflow
+/// menu), accurate freshness gauge card, storage info, and quick actions.
 class PantryItemDetailScreen extends ConsumerStatefulWidget {
   const PantryItemDetailScreen({required this.itemId, super.key});
 
@@ -40,6 +40,9 @@ class _PantryItemDetailScreenState
   bool _busy = false;
 
   Future<void> _consumeAll(PantryItem item) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final consumedMsg = context.l10n.pantryConsumedAll(item.name);
+    final failedMsg = context.l10n.pantryUpdateFailed;
     setState(() => _busy = true);
     try {
       await ref
@@ -47,11 +50,11 @@ class _PantryItemDetailScreenState
           .consume(item.id, quantityUsed: item.quantity);
       if (!mounted) return;
       context.pop();
-      AppSnack.show(context, context.l10n.pantryConsumedAll(item.name));
+      messenger?.showSnackBar(SnackBar(content: Text(consumedMsg)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnack.show(context, context.l10n.pantryUpdateFailed);
+      AppSnack.show(context, failedMsg);
     }
   }
 
@@ -65,34 +68,36 @@ class _PantryItemDetailScreenState
       cancelLabel: l10n.commonCancel,
       destructive: true,
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final deletedMsg = l10n.pantryDeleted(item.name);
+    final failedMsg = l10n.pantryDeleteFailed;
     setState(() => _busy = true);
     try {
       await ref.read(pantryListControllerProvider.notifier).delete(item.id);
       if (!mounted) return;
       context.pop();
-      AppSnack.show(context, context.l10n.pantryDeleted(item.name));
+      messenger?.showSnackBar(SnackBar(content: Text(deletedMsg)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnack.show(context, context.l10n.pantryDeleteFailed);
+      AppSnack.show(context, failedMsg);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final sweep = context.sweep;
     final cs = context.colors;
     final item = ref.watch(pantryItemByIdProvider(widget.itemId));
 
     if (item == null) {
-      return EmeraldSystemOverlay(
+      return SurfaceSystemOverlay(
         child: Scaffold(
           backgroundColor: cs.surface,
           body: Column(
             children: [
-              EmeraldSplitHeader(title: l10n.pantryTitle),
+              AppPageHeader(showBack: true, title: l10n.pantryTitle),
               Expanded(
                 child: EmptyState(
                   illustrationAsset: 'assets/illustrations/empty_search.svg',
@@ -107,75 +112,70 @@ class _PantryItemDetailScreenState
       );
     }
 
-    return EmeraldSystemOverlay(
+    return SurfaceSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
-        body: CustomScrollView(
-          slivers: [
-            // Clean pinned emerald top bar (no duplicate item name)
-            SliverAppBar(
-              pinned: true,
-              automaticallyImplyLeading: false,
-              backgroundColor: sweep.heroSurface,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              scrolledUnderElevation: 0,
-              toolbarHeight: 58,
-              titleSpacing: Gap.lg,
-              title: Row(
-                children: [
-                  _EmeraldBarButton(
-                    icon: AppIcons.arrowLeft,
-                    tooltip: 'Quay lại',
-                    onPressed: () => context.pop(),
-                  ),
-                ],
-              ),
+        body: Column(
+          children: [
+            AppPageHeader(
+              showBack: true,
+              title: l10n.pantryTitle,
               actions: [
-                _EmeraldBarButton(
+                AppHeaderIconButton(
                   icon: AppIcons.edit,
                   tooltip: l10n.commonEdit,
-                  onPressed: _busy
+                  onTap: _busy
                       ? null
                       : () => context.push(
                           '${Routes.pantry}/add',
                           extra: item.id,
                         ),
                 ),
-                const SizedBox(width: Gap.xs),
-                Padding(
-                  padding: const EdgeInsets.only(right: Gap.lg),
-                  child: _EmeraldBarButton(
-                    icon: AppIcons.trash,
-                    tooltip: l10n.pantryDeleteMenu,
-                    onPressed: _busy ? null : () => _delete(item),
-                  ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.pantryDeleteMenu,
+                  enabled: !_busy,
+                  icon: Icon(AppIcons.moreVertical, color: cs.onSurface),
+                  onSelected: (v) {
+                    if (v == 'delete') _delete(item);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(AppIcons.trash, size: 18, color: cs.error),
+                          const SizedBox(width: Gap.sm),
+                          Text(
+                            l10n.pantryDeleteMenu,
+                            style: TextStyle(color: cs.error),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-
-            // Format 2 · Radial Freshness Ring Hero + Integrated FreshCheck CTA
-            SliverToBoxAdapter(
-              child: _RadialRingHero(
-                item: item,
-                onFreshCheck: () => FreshCheckSheet.show(context, item),
-              ),
-            ),
-
-            // Rising Crisp Sheet · Only 2 cohesive grouped cards
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.lg,
-                Gap.xs,
-                Gap.lg,
-                Gap.xxl,
-              ),
-              sliver: SliverList.list(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.lg,
+                  Gap.xs,
+                  Gap.lg,
+                  Gap.xxl,
+                ),
                 children: [
+                  _FreshnessSummaryCard(
+                    item: item,
+                    onFreshCheck: () => FreshCheckSheet.show(context, item),
+                  ),
+                  Gap.gapLg,
                   _StorageInfoGroup(item: item),
                   Gap.gapLg,
                   _QuickActionsGroup(
-                    onFindDishes: item.source == PantrySource.cooked
+                    onFindDishes:
+                        item.source == PantrySource.cooked ||
+                            (item.daysUntilExpiry ?? 0) < 0
                         ? null
                         : () {
                             AppHaptics.selection();
@@ -209,51 +209,8 @@ class _PantryItemDetailScreenState
   }
 }
 
-class _EmeraldBarButton extends StatelessWidget {
-  const _EmeraldBarButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = context.sweep;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: sweep.heroSurfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: Radii.brMd,
-          side: BorderSide(color: sweep.onHeroSurface.withValues(alpha: 0.14)),
-        ),
-        child: InkWell(
-          borderRadius: Radii.brMd,
-          onTap: onPressed == null
-              ? null
-              : () {
-                  AppHaptics.selection();
-                  onPressed!();
-                },
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 18, color: sweep.onHeroSurface),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Format 2 Hero: circular freshness ring on the left, clean identity + inline
-/// FreshCheck pill on the right, transitioning smoothly into the rising sheet.
-class _RadialRingHero extends StatelessWidget {
-  const _RadialRingHero({required this.item, required this.onFreshCheck});
+class _FreshnessSummaryCard extends StatelessWidget {
+  const _FreshnessSummaryCard({required this.item, required this.onFreshCheck});
 
   final PantryItem item;
   final VoidCallback onFreshCheck;
@@ -264,23 +221,17 @@ class _RadialRingHero extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    final level = Expiry.levelFromDays(item.daysUntilExpiry);
-    final progress = _freshnessFraction(
-      item.daysUntilExpiry,
-      item.referenceShelfLifeDays,
-    );
+    final days = item.daysUntilExpiry;
+    final isExpired = days != null && days < 0;
+    final level = Expiry.levelFromDays(days);
+    final colors = sweep.expiry(level);
+    final progress = _freshnessFraction(days, item.referenceShelfLifeDays);
 
-    final ringColor = switch (level) {
-      ExpiryLevel.expired || ExpiryLevel.critical => sweep.ctaWarm,
-      ExpiryLevel.soon => sweep.hangCord,
-      ExpiryLevel.ok => sweep.onHeroMuted,
-    };
-
-    final (String numLabel, String unitLabel) = switch (item.daysUntilExpiry) {
-      null => ('—', 'CHƯA RÕ'),
-      final d when d < 0 => ('$d', 'QUÁ HẠN'),
-      0 => ('0', 'HÔM NAY'),
-      final d => ('$d', 'NGÀY'),
+    final statusLabel = switch (days) {
+      null => 'Chưa có hạn dùng',
+      final d when d < 0 => 'Quá hạn ${-d} ngày',
+      0 => 'Hết hạn hôm nay',
+      final d => 'Còn $d ngày',
     };
 
     final metaParts = <String>[
@@ -289,194 +240,144 @@ class _RadialRingHero extends StatelessWidget {
       if (item.expiryDate != null) 'HSD ${item.expiryDate!.ddMM}',
     ];
 
-    return DecoratedBox(
-      decoration: BoxDecoration(color: sweep.heroSurface),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Gap.lg,
-              Gap.xs,
-              Gap.lg,
-              Gap.lg + 4,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Animated circular radial freshness gauge (crisp stroke, zero glow)
-                SizedBox(
-                  width: 84,
-                  height: 84,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: progress),
-                    duration: AppMotion.resolve(
-                      context,
-                      const Duration(milliseconds: 680),
-                    ),
-                    curve: AppMotion.resolveCurve(context, Curves.easeOutCubic),
-                    builder: (context, animatedProgress, child) => CustomPaint(
-                      painter: _FreshnessRingPainter(
-                        progress: animatedProgress,
-                        trackColor: sweep.onHeroSurface.withValues(alpha: 0.16),
-                        arcColor: ringColor,
-                      ),
-                      child: child,
-                    ),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: AnimatedSwitcher(
-                          duration: AppMotion.resolve(
-                            context,
-                            context.motion.fast,
-                          ),
-                          child: Column(
-                            key: ValueKey('$numLabel-$unitLabel'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  numLabel,
-                                  maxLines: 1,
-                                  style: AppTypography.tabular(
-                                    context.text.titleLarge?.copyWith(
-                                      color: sweep.onHeroSurface,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.0,
-                                    ),
-                                  ),
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(color: sweep.hairline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 80,
+              height: 80,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: progress),
+                duration: AppMotion.resolve(
+                  context,
+                  const Duration(milliseconds: 500),
+                ),
+                curve: AppMotion.resolveCurve(context, Curves.easeOutCubic),
+                builder: (context, animatedProgress, child) => CustomPaint(
+                  painter: _FreshnessRingPainter(
+                    progress: animatedProgress,
+                    trackColor: sweep.subtleFill,
+                    arcColor: colors.fg,
+                  ),
+                  child: child,
+                ),
+                child: Center(
+                  child: isExpired
+                      ? Icon(AppIcons.warning, size: 28, color: colors.fg)
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              days == null ? '—' : '$days',
+                              style: AppTypography.tabular(
+                                context.text.titleLarge?.copyWith(
+                                  color: colors.fg,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.0,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  unitLabel,
-                                  maxLines: 1,
-                                  style: context.text.labelSmall?.copyWith(
-                                    color: sweep.onHeroMuted,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              days == null
+                                  ? 'HSD'
+                                  : (days == 0 ? 'Hôm nay' : 'ngày'),
+                              style: context.text.labelSmall?.copyWith(
+                                color: sweep.textSecondary,
+                                fontWeight: FontWeight.w600,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
+                ),
+              ),
+            ),
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
                     ),
                   ),
-                ),
-                const SizedBox(width: Gap.md + 2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 4),
+                  Text(
+                    metaParts.join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: sweep.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: Gap.xs),
+                  Wrap(
+                    spacing: Gap.xs,
+                    runSpacing: Gap.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
-                        item.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.headlineSmall?.copyWith(
-                          color: sweep.onHeroSurface,
-                          fontWeight: FontWeight.w800,
-                          height: 1.18,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        metaParts.join(' · '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodySmall?.copyWith(
-                          color: sweep.onHeroMuted,
-                          height: 1.35,
+                        decoration: BoxDecoration(
+                          color: colors.bg,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: context.text.labelSmall?.copyWith(
+                            color: colors.fg,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
+                          ),
                         ),
                       ),
                       if (item.source != PantrySource.cooked)
-                        const SizedBox(height: Gap.sm + 2),
-                      if (item.source != PantrySource.cooked)
-                        Material(
-                          color: sweep.heroSurfaceElevated,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                            side: BorderSide(
-                              color: sweep.onHeroSurface.withValues(
-                                alpha: 0.16,
-                              ),
-                            ),
+                        ActionChip(
+                          avatar: Icon(
+                            AppIcons.shield,
+                            size: 15,
+                            color: cs.primary,
                           ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                            onTap: () {
-                              AppHaptics.selection();
-                              onFreshCheck();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Gap.sm + 2,
-                                vertical: 7,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    AppIcons.shield,
-                                    size: 14,
-                                    color: item.isNearExpiry()
-                                        ? sweep.ctaWarm
-                                        : sweep.onHeroMuted,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      'Kiểm tra độ tươi',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.text.labelMedium?.copyWith(
-                                        color: sweep.onHeroSurface,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    AppIcons.chevronRight,
-                                    size: 14,
-                                    color: sweep.onHeroMuted,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          label: const Text('Kiểm tra độ tươi'),
+                          onPressed: () {
+                            AppHaptics.selection();
+                            onFreshCheck();
+                          },
                         ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            height: 22,
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   static double _freshnessFraction(int? days, int? refDays) {
-    if (days == null) return 0.5;
-    if (days <= 0) return 0.14;
+    if (days == null) return 0.0;
+    if (days < 0) return 1.0;
+    if (days == 0) return 0.12;
     final maxDays = (refDays != null && refDays > 0) ? refDays : 14;
-    return (days / maxDays).clamp(0.16, 1.0);
+    return (days / maxDays).clamp(0.14, 1.0);
   }
 }
 
@@ -505,6 +406,8 @@ class _FreshnessRingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke,
     );
+
+    if (progress <= 0) return;
 
     final sweepAngle = 2 * math.pi * progress.clamp(0.05, 1.0);
     canvas.drawArc(
@@ -602,12 +505,11 @@ class _StorageInfoGroup extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLowest,
-            borderRadius: Radii.brXl,
-            border: Border.all(color: sweep.hairline),
-            boxShadow: Shadows.e1,
+        Material(
+          color: cs.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brLg,
+            side: BorderSide(color: sweep.hairline),
           ),
           child: Column(
             children: [
@@ -620,7 +522,13 @@ class _StorageInfoGroup extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(rows[i].$1, size: 16, color: sweep.textTertiary),
+                      ExcludeSemantics(
+                        child: Icon(
+                          rows[i].$1,
+                          size: 16,
+                          color: sweep.textTertiary,
+                        ),
+                      ),
                       const SizedBox(width: Gap.sm),
                       Expanded(
                         flex: 5,
@@ -637,7 +545,7 @@ class _StorageInfoGroup extends StatelessWidget {
                         child: Text(
                           rows[i].$3,
                           textAlign: TextAlign.right,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.tabular(
                             context.text.bodyMedium?.copyWith(
@@ -690,7 +598,7 @@ class _QuickActionsGroup extends StatelessWidget {
         Material(
           color: cs.surfaceContainerLowest,
           shape: RoundedRectangleBorder(
-            borderRadius: Radii.brXl,
+            borderRadius: Radii.brLg,
             side: BorderSide(color: sweep.hairline),
           ),
           clipBehavior: Clip.antiAlias,
@@ -734,30 +642,41 @@ class _ActionGroupRow extends StatelessWidget {
     final sweep = context.sweep;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 13),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: cs.primaryContainer,
-                borderRadius: Radii.brSm,
-              ),
-              child: Icon(icon, size: 17, color: cs.primary),
-            ),
-            const SizedBox(width: Gap.sm + 2),
-            Expanded(
-              child: Text(
-                label,
-                style: context.text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 12),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: cs.primaryContainer,
+                    borderRadius: Radii.brSm,
+                  ),
+                  child: Icon(icon, size: 17, color: cs.primary),
                 ),
               ),
-            ),
-            Icon(AppIcons.chevronRight, size: 17, color: sweep.textTertiary),
-          ],
+              const SizedBox(width: Gap.sm + 2),
+              Expanded(
+                child: Text(
+                  label,
+                  style: context.text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(
+                  AppIcons.chevronRight,
+                  size: 17,
+                  color: sweep.textTertiary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -801,7 +720,7 @@ class _ActionBar extends StatelessWidget {
             const SizedBox(width: Gap.sm),
             Expanded(
               child: SizedBox(
-                height: 48,
+                height: kMinTapTarget,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: sweep.ctaWarm,

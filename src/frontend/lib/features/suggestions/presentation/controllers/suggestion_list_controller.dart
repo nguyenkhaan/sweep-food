@@ -144,7 +144,8 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 
 bool _isIngredient(PantryItem item) =>
     item.status == PantryItemStatus.active &&
-    item.source != PantrySource.cooked;
+    item.source != PantrySource.cooked &&
+    (item.daysUntilExpiry ?? 0) >= 0;
 
 // Share the unfiltered request between Home and Suggestions without exposing
 // the current ingredient query to the dashboard.

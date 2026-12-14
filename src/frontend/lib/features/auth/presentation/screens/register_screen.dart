@@ -162,21 +162,22 @@ class _TermsCheckbox extends StatelessWidget {
     return InkWell(
       onTap: () => onChanged(!value),
       borderRadius: Radii.brSm,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: value,
-                onChanged: (v) => onChanged(v ?? false),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Checkbox(
+                  value: value,
+                  onChanged: (v) => onChanged(v ?? false),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
               ),
-            ),
             Gap.gapSm,
             Expanded(
               child: Padding(
@@ -211,6 +212,7 @@ class _TermsCheckbox extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

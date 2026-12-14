@@ -424,14 +424,16 @@ class _CapturedImage extends StatelessWidget {
         ? Image.network(
             path,
             fit: BoxFit.cover,
+            cacheWidth: 1200,
             gaplessPlayback: true,
-            errorBuilder: (_, __, ___) => fallback,
+            errorBuilder: (_, _, _) => fallback,
           )
         : Image.file(
             File(path),
             fit: BoxFit.cover,
+            cacheWidth: 1200,
             gaplessPlayback: true,
-            errorBuilder: (_, __, ___) => fallback,
+            errorBuilder: (_, _, _) => fallback,
           );
   }
 }
@@ -761,10 +763,11 @@ class _ActionBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
+            tooltip: 'Chọn ảnh từ thư viện',
             onPressed: enabled ? onGallery : null,
             iconSize: 22,
             style: IconButton.styleFrom(
-              fixedSize: const Size(44, 44),
+              fixedSize: const Size(kMinTapTarget, kMinTapTarget),
               backgroundColor: Colors.white.withValues(alpha: 0.15),
               foregroundColor: Colors.white.withValues(alpha: 0.8),
               disabledBackgroundColor: Colors.white.withValues(alpha: 0.08),
@@ -775,44 +778,62 @@ class _ActionBar extends StatelessWidget {
             ),
             icon: const Icon(AppIcons.image),
           ),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: canShoot ? onShutter : null,
-            child: Opacity(
-              opacity: canShoot || shooting ? 1 : 0.4,
-              child: Container(
-                width: 70,
-                height: 70,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 5,
+          Semantics(
+            container: true,
+            button: true,
+            enabled: canShoot,
+            label: 'Chụp ảnh',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: canShoot ? onShutter : null,
+              child: Opacity(
+                opacity: canShoot || shooting ? 1 : 0.4,
+                child: Container(
+                  width: 70,
+                  height: 70,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      width: 5,
+                    ),
                   ),
+                  child: shooting
+                      ? const CircularProgressIndicator(
+                          color: Color(0xFF0B0D0B),
+                          strokeWidth: 2.5,
+                        )
+                      : null,
                 ),
-                child: shooting
-                    ? const CircularProgressIndicator(
-                        color: Color(0xFF0B0D0B),
-                        strokeWidth: 2.5,
-                      )
-                    : null,
               ),
             ),
           ),
-          GestureDetector(
-            onTap: enabled ? onManual : null,
-            child: Opacity(
-              opacity: enabled ? 1 : 0.4,
-              child: SizedBox(
-                width: 60,
-                child: Text(
-                  context.l10n.chooserManual,
-                  textAlign: TextAlign.center,
-                  style: context.text.labelLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+          Semantics(
+            container: true,
+            button: true,
+            enabled: enabled,
+            label: context.l10n.chooserManual,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? onManual : null,
+              child: Opacity(
+                opacity: enabled ? 1 : 0.4,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 60,
+                    minHeight: kMinTapTarget,
+                  ),
+                  child: Center(
+                    child: Text(
+                      context.l10n.chooserManual,
+                      textAlign: TextAlign.center,
+                      style: context.text.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),

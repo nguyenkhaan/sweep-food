@@ -78,13 +78,13 @@ class IngredientChecklist extends StatelessWidget {
       for (final item in ingredients) {
         final amount = item.quantityKnown ? item.quantityLabel : null;
         if (isAromaticHerb(item.name)) {
-          herbs.add((item.name, amount, vegetarianConflict ? null : l10n.availabilityUnknown, _Stock.unknown));
+          herbs.add((item.name, amount, null, _Stock.unloaded));
         } else {
           mainRows.add(
             _IngredientRow(
               name: item.name,
               amount: amount,
-              detail: vegetarianConflict ? null : l10n.availabilityUnknown,
+              stock: _Stock.unloaded,
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
             ),
           );
@@ -210,7 +210,7 @@ class IngredientChecklist extends StatelessWidget {
   }
 }
 
-enum _Stock { ready, partial, absent, unknown }
+enum _Stock { ready, partial, absent, unknown, unloaded }
 
 String _stockDetail(
   BuildContext context,
@@ -226,6 +226,7 @@ String _stockDetail(
       '${l10n.availabilityMissing} ${_amount(item.missingQuantity, item.unit)!}',
     _Stock.absent => l10n.dishStockAbsent,
     _Stock.unknown => l10n.availabilityUnknown,
+    _Stock.unloaded => '',
   };
 }
 
@@ -297,6 +298,7 @@ class _IngredientRow extends StatelessWidget {
       _Stock.partial => (AppIcons.warning, sweep.soon.fg),
       _Stock.absent => (AppIcons.circle, context.colors.error),
       _Stock.unknown => (AppIcons.info, sweep.textSecondary),
+      _Stock.unloaded => (AppIcons.circle, sweep.textTertiary),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.xs),

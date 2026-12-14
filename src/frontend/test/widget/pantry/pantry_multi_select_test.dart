@@ -62,7 +62,7 @@ void main() {
     expect(find.byKey(const ValueKey('pantry-row-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('pantry-row-b')), findsOneWidget);
     expect(
-      tester.getBottomLeft(find.byType(ListView).last).dy,
+      tester.getBottomLeft(find.byKey(const ValueKey('pantry-row-b'))).dy,
       lessThanOrEqualTo(
         tester.getTopLeft(find.byType(FloatingActionButton)).dy,
       ),

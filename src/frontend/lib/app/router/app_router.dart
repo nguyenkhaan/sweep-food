@@ -149,8 +149,11 @@ GoRouter appRouter(Ref ref) {
                   GoRoute(
                     path: Routes.addIngredient, // '/pantry/add'
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) =>
-                        AddIngredientScreen(editItemId: state.extra as String?),
+                    builder: (context, state) => AddIngredientScreen(
+                      editItemId: state.extra as String?,
+                      returnDraft:
+                          state.uri.queryParameters['returnDraft'] == 'true',
+                    ),
                   ),
                   GoRoute(
                     path: Routes.pantryItem, // '/pantry/item/:id'

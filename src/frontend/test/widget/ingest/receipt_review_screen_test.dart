@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
@@ -107,5 +107,72 @@ void main() {
     expect(find.textContaining('AI chưa chắc'), findsOneWidget);
     expect(find.text('Bị che một phần'), findsOneWidget);
     expect(find.textContaining('hộp kín'), findsOneWidget);
+  });
+
+  testWidgets(
+    'fridge edit sheet hides manual-name button and keeps remove item cleanly visible',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const ReceiptReviewScreen(
+              job: ScanJob(
+                id: 'fridge-edit',
+                type: ScanType.fridge,
+                items: [ParsedItemDraft(name: 'Cà chua')],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Sửa').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dùng tên nhập tay'), findsNothing);
+      expect(find.text('Xóa mục này'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('fridge review labels AI-estimated quantities clearly', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.light,
+          home: const ReceiptReviewScreen(
+            job: ScanJob(
+              id: 'fridge-est',
+              type: ScanType.fridge,
+              items: [
+                ParsedItemDraft(
+                  name: 'Rau muống',
+                  quantity: 300,
+                  photoConfidence: 'HIGH',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('~300 g (ước lượng)'), findsOneWidget);
+    expect(find.textContaining('Ngăn mát'), findsOneWidget);
   });
 }

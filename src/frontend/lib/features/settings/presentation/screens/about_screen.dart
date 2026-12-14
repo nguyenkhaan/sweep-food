@@ -4,10 +4,10 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_logo.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/settings_group.dart';
 
-/// P-06 Giới thiệu & dữ liệu (Concept B · Format 1).
+/// P-06 Giới thiệu & dữ liệu.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -17,12 +17,12 @@ class AboutScreen extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    return EmeraldSystemOverlay(
+    return SurfaceSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            EmeraldSplitHeader(title: l10n.aboutTitle),
+            AppPageHeader(showBack: true, title: l10n.aboutTitle),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -74,7 +74,7 @@ class AboutScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(Gap.md),
                     decoration: BoxDecoration(
                       color: sweep.soon.bg,
-                      borderRadius: Radii.brXl,
+                      borderRadius: Radii.brLg,
                       border: Border.all(
                         color: sweep.soon.fg.withValues(alpha: 0.25),
                       ),

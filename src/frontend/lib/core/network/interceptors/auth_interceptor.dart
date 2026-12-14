@@ -28,7 +28,8 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (options.extra['skipAuth'] != true) {
+    if (options.extra['skipAuth'] != true &&
+        !options.headers.containsKey('Authorization')) {
       final token = await _store.readAccessToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';

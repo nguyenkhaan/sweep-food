@@ -33,7 +33,7 @@ class SettingsGroup extends StatelessWidget {
         Material(
           color: cs.surfaceContainerLowest,
           shape: RoundedRectangleBorder(
-            borderRadius: Radii.brXl,
+            borderRadius: Radii.brLg,
             side: BorderSide(color: sweep.hairline),
           ),
           clipBehavior: Clip.antiAlias,
@@ -57,6 +57,7 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     required this.icon,
     required this.label,
+    this.subtitle,
     this.trailing,
     this.badge,
     this.danger = false,
@@ -66,6 +67,9 @@ class SettingsRow extends StatelessWidget {
 
   final IconData icon;
   final String label;
+
+  /// Optional secondary description directly below [label].
+  final String? subtitle;
 
   /// Right-aligned muted value text (e.g. "Tiếng Việt").
   final String? trailing;
@@ -85,89 +89,113 @@ class SettingsRow extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Gap.md,
-          vertical: Gap.sm + 3,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final maxTrailing = constraints.maxWidth * 0.44;
-            return Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: Radii.brSm,
-                  ),
-                  child: Icon(icon, size: 16, color: iconFg),
-                ),
-                const SizedBox(width: Gap.sm + 2),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: textFg,
-                    ),
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: Gap.xs),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: maxTrailing),
-                    child: Text(
-                      trailing!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: context.text.bodySmall?.copyWith(
-                        color: sweep.textTertiary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-                if (badge != null) ...[
-                  const SizedBox(width: Gap.xs),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: maxTrailing),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.md,
+            vertical: Gap.sm + 2,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxTrailing = constraints.maxWidth * 0.44;
+              return Row(
+                children: [
+                  ExcludeSemantics(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
-                        color: cs.primaryContainer,
-                        borderRadius: BorderRadius.circular(Radii.pill),
+                        color: iconBg,
+                        borderRadius: Radii.brSm,
                       ),
+                      child: Icon(icon, size: 17, color: iconFg),
+                    ),
+                  ),
+                  const SizedBox(width: Gap.sm + 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: textFg,
+                          ),
+                        ),
+                        if (subtitle != null && subtitle!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodySmall?.copyWith(
+                              color: sweep.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: Gap.xs),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxTrailing),
                       child: Text(
-                        badge!,
-                        maxLines: 1,
+                        trailing!,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.labelSmall?.copyWith(
-                          color: cs.onPrimaryContainer,
-                          fontWeight: FontWeight.w700,
+                        textAlign: TextAlign.end,
+                        style: context.text.bodySmall?.copyWith(
+                          color: sweep.textTertiary,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (badge != null) ...[
+                    const SizedBox(width: Gap.xs),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxTrailing),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                        child: Text(
+                          badge!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelSmall?.copyWith(
+                            color: cs.onPrimaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (onTap != null && !danger) ...[
+                    const SizedBox(width: Gap.xs),
+                    ExcludeSemantics(
+                      child: Icon(
+                        AppIcons.chevronRight,
+                        size: 16,
+                        color: sweep.textTertiary,
+                      ),
+                    ),
+                  ],
                 ],
-                if (onTap != null && !danger) ...[
-                  const SizedBox(width: Gap.xs),
-                  Icon(
-                    AppIcons.chevronRight,
-                    size: 16,
-                    color: sweep.textTertiary,
-                  ),
-                ],
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

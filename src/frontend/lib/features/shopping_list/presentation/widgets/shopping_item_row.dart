@@ -5,7 +5,30 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
+
+/// Formats market-friendly quantities (e.g. `1695 g` -> `1,7 kg`) so shoppers
+/// aren't confronted with raw recipe-scaled gram weights at the market.
+String _marketQuantityLabel(ShoppingListItem item) {
+  if (item.unit == MeasurementUnit.gram && item.quantity >= 1000) {
+    final kg = item.quantity / 1000;
+    final rounded = (kg * 10).round() / 10;
+    final text = rounded == rounded.roundToDouble()
+        ? rounded.round().toString()
+        : rounded.toStringAsFixed(1).replaceAll('.', ',');
+    return '$text kg';
+  }
+  if (item.unit == MeasurementUnit.milliliter && item.quantity >= 1000) {
+    final l = item.quantity / 1000;
+    final rounded = (l * 10).round() / 10;
+    final text = rounded == rounded.roundToDouble()
+        ? rounded.round().toString()
+        : rounded.toStringAsFixed(1).replaceAll('.', ',');
+    return '$text L';
+  }
+  return item.quantityLabel;
+}
 
 /// One checkable line inside a grouped shopping category card (B-01).
 class ShoppingItemRow extends StatelessWidget {
@@ -35,12 +58,14 @@ class ShoppingItemRow extends StatelessWidget {
               AppHaptics.selection();
               onToggle!();
             },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Gap.md,
-          vertical: Gap.sm + 3,
-        ),
-        child: Row(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget + 8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.md,
+            vertical: Gap.sm + 2,
+          ),
+          child: Row(
           children: [
             if (onToggle != null || item.checked) ...[
               _Checkbox(checked: item.checked),
@@ -97,7 +122,7 @@ class ShoppingItemRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Radii.pill),
                 ),
                 child: Text(
-                  item.quantityLabel,
+                  _marketQuantityLabel(item),
                   style: AppTypography.tabular(
                     context.text.labelSmall?.copyWith(
                       letterSpacing: 0,
@@ -110,6 +135,7 @@ class ShoppingItemRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
 
@@ -232,7 +258,7 @@ class _AnimatedStrikeText extends StatelessWidget {
         duration: duration,
         curve: curve,
         style: effectiveStyle,
-        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(text, maxLines: 2),
       ),
     );
   }
