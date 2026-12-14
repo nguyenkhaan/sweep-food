@@ -8,6 +8,7 @@ class ProposedMeal {
     required this.date,
     required this.slot,
     required this.servings,
+    this.missingIngredients,
   });
 
   final String recipeId;
@@ -15,6 +16,7 @@ class ProposedMeal {
   final DateTime date;
   final MealSlot slot;
   final double servings;
+  final int? missingIngredients;
 
   Map<String, Object> toJson() => {
     'recipe_id': recipeId,

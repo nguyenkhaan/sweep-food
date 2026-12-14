@@ -310,6 +310,18 @@ class Stage2MealPlanWizardController extends Notifier<Stage2WizardState> {
     );
   }
 
+  void toggleSlotForWeekday(int weekday, String slot) {
+    final skipped = {...state.schedule.skippedSlotsByWeekday};
+    final slots = {...?skipped['$weekday']};
+    if (!slots.remove(slot)) slots.add(slot);
+    if (slots.isEmpty) {
+      skipped.remove('$weekday');
+    } else {
+      skipped['$weekday'] = slots.toList();
+    }
+    state = state.copyWith(schedule: state.schedule.copyWith(skippedSlotsByWeekday: skipped));
+  }
+
   void setStartOffsetDays(int offset) => state = state.copyWith(
     schedule: state.schedule.copyWith(startOffsetDays: offset.clamp(0, 6)),
   );

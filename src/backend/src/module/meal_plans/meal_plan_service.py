@@ -161,7 +161,9 @@ class MealPlanService:
                 raise MealPlanConflictError("Meal slot has already passed")
             recipe = await self._find_recipe(body.recipe_id)
             await self._verify_recommendation_run(user_id, body.recommendation_run_id)
-            await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
+            await ensure_plan_recipe_allowed(
+                self.db_session, user_id, recipe.id, destination=(body.planned_for, body.meal_slot)
+            )
             item = MealPlanItemModel(
                 meal_plan_id=plan.id,
                 recipe_id=recipe.id,
@@ -200,7 +202,12 @@ class MealPlanService:
                 body.recipe_id if body.recipe_id is not None else item.recipe_id
             )
             recipe = await self._find_recipe(selected_recipe_id)
-            await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
+            # Skipping an existing dish must remain possible after a profile change.
+            if body.model_fields_set != {"status"} or body.status is not MealPlanItemStatus.SKIPPED:
+                await ensure_plan_recipe_allowed(
+                    self.db_session, user_id, recipe.id,
+                    destination=(body.planned_for or item.planned_for, body.meal_slot or item.meal_slot),
+                )
             if body.recipe_id is not None:
                 item.recipe_id = recipe.id
             if body.planned_for is not None:

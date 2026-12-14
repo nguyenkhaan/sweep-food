@@ -35,6 +35,10 @@ abstract class MealPlan with _$MealPlan {
     return null;
   }
 
+  bool countsForDay(DateTime day, MealSlot slot) => entries.any(
+    (e) => e.isAt(day, slot) && e.status != MealPlanItemStatus.skipped,
+  );
+
   List<MealPlanEntry> entriesAt(DateTime day, MealSlot slot) =>
       entries.where((entry) => entry.isAt(day, slot)).toList();
 

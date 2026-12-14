@@ -1,7 +1,7 @@
 """Read-only CP-SAT meal selection with batch-level inventory accounting."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
 from typing import Any
@@ -18,6 +18,8 @@ class Stock:
     unit: str
     quantity: float
     expires_on: date
+    name: str = ""
+    hours_to_expire: float = 999.0
 
 
 def _amount(value: object, unit: str, rounding: str, code: str) -> tuple[str, int] | None:
@@ -97,7 +99,7 @@ def reserve_stock(stock: list[Stock], demands: list[tuple[date, dict[tuple[str, 
                 amount -= used
                 if amount <= 0:
                     break
-    return [Stock(batch.code, unit, amount / 1000, batch.expires_on)
+    return [replace(batch, unit=unit, quantity=amount / 1000)
             for batch, unit, amount in balances if amount > 0]
 
 

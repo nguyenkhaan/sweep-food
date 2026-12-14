@@ -7,6 +7,8 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dar
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
+import 'package:sweepfood/features/personalization/domain/entities/meal_plan_profile.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/reports/presentation/screens/reports_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -31,7 +33,42 @@ class _MealPlan extends MealPlanController {
   }
 }
 
+class _SkippedThursday extends PersonalizationController {
+  @override
+  PersonalizationState build() => const PersonalizationState(
+    mealPlan: MealPlanProfile(completed: true, schedule: MealPlanSchedule(
+      skippedSlotsByWeekday: {'4': ['LUNCH', 'DINNER']},
+    )),
+  );
+}
+
 void main() {
+  testWidgets('a disabled day preserves the skipped row as history but not as a planned meal', (tester) async {
+    final day = DateTime(2026, 12, 17);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        mealClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 17)),
+        personalizationControllerProvider.overrideWith(_SkippedThursday.new),
+        mealPlanForWeekProvider(MealPlan.weekStartOf(day)).overrideWith((ref) async => MealPlan(
+          id: 'plan', weekStart: MealPlan.weekStartOf(day), entries: [
+            MealPlanEntry(id: 'old', date: day, slot: MealSlot.lunch, dishId: 'dish',
+              dishName: 'Món cũ', servings: 2, status: MealPlanItemStatus.skipped),
+          ],
+        )),
+      ],
+      child: MaterialApp(theme: AppTheme.light, locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales, localizationsDelegates: AppL10n.localizationsDelegates,
+        home: const MealPlanScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Món cũ'), findsOneWidget);
+    expect(find.text('Bỏ qua theo lịch cá nhân'), findsOneWidget);
+    expect(find.text('Chưa chọn món'), findsNothing);
+    await tester.tap(find.text('T6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa chọn món'), findsNWidgets(2));
+  });
+
   testWidgets(
     'MealPlanScreen day-strip switches days in dark mode without overflow',
     (tester) async {

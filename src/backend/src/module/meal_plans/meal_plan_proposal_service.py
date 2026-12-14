@@ -1,10 +1,11 @@
 """Read-only meal proposals and atomic, revalidated confirmation."""
+from collections import defaultdict
 from datetime import UTC, timedelta
 from math import isfinite
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -40,7 +41,7 @@ from src.module.meal_plans.meal_plan_dto import (
     MealPlanProposalDTO,
     MealPlanProposalRequestDTO,
 )
-from src.module.meal_plans.meal_plan_safety import load_plan_profile
+from src.module.meal_plans.meal_plan_safety import load_plan_profile, slot_allowed
 from src.module.safety_dto import CulinaryAdaptationDTO
 
 
@@ -108,7 +109,6 @@ class MealPlanProposalService:
         )
         now = meal_plan_time.meal_plan_now()
         stock = []
-        pantry = []
         warnings = []
         for batch, master in result.all():
             if not master.source_code:
@@ -119,34 +119,36 @@ class MealPlanProposalService:
                 if expiry <= now:
                     continue
             hours_to_expire, expires_on = normalize_stock_expiry(batch.expires_at, now)
-            stock.append(Stock(str(master.source_code), batch.unit.value, batch.current_quantity, expires_on))
-            pantry.append({
-                "name": master.name,
-                "master_ingredient_code": str(master.source_code),
-                "quantity_g": normalize_stock_quantity_g(batch.current_quantity, batch.unit.value, master.source_code),
-                "hours_to_expire": hours_to_expire,
-            })
+            stock.append(Stock(str(master.source_code), batch.unit.value, batch.current_quantity,
+                               expires_on, master.name, hours_to_expire))
         existing = list((await self.session.execute(
             select(MealPlanItemModel).join(MealPlanModel,
                 MealPlanModel.id == MealPlanItemModel.meal_plan_id).where(
                 MealPlanModel.user_id == user_id,
                 MealPlanItemModel.planned_for >= min(body.starts_on, now.date()),
-                MealPlanItemModel.planned_for <= body.starts_on + timedelta(days=body.days - 1),
+                or_(MealPlanItemModel.planned_for <= body.starts_on + timedelta(days=body.days - 1),
+                    MealPlanItemModel.status == MealPlanItemStatus.PLANNED),
             ).order_by(MealPlanItemModel.planned_for, MealPlanItemModel.id)
         )).scalars().all())
         engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)
-        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings, existing, now)
+        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, body, warnings, existing, now)
 
     @staticmethod
-    def _solve(engine, snapshot, profile, stock, pantry, body, warnings, existing=(), now=None):
+    def _solve(engine, snapshot, profile, stock, body, warnings, existing=(), now=None):
+        now = now or meal_plan_time.meal_plan_now()
         occupied = set()
         nutrition = {}
         demands = []
         for item in existing:
+            if (body.replacing_item_id is not None and item.id == body.replacing_item_id
+                    and item.planned_for == body.starts_on and item.meal_slot == body.slots[0]):
+                continue
             occupied.add((item.planned_for, item.meal_slot.value))
             recipe = snapshot.recipes_by_id.get(str(item.recipe_id))
             rows = snapshot.ingredients_by_recipe.get(str(item.recipe_id), [])
-            if item.status == MealPlanItemStatus.PLANNED:
+            if item.status == MealPlanItemStatus.PLANNED and not meal_plan_time.slot_is_past(
+                item.planned_for, item.meal_slot, now
+            ):
                 req = requirements(recipe, rows, item.servings) if recipe else None
                 if req is None:
                     stock = []  # Existing demand cannot be quantified safely.
@@ -159,17 +161,27 @@ class MealPlanProposalService:
                 nutrition[item.planned_for] = ((previous[0] + value[0], previous[1] + value[1])
                     if previous is not None and value is not None else None)
         dates = body.planned_dates or [body.starts_on + timedelta(days=i) for i in range(body.days)]
-        now = now or meal_plan_time.meal_plan_now()
         elapsed = {(day, slot.value) for day in dates for slot in body.slots
                    if meal_plan_time.slot_is_past(day, slot, now)}
         if len(elapsed) == len(dates) * len(body.slots):
             return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["ALL_MEAL_SLOTS_PASSED"])
+        if body.slot_choices:
+            occupied.clear()  # Additional dishes may share this slot, but not its stock.
+        occupied.update((day, slot.value) for day in dates for slot in body.slots
+                        if not slot_allowed(profile, day, slot))
         occupied.update(elapsed)
         if all((day, slot.value) in occupied for day in dates for slot in body.slots):
             return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["NO_EMPTY_MEAL_SLOTS"])
         if any(value is None for value in nutrition.values()):
             warnings.append("PARTIAL_NUTRITION_DATA")
         stock = reserve_stock(stock, demands)
+        if body.slot_choices:
+            stock = [batch for batch in stock if batch.expires_on > body.starts_on]
+        pantry = [{
+            "name": batch.name, "master_ingredient_code": batch.code,
+            "quantity_g": normalize_stock_quantity_g(batch.quantity, batch.unit, batch.code),
+            "hours_to_expire": batch.hours_to_expire,
+        } for batch in stock]
         if existing:
             warnings.append("EXISTING_MEALS_PRESERVED")
         if profile.get("allergies"):
@@ -234,6 +246,25 @@ class MealPlanProposalService:
             )
             lunch_scores.append(int(any(term in text for term in terms)))
 
+        if body.slot_choices:
+            # reserve_stock normalizes both units and quantities to the same
+            # thousandths used by requirements. Rank fully covered options first.
+            balances = defaultdict(int)
+            for batch in stock:
+                balances[(batch.code, batch.unit)] += round(batch.quantity * 1000)
+            def coverage(i):
+                req = needs[i]
+                missing = sum(balances[key] < amount for key, amount in req.items())
+                covered = sum(min(1, balances[key] / amount) for key, amount in req.items()) / len(req)
+                return missing, -covered, -boosted_scores[i], str(candidates[i]["id"])
+            choices = sorted((coverage(i), i) for i in range(len(candidates)))[:16]
+            return MealPlanProposalDTO(status="FEASIBLE", warnings=sorted(set(warnings)), items=[{
+                "recipe_id": candidates[i]["id"], "recipe_name": candidates[i]["name"],
+                "planned_for": body.starts_on, "meal_slot": body.slots[0], "servings": body.servings,
+                "missing_ingredients": key[0], "personalization_tier": tiers_list[i],
+                "adaptations": [a.model_dump() for a in adaptations_list[i]], "fit_reasons": fit_reasons_list[i],
+            } for key, i in choices])
+
         ordered = build_stratified_solver_pool(
             candidates,
             boosted_scores,
@@ -296,6 +327,8 @@ class MealPlanProposalService:
                 key = (item.planned_for, item.meal_slot)
                 if meal_plan_time.slot_is_past(item.planned_for, item.meal_slot):
                     raise HTTPException(409, "Meal slot has already passed; generate a new proposal")
+                if not slot_allowed(profile, item.planned_for, item.meal_slot):
+                    raise HTTPException(409, "Meal schedule changed; generate a new proposal")
                 if key in occupied:
                     raise HTTPException(409, "Meal slot already contains items")
                 if not plan.starts_on <= item.planned_for <= plan.ends_on:

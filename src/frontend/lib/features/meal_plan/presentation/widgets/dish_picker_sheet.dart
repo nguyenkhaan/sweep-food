@@ -11,9 +11,9 @@ import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/dishes/data/repositories/dish_repository_impl.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
-import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 class DishPickResult {
@@ -34,12 +34,13 @@ enum _PickerTab { suggestions, catalog }
 
 /// M-02 Gán món vào ô (Concept B · Format 1 Crisp Sheet).
 class DishPickerSheet extends ConsumerStatefulWidget {
-  const DishPickerSheet({super.key});
+  const DishPickerSheet({required this.query, super.key});
+  final MealChoiceQuery query;
 
-  static Future<DishPickResult?> show(BuildContext context) {
+  static Future<DishPickResult?> show(BuildContext context, MealChoiceQuery query) {
     return showAppBottomSheet<DishPickResult>(
       context,
-      builder: (_) => const DishPickerSheet(),
+      builder: (_) => DishPickerSheet(query: query),
     );
   }
 
@@ -85,7 +86,8 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final allowed = ref.watch(safetyActionsAllowedProvider);
-    final asyncSuggestions = ref.watch(suggestionListControllerProvider);
+    final asyncSuggestions = ref.watch(mealChoicesProvider(widget.query));
+    final servings = ref.watch(personalizationControllerProvider.select((p) => p.nutrition.householdSize));
 
     return SheetBody(
       icon: AppIcons.chefHat,
@@ -98,8 +100,8 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
         child: Column(
           children: [
             if (_tab == _PickerTab.suggestions && !asyncSuggestions.isLoading &&
-                (asyncSuggestions.asData?.value).responseWarnings.isNotEmpty)
-              AllergyWarningBanner(warnings: (asyncSuggestions.asData?.value).responseWarnings),
+                (asyncSuggestions.asData?.value.warnings.isNotEmpty ?? false))
+              AllergyWarningBanner(warnings: asyncSuggestions.requireValue.warnings),
             SheetSegmentedControl<_PickerTab>(
               selected: _tab,
               options: const [
@@ -119,13 +121,15 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
             Gap.gapSm,
             Expanded(
               child: _tab == _PickerTab.suggestions
-                  ? AsyncValueWidget<List<DishSuggestion>>(
+                  ? AsyncValueWidget<MealPlanProposal>(
                       value: asyncSuggestions,
-                      data: (list) {
+                      onRetry: () => ref.invalidate(mealChoicesProvider(widget.query)),
+                      data: (proposal) {
+                        final list = proposal.items;
                         if (list.isEmpty) {
                           return Center(
                             child: Text(
-                              'Chưa có gợi ý món nào từ tủ lạnh hiện tại.',
+                              proposal.status == 'UNKNOWN' ? l10n.mealPlanProposalUnknown : l10n.mealPlanNoAccountableRecipes,
                               textAlign: TextAlign.center,
                               style: context.text.bodyMedium?.copyWith(
                                 color: sweep.textSecondary,
@@ -141,16 +145,16 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                             itemBuilder: (context, i) {
                               final s = list[i];
                               return _DishPickRow(
-                                name: s.dish.name,
-                                subtitle: s.dish.shortMeta(l10n),
-                                imageUrl: s.dish.imageUrl,
-                                scoreBadge: '${s.score}đ',
+                                name: s.recipeName,
+                                subtitle: s.missingIngredients == 0 ? l10n.mealProjectedEnough :
+                                    s.missingIngredients == null ? l10n.mealPlanProposalUnknown :
+                                    l10n.mealProjectedMissing(s.missingIngredients!),
+                                scoreBadge: l10n.homeMealServings(s.servings),
                                 onTap: () => Navigator.of(context).pop(
                                   DishPickResult(
-                                    dishId: s.id,
-                                    name: s.dish.name,
-                                    servings: s.dish.servings.toDouble(),
-                                    imageUrl: s.dish.imageUrl,
+                                    dishId: s.recipeId,
+                                    name: s.recipeName,
+                                    servings: s.servings,
                                   ),
                                 ),
                               );
@@ -207,13 +211,13 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                                       return _DishPickRow(
                                         name: dish.name,
                                         subtitle:
-                                            '${dish.cookTimeMin} phút · ${dish.servings} phần ăn',
+                                            '${dish.cookTimeMin} phút · ${l10n.homeMealServings(servings.toDouble())}',
                                         imageUrl: dish.imageUrl,
                                         onTap: () => Navigator.of(context).pop(
                                           DishPickResult(
                                             dishId: dish.id,
                                             name: dish.name,
-                                            servings: dish.servings.toDouble(),
+                                            servings: servings.toDouble(),
                                             imageUrl: dish.imageUrl,
                                           ),
                                         ),

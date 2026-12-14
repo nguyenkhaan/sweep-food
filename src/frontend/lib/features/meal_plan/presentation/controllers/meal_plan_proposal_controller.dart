@@ -11,6 +11,20 @@ import 'package:sweepfood/features/personalization/presentation/controllers/pers
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
+typedef MealChoiceQuery = ({DateTime day, MealSlot slot, String? replacingId});
+
+final mealChoicesProvider = FutureProvider.autoDispose.family<MealPlanProposal, MealChoiceQuery>((ref, query) async {
+  final profile = ref.watch(personalizationControllerProvider);
+  if (!ref.watch(safetyActionsAllowedProvider) || !profile.mealPlan.allows(query.day, query.slot.wire)) {
+    throw StateError('Meal planning is unavailable');
+  }
+  final result = await ref.watch(mealPlanProposalRepositoryProvider).generate(
+    query.day, profile.nutrition.householdSize, slots: [query.slot.wire],
+    slotChoices: true, replacingItemId: query.replacingId,
+  );
+  return result.valueOrThrow;
+});
+
 final mealPlanProposalControllerProvider = AsyncNotifierProvider.autoDispose<
     MealPlanProposalController, MealPlanProposal?>(MealPlanProposalController.new);
 
@@ -39,7 +53,7 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
         plannedDates = [
           for (var i = 0; i < 7; i++)
             if (!weekStart.add(Duration(days: i)).isBefore(firstDay) &&
-                mp.schedule.plannedWeekdays.contains(weekStart.add(Duration(days: i)).weekday))
+                mp.schedule.effectiveApiSlots.any((slot) => mp.allows(weekStart.add(Duration(days: i)), slot)))
               weekStart.add(Duration(days: i)),
         ];
         if (plannedDates.isEmpty) {

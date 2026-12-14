@@ -8,6 +8,7 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 
 /// Choosing a destination does not assign a recipe or deduct inventory.
 class MealTargetSheet extends ConsumerStatefulWidget {
@@ -49,10 +50,14 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
     super.initState();
     final now = ref.read(mealClockProvider)();
     _date = vietnamMealDate(now);
-    _slot = MealSlot.values.firstWhere(
-      (slot) => !mealSlotHasPassed(_date, slot, now: now),
-    );
+    _slot = _firstSlot(now);
     _load();
+  }
+
+  MealSlot _firstSlot(DateTime now) {
+    final profile = ref.read(personalizationControllerProvider).mealPlan;
+    return MealSlot.values.firstWhere((slot) => !mealSlotHasPassed(_date, slot, now: now) &&
+        profile.allows(_date, slot.wire), orElse: () => MealSlot.dinner);
   }
 
   void _load() {
@@ -73,14 +78,13 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
       setState(() {
         _date = date;
         final now = ref.read(mealClockProvider)();
-        if (mealSlotHasPassed(date, _slot, now: now)) {
+        if (mealSlotHasPassed(date, _slot, now: now) ||
+            !ref.read(personalizationControllerProvider).mealPlan.allows(date, _slot.wire)) {
           // Midnight may have passed while the calendar was open.
           _date = date.isBefore(vietnamMealDate(now))
               ? vietnamMealDate(now)
               : date;
-          _slot = MealSlot.values.firstWhere(
-            (s) => !mealSlotHasPassed(_date, s, now: now),
-          );
+          _slot = _firstSlot(now);
         }
         _load();
       });
@@ -92,6 +96,8 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
     final l10n = context.l10n;
     final now = ref.watch(mealWindowProvider);
     final locked = mealSlotHasPassed(_date, _slot, now: now);
+    final profile = ref.watch(personalizationControllerProvider).mealPlan;
+    final enabled = profile.allows(_date, _slot.wire);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -129,7 +135,8 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                   ChoiceChip(
                     label: Text(slot.label(l10n)),
                     selected: slot == _slot,
-                    onSelected: mealSlotHasPassed(_date, slot, now: now)
+                    onSelected: mealSlotHasPassed(_date, slot, now: now) ||
+                        (widget.planning && !profile.allows(_date, slot.wire))
                         ? null
                         : (_) => setState(() {
                             _slot = slot;
@@ -141,6 +148,8 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
             const SizedBox(height: 16),
             if (locked)
               Text(l10n.mealTimePassed)
+            else if (!enabled && widget.planning)
+              Text(l10n.mealScheduleOff)
             else
               FutureBuilder<MealPlan>(
                 future: _plan,
@@ -168,8 +177,9 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                             entry.servings == widget.servings,
                       )
                       .firstOrNull;
+                  if (!enabled && reusable == null) return Text(l10n.mealScheduleOff);
                   final choice =
-                      _choice ??
+                      (enabled ? _choice : null) ??
                       (reusable == null ? 'add' : 'reuse:${reusable.id}');
                   final options = <({String id, String label})>[
                     if (reusable != null)
@@ -177,9 +187,9 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                         id: 'reuse:${reusable.id}',
                         label: l10n.mealUsePlannedDish,
                       ),
-                    (id: 'add', label: l10n.mealAddDish),
+                    if (enabled) (id: 'add', label: l10n.mealAddDish),
                     for (final entry in entries.where(
-                      (entry) => entry.status == MealPlanItemStatus.planned,
+                      (entry) => enabled && entry.status == MealPlanItemStatus.planned,
                     ))
                       (
                         id: 'replace:${entry.id}',

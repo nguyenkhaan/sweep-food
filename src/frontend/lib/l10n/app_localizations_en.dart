@@ -9,6 +9,20 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mealWeekdaySettings => 'Choose meals by weekday';
+
+  @override
+  String get mealScheduleOff => 'Skipped in your meal schedule';
+
+  @override
+  String get mealProjectedEnough => 'Enough after reserving other meals';
+
+  @override
+  String mealProjectedMissing(int count) {
+    return 'Buy $count more ingredients';
+  }
+
+  @override
   String get fridgeCaptureTitle => 'Scan your fridge';
 
   @override

@@ -97,6 +97,30 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @mealWeekdaySettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn bữa theo từng thứ'**
+  String get mealWeekdaySettings;
+
+  /// No description provided for @mealScheduleOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua theo lịch cá nhân'**
+  String get mealScheduleOff;
+
+  /// No description provided for @mealProjectedEnough.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ sau khi giữ phần cho các bữa khác'**
+  String get mealProjectedEnough;
+
+  /// No description provided for @mealProjectedMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mua thêm {count} nguyên liệu'**
+  String mealProjectedMissing(int count);
+
   /// No description provided for @fridgeCaptureTitle.
   ///
   /// In vi, this message translates to:

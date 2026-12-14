@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "mealWeekdaySettings": "Choose meals by weekday",
+  "mealScheduleOff": "Skipped in your meal schedule",
+  "mealProjectedEnough": "Enough after reserving other meals",
+  "mealProjectedMissing": "Buy {count} more ingredients",
+  "@mealProjectedMissing": {"placeholders":{"count":{"type":"int"}}},
   "fridgeCaptureTitle": "Scan your fridge",
   "fridgeCaptureSubtitle": "Photograph one shelf or choose a photo. Review each item before adding it.",
   "fridgeCaptureMode": "Fridge",

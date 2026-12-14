@@ -9,6 +9,20 @@ class AppL10nVi extends AppL10n {
   AppL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get mealWeekdaySettings => 'Chọn bữa theo từng thứ';
+
+  @override
+  String get mealScheduleOff => 'Bỏ qua theo lịch cá nhân';
+
+  @override
+  String get mealProjectedEnough => 'Đủ sau khi giữ phần cho các bữa khác';
+
+  @override
+  String mealProjectedMissing(int count) {
+    return 'Cần mua thêm $count nguyên liệu';
+  }
+
+  @override
   String get fridgeCaptureTitle => 'Chụp tủ lạnh';
 
   @override

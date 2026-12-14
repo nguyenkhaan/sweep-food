@@ -66,7 +66,7 @@ def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
         cooking_styles=["quick_easy"], loved_ingredients=["cà rốt"],
         target_daily_protein_g=100,
     )
-    result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], [], body, [])
+    result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], body, [])
     assert captured["scores"] == pytest.approx([0.3249])
     assert captured["nutrition"] == [(500, 30)]
     assert "PARTIAL_NUTRITION_DATA" not in result.warnings
@@ -123,7 +123,7 @@ def test_self_managed_breakfast_reserves_daily_target_share(monkeypatch, self_ma
     body = MealPlanProposalRequestDTO(starts_on=date(2026, 1, 1), days=1, slots=["LUNCH"], servings=1,
                                       target_daily_kcal=input_kcal, target_daily_protein_g=input_protein, breakfast_self_managed=self_managed,
                                       lunch_style="warm")
-    MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], [], body, [])
+    MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "default"}, [], body, [])
     assert captured["target_daily_kcal"] == kcal
     assert captured["target_daily_protein_g"] == protein
     assert captured["lunch_scores"] == [1]
@@ -193,7 +193,7 @@ async def test_sunday_proposal_only_offers_open_meals_and_rejects_stale_bundle(m
                              ranker=SimpleNamespace(score_candidates=lambda *_: ([1.0], None)))
     now = datetime(2026, 12, 13, 11, 29, tzinfo=UTC)
     proposal = MealPlanProposalService._solve(
-        engine, snapshot, {"scenario_type": "custom"}, [], [],
+        engine, snapshot, {"scenario_type": "custom"}, [],
         MealPlanProposalRequestDTO(starts_on=monday, days=7, slots=["BREAKFAST", "LUNCH", "DINNER"], servings=1),
         [], now=now,
     )
@@ -223,7 +223,7 @@ def test_infeasible_proposal_reports_evaluated_recipe_decision():
     snapshot.recipes = list(snapshot.recipes_by_id.values())
     snapshot.ingredients_by_recipe[str(recipe_id)] = [{"id": "line", "cleaned_name": "dầu mè"}]
     body = MealPlanProposalRequestDTO(starts_on=date(2026, 12, 7), days=1, slots=["LUNCH"], servings=1)
-    result = MealPlanProposalService._solve(engine, snapshot, {"allergies": ["sesame"]}, [], [], body, [])
+    result = MealPlanProposalService._solve(engine, snapshot, {"allergies": ["sesame"]}, [], body, [])
     assert result.status == "INFEASIBLE" and result.items == []
     assert "ALLERGEN_CHECK_REQUIRED" in result.warnings
     assert result.safety_diagnostic.recipe_id == str(recipe_id)
@@ -523,3 +523,43 @@ async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
     result = await MealPlanProposalService(session).propose(uuid4(), body)
     assert result.status in {"OPTIMAL", "FEASIBLE"}
     assert len(result.items) == 1
+
+
+@pytest.mark.parametrize(("state", "hour", "replacing", "short"), [
+    ("PLANNED", 1, False, 1), ("SKIPPED", 1, False, 0), ("COMPLETED", 1, False, 0),
+    ("PLANNED", 5, False, 0), ("PLANNED", 1, True, 0),
+])
+def test_picker_accounts_for_open_reservations_only(state, hour, replacing, short):
+    from src.model.enum_model import MealPlanItemStatus
+    recipe_id, item_id = uuid4(), uuid4()
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes = list(snapshot.recipes_by_id.values())
+    engine = SimpleNamespace(categories_map={}, ranker=SimpleNamespace(score_candidates=lambda *_: ([1], None)))
+    day = date(2026, 12, 7)
+    item = SimpleNamespace(id=item_id, planned_for=day, meal_slot=MealSlot.BREAKFAST,
+                           recipe_id=recipe_id, servings=2, status=MealPlanItemStatus(state))
+    body = MealPlanProposalRequestDTO(starts_on=day, days=1,
+        slots=["BREAKFAST" if replacing else "DINNER"], servings=2,
+        slot_choices=True, replacing_item_id=item_id if replacing else None)
+    stock = [Stock("1", "GRAM", 150, date(2030, 1, 1))]
+    result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "custom"},
+        stock, body, [], [item], datetime(2026, 12, 7, hour, tzinfo=UTC))
+    assert result.items[0].missing_ingredients == short
+    assert stock[0].quantity == 150
+
+
+def test_week_and_picker_respect_saved_weekday_exceptions():
+    recipe_id = uuid4()
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes = list(snapshot.recipes_by_id.values())
+    engine = SimpleNamespace(categories_map={}, ranker=SimpleNamespace(score_candidates=lambda *_: ([1], None)))
+    profile = {"scenario_type": "custom", "schedule": {
+        "meal_slots": ["LUNCH", "DINNER"], "planned_weekdays": [1, 2],
+        "skipped_slots_by_weekday": {"1": ["LUNCH"]}}}
+    monday = date(2026, 12, 7)
+    body = MealPlanProposalRequestDTO(starts_on=monday, days=3, slots=["BREAKFAST", "LUNCH", "DINNER"], servings=2)
+    result = MealPlanProposalService._solve(engine, snapshot, profile, [], body, [])
+    assert {(i.planned_for.isoweekday(), i.meal_slot.value) for i in result.items} == {
+        (1, "DINNER"), (2, "LUNCH"), (2, "DINNER")}
+    picker = body.model_copy(update={"days": 1, "slots": [MealSlot.LUNCH], "slot_choices": True})
+    assert not MealPlanProposalService._solve(engine, snapshot, profile, [], picker, []).items

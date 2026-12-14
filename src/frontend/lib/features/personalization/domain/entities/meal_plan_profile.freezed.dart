@@ -546,7 +546,7 @@ as bool,
 /// @nodoc
 mixin _$MealPlanSchedule {
 
- List<String> get mealSlots; BreakfastOffReason get breakfastOffReason; LunchStyle get lunchStyle; bool get includeMorningSnack; bool get includeAfternoonSnack; List<int> get plannedWeekdays; RepeatPreference get repeatPreference; int get startOffsetDays;
+ List<String> get mealSlots; BreakfastOffReason get breakfastOffReason; LunchStyle get lunchStyle; bool get includeMorningSnack; bool get includeAfternoonSnack; List<int> get plannedWeekdays; Map<String, List<String>> get skippedSlotsByWeekday; RepeatPreference get repeatPreference; int get startOffsetDays;
 /// Create a copy of MealPlanSchedule
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -557,16 +557,16 @@ $MealPlanScheduleCopyWith<MealPlanSchedule> get copyWith => _$MealPlanScheduleCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MealPlanSchedule&&const DeepCollectionEquality().equals(other.mealSlots, mealSlots)&&(identical(other.breakfastOffReason, breakfastOffReason) || other.breakfastOffReason == breakfastOffReason)&&(identical(other.lunchStyle, lunchStyle) || other.lunchStyle == lunchStyle)&&(identical(other.includeMorningSnack, includeMorningSnack) || other.includeMorningSnack == includeMorningSnack)&&(identical(other.includeAfternoonSnack, includeAfternoonSnack) || other.includeAfternoonSnack == includeAfternoonSnack)&&const DeepCollectionEquality().equals(other.plannedWeekdays, plannedWeekdays)&&(identical(other.repeatPreference, repeatPreference) || other.repeatPreference == repeatPreference)&&(identical(other.startOffsetDays, startOffsetDays) || other.startOffsetDays == startOffsetDays));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MealPlanSchedule&&const DeepCollectionEquality().equals(other.mealSlots, mealSlots)&&(identical(other.breakfastOffReason, breakfastOffReason) || other.breakfastOffReason == breakfastOffReason)&&(identical(other.lunchStyle, lunchStyle) || other.lunchStyle == lunchStyle)&&(identical(other.includeMorningSnack, includeMorningSnack) || other.includeMorningSnack == includeMorningSnack)&&(identical(other.includeAfternoonSnack, includeAfternoonSnack) || other.includeAfternoonSnack == includeAfternoonSnack)&&const DeepCollectionEquality().equals(other.plannedWeekdays, plannedWeekdays)&&const DeepCollectionEquality().equals(other.skippedSlotsByWeekday, skippedSlotsByWeekday)&&(identical(other.repeatPreference, repeatPreference) || other.repeatPreference == repeatPreference)&&(identical(other.startOffsetDays, startOffsetDays) || other.startOffsetDays == startOffsetDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(mealSlots),breakfastOffReason,lunchStyle,includeMorningSnack,includeAfternoonSnack,const DeepCollectionEquality().hash(plannedWeekdays),repeatPreference,startOffsetDays);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(mealSlots),breakfastOffReason,lunchStyle,includeMorningSnack,includeAfternoonSnack,const DeepCollectionEquality().hash(plannedWeekdays),const DeepCollectionEquality().hash(skippedSlotsByWeekday),repeatPreference,startOffsetDays);
 
 @override
 String toString() {
-  return 'MealPlanSchedule(mealSlots: $mealSlots, breakfastOffReason: $breakfastOffReason, lunchStyle: $lunchStyle, includeMorningSnack: $includeMorningSnack, includeAfternoonSnack: $includeAfternoonSnack, plannedWeekdays: $plannedWeekdays, repeatPreference: $repeatPreference, startOffsetDays: $startOffsetDays)';
+  return 'MealPlanSchedule(mealSlots: $mealSlots, breakfastOffReason: $breakfastOffReason, lunchStyle: $lunchStyle, includeMorningSnack: $includeMorningSnack, includeAfternoonSnack: $includeAfternoonSnack, plannedWeekdays: $plannedWeekdays, skippedSlotsByWeekday: $skippedSlotsByWeekday, repeatPreference: $repeatPreference, startOffsetDays: $startOffsetDays)';
 }
 
 
@@ -577,7 +577,7 @@ abstract mixin class $MealPlanScheduleCopyWith<$Res>  {
   factory $MealPlanScheduleCopyWith(MealPlanSchedule value, $Res Function(MealPlanSchedule) _then) = _$MealPlanScheduleCopyWithImpl;
 @useResult
 $Res call({
- List<String> mealSlots, BreakfastOffReason breakfastOffReason, LunchStyle lunchStyle, bool includeMorningSnack, bool includeAfternoonSnack, List<int> plannedWeekdays, RepeatPreference repeatPreference, int startOffsetDays
+ List<String> mealSlots, BreakfastOffReason breakfastOffReason, LunchStyle lunchStyle, bool includeMorningSnack, bool includeAfternoonSnack, List<int> plannedWeekdays, Map<String, List<String>> skippedSlotsByWeekday, RepeatPreference repeatPreference, int startOffsetDays
 });
 
 
@@ -594,7 +594,7 @@ class _$MealPlanScheduleCopyWithImpl<$Res>
 
 /// Create a copy of MealPlanSchedule
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mealSlots = null,Object? breakfastOffReason = null,Object? lunchStyle = null,Object? includeMorningSnack = null,Object? includeAfternoonSnack = null,Object? plannedWeekdays = null,Object? repeatPreference = null,Object? startOffsetDays = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mealSlots = null,Object? breakfastOffReason = null,Object? lunchStyle = null,Object? includeMorningSnack = null,Object? includeAfternoonSnack = null,Object? plannedWeekdays = null,Object? skippedSlotsByWeekday = null,Object? repeatPreference = null,Object? startOffsetDays = null,}) {
   return _then(_self.copyWith(
 mealSlots: null == mealSlots ? _self.mealSlots : mealSlots // ignore: cast_nullable_to_non_nullable
 as List<String>,breakfastOffReason: null == breakfastOffReason ? _self.breakfastOffReason : breakfastOffReason // ignore: cast_nullable_to_non_nullable
@@ -602,7 +602,8 @@ as BreakfastOffReason,lunchStyle: null == lunchStyle ? _self.lunchStyle : lunchS
 as LunchStyle,includeMorningSnack: null == includeMorningSnack ? _self.includeMorningSnack : includeMorningSnack // ignore: cast_nullable_to_non_nullable
 as bool,includeAfternoonSnack: null == includeAfternoonSnack ? _self.includeAfternoonSnack : includeAfternoonSnack // ignore: cast_nullable_to_non_nullable
 as bool,plannedWeekdays: null == plannedWeekdays ? _self.plannedWeekdays : plannedWeekdays // ignore: cast_nullable_to_non_nullable
-as List<int>,repeatPreference: null == repeatPreference ? _self.repeatPreference : repeatPreference // ignore: cast_nullable_to_non_nullable
+as List<int>,skippedSlotsByWeekday: null == skippedSlotsByWeekday ? _self.skippedSlotsByWeekday : skippedSlotsByWeekday // ignore: cast_nullable_to_non_nullable
+as Map<String, List<String>>,repeatPreference: null == repeatPreference ? _self.repeatPreference : repeatPreference // ignore: cast_nullable_to_non_nullable
 as RepeatPreference,startOffsetDays: null == startOffsetDays ? _self.startOffsetDays : startOffsetDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -689,10 +690,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  RepeatPreference repeatPreference,  int startOffsetDays)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  Map<String, List<String>> skippedSlotsByWeekday,  RepeatPreference repeatPreference,  int startOffsetDays)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MealPlanSchedule() when $default != null:
-return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.repeatPreference,_that.startOffsetDays);case _:
+return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.skippedSlotsByWeekday,_that.repeatPreference,_that.startOffsetDays);case _:
   return orElse();
 
 }
@@ -710,10 +711,10 @@ return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  RepeatPreference repeatPreference,  int startOffsetDays)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  Map<String, List<String>> skippedSlotsByWeekday,  RepeatPreference repeatPreference,  int startOffsetDays)  $default,) {final _that = this;
 switch (_that) {
 case _MealPlanSchedule():
-return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.repeatPreference,_that.startOffsetDays);case _:
+return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.skippedSlotsByWeekday,_that.repeatPreference,_that.startOffsetDays);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -730,10 +731,10 @@ return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  RepeatPreference repeatPreference,  int startOffsetDays)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<String> mealSlots,  BreakfastOffReason breakfastOffReason,  LunchStyle lunchStyle,  bool includeMorningSnack,  bool includeAfternoonSnack,  List<int> plannedWeekdays,  Map<String, List<String>> skippedSlotsByWeekday,  RepeatPreference repeatPreference,  int startOffsetDays)?  $default,) {final _that = this;
 switch (_that) {
 case _MealPlanSchedule() when $default != null:
-return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.repeatPreference,_that.startOffsetDays);case _:
+return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.includeMorningSnack,_that.includeAfternoonSnack,_that.plannedWeekdays,_that.skippedSlotsByWeekday,_that.repeatPreference,_that.startOffsetDays);case _:
   return null;
 
 }
@@ -745,7 +746,7 @@ return $default(_that.mealSlots,_that.breakfastOffReason,_that.lunchStyle,_that.
 
 
 class _MealPlanSchedule extends MealPlanSchedule {
-  const _MealPlanSchedule({final  List<String> mealSlots = const <String>['LUNCH', 'DINNER'], this.breakfastOffReason = BreakfastOffReason.skip, this.lunchStyle = LunchStyle.warm, this.includeMorningSnack = false, this.includeAfternoonSnack = false, final  List<int> plannedWeekdays = const <int>[1, 2, 3, 4, 5, 6, 7], this.repeatPreference = RepeatPreference.balanced, this.startOffsetDays = 1}): _mealSlots = mealSlots,_plannedWeekdays = plannedWeekdays,super._();
+  const _MealPlanSchedule({final  List<String> mealSlots = const <String>['LUNCH', 'DINNER'], this.breakfastOffReason = BreakfastOffReason.skip, this.lunchStyle = LunchStyle.warm, this.includeMorningSnack = false, this.includeAfternoonSnack = false, final  List<int> plannedWeekdays = const <int>[1, 2, 3, 4, 5, 6, 7], final  Map<String, List<String>> skippedSlotsByWeekday = const <String, List<String>>{}, this.repeatPreference = RepeatPreference.balanced, this.startOffsetDays = 1}): _mealSlots = mealSlots,_plannedWeekdays = plannedWeekdays,_skippedSlotsByWeekday = skippedSlotsByWeekday,super._();
   
 
  final  List<String> _mealSlots;
@@ -766,6 +767,13 @@ class _MealPlanSchedule extends MealPlanSchedule {
   return EqualUnmodifiableListView(_plannedWeekdays);
 }
 
+ final  Map<String, List<String>> _skippedSlotsByWeekday;
+@override@JsonKey() Map<String, List<String>> get skippedSlotsByWeekday {
+  if (_skippedSlotsByWeekday is EqualUnmodifiableMapView) return _skippedSlotsByWeekday;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_skippedSlotsByWeekday);
+}
+
 @override@JsonKey() final  RepeatPreference repeatPreference;
 @override@JsonKey() final  int startOffsetDays;
 
@@ -779,16 +787,16 @@ _$MealPlanScheduleCopyWith<_MealPlanSchedule> get copyWith => __$MealPlanSchedul
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MealPlanSchedule&&const DeepCollectionEquality().equals(other._mealSlots, _mealSlots)&&(identical(other.breakfastOffReason, breakfastOffReason) || other.breakfastOffReason == breakfastOffReason)&&(identical(other.lunchStyle, lunchStyle) || other.lunchStyle == lunchStyle)&&(identical(other.includeMorningSnack, includeMorningSnack) || other.includeMorningSnack == includeMorningSnack)&&(identical(other.includeAfternoonSnack, includeAfternoonSnack) || other.includeAfternoonSnack == includeAfternoonSnack)&&const DeepCollectionEquality().equals(other._plannedWeekdays, _plannedWeekdays)&&(identical(other.repeatPreference, repeatPreference) || other.repeatPreference == repeatPreference)&&(identical(other.startOffsetDays, startOffsetDays) || other.startOffsetDays == startOffsetDays));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MealPlanSchedule&&const DeepCollectionEquality().equals(other._mealSlots, _mealSlots)&&(identical(other.breakfastOffReason, breakfastOffReason) || other.breakfastOffReason == breakfastOffReason)&&(identical(other.lunchStyle, lunchStyle) || other.lunchStyle == lunchStyle)&&(identical(other.includeMorningSnack, includeMorningSnack) || other.includeMorningSnack == includeMorningSnack)&&(identical(other.includeAfternoonSnack, includeAfternoonSnack) || other.includeAfternoonSnack == includeAfternoonSnack)&&const DeepCollectionEquality().equals(other._plannedWeekdays, _plannedWeekdays)&&const DeepCollectionEquality().equals(other._skippedSlotsByWeekday, _skippedSlotsByWeekday)&&(identical(other.repeatPreference, repeatPreference) || other.repeatPreference == repeatPreference)&&(identical(other.startOffsetDays, startOffsetDays) || other.startOffsetDays == startOffsetDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_mealSlots),breakfastOffReason,lunchStyle,includeMorningSnack,includeAfternoonSnack,const DeepCollectionEquality().hash(_plannedWeekdays),repeatPreference,startOffsetDays);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_mealSlots),breakfastOffReason,lunchStyle,includeMorningSnack,includeAfternoonSnack,const DeepCollectionEquality().hash(_plannedWeekdays),const DeepCollectionEquality().hash(_skippedSlotsByWeekday),repeatPreference,startOffsetDays);
 
 @override
 String toString() {
-  return 'MealPlanSchedule(mealSlots: $mealSlots, breakfastOffReason: $breakfastOffReason, lunchStyle: $lunchStyle, includeMorningSnack: $includeMorningSnack, includeAfternoonSnack: $includeAfternoonSnack, plannedWeekdays: $plannedWeekdays, repeatPreference: $repeatPreference, startOffsetDays: $startOffsetDays)';
+  return 'MealPlanSchedule(mealSlots: $mealSlots, breakfastOffReason: $breakfastOffReason, lunchStyle: $lunchStyle, includeMorningSnack: $includeMorningSnack, includeAfternoonSnack: $includeAfternoonSnack, plannedWeekdays: $plannedWeekdays, skippedSlotsByWeekday: $skippedSlotsByWeekday, repeatPreference: $repeatPreference, startOffsetDays: $startOffsetDays)';
 }
 
 
@@ -799,7 +807,7 @@ abstract mixin class _$MealPlanScheduleCopyWith<$Res> implements $MealPlanSchedu
   factory _$MealPlanScheduleCopyWith(_MealPlanSchedule value, $Res Function(_MealPlanSchedule) _then) = __$MealPlanScheduleCopyWithImpl;
 @override @useResult
 $Res call({
- List<String> mealSlots, BreakfastOffReason breakfastOffReason, LunchStyle lunchStyle, bool includeMorningSnack, bool includeAfternoonSnack, List<int> plannedWeekdays, RepeatPreference repeatPreference, int startOffsetDays
+ List<String> mealSlots, BreakfastOffReason breakfastOffReason, LunchStyle lunchStyle, bool includeMorningSnack, bool includeAfternoonSnack, List<int> plannedWeekdays, Map<String, List<String>> skippedSlotsByWeekday, RepeatPreference repeatPreference, int startOffsetDays
 });
 
 
@@ -816,7 +824,7 @@ class __$MealPlanScheduleCopyWithImpl<$Res>
 
 /// Create a copy of MealPlanSchedule
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mealSlots = null,Object? breakfastOffReason = null,Object? lunchStyle = null,Object? includeMorningSnack = null,Object? includeAfternoonSnack = null,Object? plannedWeekdays = null,Object? repeatPreference = null,Object? startOffsetDays = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mealSlots = null,Object? breakfastOffReason = null,Object? lunchStyle = null,Object? includeMorningSnack = null,Object? includeAfternoonSnack = null,Object? plannedWeekdays = null,Object? skippedSlotsByWeekday = null,Object? repeatPreference = null,Object? startOffsetDays = null,}) {
   return _then(_MealPlanSchedule(
 mealSlots: null == mealSlots ? _self._mealSlots : mealSlots // ignore: cast_nullable_to_non_nullable
 as List<String>,breakfastOffReason: null == breakfastOffReason ? _self.breakfastOffReason : breakfastOffReason // ignore: cast_nullable_to_non_nullable
@@ -824,7 +832,8 @@ as BreakfastOffReason,lunchStyle: null == lunchStyle ? _self.lunchStyle : lunchS
 as LunchStyle,includeMorningSnack: null == includeMorningSnack ? _self.includeMorningSnack : includeMorningSnack // ignore: cast_nullable_to_non_nullable
 as bool,includeAfternoonSnack: null == includeAfternoonSnack ? _self.includeAfternoonSnack : includeAfternoonSnack // ignore: cast_nullable_to_non_nullable
 as bool,plannedWeekdays: null == plannedWeekdays ? _self._plannedWeekdays : plannedWeekdays // ignore: cast_nullable_to_non_nullable
-as List<int>,repeatPreference: null == repeatPreference ? _self.repeatPreference : repeatPreference // ignore: cast_nullable_to_non_nullable
+as List<int>,skippedSlotsByWeekday: null == skippedSlotsByWeekday ? _self._skippedSlotsByWeekday : skippedSlotsByWeekday // ignore: cast_nullable_to_non_nullable
+as Map<String, List<String>>,repeatPreference: null == repeatPreference ? _self.repeatPreference : repeatPreference // ignore: cast_nullable_to_non_nullable
 as RepeatPreference,startOffsetDays: null == startOffsetDays ? _self.startOffsetDays : startOffsetDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));

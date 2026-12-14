@@ -1,5 +1,10 @@
 {
   "@@locale": "vi",
+  "mealWeekdaySettings": "Chọn bữa theo từng thứ",
+  "mealScheduleOff": "Bỏ qua theo lịch cá nhân",
+  "mealProjectedEnough": "Đủ sau khi giữ phần cho các bữa khác",
+  "mealProjectedMissing": "Cần mua thêm {count} nguyên liệu",
+  "@mealProjectedMissing": {"placeholders":{"count":{"type":"int"}}},
   "fridgeCaptureTitle": "Chụp tủ lạnh",
   "fridgeCaptureSubtitle": "Chụp một ngăn tủ hoặc chọn ảnh có sẵn. Bạn duyệt từng món trước khi nhập kho.",
   "fridgeCaptureMode": "Tủ lạnh",
