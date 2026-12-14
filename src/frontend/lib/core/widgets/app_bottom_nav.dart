@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 
 /// Persistent 5-tab botanical bottom navigation bar.
 /// Order: Trang chủ · Kho · Gợi ý · Mua sắm · Cá nhân.
@@ -60,7 +61,10 @@ class AppBottomNav extends StatelessWidget {
                       child: Icon(_icons[i]),
                     )
                   : Icon(_icons[i]),
-              selectedIcon: Icon(_icons[i]),
+              selectedIcon: SpringPopIcon(
+                key: ValueKey('nav-selected-$i'),
+                icon: _icons[i],
+              ),
               label: labels[i],
             ),
         ],

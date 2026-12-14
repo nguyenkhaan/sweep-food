@@ -23,6 +23,8 @@ import 'package:sweepfood/features/pantry/presentation/widgets/adjust_quantity_s
 import 'package:sweepfood/features/pantry/presentation/widgets/pantry_group_card.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/pantry_item_tile.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/tier_segmented_control.dart';
+import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
 /// K-01 — Kho thực phẩm (Light Material 3 header, unified flat cards,
 /// cross-unit lot grouping, discoverable multi-select, keyboard-safe search,
@@ -855,27 +857,84 @@ class _PantryList extends ConsumerWidget {
             await notifier.consume(item.id, quantityUsed: item.quantity);
             AppHaptics.success();
             if (context.mounted) {
-              AppSnack.undoable(
-                context,
-                l10n.pantryConsumedAll(item.name),
-                onUndo: () {
-                  notifier.add(
-                    PantryItemDraft(
-                      name: item.name,
-                      category: item.category,
-                      quantity: item.quantity,
-                      unit: item.unit,
-                      storageTier: item.storageTier,
-                      source: item.source,
-                      ingredientId: item.ingredientId,
-                      packedDate: item.packedDate,
-                      expiryDate: item.expiryDate,
-                      referenceShelfLifeDays: item.referenceShelfLifeDays,
-                      priceVnd: item.priceVnd,
-                    ),
-                  );
-                },
+              final messenger = ScaffoldMessenger.of(context);
+              final isVi = Localizations.localeOf(context).languageCode == 'vi';
+              final shoppingNotifier = ref.read(
+                shoppingListControllerProvider.notifier,
               );
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    duration: const Duration(seconds: 5),
+                    content: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.pantryConsumedAll(item.name),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.colors.inversePrimary,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 36),
+                          ),
+                          onPressed: () {
+                            AppHaptics.selection();
+                            messenger.hideCurrentSnackBar();
+                            shoppingNotifier.addManualItem(
+                              ShoppingListItemDraft(
+                                name: item.name,
+                                quantity: item.quantity,
+                                unit: item.unit,
+                              ),
+                            );
+                            if (context.mounted) {
+                              AppSnack.show(
+                                context,
+                                isVi
+                                    ? 'Đã thêm "${item.name}" vào giỏ mua sắm'
+                                    : 'Added "${item.name}" to shopping list',
+                              );
+                            }
+                          },
+                          child: Text(isVi ? 'Mua lại' : 'Buy again'),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.colors.inversePrimary,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 36),
+                          ),
+                          onPressed: () {
+                            messenger.hideCurrentSnackBar();
+                            notifier.add(
+                              PantryItemDraft(
+                                name: item.name,
+                                category: item.category,
+                                quantity: item.quantity,
+                                unit: item.unit,
+                                storageTier: item.storageTier,
+                                source: item.source,
+                                ingredientId: item.ingredientId,
+                                packedDate: item.packedDate,
+                                expiryDate: item.expiryDate,
+                                referenceShelfLifeDays:
+                                    item.referenceShelfLifeDays,
+                                priceVnd: item.priceVnd,
+                              ),
+                            );
+                          },
+                          child: Text(l10n.commonUndo),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
             }
             return true;
           } catch (_) {

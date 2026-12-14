@@ -25,6 +25,7 @@ import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
@@ -454,8 +455,9 @@ class _HomeTopBarContainer extends StatelessWidget {
   }
 }
 
-/// Slim deep-emerald Home signature hero with compact actionable status chips.
-class _HomeEmeraldHeroBody extends StatelessWidget {
+/// Slim deep-emerald Home signature hero with meal-time aware kitchen copy
+/// synced to the user's configured Sáng/Trưa/Tối/Ăn vặt schedule.
+class _HomeEmeraldHeroBody extends ConsumerWidget {
   const _HomeEmeraldHeroBody({
     this.userName,
     this.pantryCount,
@@ -471,16 +473,22 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
   final VoidCallback? onNearTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final slotTimes = ref.watch(mealSlotTimesProvider);
+    final now = DateTime.now();
 
-    final baseGreeting = _greeting(l10n, DateTime.now().hour);
+    final baseGreeting = _greeting(l10n, now.hour);
     final trimmedName = userName?.trim() ?? '';
-    final greetingLine = trimmedName.isEmpty
+    final mealTag = _mealTagForNow(now: now, slotTimes: slotTimes, isVi: isVi);
+    final greetingBase = trimmedName.isEmpty
         ? baseGreeting
         : '$baseGreeting, $trimmedName';
+    final greetingLine =
+        mealTag == null ? greetingBase : '$greetingBase · $mealTag';
 
     return DecoratedBox(
       decoration: BoxDecoration(color: sweep.heroSurface),
@@ -543,6 +551,37 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String? _mealTagForNow({
+    required DateTime now,
+    required Map<MealSlot, TimeOfDay?> slotTimes,
+    required bool isVi,
+  }) {
+    final nowMin = now.hour * 60 + now.minute;
+    int toMin(MealSlot s, int fallbackMin) {
+      final t = slotTimes[s];
+      return t == null ? fallbackMin : t.hour * 60 + t.minute;
+    }
+
+    final breakfast = toMin(MealSlot.breakfast, 7 * 60);
+    final lunch = toMin(MealSlot.lunch, 12 * 60);
+    final snack = toMin(MealSlot.snack, 15 * 60 + 30);
+    final dinner = toMin(MealSlot.dinner, 18 * 60 + 30);
+
+    if (nowMin >= 5 * 60 && nowMin <= breakfast + 150) {
+      return isVi ? 'Bữa sáng' : 'Breakfast time';
+    }
+    if (nowMin > breakfast + 150 && nowMin <= lunch + 120) {
+      return isVi ? 'Bữa trưa' : 'Lunch time';
+    }
+    if (nowMin < dinner - 90 && (nowMin - snack).abs() <= 90) {
+      return isVi ? 'Ăn vặt chiều' : 'Snack time';
+    }
+    if (nowMin >= dinner - 90 && nowMin <= dinner + 180) {
+      return isVi ? 'Bữa tối' : 'Dinner time';
+    }
+    return null;
   }
 
   static String _greeting(AppL10n l10n, int hour) {

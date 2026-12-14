@@ -43,8 +43,20 @@ class GuidedCookSheet extends StatefulWidget {
 class _GuidedCookSheetState extends State<GuidedCookSheet> {
   int _index = 0;
   int _direction = 1;
-  int? _manualMinutes;
+  final Map<int, int> _manualMinutesByStep = {};
+  Timer? _timer;
+  int? _timerStepIndex;
+  int _timerTotalSeconds = 0;
+  int _timerRemainingSeconds = 0;
+  bool _timerRunning = false;
+
   CookingStep get _current => widget.steps[_index];
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   void _goTo(int nextIndex) {
     final clamped = nextIndex.clamp(0, widget.steps.length - 1);
@@ -53,8 +65,77 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
     setState(() {
       _direction = clamped > _index ? 1 : -1;
       _index = clamped;
-      _manualMinutes = null;
     });
+  }
+
+  void _toggleTimerForCurrent(int minutes) {
+    AppHaptics.selection();
+    final isSameStep = _timerStepIndex == _index;
+    if (isSameStep && _timerRunning) {
+      _timer?.cancel();
+      setState(() => _timerRunning = false);
+      return;
+    }
+    _timer?.cancel();
+    if (!isSameStep || _timerRemainingSeconds <= 0) {
+      _timerStepIndex = _index;
+      _timerTotalSeconds = minutes * 60;
+      _timerRemainingSeconds = minutes * 60;
+    }
+    setState(() => _timerRunning = true);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_timerRemainingSeconds <= 1) {
+        t.cancel();
+        AppHaptics.success();
+        setState(() {
+          _timerRemainingSeconds = 0;
+          _timerRunning = false;
+        });
+      } else {
+        setState(() => _timerRemainingSeconds -= 1);
+      }
+    });
+  }
+
+  void _resetTimerForCurrent(int minutes) {
+    AppHaptics.selection();
+    _timer?.cancel();
+    setState(() {
+      _timerStepIndex = _index;
+      _timerTotalSeconds = minutes * 60;
+      _timerRemainingSeconds = minutes * 60;
+      _timerRunning = false;
+    });
+  }
+
+  void _addOneMinuteForCurrent(int minutes) {
+    AppHaptics.selection();
+    setState(() {
+      if (_timerStepIndex != _index) {
+        _timerStepIndex = _index;
+        _timerTotalSeconds = (minutes + 1) * 60;
+        _timerRemainingSeconds = (minutes + 1) * 60;
+      } else {
+        _timerTotalSeconds += 60;
+        _timerRemainingSeconds += 60;
+      }
+    });
+  }
+
+  void _clearManualForCurrent() {
+    AppHaptics.selection();
+    if (_timerStepIndex == _index) {
+      _timer?.cancel();
+      _timerStepIndex = null;
+      _timerRunning = false;
+      _timerRemainingSeconds = 0;
+      _timerTotalSeconds = 0;
+    }
+    setState(() => _manualMinutesByStep.remove(_index));
   }
 
   void _onHorizontalSwipe(DragEndDetails details) {
@@ -184,7 +265,7 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
       ),
     );
     if (picked != null && mounted) {
-      setState(() => _manualMinutes = picked);
+      setState(() => _manualMinutesByStep[_index] = picked);
     }
   }
 
@@ -192,6 +273,8 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
+    final cs = context.colors;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final total = widget.steps.length;
     if (total == 0) return const SizedBox.shrink();
     final progress = (_index + 1) / total;
@@ -199,7 +282,11 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
     final prescribed = _current.durationMin;
     final mins = prescribed != null && prescribed > 0
         ? prescribed
-        : _manualMinutes;
+        : _manualMinutesByStep[_index];
+    final showFloatingTimer =
+        _timerStepIndex != null &&
+        _timerStepIndex != _index &&
+        (_timerRunning || _timerRemainingSeconds > 0);
 
     return SheetBody(
       icon: AppIcons.cook,
@@ -228,10 +315,62 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
                     value: val,
                     minHeight: 6,
                     backgroundColor: sweep.subtleFill,
-                    valueColor: AlwaysStoppedAnimation(context.colors.primary),
+                    valueColor: AlwaysStoppedAnimation(cs.primary),
                   ),
                 ),
               ),
+              if (showFloatingTimer) ...[
+                Gap.gapSm,
+                Material(
+                  color: cs.primaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    side: BorderSide(color: cs.primary.withValues(alpha: 0.25)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _goTo(_timerStepIndex!),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Gap.md,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            AppIcons.timer,
+                            size: 16,
+                            color: cs.onPrimaryContainer,
+                          ),
+                          const SizedBox(width: Gap.xs),
+                          Expanded(
+                            child: Text(
+                              isVi
+                                  ? 'Bước ${_timerStepIndex! + 1} · ${_StepTimer.formatClock(_timerRemainingSeconds)}'
+                                  : 'Step ${_timerStepIndex! + 1} · ${_StepTimer.formatClock(_timerRemainingSeconds)}',
+                              style: AppTypography.tabular(
+                                context.text.labelMedium?.copyWith(
+                                  letterSpacing: 0,
+                                  color: cs.onPrimaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            isVi ? 'Xem →' : 'View →',
+                            style: context.text.labelSmall?.copyWith(
+                              letterSpacing: 0,
+                              color: cs.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               Gap.gapMd,
               AnimatedSwitcher(
                 duration: AppMotion.resolve(context, context.motion.fast),
@@ -299,11 +438,19 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
                   if (mins != null)
                     _StepTimer(
                       minutes: mins,
+                      remainingSeconds: _timerStepIndex == _index
+                          ? _timerRemainingSeconds
+                          : mins * 60,
+                      totalSeconds: _timerStepIndex == _index &&
+                              _timerTotalSeconds > 0
+                          ? _timerTotalSeconds
+                          : mins * 60,
+                      running: _timerStepIndex == _index && _timerRunning,
+                      onToggle: () => _toggleTimerForCurrent(mins),
+                      onReset: () => _resetTimerForCurrent(mins),
+                      onAddOneMinute: () => _addOneMinuteForCurrent(mins),
                       onClearManual: prescribed == null || prescribed <= 0
-                          ? () {
-                              AppHaptics.selection();
-                              setState(() => _manualMinutes = null);
-                            }
+                          ? _clearManualForCurrent
                           : null,
                     )
                   else
@@ -311,7 +458,7 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
                       suggestedMinutes: _extractSuggestedMinutes(_current.text),
                       onPickMinutes: (minutes) {
                         AppHaptics.selection();
-                        setState(() => _manualMinutes = minutes);
+                        setState(() => _manualMinutesByStep[_index] = minutes);
                       },
                       onCustomTap: () => _pickCustomMinutes(
                         context,
@@ -518,75 +665,38 @@ class _TimerPresetPill extends StatelessWidget {
   }
 }
 
-class _StepTimer extends StatefulWidget {
-  const _StepTimer({required this.minutes, this.onClearManual});
+class _StepTimer extends StatelessWidget {
+  const _StepTimer({
+    required this.minutes,
+    required this.remainingSeconds,
+    required this.totalSeconds,
+    required this.running,
+    required this.onToggle,
+    required this.onReset,
+    required this.onAddOneMinute,
+    this.onClearManual,
+  });
+
   final int minutes;
+  final int remainingSeconds;
+  final int totalSeconds;
+  final bool running;
+  final VoidCallback onToggle;
+  final VoidCallback onReset;
+  final VoidCallback onAddOneMinute;
   final VoidCallback? onClearManual;
-  @override
-  State<_StepTimer> createState() => _StepTimerState();
-}
-
-class _StepTimerState extends State<_StepTimer> {
-  Timer? _timer;
-  late int _remainingSeconds;
-  bool _running = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncTimerToStep();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _syncTimerToStep() {
-    _timer?.cancel();
-    _running = false;
-    _remainingSeconds = widget.minutes * 60;
-  }
-
-  void _toggleTimer() {
-    AppHaptics.selection();
-    if (_running) {
-      _timer?.cancel();
-      setState(() => _running = false);
-      return;
-    }
-    if (_remainingSeconds == 0) {
-      _syncTimerToStep();
-    }
-    setState(() => _running = true);
-    final startSeconds = _remainingSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      if (t.tick >= startSeconds) {
-        t.cancel();
-        AppHaptics.success();
-        setState(() {
-          _remainingSeconds = 0;
-          _running = false;
-        });
-      } else {
-        setState(() => _remainingSeconds = startSeconds - t.tick);
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final rem = _remainingSeconds;
-    final total = widget.minutes * 60;
+    final rem = remainingSeconds;
+    final total = totalSeconds > 0 ? totalSeconds : minutes * 60;
     final done = rem == 0;
     final sweep = context.sweep;
     final cs = context.colors;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final progress = total == 0 ? 0.0 : (rem / total).clamp(0.0, 1.0);
+
     return Container(
       decoration: BoxDecoration(
         color: done
@@ -606,16 +716,40 @@ class _StepTimerState extends State<_StepTimer> {
           children: [
             Row(
               children: [
+                SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 3.5,
+                        backgroundColor: cs.primary.withValues(alpha: 0.14),
+                        valueColor: AlwaysStoppedAnimation(
+                          done ? sweep.successFg : cs.primary,
+                        ),
+                      ),
+                      Icon(
+                        done ? AppIcons.check : AppIcons.timer,
+                        size: 17,
+                        color: done ? sweep.successFg : cs.primary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Gap.sm + 2),
                 Expanded(
                   child: Semantics(
                     liveRegion: done,
                     child: Text(
-                      done ? l10n.dishTimerDone : _formatClock(rem),
+                      done ? l10n.dishTimerDone : formatClock(rem),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
                       style: AppTypography.tabular(
                         context.text.headlineMedium?.copyWith(
-                          color: done
-                              ? sweep.successFg
-                              : context.colors.onSurface,
+                          color: done ? sweep.successFg : cs.onSurface,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -624,53 +758,75 @@ class _StepTimerState extends State<_StepTimer> {
                 ),
                 IconButton(
                   tooltip: l10n.restartTimer,
+                  visualDensity: VisualDensity.compact,
                   icon: const ExcludeSemantics(
                     child: Icon(Icons.replay_rounded),
                   ),
-                  onPressed: _running || rem != total
-                      ? () {
-                          AppHaptics.selection();
-                          setState(_syncTimerToStep);
-                        }
-                      : null,
+                  onPressed: running || rem != total ? onReset : null,
                 ),
-                if (widget.onClearManual != null)
+                if (onClearManual != null)
                   IconButton(
                     tooltip: l10n.timerChoose,
+                    visualDensity: VisualDensity.compact,
                     icon: const ExcludeSemantics(
                       child: Icon(AppIcons.close, size: 18),
                     ),
-                    onPressed: widget.onClearManual,
+                    onPressed: onClearManual,
                   ),
               ],
             ),
             Gap.gapSm,
-            ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: rem / total,
-                minHeight: Gap.xs,
-                borderRadius: Radii.brSm,
-              ),
-            ),
-            Gap.gapSm,
-            FilledButton(
-              onPressed: _toggleTimer,
-              style: FilledButton.styleFrom(
-                backgroundColor: _running ? cs.surfaceContainerLowest : cs.primary,
-                foregroundColor: _running ? cs.primary : cs.onPrimary,
-                side: _running ? BorderSide(color: cs.primary) : null,
-                elevation: 0,
-                minimumSize: const Size(0, 44),
-                shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
-              ),
-              child: Text(
-                _running
-                    ? l10n.dishTimerPause
-                    : rem < total && rem > 0
-                    ? l10n.dishTimerResume
-                    : l10n.dishTimerStart(widget.minutes),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onToggle,
+                    style: FilledButton.styleFrom(
+                      backgroundColor:
+                          running ? cs.surfaceContainerLowest : cs.primary,
+                      foregroundColor: running ? cs.primary : cs.onPrimary,
+                      side: running ? BorderSide(color: cs.primary) : null,
+                      elevation: 0,
+                      minimumSize: const Size(0, 44),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: Radii.brMd,
+                      ),
+                    ),
+                    child: Text(
+                      running
+                          ? l10n.dishTimerPause
+                          : rem < total && rem > 0
+                          ? l10n.dishTimerResume
+                          : l10n.dishTimerStart(minutes),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                if (running || (rem < total && rem > 0)) ...[
+                  const SizedBox(width: Gap.xs),
+                  OutlinedButton(
+                    onPressed: onAddOneMinute,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cs.primary,
+                      backgroundColor: cs.surfaceContainerLowest,
+                      side: BorderSide(color: cs.primary.withValues(alpha: 0.35)),
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: Radii.brMd,
+                      ),
+                    ),
+                    child: Text(
+                      isVi ? '+1 phút' : '+1m',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -678,7 +834,7 @@ class _StepTimerState extends State<_StepTimer> {
     );
   }
 
-  static String _formatClock(int totalSeconds) {
+  static String formatClock(int totalSeconds) {
     final m = totalSeconds ~/ 60;
     final s = totalSeconds % 60;
     final mm = m.toString().padLeft(2, '0');

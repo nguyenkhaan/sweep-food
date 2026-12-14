@@ -5,6 +5,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 
@@ -97,22 +98,14 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
                       width: kMinTapTarget,
                       height: kMinTapTarget,
                       child: Center(
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: catColors.bg,
-                            borderRadius: Radii.brMd,
-                          ),
-                          child: ExcludeSemantics(
-                            child: Icon(
-                              AppIcons.forCategory(
-                                first.category,
-                                fallbackName: first.name,
-                              ),
-                              size: 20,
-                              color: catColors.fg,
+                        child: ExcludeSemantics(
+                          child: DuotoneCategoryBadge(
+                            icon: AppIcons.forCategory(
+                              first.category,
+                              fallbackName: first.name,
                             ),
+                            bg: catColors.bg,
+                            fg: catColors.fg,
                           ),
                         ),
                       ),
@@ -187,19 +180,64 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
                 ),
               ),
             ),
-            if (_expanded)
-              Container(
-                color: cs.surface,
-                padding: const EdgeInsets.fromLTRB(
-                  Gap.sm,
-                  Gap.xs + 2,
-                  Gap.sm,
-                  Gap.xs,
-                ),
-                child: Column(
-                  children: [for (final lot in sortedLots) widget.lotBuilder(lot)],
-                ),
-              ),
+            AnimatedSize(
+              duration: AppMotion.resolve(context, context.motion.fast),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Container(
+                      color: cs.surface,
+                      padding: const EdgeInsets.fromLTRB(
+                        Gap.sm,
+                        Gap.xs + 2,
+                        Gap.sm,
+                        Gap.xs,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < sortedLots.length; i++) ...[
+                            if (i == 0 &&
+                                sortedLots.length > 1 &&
+                                (sortedLots[0].daysUntilExpiry ?? 999) >= 0)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 4,
+                                  bottom: 4,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: cs.primaryContainer,
+                                    borderRadius: BorderRadius.circular(
+                                      Radii.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    Localizations.localeOf(
+                                              context,
+                                            ).languageCode ==
+                                            'vi'
+                                        ? 'Dùng trước'
+                                        : 'Use first',
+                                    style: context.text.labelSmall?.copyWith(
+                                      letterSpacing: 0,
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            widget.lotBuilder(sortedLots[i]),
+                          ],
+                        ],
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       ),

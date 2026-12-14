@@ -12,6 +12,7 @@ import 'package:sweepfood/core/widgets/app_search_field.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_groups.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
@@ -49,7 +50,6 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final sweep = context.sweep;
     final cs = context.colors;
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final async = ref.watch(shoppingListControllerProvider);
@@ -434,10 +434,44 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           amounts: amounts,
         );
     if (context.mounted) {
-      AppSnack.show(
-        context,
-        ok ? context.l10n.cartTransferred : context.l10n.cartUpdateFailed,
-      );
+      if (!ok) {
+        AppSnack.show(context, context.l10n.cartUpdateFailed);
+      } else {
+        AppHaptics.success();
+        final messenger = ScaffoldMessenger.of(context);
+        final isVi = Localizations.localeOf(context).languageCode == 'vi';
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+              content: Row(
+                children: [
+                  AnimatedCheckmark(
+                    size: 20,
+                    color: context.colors.inversePrimary,
+                    strokeWidth: 2.4,
+                  ),
+                  const SizedBox(width: Gap.sm),
+                  Expanded(child: Text(context.l10n.cartTransferred)),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.colors.inversePrimary,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    onPressed: () {
+                      messenger.hideCurrentSnackBar();
+                      context.go(Routes.pantry);
+                    },
+                    child: Text(isVi ? 'Xem Kho' : 'Open Pantry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+      }
     }
   }
 
@@ -642,8 +676,8 @@ class _ShoppingProgressStrip extends StatelessWidget {
       detailText = l10n.shoppingRemainingLabel(remaining);
     } else {
       detailText = isVi
-          ? '$pickedCount món sẵn sàng chuyển vào kho'
-          : '$pickedCount ready to move to pantry';
+          ? '$pickedCount món chờ chuyển vào kho'
+          : '$pickedCount ready for pantry';
     }
 
     return Container(
@@ -680,14 +714,25 @@ class _ShoppingProgressStrip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      l10n.shoppingProgressLabel(bought, total),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.tabular(
-                        context.text.titleSmall?.copyWith(
-                          color: cs.onSurface,
-                          fontWeight: FontWeight.w700,
+                    AnimatedSwitcher(
+                      duration: AppMotion.resolve(context, context.motion.fast),
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: AlignmentDirectional.centerStart,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
+                      child: Text(
+                        l10n.shoppingProgressLabel(bought, total),
+                        key: ValueKey('$bought-$total'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.tabular(
+                          context.text.titleSmall?.copyWith(
+                            color: cs.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),

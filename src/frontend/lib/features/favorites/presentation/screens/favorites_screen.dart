@@ -274,7 +274,11 @@ class _FavoriteRecipeRow extends ConsumerWidget {
               ),
             ),
             IconButton(
-              icon: Icon(AppIcons.heart, size: 20, color: context.sweep.expired.fg),
+              icon: Icon(
+                Icons.favorite_rounded,
+                size: 22,
+                color: context.sweep.expired.fg,
+              ),
               tooltip: 'Bỏ lưu',
               onPressed: () async {
                 AppHaptics.selection();

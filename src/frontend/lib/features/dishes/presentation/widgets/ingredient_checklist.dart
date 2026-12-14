@@ -1,6 +1,7 @@
 import 'package:sweepfood/core/utils/formatters/ingredient_name.dart';
 import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
@@ -12,7 +13,7 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
-class IngredientChecklist extends StatelessWidget {
+class IngredientChecklist extends StatefulWidget {
   const IngredientChecklist({
     required this.ingredients,
     this.seasonings = const [],
@@ -29,7 +30,28 @@ class IngredientChecklist extends StatelessWidget {
   final List<CulinaryAdaptation> adaptations;
 
   @override
+  State<IngredientChecklist> createState() => _IngredientChecklistState();
+}
+
+class _IngredientChecklistState extends State<IngredientChecklist> {
+  final Set<String> _prepped = {};
+
+  void _togglePrep(String key) {
+    AppHaptics.selection();
+    setState(() {
+      if (!_prepped.remove(key)) {
+        _prepped.add(key);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ingredients = widget.ingredients;
+    final seasonings = widget.seasonings;
+    final availability = widget.availability;
+    final vegetarianConflict = widget.vegetarianConflict;
+    final adaptations = widget.adaptations;
     final items = availability?.items;
     final groups = [for (final _ in _Stock.values) <RecipeAvailabilityItem>[]];
     final herbs = <(String, String?, String?, _Stock?)>[];
@@ -63,6 +85,7 @@ class IngredientChecklist extends StatelessWidget {
       }
       for (final stock in _Stock.values) {
         for (final item in groups[stock.index]) {
+          final prepKey = item.id.isNotEmpty ? item.id : item.name;
           mainRows.add(
             _IngredientRow(
               name: item.name,
@@ -70,6 +93,8 @@ class IngredientChecklist extends StatelessWidget {
               stock: stock,
               detail: _stockDetail(context, item, stock),
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
+              prepped: _prepped.contains(prepKey),
+              onTogglePrep: () => _togglePrep(prepKey),
             ),
           );
         }
@@ -80,12 +105,15 @@ class IngredientChecklist extends StatelessWidget {
         if (isAromaticHerb(item.name)) {
           herbs.add((item.name, amount, null, _Stock.unloaded));
         } else {
+          final prepKey = item.recipeIngredientId ?? item.name;
           mainRows.add(
             _IngredientRow(
               name: item.name,
               amount: amount,
               stock: _Stock.unloaded,
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
+              prepped: _prepped.contains(prepKey),
+              onTogglePrep: () => _togglePrep(prepKey),
             ),
           );
         }
@@ -282,6 +310,8 @@ class _IngredientRow extends StatelessWidget {
     this.detail,
     this.stock = _Stock.unknown,
     this.adaptationBadge,
+    this.prepped = false,
+    this.onTogglePrep,
   });
 
   final String name;
@@ -289,6 +319,8 @@ class _IngredientRow extends StatelessWidget {
   final String? detail;
   final _Stock stock;
   final String? adaptationBadge;
+  final bool prepped;
+  final VoidCallback? onTogglePrep;
 
   @override
   Widget build(BuildContext context) {
@@ -300,54 +332,68 @@ class _IngredientRow extends StatelessWidget {
       _Stock.unknown => (AppIcons.info, sweep.textSecondary),
       _Stock.unloaded => (AppIcons.circle, sweep.textTertiary),
     };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-      child: Row(
-        children: [
-          Icon(icon, size: Gap.lg, color: color),
-          Gap.gapSm,
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _IngredientName(name),
-                if (adaptationBadge != null) ...[
-                  const SizedBox(height: 3),
-                  _AdaptationMicroBadge(label: adaptationBadge!),
-                ],
-              ],
-            ),
-          ),
-          Gap.gapXs,
-          Flexible(
-            flex: 2,
-            fit: FlexFit.tight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (amount != null)
-                  Text(
-                    amount!,
-                    textAlign: TextAlign.end,
-                    style: AppTypography.tabular(
-                      context.text.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+    return InkWell(
+      borderRadius: Radii.brSm,
+      onTap: onTogglePrep,
+      child: AnimatedOpacity(
+        duration: AppMotion.resolve(context, context.motion.fast),
+        opacity: prepped ? 0.52 : 1.0,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+          child: Row(
+            children: [
+              Icon(
+                prepped ? AppIcons.checkCircle : icon,
+                size: Gap.lg,
+                color: prepped ? context.colors.primary : color,
+              ),
+              Gap.gapSm,
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _IngredientName(name, secondary: prepped),
+                    if (adaptationBadge != null) ...[
+                      const SizedBox(height: 3),
+                      _AdaptationMicroBadge(label: adaptationBadge!),
+                    ],
+                  ],
+                ),
+              ),
+              Gap.gapXs,
+              Flexible(
+                flex: 2,
+                fit: FlexFit.tight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (amount != null)
+                      Text(
+                        amount!,
+                        textAlign: TextAlign.end,
+                        style: AppTypography.tabular(
+                          context.text.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            decoration:
+                                prepped ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (detail != null)
-                  Text(
-                    detail!,
-                    textAlign: TextAlign.end,
-                    style: AppTypography.tabular(
-                      context.text.bodySmall?.copyWith(color: color),
-                    ),
-                  ),
-              ],
-            ),
+                    if (detail != null)
+                      Text(
+                        detail!,
+                        textAlign: TextAlign.end,
+                        style: AppTypography.tabular(
+                          context.text.bodySmall?.copyWith(color: color),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

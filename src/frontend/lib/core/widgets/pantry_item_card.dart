@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
 import 'package:sweepfood/core/widgets/freshness_bar.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -299,11 +300,11 @@ class _CategorySelectTile extends StatelessWidget {
                 size: 19,
                 color: sweep.textSecondary,
               )
-            : Icon(
-                icon,
+            : DuotoneCategoryBadge(
                 key: const ValueKey('cat-icon'),
-                size: 20,
-                color: fg,
+                icon: icon,
+                bg: bg,
+                fg: fg,
               ),
       ),
     );

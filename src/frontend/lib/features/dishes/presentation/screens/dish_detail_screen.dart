@@ -11,6 +11,7 @@ import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
@@ -189,10 +190,16 @@ class _DishDetailBody extends ConsumerWidget {
                   ),
                   const SizedBox(width: Gap.xs),
                   _FloatingHeroButton(
-                    icon: AppIcons.heart,
+                    icon: isFav ? Icons.favorite_rounded : AppIcons.heart,
+                    iconWidget: FavoriteHeartBurst(
+                      isFavorite: isFav,
+                      size: 19,
+                      activeColor: sweep.ctaWarm,
+                      inactiveColor: sweep.onHeroSurface,
+                    ),
                     iconColor: isFav ? sweep.ctaWarm : sweep.onHeroSurface,
                     active: isFav,
-                    bounceOnTap: true,
+                    bounceOnTap: false,
                     tooltip: isFav ? 'Bỏ thích' : 'Yêu thích',
                     onPressed: () {
                       AppHaptics.light();
@@ -404,12 +411,14 @@ class _FloatingHeroButton extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.iconWidget,
     this.iconColor,
     this.active = false,
     this.bounceOnTap = false,
   });
 
   final IconData icon;
+  final Widget? iconWidget;
   final String tooltip;
   final VoidCallback onPressed;
   final Color? iconColor;
@@ -490,11 +499,12 @@ class _FloatingHeroButtonState extends State<_FloatingHeroButton>
                 scale: _bounceCtrl.isAnimating ? _scaleAnim.value : 1.0,
                 child: child,
               ),
-              child: Icon(
-                widget.icon,
-                size: 19,
-                color: widget.iconColor ?? sweep.onHeroSurface,
-              ),
+              child: widget.iconWidget ??
+                  Icon(
+                    widget.icon,
+                    size: 19,
+                    color: widget.iconColor ?? sweep.onHeroSurface,
+                  ),
             ),
           ),
         ),

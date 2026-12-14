@@ -16,6 +16,7 @@ import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_s
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/add_ingredient_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/storage_tier_grid.dart';
 import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -307,7 +308,7 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _StorageTierGrid(
+                      StorageTierGrid(
                         selected: draft.storageTier,
                         onSelected: _ctrl.setTier,
                       ),
@@ -424,93 +425,6 @@ class _FormSectionCard extends StatelessWidget {
           child,
         ],
       ),
-    );
-  }
-}
-
-class _StorageTierGrid extends StatelessWidget {
-  const _StorageTierGrid({required this.selected, required this.onSelected});
-
-  final StorageTier selected;
-  final ValueChanged<StorageTier> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final cs = context.colors;
-    final sweep = context.sweep;
-    const tiers = StorageTier.values;
-
-    Widget buildTile(StorageTier tier) {
-      final active = tier == selected;
-      return Expanded(
-        child: Material(
-          color: active ? cs.primaryContainer : cs.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: Radii.brMd,
-            side: BorderSide(color: active ? cs.primary : sweep.hairline),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              AppHaptics.selection();
-              onSelected(tier);
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: kMinTapTarget),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Gap.sm,
-                  vertical: Gap.xs,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      active ? AppIcons.check : AppIcons.forTier(tier),
-                      size: 16,
-                      color: active ? cs.primary : sweep.textSecondary,
-                    ),
-                    const SizedBox(width: Gap.xs),
-                    Flexible(
-                      child: Text(
-                        tier.shortLabel(l10n),
-                        textAlign: TextAlign.center,
-                        style: context.text.labelMedium?.copyWith(
-                          color: active ? cs.primary : cs.onSurface,
-                          fontWeight: active
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            buildTile(tiers[0]),
-            const SizedBox(width: Gap.xs),
-            buildTile(tiers[1]),
-          ],
-        ),
-        const SizedBox(height: Gap.xs),
-        Row(
-          children: [
-            buildTile(tiers[2]),
-            const SizedBox(width: Gap.xs),
-            buildTile(tiers[3]),
-          ],
-        ),
-      ],
     );
   }
 }

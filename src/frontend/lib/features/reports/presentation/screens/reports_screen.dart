@@ -37,24 +37,13 @@ class ReportsScreen extends ConsumerWidget {
             AppPageHeader(
               showBack: true,
               title: l10n.reportsTitle,
-              actions: [
-                Material(
-                  color: cs.surfaceContainerLowest,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                    side: BorderSide(color: sweep.hairline),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: PeriodSelector(
-                    value: period,
-                    foregroundColor: cs.onSurface,
-                    onChanged: (p) {
-                      AppHaptics.selection();
-                      ref.read(reportPeriodControllerProvider.notifier).set(p);
-                    },
-                  ),
-                ),
-              ],
+              bottom: PeriodSelector(
+                value: period,
+                onChanged: (p) {
+                  AppHaptics.selection();
+                  ref.read(reportPeriodControllerProvider.notifier).set(p);
+                },
+              ),
             ),
             Expanded(
               child: AsyncValueWidget<WasteReductionSummary>(
@@ -248,8 +237,72 @@ class _SavedMassSummaryCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (summary.wasteAvoidedKg >= 0.1 || summary.dishesCooked > 0) ...[
+              const SizedBox(height: Gap.sm),
+              Wrap(
+                spacing: Gap.xs,
+                runSpacing: Gap.xs,
+                children: [
+                  if (summary.wasteAvoidedKg >= 0.1)
+                    _ImpactBadge(
+                      icon: AppIcons.utensils,
+                      label: Localizations.localeOf(context).languageCode == 'vi'
+                          ? '≈ ${(summary.wasteAvoidedKg / 0.35).round().clamp(1, 999)} bữa cơm nhà'
+                          : '≈ ${(summary.wasteAvoidedKg / 0.35).round().clamp(1, 999)} home meals',
+                    ),
+                  if (summary.dishesCooked > 0)
+                    _ImpactBadge(
+                      icon: AppIcons.cook,
+                      label: Localizations.localeOf(context).languageCode == 'vi'
+                          ? '${summary.dishesCooked} món đã nấu'
+                          : '${summary.dishesCooked} dishes cooked',
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ImpactBadge extends StatelessWidget {
+  const _ImpactBadge({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: cs.primary.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Icon(icon, size: 13, color: cs.onPrimaryContainer),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.tabular(
+                context.text.labelSmall?.copyWith(
+                  letterSpacing: 0,
+                  color: cs.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

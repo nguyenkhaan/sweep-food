@@ -3,27 +3,29 @@
 // Design: LabelReview.dc.html
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
-import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
-import 'package:sweepfood/core/widgets/app_dialog.dart';
+import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/confidence_field.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/option_picker_field.dart';
+import 'package:sweepfood/features/catalog/domain/entities/ingredient.dart';
+import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/label_review_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/scan_source_photo_card.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/storage_tier_grid.dart';
 import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
-import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 /// I-03 — Kiểm tra & chỉnh sửa thông tin bóc tách từ tem nhãn OCR.
 class LabelReviewScreen extends ConsumerWidget {
@@ -118,37 +120,9 @@ class LabelReviewScreen extends ConsumerWidget {
                     ),
                   ),
                   Gap.gapXs,
-                  Wrap(
-                    spacing: Gap.xs,
-                    runSpacing: Gap.xs,
-                    children: StorageTier.values.map((tier) {
-                      final selected = draft.storageTier == tier;
-                      return ChoiceChip(
-                        label: Text(tier.label(l10n)),
-                        selected: selected,
-                        showCheckmark: false,
-                        selectedColor: context.colors.primaryContainer,
-                        backgroundColor: context.colors.surfaceContainerLowest,
-                        side: BorderSide(
-                          color: selected
-                              ? context.colors.primary
-                              : sweep.hairline,
-                        ),
-                        labelStyle: context.text.labelSmall?.copyWith(
-                          letterSpacing: 0,
-                          color: selected
-                              ? context.colors.onPrimaryContainer
-                              : sweep.textSecondary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                        shape: const StadiumBorder(),
-                        onSelected: (_) {
-                          AppHaptics.selection();
-                          controller.setStorageTier(tier);
-                        },
-                      );
-                    }).toList(),
+                  StorageTierGrid(
+                    selected: draft.storageTier,
+                    onSelected: controller.setStorageTier,
                   ),
                   Gap.gapMd,
                   ConfidenceField(
@@ -214,17 +188,119 @@ class LabelReviewScreen extends ConsumerWidget {
     String initial,
     LabelReviewController controller,
   ) async {
-    final result = await _promptText(
+    final l10n = context.l10n;
+    final nameController = TextEditingController(text: initial);
+    var query = initial;
+    Ingredient? selectedIngredient;
+
+    await showAppBottomSheet<void>(
       context,
-      title: context.l10n.pantryFieldName,
-      initial: initial,
-      hint: context.l10n.reviewNameHint,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => SheetBody(
+          icon: AppIcons.edit,
+          title: l10n.pantryFieldName,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetGroupCard(
+                  padding: const EdgeInsets.all(Gap.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: nameController,
+                        autofocus: true,
+                        onChanged: (value) => setState(() {
+                          query = value;
+                          selectedIngredient = null;
+                        }),
+                        decoration: InputDecoration(
+                          labelText: l10n.pantryFieldName,
+                          hintText: l10n.reviewNameHint,
+                        ),
+                      ),
+                      const SizedBox(height: Gap.xs),
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final results = ref.watch(
+                            ingredientSearchProvider(query),
+                          );
+                          return results.maybeWhen(
+                            data: (items) {
+                              if (items.isEmpty) return const SizedBox.shrink();
+                              return LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final maxLabelWidth =
+                                      (constraints.maxWidth - 40).clamp(
+                                        80.0,
+                                        double.infinity,
+                                      );
+                                  return Wrap(
+                                    spacing: Gap.xs,
+                                    runSpacing: Gap.xxs,
+                                    children: [
+                                      for (final ingredient in items.take(8))
+                                        ActionChip(
+                                          label: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth: maxLabelWidth,
+                                            ),
+                                            child: Text(
+                                              ingredient.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          onPressed: () => setState(() {
+                                            selectedIngredient = ingredient;
+                                            nameController.text =
+                                                ingredient.name;
+                                            query = ingredient.name;
+                                          }),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                            orElse: () => const SizedBox.shrink(),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                Gap.gapMd,
+                SheetWarmButton(
+                  label: l10n.commonSave,
+                  onPressed: () async {
+                    final text = nameController.text.trim();
+                    if (selectedIngredient != null) {
+                      controller.selectCatalogIngredient(
+                        name: selectedIngredient!.name,
+                        ingredientId: selectedIngredient!.id,
+                        category: selectedIngredient!.category,
+                      );
+                      ctx.pop();
+                      return;
+                    }
+                    if (text.isNotEmpty) {
+                      controller.setName(text);
+                      ctx.pop();
+                      await controller.rematchName();
+                      return;
+                    }
+                    ctx.pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
-    if (result != null && result.isNotEmpty) {
-      controller.setName(result);
-      // Give the smart parser another go at the new name.
-      await controller.rematchName();
-    }
   }
 
   Future<void> _editQuantity(
@@ -238,8 +314,8 @@ class LabelReviewScreen extends ConsumerWidget {
     var selectedUnit = draft.unit;
     final l10n = context.l10n;
 
-    await showDialog<void>(
-      context: context,
+    await showAppBottomSheet<void>(
+      context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final parsedQty =
@@ -250,84 +326,86 @@ class LabelReviewScreen extends ConsumerWidget {
             unit: selectedUnit,
             ingredientName: draft.name,
           );
-          return AppDialog(
+          return SheetBody(
+            icon: AppIcons.scale,
             title: l10n.reviewNetWeight,
-            tone: AppDialogTone.primary,
-            cancelLabel: l10n.commonCancel,
-            confirmLabel: l10n.commonSave,
-            onCancel: () => ctx.pop(),
-            onConfirm: () {
-              final qty = double.tryParse(
-                qtyController.text.trim().replaceAll(',', '.'),
-              );
-              if (qty != null && qty > 0) {
-                controller.setQuantity(qty);
-                controller.setUnit(selectedUnit);
-              }
-              ctx.pop();
-            },
-            content: Column(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: qtyController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.pantryStatQuantity,
+                SheetGroupCard(
+                  padding: const EdgeInsets.all(Gap.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              controller: qtyController,
+                              autofocus: true,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.,]'),
+                                ),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                labelText: l10n.pantryStatQuantity,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: Gap.sm),
+                          Expanded(
+                            flex: 3,
+                            child: AppPickerField(
+                              labelText: l10n.reviewUnit,
+                              valueText: selectedUnit.label,
+                              onTap: () async {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                final picked = await showUnitPickerSheet(
+                                  ctx,
+                                  current: selectedUnit,
+                                  title: l10n.reviewUnit,
+                                );
+                                if (picked != null) {
+                                  setState(() => selectedUnit = picked);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (conversionPreview != null) ...[
+                        const SizedBox(height: Gap.xs),
+                        UnitConversionHint(text: conversionPreview),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: Gap.sm),
-                AppPickerField(
-                  labelText: l10n.reviewUnit,
-                  valueText: selectedUnit.label,
-                  onTap: () async {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    final picked = await showUnitPickerSheet(
-                      ctx,
-                      current: selectedUnit,
-                      title: l10n.reviewUnit,
+                Gap.gapMd,
+                SheetWarmButton(
+                  label: l10n.commonSave,
+                  onPressed: () {
+                    final qty = double.tryParse(
+                      qtyController.text.trim().replaceAll(',', '.'),
                     );
-                    if (picked != null) setState(() => selectedUnit = picked);
+                    if (qty != null && qty > 0) {
+                      controller.setQuantity(qty);
+                      controller.setUnit(selectedUnit);
+                    }
+                    ctx.pop();
                   },
                 ),
-                if (conversionPreview != null) ...[
-                  const SizedBox(height: Gap.xs),
-                  UnitConversionHint(text: conversionPreview),
-                ],
               ],
             ),
           );
         },
-      ),
-    );
-  }
-
-  Future<String?> _promptText(
-    BuildContext context, {
-    required String title,
-    required String initial,
-    required String hint,
-    bool number = false,
-  }) {
-    final textController = TextEditingController(text: initial);
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AppDialog(
-        title: title,
-        tone: AppDialogTone.primary,
-        cancelLabel: context.l10n.commonCancel,
-        confirmLabel: context.l10n.commonSave,
-        onCancel: () => ctx.pop(),
-        onConfirm: () => ctx.pop(textController.text.trim()),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          keyboardType: number ? TextInputType.number : null,
-          decoration: InputDecoration(hintText: hint),
-        ),
       ),
     );
   }
