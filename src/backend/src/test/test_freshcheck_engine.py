@@ -249,3 +249,64 @@ def test_hard_stop_wins_over_missing_axis_and_printed_expiry() -> None:
     assert result.blocked
     assert result.tier == "tier_4_spoiled"
     assert result.remaining_hours_max is None
+
+
+def test_frozen_mode_honors_freezer_guide_and_prep_note_without_48h_cap() -> None:
+    """Freezer acceptable tier keeps freezer scale and surfaces prep warning."""
+    from dataclasses import replace
+
+    kb = _knowledge_base()
+    prep_note = (
+        "Chỉ khi sơ chế phù hợp để đông từng loại; "
+        "không áp dụng mặc định cho rau quả sống bỏ thẳng vào ngăn đông."
+    )
+    archetype = replace(
+        kb.archetypes["LEAFY_VEG"],
+        preservation_protocols={
+            "prep": ["Giữ sản phẩm sạch."],
+            "bad": ["Không nếm thử"],
+            "household_storage": {
+                "FROZEN": f"2 tháng · {prep_note}",
+                "REFRIGERATED": "3 ngày",
+            },
+        },
+    )
+    ingredient = replace(kb.ingredients["rau_muong"], base_shelf_life_hours={})
+    kb = replace(
+        kb,
+        archetypes={archetype.archetype_id: archetype},
+        ingredients={ingredient.freshcheck_ingredient_id: ingredient},
+    )
+
+    acceptable = FreshCheckEngine().assess(
+        kb,
+        _request(storage_mode=StorageMode.FROZEN, answers={"appearance": "acceptable"}),
+    )
+    assert not acceptable.blocked
+    assert acceptable.tier == "tier_2_acceptable"
+    assert acceptable.remaining_days_max is not None
+    assert acceptable.remaining_days_max >= 45
+    assert prep_note in acceptable.storage_tips_vi
+
+    warning = FreshCheckEngine().assess(
+        kb,
+        _request(storage_mode=StorageMode.FROZEN, answers={"appearance": "warning"}),
+    )
+    assert not warning.blocked
+    assert warning.tier == "tier_3_warning"
+    assert warning.remaining_hours_max == 24.0
+
+
+def test_frozen_mode_ignores_mid_sentence_prose_and_disrecommended_items() -> None:
+    """Mid-sentence durations are never parsed; 'Không khuyến nghị' stays 0h."""
+    start = datetime(2026, 10, 16, 9, 0, tzinfo=UTC)
+    prose = {
+        "household_storage": {
+            "FROZEN": "Nếu chưa định dùng trong 2 ngày: gói kín và cấp đông sớm."
+        }
+    }
+    assert unchecked_expiry({}, prose, StorageMode.FROZEN, start) == start + timedelta(hours=72)
+    not_recommended = {
+        "household_storage": {"FROZEN": "Không khuyến nghị cho dạng thực phẩm này."}
+    }
+    assert unchecked_expiry({}, not_recommended, StorageMode.FROZEN, start) == start

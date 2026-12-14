@@ -18,6 +18,9 @@ _TIER_MAX_HOURS = {
     "tier_2_acceptable": 48.0,
     "tier_3_warning": 24.0,
 }
+_FROZEN_TIER_MAX_HOURS = {
+    "tier_3_warning": 24.0,
+}
 _GUIDE_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 _STORAGE_KEYS = {
     StorageMode.ROOM_TEMPERATURE: "room_temp_25_30c",
@@ -164,7 +167,7 @@ class FreshCheckEngine:
         if request.purchased_at is None:
             return _blocked_result(knowledge_base, request, "timing")
         storage_key = _STORAGE_KEYS[request.storage_mode]
-        hours, factor, claim = _storage_basis(
+        hours, factor, claim, storage_note = _storage_basis(
             ingredient.base_shelf_life_hours, archetype.preservation_protocols,
             request.storage_mode, request.purchased_at,
         )
@@ -176,6 +179,7 @@ class FreshCheckEngine:
             hours,
             factor,
             claim,
+            storage_note,
         )
 
     def _assess_sensory_state(
@@ -187,6 +191,7 @@ class FreshCheckEngine:
         shelf_life_hours: float,
         lower_factor: float,
         shelf_life_claim: str | None,
+        storage_note: str | None = None,
     ) -> FreshCheckAssessmentResult:
         score = 10.0
         reasons: list[str] = []
@@ -233,11 +238,14 @@ class FreshCheckEngine:
             ).total_seconds()
             / 3600,
         )
+        prep_tips = _protocol_tips(archetype, "prep")
+        if storage_note and storage_note not in prep_tips:
+            prep_tips = (storage_note, *prep_tips)
         if shelf_life_hours == 0:
             return _numeric_result(
                 knowledge_base, request, archetype.archetype_id, storage_key, tier, score,
                 _exact_window(0), (*reasons, "Không nên bảo quản thực phẩm ở ngăn đã chọn."),
-                _protocol_tips(archetype, "prep"), claims,
+                prep_tips, claims,
             )
         remaining_hours = shelf_life_hours - elapsed_hours
         if remaining_hours <= 0:
@@ -250,11 +258,16 @@ class FreshCheckEngine:
                 tier,
                 score,
                 tuple(reasons),
-                _protocol_tips(archetype, "prep"),
+                prep_tips,
                 claims,
             )
         maximum_hours = remaining_hours * score / 10
-        maximum_hours = min(maximum_hours, _TIER_MAX_HOURS.get(tier, maximum_hours))
+        tier_caps = (
+            _FROZEN_TIER_MAX_HOURS
+            if request.storage_mode is StorageMode.FROZEN
+            else _TIER_MAX_HOURS
+        )
+        maximum_hours = min(maximum_hours, tier_caps.get(tier, maximum_hours))
         if tier == "tier_3_warning":
             reasons.append(
                 "Có dấu hiệu cảnh báo về chất lượng; kiểm tra kỹ trước khi sử dụng."
@@ -268,7 +281,7 @@ class FreshCheckEngine:
             score,
             _HourWindow(maximum_hours * lower_factor, maximum_hours),
             tuple(reasons),
-            _protocol_tips(archetype, "prep"),
+            prep_tips,
             claims,
         )
 
@@ -372,24 +385,37 @@ def _blocked_result(
 
 _INTERVAL = re.compile(r"P([1-9]\d*)([DWMY])")
 _PLAIN_DURATION = re.compile(r"([1-9]\d*)(?:[–-][1-9]\d*)? (giờ|ngày|tuần|tháng|năm)")
+_LEADING_FROZEN_DURATION = re.compile(
+    r"^([1-9]\d*)(?:[–-][1-9]\d*)? (giờ|ngày|tuần|tháng|năm)(?:\s*[·,]\s*(.+))?$"
+)
 _TIME_UNITS = {"giờ": "H", "ngày": "D", "tuần": "W", "tháng": "M", "năm": "Y"}
 
 
 def _storage_basis(
     base_hours: JsonRecord, protocols: JsonRecord, mode: StorageMode, start: datetime,
-) -> tuple[float, float, str | None]:
-    """Maximum hours, lower-bound factor, evidence. Never borrow another compartment's duration."""
+) -> tuple[float, float, str | None, str | None]:
+    """Maximum hours, lower-bound factor, evidence, and optional prep note."""
     guide = protocols.get("household_storage")
     if isinstance(guide, Mapping):
         description = guide.get(mode.value)
         shelf = guide.get("DRY_SHELF") if mode is StorageMode.ROOM_TEMPERATURE else description
         if isinstance(shelf, str) and shelf.startswith(("Không cất trên kệ", "Không khuyến nghị")):
-            return 0.0, 1.0, None
+            return 0.0, 1.0, None, None
         interval = guide.get(f"remind_{mode.value}")
         match = _INTERVAL.fullmatch(interval) if isinstance(interval, str) else None
+        note: str | None = None
         if match is None and isinstance(description, str):
-            # Only unconditional, standalone durations; never extract times from prose.
+            # Standalone durations apply to all modes; freezer guides with a leading
+            # duration plus a prep qualifier (e.g. "2 tháng · Chỉ khi sơ chế...")
+            # honor the freezer shelf life while surfacing the prep warning.
             match = _PLAIN_DURATION.fullmatch(description)
+            if match is None and mode is StorageMode.FROZEN:
+                leading = _LEADING_FROZEN_DURATION.match(description.strip())
+                if leading is not None:
+                    match = leading
+                    raw_note = leading[3]
+                    if isinstance(raw_note, str) and raw_note.strip():
+                        note = raw_note.strip()
         if match is not None:
             n = int(match[1])
             unit = _TIME_UNITS.get(match[2], match[2])
@@ -397,15 +423,19 @@ def _storage_basis(
                 start = start.astimezone(_GUIDE_TIMEZONE)
                 year, month = divmod(start.year * 12 + start.month - 1 + n * (12 if unit == "Y" else 1), 12)
                 end = start.replace(year=year, month=month + 1, day=min(start.day, calendar.monthrange(year, month + 1)[1]))
-                return (end - start).total_seconds() / 3600, 1.0, None
-            return float(n * {"H": 1, "D": 24, "W": 168}[unit]), 1.0, None
+                return (end - start).total_seconds() / 3600, 1.0, None, note
+            return float(n * {"H": 1, "D": 24, "W": 168}[unit]), 1.0, None, note
     hours, claim = _shelf_life_value(base_hours.get(_STORAGE_KEYS[mode]))
-    return (hours, _LOWER_BOUND_FACTOR, claim) if hours is not None else (72.0, 1.0, None)
+    return (
+        (hours, _LOWER_BOUND_FACTOR, claim, None)
+        if hours is not None
+        else (72.0, 1.0, None, None)
+    )
 
 
 def unchecked_expiry(base_hours: JsonRecord, protocols: JsonRecord, mode: StorageMode, start: datetime) -> datetime:
     """Use the best-tier estimate without recording an unobserved assessment."""
-    hours, factor, _ = _storage_basis(base_hours, protocols, mode, start)
+    hours, factor, _, _ = _storage_basis(base_hours, protocols, mode, start)
     return start + timedelta(hours=round(hours * factor, 1))
 
 

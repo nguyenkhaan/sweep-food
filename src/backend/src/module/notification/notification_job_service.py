@@ -272,6 +272,8 @@ class ExpirationNotificationService:
             body=body,
             payload={
                 "batch_id": str(batch.id),
+                "batch_name": batch_name,
+                "days_remaining": days_remaining,
                 "notification_type": notification_type.value,
                 "expires_at": expires_at.isoformat(),
             },

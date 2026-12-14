@@ -37,7 +37,10 @@ INGREDIENT_PHOTO_PROMPT: Final[str] = (
     '- Do NOT split one ingredient into two entries (e.g. pork with skin is one "thịt heo"; multiple cucumbers are one "dưa chuột").\n'
     "- Do NOT guess contents of closed opaque containers, pots with lids, or unreadable bottles/jars; set has_opaque_containers to true if any are present.\n"
     "- Ignore cooked dishes, prepared salads/meals (including any vegetables, mushrooms, or herbs garnishing a cooked dish), water/soda/beer/juice bottles, cosmetics, toys, and all non-food objects.\n"
-    "Use common lowercase Vietnamese names without quantities. Supply quantity only when clearly countable with unit PIECE or PACK; otherwise both are null. Never estimate weight.\n"
+    "Use common lowercase Vietnamese names without quantities. For every visible item, provide a practical quantity and unit from PIECE, PACK, GRAM, KG, ML, LITER:\n"
+    "- Count clearly countable items (eggs, fruits, corn cobs, cartons, yogurt cups, packs, bottles) as integer PIECE or PACK (e.g., 6 PIECE for 6 eggs, 4 PACK for 4 yogurt cups).\n"
+    "- For loose/bulk produce, meat, fish, or leafy vegetables where piece count is unclear, give a conservative rough estimate in GRAM or KG (e.g., 300 GRAM for a bunch of greens or small tray of meat, 500 GRAM for a bag of tomatoes) or ML/LITER for visible liquids.\n"
+    "- Only leave quantity and unit null if the amount is genuinely impossible to judge because almost all of the item is hidden.\n"
     "Set confidence to HIGH, MEDIUM, or LOW. Note is a short Vietnamese description of location or packaging (max 60 chars) or null.\n"
     'Return only JSON: {"items": [{"name": "string", "quantity": null, "unit": null, "confidence": "HIGH|MEDIUM|LOW", "note": null}], "has_opaque_containers": false}.'
 )
@@ -59,10 +62,14 @@ CONFIDENCE_RANK: Final[dict[PhotoConfidence, int]] = {
 
 
 class PhotoUnit(str, Enum):
-    """Countable units recognized from a photo."""
+    """Countable or estimated units recognized from a photo."""
 
     PIECE = "PIECE"
     PACK = "PACK"
+    GRAM = "GRAM"
+    KG = "KG"
+    ML = "ML"
+    LITER = "LITER"
 
 
 @dataclass(frozen=True)
@@ -145,7 +152,12 @@ def parse_recognized_photo(payload: object) -> RecognizedPhoto:
             and isfinite(value)
             and value > 0
         ):
-            quantity = floor(value) if unit is PhotoUnit.PIECE else float(value)
+            if unit is PhotoUnit.PIECE:
+                quantity = floor(value)
+            elif unit in (PhotoUnit.GRAM, PhotoUnit.ML):
+                quantity = float(round(value))
+            else:
+                quantity = round(float(value), 2)
         if quantity is None or quantity <= 0:
             quantity, unit = None, None
         raw_note = raw.get("note")
