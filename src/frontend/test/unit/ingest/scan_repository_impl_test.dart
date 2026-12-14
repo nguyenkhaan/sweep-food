@@ -171,6 +171,7 @@ void main() {
               },
               {'name': 'Rau', 'quantity': null, 'unit': null},
               {'name': 'Thịt', 'quantity': 5, 'unit': 'KG'},
+              {'name': 'Hành', 'quantity': 2, 'unit': 'TON'},
             ],
           },
           'confidence': <String, dynamic>{},
@@ -183,7 +184,7 @@ void main() {
       expect(job.type, ScanType.fridge);
       expect(job.status, ScanStatus.completed);
       expect(job.sourcePath, '/tmp/fridge.jpg');
-      expect(job.items, hasLength(4));
+      expect(job.items, hasLength(5));
       expect(job.items[0].quantity, 6);
       expect(job.items[0].unit, MeasurementUnit.piece);
       expect(job.items[0].ingredientId, 'egg-id');
@@ -192,8 +193,11 @@ void main() {
       expect(job.items[1].unit, MeasurementUnit.pack);
       expect(job.items[2].quantity, 0);
       expect(job.items[2].isValid, isFalse);
-      expect(job.items[3].quantity, 0);
-      expect(job.items[3].isValid, isFalse);
+      expect(job.items[3].quantity, 5);
+      expect(job.items[3].unit, MeasurementUnit.kilogram);
+      expect(job.items[3].isValid, isTrue);
+      expect(job.items[4].quantity, 0);
+      expect(job.items[4].isValid, isFalse);
       verify(
         () => api.postMultipart(
           ApiPaths.extractionPhotoIngredients,

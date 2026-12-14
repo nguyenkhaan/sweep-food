@@ -5,7 +5,30 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
+
+/// Formats market-friendly quantities (e.g. `1695 g` -> `1,7 kg`) so shoppers
+/// aren't confronted with raw recipe-scaled gram weights at the market.
+String _marketQuantityLabel(ShoppingListItem item) {
+  if (item.unit == MeasurementUnit.gram && item.quantity >= 1000) {
+    final kg = item.quantity / 1000;
+    final rounded = (kg * 10).round() / 10;
+    final text = rounded == rounded.roundToDouble()
+        ? rounded.round().toString()
+        : rounded.toStringAsFixed(1).replaceAll('.', ',');
+    return '$text kg';
+  }
+  if (item.unit == MeasurementUnit.milliliter && item.quantity >= 1000) {
+    final l = item.quantity / 1000;
+    final rounded = (l * 10).round() / 10;
+    final text = rounded == rounded.roundToDouble()
+        ? rounded.round().toString()
+        : rounded.toStringAsFixed(1).replaceAll('.', ',');
+    return '$text L';
+  }
+  return item.quantityLabel;
+}
 
 /// One checkable line inside a grouped shopping category card (B-01).
 class ShoppingItemRow extends StatelessWidget {
@@ -35,14 +58,16 @@ class ShoppingItemRow extends StatelessWidget {
               AppHaptics.selection();
               onToggle!();
             },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Gap.md,
-          vertical: Gap.sm + 3,
-        ),
-        child: Row(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget + 8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.md,
+            vertical: Gap.sm + 2,
+          ),
+          child: Row(
           children: [
-            if (onToggle != null || item.checked) ...[
+            if (onToggle != null) ...[
               _Checkbox(checked: item.checked),
               const SizedBox(width: Gap.sm),
             ],
@@ -97,7 +122,7 @@ class ShoppingItemRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Radii.pill),
                 ),
                 child: Text(
-                  item.quantityLabel,
+                  _marketQuantityLabel(item),
                   style: AppTypography.tabular(
                     context.text.labelSmall?.copyWith(
                       letterSpacing: 0,
@@ -110,6 +135,7 @@ class ShoppingItemRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
 
@@ -191,8 +217,9 @@ class _HavePill extends StatelessWidget {
   }
 }
 
-/// Smooth left-to-right animated strike-through bar drawn over the text width
-/// so checking a shopping item feels tactile without abrupt text reflow.
+/// Smoothly animates color and native multi-line strikethrough so checked
+/// shopping items strike through every wrapped line cleanly (never cutting
+/// between two lines).
 class _AnimatedStrikeText extends StatelessWidget {
   const _AnimatedStrikeText({
     required this.text,
@@ -210,56 +237,25 @@ class _AnimatedStrikeText extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = AppMotion.resolve(
       context,
-      const Duration(milliseconds: 260),
+      const Duration(milliseconds: 220),
     );
     final curve = AppMotion.resolveCurve(context, Curves.easeOutCubic);
     final effectiveStyle = (baseStyle ?? const TextStyle()).copyWith(
       color: struck ? struckColor : baseStyle?.color,
+      decoration: struck ? TextDecoration.lineThrough : TextDecoration.none,
+      decorationColor: struckColor.withValues(alpha: 0.85),
+      decorationThickness: 1.6,
     );
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: struck ? 1.0 : 0.0),
+    return AnimatedDefaultTextStyle(
       duration: duration,
       curve: curve,
-      builder: (context, progress, child) => CustomPaint(
-        foregroundPainter: _StrikeThroughPainter(
-          progress: progress,
-          color: struckColor,
-        ),
-        child: child,
-      ),
-      child: AnimatedDefaultTextStyle(
-        duration: duration,
-        curve: curve,
-        style: effectiveStyle,
-        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+      style: effectiveStyle,
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
-}
-
-class _StrikeThroughPainter extends CustomPainter {
-  const _StrikeThroughPainter({required this.progress, required this.color});
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0.01) return;
-    final y = size.height * 0.54;
-    final endX = size.width * progress.clamp(0.0, 1.0);
-    canvas.drawLine(
-      Offset(0, y),
-      Offset(endX, y),
-      Paint()
-        ..color = color.withValues(alpha: 0.85)
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _StrikeThroughPainter old) =>
-      old.progress != progress || old.color != color;
 }

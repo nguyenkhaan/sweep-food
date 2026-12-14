@@ -47,11 +47,9 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               bottom: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: sweep.heroSurfaceElevated,
+                  color: cs.surfaceContainerLow,
                   borderRadius: Radii.brMd,
-                  border: Border.all(
-                    color: sweep.onHeroSurface.withValues(alpha: 0.14),
-                  ),
+                  border: Border.all(color: sweep.hairline),
                 ),
                 child: Row(
                   children: [
@@ -117,10 +115,11 @@ class _HeroSegTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = context.colors;
     final sweep = context.sweep;
     return Expanded(
       child: Material(
-        color: selected ? sweep.onHeroSurface : Colors.transparent,
+        color: selected ? cs.surfaceContainerLowest : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -128,16 +127,21 @@ class _HeroSegTab extends StatelessWidget {
             AppHaptics.selection();
             onTap();
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: context.text.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: selected ? sweep.heroSurface : sweep.onHeroMuted,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: context.text.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? cs.primary : sweep.textSecondary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -270,7 +274,11 @@ class _FavoriteRecipeRow extends ConsumerWidget {
               ),
             ),
             IconButton(
-              icon: Icon(AppIcons.heart, size: 20, color: context.sweep.expired.fg),
+              icon: Icon(
+                Icons.favorite_rounded,
+                size: 22,
+                color: context.sweep.expired.fg,
+              ),
               tooltip: 'Bỏ lưu',
               onPressed: () async {
                 AppHaptics.selection();

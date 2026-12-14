@@ -13,6 +13,7 @@ class PantryItemTile extends StatelessWidget {
     this.onTap,
     this.onMore,
     this.selected,
+    this.selectionMode = false,
     this.onSelectedChanged,
     super.key,
   });
@@ -21,6 +22,7 @@ class PantryItemTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onMore;
   final bool? selected;
+  final bool selectionMode;
   final ValueChanged<bool?>? onSelectedChanged;
 
   @override
@@ -37,6 +39,7 @@ class PantryItemTile extends StatelessWidget {
       referenceShelfLifeDays: item.referenceShelfLifeDays,
       leadingIcon: AppIcons.forCategory(item.category, fallbackName: item.name),
       selected: selected,
+      selectionMode: selectionMode,
       onSelectedChanged: onSelectedChanged,
       onTap: onTap,
       onMore: onMore,

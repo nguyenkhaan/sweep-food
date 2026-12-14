@@ -16,13 +16,13 @@ abstract final class BrandPalette {
   static const green200 = Color(0xFFB7E8CD);
   static const green100 = Color(0xFFE6F6EE);
 
-  // Culinary warm tomato-tangerine accent (Concept B CTA & badges — flat, crisp, no glow)
+  // Culinary warm tomato-tangerine accent (AA-verified >= 4.5:1)
   static const amber700 = Color(0xFF7C2D12);
   static const amber600 = Color(
-    0xFFD94F1A,
-  ); // primary CTA orange (AA with white)
-  static const amber500 = Color(0xFFE85D26);
-  static const amber400 = Color(0xFFF28C5C); // dark-mode culinary accent
+    0xFFC2410C,
+  ); // primary CTA orange (5.18:1 with white)
+  static const amber500 = Color(0xFFD94F1A);
+  static const amber400 = Color(0xFFF28C5C); // dark-mode culinary accent (7.7:1 with dark ink)
   static const amber100 = Color(0xFFFFF1EA);
 
   // Tertiary — brick terracotta (warnings / expired / negative)
@@ -261,15 +261,15 @@ class SweepColors extends ThemeExtension<SweepColors> {
     subtleFill: Color(0xFFEFECE3),
     surfaceWarm: Color(0xFFFFFEFA),
     textSecondary: Color(0xFF535852),
-    textTertiary: Color(0xFF676C65),
-    culinaryAccent: Color(0xFFD94F1A),
+    textTertiary: Color(0xFF61665F),
+    culinaryAccent: Color(0xFFC2410C),
     culinaryAccentBg: Color(0xFFFFF1EA),
     onCulinaryAccentBg: Color(0xFF7C2D12),
     heroSurface: Color(0xFF064E3B),
     heroSurfaceElevated: Color(0xFF0D634B),
     onHeroSurface: Color(0xFFFFFFFF),
     onHeroMuted: Color(0xFFB7E8CD),
-    ctaWarm: Color(0xFFE0551F),
+    ctaWarm: Color(0xFFC2410C),
     onCtaWarm: Color(0xFFFFFFFF),
     hangCord: Color(0xFFE2D7BE),
     successFg: Color(0xFF0B6E4F),
@@ -294,7 +294,7 @@ class SweepColors extends ThemeExtension<SweepColors> {
     subtleFill: Color(0xFF1C2721),
     surfaceWarm: Color(0xFF16201B),
     textSecondary: Color(0xFFB4BEB6),
-    textTertiary: Color(0xFF8D9890),
+    textTertiary: Color(0xFF98A49B),
     culinaryAccent: Color(0xFFF28C5C),
     culinaryAccentBg: Color(0xFF352116),
     onCulinaryAccentBg: Color(0xFFFAC6AC),
@@ -302,8 +302,8 @@ class SweepColors extends ThemeExtension<SweepColors> {
     heroSurfaceElevated: Color(0xFF0C523E),
     onHeroSurface: Color(0xFFF3F8F5),
     onHeroMuted: Color(0xFFA2DFC0),
-    ctaWarm: Color(0xFFE8632B),
-    onCtaWarm: Color(0xFFFFFFFF),
+    ctaWarm: Color(0xFFF28C5C),
+    onCtaWarm: Color(0xFF1F0C04),
     hangCord: Color(0xFFC8BE9F),
     successFg: Color(0xFF6CD4A1),
     successBg: Color(0xFF153224),

@@ -1,22 +1,22 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
 import 'package:sweepfood/core/widgets/freshness_bar.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
-/// Format 1 — Pantry Ticket list card (K-01).
+/// Unified flat Material 3 Pantry item card (used across Home & Pantry).
 ///
-/// Features a left urgency bar, tappable category icon that flips into an
-/// emerald checkmark for multi-select (removing permanent checkbox clutter),
-/// clean inline quantity + storage metadata with integrated freshness progress,
-/// and a right-aligned countdown stub separated by a dashed ticket hairline.
+/// Flat 1px hairline surface (`Radii.brLg` 16dp) with zero side-stripe borders,
+/// zero dashed ticket stubs, zero drop shadows, and zero `IntrinsicHeight`.
+/// Only renders an expiry badge when an expiry date is present so shelf-stable
+/// items stay calm and scannable.
 class PantryItemCard extends StatelessWidget {
   const PantryItemCard({
     required this.name,
@@ -27,6 +27,7 @@ class PantryItemCard extends StatelessWidget {
     this.referenceShelfLifeDays,
     this.leadingIcon = AppIcons.leaf,
     this.selected,
+    this.selectionMode = false,
     this.onSelectedChanged,
     this.onTap,
     this.onMore,
@@ -44,6 +45,9 @@ class PantryItemCard extends StatelessWidget {
 
   /// When non-null, tapping the leading icon toggles multi-select state.
   final bool? selected;
+
+  /// When true, renders a clear checkbox indicator so selection is discoverable.
+  final bool selectionMode;
   final ValueChanged<bool?>? onSelectedChanged;
 
   final VoidCallback? onTap;
@@ -56,39 +60,34 @@ class PantryItemCard extends StatelessWidget {
     final cs = context.colors;
     final l10n = context.l10n;
     final level = Expiry.levelFromDays(daysUntilExpiry);
+    final expColors = sweep.expiry(level);
     final isSelected = selected ?? false;
-    final inlineExpiry =
-        MediaQuery.textScalerOf(context).scale(14) > 17 ||
-        MediaQuery.sizeOf(context).width < 360;
+    final selectable = selected != null && onSelectedChanged != null;
     final catColors = sweep.categoryForLabel(
       category ?? '',
       fallbackName: name,
     );
-
-    final urgencyColor = switch (level) {
-      ExpiryLevel.expired => sweep.expired.fg,
-      ExpiryLevel.critical => sweep.ctaWarm,
-      ExpiryLevel.soon => sweep.soon.fg,
-      ExpiryLevel.ok => cs.primary,
-    };
+    final stackExpiryBelow =
+        MediaQuery.textScalerOf(context).scale(14) > 18 ||
+        MediaQuery.sizeOf(context).width < 340;
 
     final bgColor = isSelected
         ? Color.alphaBlend(
-            cs.primaryContainer.withValues(alpha: 0.42),
+            cs.primaryContainer.withValues(alpha: 0.45),
             cs.surfaceContainerLowest,
           )
         : cs.surfaceContainerLowest;
-
     final borderColor = isSelected ? cs.primary : sweep.hairline;
-
-    final selectable = selected != null && onSelectedChanged != null;
 
     return TactileCard(
       color: bgColor,
       borderColor: borderColor,
       borderWidth: isSelected ? 1.5 : 1,
-      padding: EdgeInsets.zero,
-      boxShadow: Shadows.e1,
+      borderRadius: Radii.brLg,
+      padding: EdgeInsets.symmetric(
+        horizontal: Gap.md - 2,
+        vertical: compact ? Gap.sm : Gap.sm + 2,
+      ),
       onTap: onTap,
       onLongPress: !selectable
           ? null
@@ -96,120 +95,147 @@ class PantryItemCard extends StatelessWidget {
               AppHaptics.medium();
               onSelectedChanged!(!isSelected);
             },
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Left urgency accent stripe
-            Container(
-              width: 4,
-              margin: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: isSelected ? cs.primary : urgencyColor,
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(4),
-                ),
-              ),
-            ),
-
-            // 2. Main body: tappable category icon + title/meta/bar
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  Gap.sm + 2,
-                  compact ? Gap.sm : Gap.sm + 3,
-                  Gap.sm,
-                  compact ? Gap.sm : Gap.sm + 3,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _CategorySelectTile(
+            name: name,
+            icon: leadingIcon,
+            bg: catColors.bg,
+            fg: catColors.fg,
+            selected: isSelected,
+            selectable: selectable,
+            selectionMode: selectionMode,
+            onToggle: selectable
+                ? () {
+                    AppHaptics.selection();
+                    onSelectedChanged!(!isSelected);
+                  }
+                : null,
+          ),
+          const SizedBox(width: Gap.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _CategorySelectTile(
-                      name: name,
-                      icon: leadingIcon,
-                      bg: catColors.bg,
-                      fg: catColors.fg,
-                      selected: isSelected,
-                      selectable: selectable,
-                      onToggle: selectable
-                          ? () {
-                              AppHaptics.selection();
-                              onSelectedChanged!(!isSelected);
-                            }
-                          : null,
-                    ),
-                    const SizedBox(width: Gap.sm + 2),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  name,
-                                  style: context.text.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (onMore != null)
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  constraints: const BoxConstraints(),
-                                  padding: const EdgeInsets.only(left: Gap.xs),
-                                  icon: const Icon(
-                                    AppIcons.moreVertical,
-                                    size: 18,
-                                  ),
-                                  onPressed: onMore,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          _InlineMetaRow(
-                            subtitle: subtitle,
-                            tier: compact ? null : tier,
-                            tierLabel: tier?.shortLabel(l10n),
-                          ),
-                          if (!compact && inlineExpiry)
-                            Text(
-                              expiryText(daysUntilExpiry, l10n),
-                              style: context.text.labelMedium?.copyWith(
-                                color: urgencyColor,
-                              ),
-                            ),
-                          if (!compact && daysUntilExpiry != null) ...[
-                            const SizedBox(height: 7),
-                            FreshnessBar(
-                              daysUntilExpiry: daysUntilExpiry,
-                              referenceDays: referenceShelfLifeDays,
-                              height: 3.5,
-                            ),
-                          ],
-                        ],
+                      child: Text(
+                        name,
+                        maxLines: 2,
+                        style: context.text.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
                       ),
                     ),
+                    if (!compact && !stackExpiryBelow && daysUntilExpiry != null) ...[
+                      const SizedBox(width: Gap.xs),
+                      _ExpiryPill(
+                        daysUntilExpiry: daysUntilExpiry!,
+                        level: level,
+                        fg: expColors.fg,
+                        bg: expColors.bg,
+                      ),
+                    ],
+                    if (onMore != null)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).showMenuTooltip,
+                        constraints: const BoxConstraints(
+                          minWidth: kMinTapTarget,
+                          minHeight: kMinTapTarget,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(AppIcons.moreVertical, size: 18),
+                        onPressed: onMore,
+                      ),
                   ],
+                ),
+                const SizedBox(height: 3),
+                _InlineMetaRow(
+                  subtitle: subtitle,
+                  tier: compact ? null : tier,
+                  tierLabel: tier?.shortLabel(l10n),
+                ),
+                if (!compact && stackExpiryBelow && daysUntilExpiry != null) ...[
+                  const SizedBox(height: Gap.xs),
+                  _ExpiryPill(
+                    daysUntilExpiry: daysUntilExpiry!,
+                    level: level,
+                    fg: expColors.fg,
+                    bg: expColors.bg,
+                  ),
+                ],
+                if (!compact && daysUntilExpiry != null) ...[
+                  const SizedBox(height: 7),
+                  FreshnessBar(
+                    daysUntilExpiry: daysUntilExpiry,
+                    referenceDays: referenceShelfLifeDays,
+                    height: 3,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpiryPill extends StatelessWidget {
+  const _ExpiryPill({
+    required this.daysUntilExpiry,
+    required this.level,
+    required this.fg,
+    required this.bg,
+  });
+
+  final int daysUntilExpiry;
+  final ExpiryLevel level;
+  final Color fg;
+  final Color bg;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (level) {
+      ExpiryLevel.expired => AppIcons.warning,
+      ExpiryLevel.critical => AppIcons.clock,
+      ExpiryLevel.soon => AppIcons.clock,
+      ExpiryLevel.ok => null,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.xs + 2, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            ExcludeSemantics(child: Icon(icon, size: 13, color: fg)),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              expiryText(daysUntilExpiry, context.l10n),
+              style: AppTypography.tabular(
+                context.text.labelSmall?.copyWith(
+                  letterSpacing: 0,
+                  color: fg,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-
-            // 3. Dashed vertical ticket divider + right countdown stub
-            if (!compact && !inlineExpiry) ...[
-              CustomPaint(
-                size: const Size(1, double.infinity),
-                painter: _DashedVerticalDividerPainter(color: sweep.hairline),
-              ),
-              _CountdownTicketStub(
-                daysUntilExpiry: daysUntilExpiry,
-                color: urgencyColor,
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -223,6 +249,7 @@ class _CategorySelectTile extends StatelessWidget {
     required this.fg,
     required this.selected,
     required this.selectable,
+    required this.selectionMode,
     this.onToggle,
   });
 
@@ -232,50 +259,54 @@ class _CategorySelectTile extends StatelessWidget {
   final Color fg;
   final bool selected;
   final bool selectable;
+  final bool selectionMode;
   final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
-    final flipDuration = AppMotion.resolve(
-      context,
-      const Duration(milliseconds: 360),
-    );
-    final flipCurve = AppMotion.resolveCurve(context, Curves.easeOutBack);
+    final sweep = context.sweep;
+    final duration = AppMotion.resolve(context, context.motion.fast);
 
-    final tile = TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: selected ? math.pi : 0.0),
-      duration: flipDuration,
-      curve: flipCurve,
-      builder: (context, angle, _) {
-        final showBack = angle > math.pi / 2;
-        final matrix = Matrix4.identity()
-          ..setEntry(3, 2, 0.0022)
-          ..rotateY(angle);
-        return Transform(
-          alignment: Alignment.center,
-          transform: matrix,
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: showBack ? cs.primary : bg,
-              borderRadius: Radii.brMd,
-            ),
-            child: Transform(
-              alignment: Alignment.center,
-              transform: showBack
-                  ? (Matrix4.identity()..rotateY(math.pi))
-                  : Matrix4.identity(),
-              child: Icon(
-                showBack ? AppIcons.check : icon,
+    final tile = AnimatedContainer(
+      duration: duration,
+      curve: AppMotion.resolveCurve(context, context.motion.enterCurve),
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: selected
+            ? cs.primary
+            : selectionMode
+            ? cs.surfaceContainerLowest
+            : bg,
+        borderRadius: Radii.brMd,
+        border: selectionMode && !selected
+            ? Border.all(color: cs.outline, width: 1.5)
+            : null,
+      ),
+      child: AnimatedSwitcher(
+        duration: duration,
+        child: selected
+            ? Icon(
+                AppIcons.check,
+                key: const ValueKey('checked'),
                 size: 20,
-                color: showBack ? cs.onPrimary : fg,
+                color: cs.onPrimary,
+              )
+            : selectionMode
+            ? Icon(
+                icon,
+                key: const ValueKey('mode-icon'),
+                size: 19,
+                color: sweep.textSecondary,
+              )
+            : DuotoneCategoryBadge(
+                key: const ValueKey('cat-icon'),
+                icon: icon,
+                bg: bg,
+                fg: fg,
               ),
-            ),
-          ),
-        );
-      },
+      ),
     );
 
     if (!selectable) return ExcludeSemantics(child: tile);
@@ -290,7 +321,11 @@ class _CategorySelectTile extends StatelessWidget {
         key: const ValueKey('pantry-select-toggle'),
         behavior: HitTestBehavior.opaque,
         onTap: onToggle,
-        child: ExcludeSemantics(child: tile),
+        child: SizedBox(
+          width: kMinTapTarget,
+          height: kMinTapTarget,
+          child: Center(child: ExcludeSemantics(child: tile)),
+        ),
       ),
     );
   }
@@ -311,81 +346,33 @@ class _InlineMetaRow extends StatelessWidget {
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: Gap.xs,
+      runSpacing: 2,
       children: [
-        Text(subtitle, style: style),
+        Text(
+          subtitle,
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         if (tier != null && tierLabel != null)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               ExcludeSemantics(
-                child: Icon(AppIcons.forTier(tier!), size: 14, color: color),
+                child: Icon(AppIcons.forTier(tier!), size: 13, color: color),
               ),
               const SizedBox(width: Gap.xxs),
-              Flexible(child: Text(tierLabel!, style: style)),
+              Flexible(
+                child: Text(
+                  tierLabel!,
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
       ],
     );
   }
-}
-
-class _CountdownTicketStub extends StatelessWidget {
-  const _CountdownTicketStub({
-    required this.daysUntilExpiry,
-    required this.color,
-  });
-
-  final int? daysUntilExpiry;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = context.sweep;
-    return SizedBox(
-      width: 84,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.xs),
-          child: Text(
-            expiryText(daysUntilExpiry, context.l10n),
-            textAlign: TextAlign.center,
-            style: context.text.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: daysUntilExpiry == null ? sweep.textSecondary : color,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedVerticalDividerPainter extends CustomPainter {
-  const _DashedVerticalDividerPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.0;
-
-    const dash = 4.0;
-    const gap = 3.5;
-    double y = 10.0;
-    final endY = size.height - 10.0;
-    while (y < endY) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(0, (y + dash).clamp(0, endY)),
-        paint,
-      );
-      y += dash + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedVerticalDividerPainter old) =>
-      old.color != color;
 }

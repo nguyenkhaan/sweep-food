@@ -7,8 +7,8 @@ import 'package:sweepfood/core/widgets/app_logo.dart';
 import 'package:sweepfood/features/notifications/domain/entities/app_notification.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 
-/// One row in Trung tâm thông báo (T-01 · Concept B Format 1): Lucide icon badge,
-/// title + body, relative time, and flat warm-orange unread dot.
+/// One row in Trung tâm thông báo (T-01): semantic Lucide icon badge,
+/// localized title + body, relative time, and unread dot.
 class NotificationTile extends StatelessWidget {
   const NotificationTile({
     required this.notification,
@@ -21,28 +21,57 @@ class NotificationTile extends StatelessWidget {
 
   ({IconData icon, Color fg, Color bg}) _visual(BuildContext context) {
     final sweep = context.sweep;
-    return switch (notification.type) {
-      AppNotificationType.nearExpiry => (
-        icon: AppIcons.flame,
-        fg: sweep.expiry(ExpiryLevel.critical).fg,
-        bg: sweep.expiry(ExpiryLevel.critical).bg,
-      ),
-      AppNotificationType.wasteWin => (
-        icon: AppIcons.trendingUp,
-        fg: sweep.successFg,
-        bg: sweep.successBg,
-      ),
-      AppNotificationType.mealPlanReady => (
-        icon: AppIcons.calendar,
-        fg: context.colors.primary,
-        bg: context.colors.primaryContainer,
-      ),
-      AppNotificationType.system => (
-        icon: AppIcons.info,
-        fg: sweep.textSecondary,
-        bg: sweep.subtleFill,
-      ),
-    };
+    switch (notification.type) {
+      case AppNotificationType.nearExpiry:
+        final haystack =
+            '${notification.title} ${notification.body}'.toLowerCase();
+        if (haystack.contains('expired') || haystack.contains('quá hạn')) {
+          return (
+            icon: AppIcons.warning,
+            fg: sweep.expired.fg,
+            bg: sweep.expired.bg,
+          );
+        }
+        if (haystack.contains('leftover') ||
+            haystack.contains('thức ăn thừa') ||
+            haystack.contains('within ')) {
+          return (
+            icon: AppIcons.utensils,
+            fg: sweep.soon.fg,
+            bg: sweep.soon.bg,
+          );
+        }
+        if (haystack.contains('today') || haystack.contains('hôm nay')) {
+          return (
+            icon: AppIcons.clock,
+            fg: sweep.expiry(ExpiryLevel.critical).fg,
+            bg: sweep.expiry(ExpiryLevel.critical).bg,
+          );
+        }
+        return (
+          icon: AppIcons.clock,
+          fg: sweep.soon.fg,
+          bg: sweep.soon.bg,
+        );
+      case AppNotificationType.wasteWin:
+        return (
+          icon: AppIcons.trendingUp,
+          fg: sweep.successFg,
+          bg: sweep.successBg,
+        );
+      case AppNotificationType.mealPlanReady:
+        return (
+          icon: AppIcons.calendar,
+          fg: context.colors.primary,
+          bg: context.colors.primaryContainer,
+        );
+      case AppNotificationType.system:
+        return (
+          icon: AppIcons.info,
+          fg: sweep.textSecondary,
+          bg: sweep.subtleFill,
+        );
+    }
   }
 
   @override
@@ -50,8 +79,11 @@ class NotificationTile extends StatelessWidget {
     final v = _visual(context);
     final unread = !notification.read;
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
-    final displayTitle = _localizeText(notification.title, isVi: isVi);
-    final displayBody = _localizeText(notification.body, isVi: isVi);
+    final displayTitle = localizeNotificationText(
+      notification.title,
+      isVi: isVi,
+    );
+    final displayBody = localizeNotificationText(notification.body, isVi: isVi);
 
     return ColoredBox(
       color: unread
@@ -71,20 +103,24 @@ class NotificationTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (notification.type == AppNotificationType.system)
-                const SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: Center(child: AppLogo(size: 32)),
+                const ExcludeSemantics(
+                  child: SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Center(child: AppLogo(size: 32)),
+                  ),
                 )
               else
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: v.bg,
-                    borderRadius: Radii.brMd,
+                ExcludeSemantics(
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: v.bg,
+                      borderRadius: Radii.brMd,
+                    ),
+                    child: Icon(v.icon, size: 18, color: v.fg),
                   ),
-                  child: Icon(v.icon, size: 18, color: v.fg),
                 ),
               const SizedBox(width: Gap.sm + 2),
               Expanded(
@@ -138,28 +174,64 @@ class NotificationTile extends StatelessWidget {
     );
   }
 
-  static String _localizeText(String raw, {required bool isVi}) {
+  /// Translates stable English backend notification strings into Vietnamese
+  /// when the app locale is Vietnamese.
+  static String localizeNotificationText(String raw, {required bool isVi}) {
     if (!isVi) return raw;
     final trimmed = raw.trim();
     final lower = trimmed.toLowerCase();
     if (lower == 'food expired') return 'Thực phẩm đã quá hạn';
     if (lower == 'food expires today') return 'Thực phẩm hết hạn hôm nay';
     if (lower == 'food expires soon') return 'Thực phẩm sắp hết hạn';
-    if (lower == 'food batch has expired.' ||
-        lower == 'food batch has expired') {
-      return 'Một lô thực phẩm trong kho đã quá hạn sử dụng.';
-    }
-    if (lower == 'food batch expires today.' ||
-        lower == 'food batch expires today') {
-      return 'Một lô thực phẩm trong kho sẽ hết hạn trong hôm nay.';
-    }
-    final inDays = RegExp(
-      r'^food batch expires in (\d+) day\(s\)\.?$',
+    if (lower == 'use your leftovers') return 'Dùng nốt thức ăn thừa';
+
+    final hasExpired = RegExp(
+      r'^(.+?)\s+has expired\.?$',
       caseSensitive: false,
     ).firstMatch(trimmed);
-    if (inDays != null) {
-      return 'Một lô thực phẩm trong kho sẽ hết hạn sau ${inDays.group(1)} ngày.';
+    if (hasExpired != null) {
+      final name = hasExpired.group(1)!.trim();
+      if (name.toLowerCase() == 'food batch') {
+        return 'Một lô thực phẩm trong kho đã quá hạn sử dụng.';
+      }
+      return '$name đã quá hạn sử dụng.';
     }
+
+    final expiresToday = RegExp(
+      r'^(.+?)\s+expires today\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (expiresToday != null) {
+      final name = expiresToday.group(1)!.trim();
+      if (name.toLowerCase() == 'food batch') {
+        return 'Một lô thực phẩm trong kho sẽ hết hạn trong hôm nay.';
+      }
+      return '$name sẽ hết hạn trong hôm nay.';
+    }
+
+    final expiresInDays = RegExp(
+      r'^(.+?)\s+expires in (\d+) day\(s\)\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (expiresInDays != null) {
+      final name = expiresInDays.group(1)!.trim();
+      final days = expiresInDays.group(2)!;
+      if (name.toLowerCase() == 'food batch') {
+        return 'Một lô thực phẩm trong kho sẽ hết hạn sau $days ngày.';
+      }
+      return '$name sẽ hết hạn sau $days ngày.';
+    }
+
+    final useWithin = RegExp(
+      r'^use\s+(.+?)\s+within (\d+) day\(s\)\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (useWithin != null) {
+      final name = useWithin.group(1)!.trim();
+      final days = useWithin.group(2)!;
+      return 'Nên dùng $name trong vòng $days ngày tới.';
+    }
+
     return raw;
   }
 }

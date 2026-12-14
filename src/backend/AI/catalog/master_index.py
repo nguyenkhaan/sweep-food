@@ -118,9 +118,10 @@ def merge_pantry_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any
     """Merge pantry entries that name the same ingredient into one item.
 
     Each inventory batch may arrive as its own entry. Entries are keyed by
-    the normalized name; a merged item sums `quantity_g`, keeps the soonest
-    known `hours_to_expire`, keeps the first non-empty `code`, and stays a staple
-    only when every entry is one. First-seen order is kept. Returns new dicts.
+    the normalized name; a merged item sums known `quantity_g` (None if all
+    unknown), keeps the soonest known `hours_to_expire`, keeps the first non-empty
+    `code`, and stays a staple only when every entry is one. First-seen order is
+    kept. Returns new dicts.
     """
     merged: dict[str, dict[str, Any]] = {}
     for it in items:
@@ -130,8 +131,10 @@ def merge_pantry_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any
             merged[key] = {**it, "expiring_g": expiring_grams(it)}
             continue
         current["expiring_g"] += expiring_grams(it)
-        current["quantity_g"] = _quantity(current.get("quantity_g")) + _quantity(
-            it.get("quantity_g")
+        current["quantity_g"] = (
+            None
+            if current.get("quantity_g") is None and it.get("quantity_g") is None
+            else _quantity(current.get("quantity_g")) + _quantity(it.get("quantity_g"))
         )
         current["hours_to_expire"] = _soonest_hours(
             current.get("hours_to_expire"), it.get("hours_to_expire")

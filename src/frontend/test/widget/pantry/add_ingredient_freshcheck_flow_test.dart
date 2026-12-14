@@ -195,7 +195,7 @@ void main() {
       await tester.tap(find.text('Dùng hạn 04/01'));
       await tester.pumpAndSettle();
 
-      expect(find.text('FreshCheck: 04/01/2030'), findsOneWidget);
+      expect(find.text('04/01/2030'), findsOneWidget);
 
       // Save.
       await tester.tap(find.text('Thêm vào kho'));
@@ -326,7 +326,7 @@ void main() {
         find.text('Tự động nhận diện khi thực phẩm được hỗ trợ'),
         findsOneWidget,
       );
-      expect(find.text('NHÓM THỰC PHẨM'), findsOneWidget);
+      expect(find.text('Nhóm thực phẩm'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(2)); // name + quantity only
 
       await tester.enterText(find.byType(TextField).last, '2');

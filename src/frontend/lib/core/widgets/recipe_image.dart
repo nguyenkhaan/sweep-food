@@ -35,7 +35,128 @@ class RecipeImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   final Object? heroTag;
 
-  Widget _buildPlaceholder(BuildContext context) {
+  Widget _fadeInFrame(
+    BuildContext context,
+    Widget child,
+    int? frame,
+    bool wasSynchronouslyLoaded,
+  ) {
+    final placeholder = _RecipeImagePlaceholder(
+      width: width,
+      height: height,
+      iconSize: iconSize,
+      iconColor: iconColor,
+      backgroundColor: backgroundColor,
+    );
+    if (wasSynchronouslyLoaded || MediaQuery.disableAnimationsOf(context)) {
+      return frame == null ? placeholder : child;
+    }
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        if (frame == null) placeholder,
+        AnimatedOpacity(
+          opacity: frame == null ? 0 : 1,
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 220),
+          ),
+          curve: Curves.easeOut,
+          child: child,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl?.trim();
+    final hasProvider = imageProvider != null;
+    final hasUrl = url != null && url.isNotEmpty;
+    final placeholder = _RecipeImagePlaceholder(
+      width: width,
+      height: height,
+      iconSize: iconSize,
+      iconColor: iconColor,
+      backgroundColor: backgroundColor,
+    );
+
+    Widget content;
+    if (!hasProvider && !hasUrl) {
+      content = placeholder;
+    } else {
+      content = LayoutBuilder(
+        builder: (context, constraints) {
+          final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+          int? targetCacheWidth;
+          if (width != null && width!.isFinite && width! > 0) {
+            targetCacheWidth = (width! * dpr).round();
+          } else if (constraints.hasBoundedWidth &&
+              constraints.maxWidth.isFinite &&
+              constraints.maxWidth > 0) {
+            targetCacheWidth = (constraints.maxWidth * dpr).round();
+          }
+
+          if (hasProvider) {
+            return Image(
+              image: imageProvider!,
+              width: width,
+              height: height,
+              fit: fit,
+              frameBuilder: _fadeInFrame,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return placeholder;
+              },
+              errorBuilder: (context, error, stackTrace) => placeholder,
+            );
+          }
+
+          return Image.network(
+            url!,
+            width: width,
+            height: height,
+            fit: fit,
+            cacheWidth: targetCacheWidth?.clamp(1, 1600),
+            frameBuilder: _fadeInFrame,
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return placeholder;
+            },
+            errorBuilder: (context, error, stackTrace) => placeholder,
+          );
+        },
+      );
+    }
+
+    if (borderRadius != null) {
+      content = ClipRRect(borderRadius: borderRadius!, child: content);
+    }
+
+    if (heroTag != null) {
+      content = Hero(tag: heroTag!, child: content);
+    }
+    return content;
+  }
+}
+
+class _RecipeImagePlaceholder extends StatelessWidget {
+  const _RecipeImagePlaceholder({
+    this.width,
+    this.height,
+    this.iconSize,
+    this.iconColor,
+    this.backgroundColor,
+  });
+
+  final double? width;
+  final double? height;
+  final double? iconSize;
+  final Color? iconColor;
+  final Color? backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
     final sweep = Theme.of(context).extension<SweepColors>();
     final colors = Theme.of(context).colorScheme;
     final bg = backgroundColor ?? sweep?.subtleFill ?? colors.surfaceContainer;
@@ -60,99 +181,5 @@ class RecipeImage extends StatelessWidget {
         },
       ),
     );
-  }
-
-  Widget _fadeInFrame(
-    BuildContext context,
-    Widget child,
-    int? frame,
-    bool wasSynchronouslyLoaded,
-  ) {
-    if (wasSynchronouslyLoaded || MediaQuery.disableAnimationsOf(context)) {
-      return frame == null ? _buildPlaceholder(context) : child;
-    }
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        if (frame == null) _buildPlaceholder(context),
-        AnimatedOpacity(
-          opacity: frame == null ? 0 : 1,
-          duration: AppMotion.resolve(
-            context,
-            const Duration(milliseconds: 220),
-          ),
-          curve: Curves.easeOut,
-          child: child,
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final url = imageUrl?.trim();
-    final hasProvider = imageProvider != null;
-    final hasUrl = url != null && url.isNotEmpty;
-
-    Widget content;
-    if (!hasProvider && !hasUrl) {
-      content = _buildPlaceholder(context);
-    } else {
-      content = LayoutBuilder(
-        builder: (context, constraints) {
-          final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
-          int? targetCacheWidth;
-          if (width != null && width!.isFinite && width! > 0) {
-            targetCacheWidth = (width! * dpr).round();
-          } else if (constraints.hasBoundedWidth &&
-              constraints.maxWidth.isFinite &&
-              constraints.maxWidth > 0) {
-            targetCacheWidth = (constraints.maxWidth * dpr).round();
-          }
-
-          if (hasProvider) {
-            return Image(
-              image: imageProvider!,
-              width: width,
-              height: height,
-              fit: fit,
-              frameBuilder: _fadeInFrame,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return _buildPlaceholder(context);
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return _buildPlaceholder(context);
-              },
-            );
-          }
-
-          return Image.network(
-            url!,
-            width: width,
-            height: height,
-            fit: fit,
-            cacheWidth: targetCacheWidth?.clamp(1, 1600),
-            frameBuilder: _fadeInFrame,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return _buildPlaceholder(context);
-            },
-            errorBuilder: (context, error, stackTrace) {
-              return _buildPlaceholder(context);
-            },
-          );
-        },
-      );
-    }
-
-    if (borderRadius != null) {
-      content = ClipRRect(borderRadius: borderRadius!, child: content);
-    }
-
-    if (heroTag != null) {
-      content = Hero(tag: heroTag!, child: content);
-    }
-    return content;
   }
 }

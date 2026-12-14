@@ -62,7 +62,8 @@ class _TactileCardState extends State<TactileCard> {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: widget.borderRadius,
-          boxShadow: widget.boxShadow,
+          // Never pair a 1px border with a drop shadow ("ghost card" anti-pattern).
+          boxShadow: widget.borderWidth > 0 ? null : widget.boxShadow,
         ),
         child: Material(
           color: Colors.transparent,

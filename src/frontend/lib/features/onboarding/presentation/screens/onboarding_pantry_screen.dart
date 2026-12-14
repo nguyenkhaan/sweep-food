@@ -56,8 +56,8 @@ class OnboardingPantryScreen extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: 1,
                   minHeight: 5,
-                  backgroundColor: sweep.onHeroSurface.withValues(alpha: 0.2),
-                  valueColor: AlwaysStoppedAnimation(sweep.onHeroSurface),
+                  backgroundColor: sweep.subtleFill,
+                  valueColor: AlwaysStoppedAnimation(cs.primary),
                 ),
               ),
             ),

@@ -195,5 +195,32 @@ void main() {
       expect(keys[1], keys[2]);
       expect(container.read(provider).items, isEmpty);
     });
+
+    test('setItemStorageTier updates tier and addItem appends selected draft', () {
+      const fridge = ScanJob(
+        id: 'tier-and-add',
+        type: ScanType.fridge,
+        items: [ParsedItemDraft(name: 'Cà chua', quantity: 2)],
+      );
+      final container = createContainer();
+      final provider = receiptReviewControllerProvider(fridge);
+      final controller = container.read(provider.notifier);
+
+      controller.setItemStorageTier(0, StorageTier.freezer);
+      expect(container.read(provider).items.first.storageTier, StorageTier.freezer);
+
+      controller.addItem(
+        const ParsedItemDraft(
+          name: 'Hành lá',
+          quantity: 100,
+          unit: MeasurementUnit.gram,
+          storageTier: StorageTier.fridge,
+        ),
+      );
+      final state = container.read(provider);
+      expect(state.items, hasLength(2));
+      expect(state.items.last.name, 'Hành lá');
+      expect(state.isSelected(1), isTrue);
+    });
   });
 }

@@ -74,8 +74,8 @@ class _DietaryPreferenceScreenState
                 child: LinearProgressIndicator(
                   value: 0.5,
                   minHeight: 5,
-                  backgroundColor: sweep.onHeroSurface.withValues(alpha: 0.2),
-                  valueColor: AlwaysStoppedAnimation(sweep.onHeroSurface),
+                  backgroundColor: sweep.subtleFill,
+                  valueColor: AlwaysStoppedAnimation(cs.primary),
                 ),
               ),
             ),

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
-import 'package:sweepfood/app/theme/home_theme.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -36,7 +35,7 @@ class FoodProfileRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: context.homeMeta),
+            Icon(icon, size: 20, color: context.sweep.textSecondary),
             Gap.gapSm,
             Expanded(
               child: Column(
@@ -49,7 +48,7 @@ class FoodProfileRow extends StatelessWidget {
                       empty,
                       style: AppTypography.tabular(
                         context.text.bodyMedium?.copyWith(
-                          color: context.homeMeta,
+                          color: context.sweep.textSecondary,
                         ),
                       ),
                     )
@@ -65,11 +64,11 @@ class FoodProfileRow extends StatelessWidget {
                           DecoratedBox(
                             decoration: BoxDecoration(
                               color: warning
-                                  ? context.homeAmberBg
-                                  : context.homeSubtle,
+                                  ? context.sweep.soon.bg
+                                  : context.sweep.subtleFill,
                               borderRadius: BorderRadius.circular(Radii.pill),
                               border: warning
-                                  ? Border.all(color: context.homeAmberLine)
+                                  ? Border.all(color: context.sweep.hairline)
                                   : null,
                             ),
                             child: Padding(
@@ -81,8 +80,8 @@ class FoodProfileRow extends StatelessWidget {
                                 name,
                                 style: context.text.labelMedium?.copyWith(
                                   color: warning
-                                      ? context.homeAmber
-                                      : context.homeInk,
+                                      ? context.sweep.soon.fg
+                                      : context.colors.onSurface,
                                 ),
                               ),
                             ),
@@ -93,7 +92,11 @@ class FoodProfileRow extends StatelessWidget {
               ),
             ),
             Gap.gapSm,
-            Icon(AppIcons.chevronRight, size: 16, color: context.homeMeta),
+            Icon(
+              AppIcons.chevronRight,
+              size: 16,
+              color: context.sweep.textSecondary,
+            ),
           ],
         ),
       ),
@@ -115,23 +118,40 @@ class DefaultServingsControl extends ConsumerStatefulWidget {
 
 class _ServingsState extends ConsumerState<DefaultServingsControl> {
   bool busy = false;
+  int? _optimisticValue;
+
+  @override
+  void didUpdateWidget(covariant DefaultServingsControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && _optimisticValue == widget.value) {
+      _optimisticValue = null;
+    }
+  }
 
   Future<void> change(int next) async {
     if (busy) return;
     final sync = ref.read(safetySyncControllerProvider.notifier);
     final base = sync.captureBase();
     if (base == null) return;
-    setState(() => busy = true);
+    HapticFeedback.selectionClick();
+    setState(() {
+      busy = true;
+      _optimisticValue = next;
+    });
     try {
       final saved = await sync.submit(base, {'household_size': next});
       if (!mounted) return;
-      if (saved) {
-        HapticFeedback.selectionClick();
-      } else {
+      if (!saved) {
+        setState(() => _optimisticValue = null);
         context.showSnack(context.l10n.safetySyncPending);
+      } else {
+        setState(() => _optimisticValue = null);
       }
     } catch (_) {
-      if (mounted) context.showSnack(context.l10n.safetySyncError);
+      if (mounted) {
+        setState(() => _optimisticValue = null);
+        context.showSnack(context.l10n.safetySyncError);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -139,7 +159,7 @@ class _ServingsState extends ConsumerState<DefaultServingsControl> {
 
   @override
   Widget build(BuildContext context) {
-    final value = widget.value;
+    final value = _optimisticValue ?? widget.value;
     final enabled =
         !busy &&
         ref.watch(safetySyncControllerProvider).asData?.value ==
@@ -152,7 +172,7 @@ class _ServingsState extends ConsumerState<DefaultServingsControl> {
       child: Row(
         children: [
           if (!widget.plain) ...[
-            Icon(AppIcons.users, size: 20, color: context.homeMeta),
+            Icon(AppIcons.users, size: 20, color: context.sweep.textSecondary),
             Gap.gapSm,
           ],
           Expanded(
@@ -164,8 +184,9 @@ class _ServingsState extends ConsumerState<DefaultServingsControl> {
           Gap.gapXs,
           DecoratedBox(
             decoration: BoxDecoration(
-              color: context.homeSubtle,
+              color: context.colors.surfaceContainerLowest,
               borderRadius: Radii.brMd,
+              border: Border.all(color: context.sweep.hairline),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

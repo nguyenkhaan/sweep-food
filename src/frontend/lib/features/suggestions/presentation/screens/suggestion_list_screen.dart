@@ -7,12 +7,12 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
-import 'package:sweepfood/core/widgets/emerald_split_header.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
+import 'package:sweepfood/core/widgets/error_view.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
-import 'package:sweepfood/core/widgets/staggered_reveal.dart';
 import 'package:sweepfood/core/widgets/suggestion_card.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_detail_controller.dart';
@@ -73,12 +73,21 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
         ? l10n.suggestionsCaption(items.length)
         : l10n.suggestionsFilteredCaption(visible.length, items.length, _filter.name);
 
-    return EmeraldSystemOverlay(
+    final hasLoadError = async.hasError || pantryState.hasError;
+
+    return SurfaceSystemOverlay(
       child: Scaffold(
         backgroundColor: cs.surface,
         body: Column(
           children: [
-            _SuggestionsEmeraldHeader(caption: caption, health: aiHealth),
+            AppPageHeader(
+              title: l10n.suggestionsTitle,
+              subtitle: caption ?? 'Ưu tiên nguyên liệu sẵn có và sắp hết hạn',
+              actions: [
+                if (!hasLoadError && !aiHealth.hasError)
+                  _EngineStatusIndicator(health: aiHealth),
+              ],
+            ),
             if (aiHealth.hasError) _AiStatusBanner(health: aiHealth),
             if (allowed && prompt.isNotEmpty)
               Align(
@@ -127,6 +136,48 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
                     }
                   },
                   loading: const DelayedSkeleton(child: SuggestionSkeleton()),
+                  errorBuilder: (failure) => Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(Gap.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ErrorView.fromFailure(
+                            failure,
+                            onRetry: () {
+                              ref.invalidate(aiServiceHealthProvider);
+                              if (pantryState.hasError) {
+                                ref.invalidate(pantryListControllerProvider);
+                              } else {
+                                ref.invalidate(pantrySuggestionsProvider);
+                                ref.invalidate(
+                                  suggestionListControllerProvider,
+                                );
+                              }
+                            },
+                          ),
+                          Gap.gapMd,
+                          Wrap(
+                            spacing: Gap.sm,
+                            runSpacing: Gap.xs,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => context.go(Routes.pantry),
+                                icon: const Icon(AppIcons.pantry, size: 17),
+                                label: Text(l10n.navPantry),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => context.push(Routes.favorites),
+                                icon: const Icon(AppIcons.heart, size: 17),
+                                label: Text(l10n.favoritesTitle),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   data: (items) => Column(children: [
                     if(items.blockedDiagnostic==null && items.responseWarnings.isNotEmpty)
                       AllergyWarningBanner(warnings:items.responseWarnings),
@@ -152,84 +203,8 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
   }
 }
 
-class _SuggestionsEmeraldHeader extends StatelessWidget {
-  const _SuggestionsEmeraldHeader({required this.health, this.caption});
-
-  final AsyncValue<AiServiceHealthDto> health;
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final sweep = context.sweep;
-    final cs = context.colors;
-    final subtitle = caption ?? 'Ưu tiên nguyên liệu sẵn có và sắp hết hạn';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(color: sweep.heroSurface),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.lg,
-                Gap.sm,
-                Gap.lg,
-                Gap.md,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.suggestionsTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.headlineSmall?.copyWith(
-                            color: sweep.onHeroSurface,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.bodySmall?.copyWith(
-                            color: sweep.onHeroMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Gap.sm),
-                  _EngineStatusPill(health: health),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            height: 20,
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EngineStatusPill extends StatelessWidget {
-  const _EngineStatusPill({required this.health});
+class _EngineStatusIndicator extends StatelessWidget {
+  const _EngineStatusIndicator({required this.health});
 
   final AsyncValue<AiServiceHealthDto> health;
 
@@ -237,37 +212,28 @@ class _EngineStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final sweep = context.sweep;
     final ready = health.asData?.value.isReady == true;
-    final failed = health.hasError;
+    final label = ready ? 'Sẵn sàng' : 'Đang tải…';
 
-    final fg = failed ? sweep.ctaWarm : sweep.onHeroMuted;
-    final label = ready
-        ? 'Sẵn sàng'
-        : failed
-        ? 'Ngoại tuyến'
-        : 'Đang tải…';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 6),
-      decoration: BoxDecoration(
-        color: sweep.heroSurfaceElevated,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: sweep.onHeroSurface.withValues(alpha: 0.14)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: Gap.xs),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            failed ? AppIcons.warning : AppIcons.suggestions,
-            size: 14,
-            color: fg,
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: ready ? sweep.successFg : sweep.textTertiary,
+              shape: BoxShape.circle,
+            ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           Text(
             label,
             style: context.text.labelSmall?.copyWith(
               letterSpacing: 0,
-              color: sweep.onHeroSurface,
-              fontWeight: FontWeight.w700,
+              color: sweep.textSecondary,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -427,18 +393,18 @@ class _List extends ConsumerWidget {
           // Featured #1 Spotlight Dish Card
           Padding(
             padding: const EdgeInsets.only(bottom: Gap.md),
-            child: StaggeredReveal(
-              index: 0,
-              child: _FeaturedSuggestionTile(suggestion: filtered.first, stock: stock[filtered.first.id]),
+            child: _FeaturedSuggestionTile(
+              suggestion: filtered.first,
+              stock: stock[filtered.first.id],
             ),
           ),
           // Compact horizontal recipe cards for #2+
           for (var i = 1; i < filtered.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: Gap.sm + 2),
-              child: StaggeredReveal(
-                index: i,
-                child: _CompactSuggestionCard(suggestion: filtered[i], stock: stock[filtered[i].id]),
+              child: _CompactSuggestionCard(
+                suggestion: filtered[i],
+                stock: stock[filtered[i].id],
               ),
             ),
         ],
@@ -758,10 +724,13 @@ class _AiStatusBanner extends ConsumerWidget {
               ),
             ),
             IconButton(
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(
+                minWidth: kMinTapTarget,
+                minHeight: kMinTapTarget,
+              ),
               tooltip: 'Thử lại',
               onPressed: () => ref.invalidate(aiServiceHealthProvider),
-              icon: Icon(AppIcons.refresh, size: 16, color: color),
+              icon: Icon(AppIcons.refresh, size: 18, color: color),
             ),
           ],
         ),

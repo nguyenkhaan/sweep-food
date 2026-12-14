@@ -87,9 +87,10 @@ void registerMealTargetTests({bool simulateNarrowScreen = true}) {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    final breakfast = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sáng'));
-    expect(breakfast.onSelected, isNull);
     await tester.tap(find.text('Trưa'));
+    await tester.pumpAndSettle();
+    // Tapping elapsed breakfast must leave the lunch selection unchanged.
+    await tester.tap(find.text('Sáng'));
     await tester.pumpAndSettle();
     expect(find.text('Thêm món vào bữa này'), findsOneWidget);
     expect(find.textContaining('Thay món: Đã nấu'), findsNothing);

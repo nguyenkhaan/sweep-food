@@ -28,6 +28,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
     required this.onChanged,
     this.masterIngredientId,
     this.onDiscard,
+    this.onStorageTierChanged,
     this.allowFreshness = true,
     this.needsReview = false,
     super.key,
@@ -35,6 +36,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
 
   final String itemName;
   final VoidCallback? onDiscard;
+  final ValueChanged<StorageTier>? onStorageTierChanged;
   final StorageTier storageTier;
   final DateTime? expiryDate;
   final FreshnessEstimate? freshness;
@@ -65,50 +67,86 @@ class ExpiryFreshnessRow extends ConsumerWidget {
         id != null &&
         (hasAnyExpiry || questions?.hasValue == true);
 
-    final chips = <Widget>[];
+    final Widget actionsWidget;
     if (expiryDate != null) {
-      chips.add(
-        InputChip(
-          avatar: const Icon(AppIcons.calendar, size: 16),
-          label: Text('Hạn: ${expiryDate!.ddMMyyyy}'),
-          onPressed: () => _pickDate(context),
-          onDeleted: () => onChanged(null, null),
-        ),
+      actionsWidget = Wrap(
+        spacing: Gap.xs,
+        runSpacing: Gap.xxs,
+        children: [
+          InputChip(
+            avatar: const Icon(AppIcons.calendar, size: 16),
+            label: Text(
+              'Hạn: ${expiryDate!.toLocal().ddMMyyyy}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onPressed: () => _pickDate(context),
+            onDeleted: () => onChanged(null, null),
+          ),
+        ],
       );
     } else if (freshness != null) {
-      chips.add(
-        InputChip(
-          avatar: const Icon(AppIcons.shield, size: 16),
-          label: Text('FreshCheck: ${freshness!.expiresAt.ddMMyyyy}'),
-          onPressed: () => _openFreshCheck(context),
-          onDeleted: () => onChanged(null, null),
-        ),
-      );
-    } else {
-      chips.add(
-        ActionChip(
-          avatar: const Icon(AppIcons.calendar, size: 16),
-          label: const Text('Nhập hạn'),
-          onPressed: () => _pickDate(context),
-        ),
-      );
-      if (freshCheckSupported) {
-        chips.add(
-          ActionChip(
+      actionsWidget = Wrap(
+        spacing: Gap.xs,
+        runSpacing: Gap.xxs,
+        children: [
+          InputChip(
             avatar: const Icon(AppIcons.shield, size: 16),
-            label: const Text('Kiểm tra hạn nhanh'),
+            label: Text(
+              freshness!.expiresAt.toLocal().ddMMyyyy,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             onPressed: () => _openFreshCheck(context),
+            onDeleted: () => onChanged(null, null),
           ),
-        );
-      }
+        ],
+      );
+    } else if (freshCheckSupported) {
+      final largeText = MediaQuery.textScalerOf(context).scale(13) > 17;
+      final manualBtn = _ExpiryActionButton(
+        icon: AppIcons.calendar,
+        label: 'Nhập hạn',
+        highlighted: false,
+        onTap: () => _pickDate(context),
+      );
+      final freshCheckBtn = _ExpiryActionButton(
+        icon: AppIcons.shield,
+        label: 'Kiểm tra hạn nhanh',
+        highlighted: true,
+        onTap: () => _openFreshCheck(context),
+      );
+      actionsWidget = largeText
+          ? Wrap(
+              spacing: Gap.xs,
+              runSpacing: Gap.xs,
+              children: [manualBtn, freshCheckBtn],
+            )
+          : Row(
+              children: [
+                Expanded(flex: 40, child: manualBtn),
+                const SizedBox(width: Gap.xs),
+                Expanded(flex: 60, child: freshCheckBtn),
+              ],
+            );
+    } else {
+      actionsWidget = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _ExpiryActionButton(
+          icon: AppIcons.calendar,
+          label: 'Nhập hạn',
+          highlighted: false,
+          onTap: () => _pickDate(context),
+        ),
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('HẠN SỬ DỤNG', style: context.text.labelSmall),
-        const SizedBox(height: Gap.xxs),
-        Wrap(spacing: Gap.xs, runSpacing: Gap.xxs, children: chips),
+        const SizedBox(height: Gap.xs),
+        actionsWidget,
         if (!hasAnyExpiry) ...[
           const SizedBox(height: Gap.xxs),
           Text(
@@ -150,8 +188,73 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       initialAnswers: freshness?.answers,
       initialOtherAnswers: freshness?.otherAnswers,
       onDiscard: onDiscard,
+      onStorageTierChanged: onStorageTierChanged,
     );
     if (estimate != null) onChanged(null, estimate);
   }
+}
 
+class _ExpiryActionButton extends StatelessWidget {
+  const _ExpiryActionButton({
+    required this.icon,
+    required this.label,
+    required this.highlighted,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool highlighted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final fg = highlighted ? cs.onPrimaryContainer : cs.onSurface;
+    final iconColor = highlighted ? cs.primary : cs.primary;
+    final bg = highlighted ? cs.primaryContainer : cs.surfaceContainerLowest;
+    final borderColor = highlighted
+        ? cs.primary.withValues(alpha: 0.35)
+        : sweep.hairline;
+
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brMd,
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 15, color: iconColor),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelMedium?.copyWith(
+                      letterSpacing: 0,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

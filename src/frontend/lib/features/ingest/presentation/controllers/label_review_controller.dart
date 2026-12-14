@@ -30,6 +30,17 @@ class LabelReviewController extends _$LabelReviewController {
           category: '',
         );
 
+  void selectCatalogIngredient({
+    required String name,
+    required String ingredientId,
+    required String category,
+  }) => state = state.copyWith(
+    name: name,
+    ingredientId: ingredientId,
+    category: category,
+    freshness: ingredientId == state.ingredientId ? state.freshness : null,
+  );
+
   /// After a rename the smart parser looks at the new text; a catalog match
   /// makes the food supported again and fills its food group.
   Future<void> rematchName() async {

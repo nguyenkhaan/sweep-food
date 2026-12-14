@@ -33,6 +33,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '10m',
+  teardownTimeout: '10m',
   scenarios: { mealplan: { ...pickProfile(PROFILES, 's6_meal_plan_cooking'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['read', 'write', 'heavy']), ...endpointMetrics(ENDPOINTS.mealplan) },
   summaryTrendStats: SUMMARY_TREND_STATS,

@@ -126,8 +126,8 @@ class _RatingDialogState extends ConsumerState<RatingDialog> {
                 maxLines: 3,
                 enabled: !state.isLoading,
                 decoration: const InputDecoration(
-                  hintText:
-                      'Nhập ý kiến đóng góp hoặc phản hồi của bạn (tùy chọn)...',
+                  hintText: 'Chia sẻ góp ý của bạn (tùy\u00A0chọn)...',
+                  hintMaxLines: 2,
                 ),
               ),
               if (state.errorMessage != null) ...[

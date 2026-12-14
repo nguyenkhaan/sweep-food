@@ -11,9 +11,9 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_logo.dart';
+import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
-import 'package:sweepfood/core/widgets/freshness_bar.dart';
 import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/core/widgets/section_header.dart';
@@ -26,20 +26,23 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
+import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
-import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/pantry_item_tile.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
-
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
-import 'package:sweepfood/shared/domain/expiry_status.dart';
 
-/// H-01 — Home kitchen hub (Concept B · Format 1: Culinary Spotlight Home).
+/// H-01 — Home kitchen hub.
 ///
-/// A scheduled meal takes precedence over recommendations.
+/// The single screen carrying SweepFood's deep-emerald signature header,
+/// paired with flat Material 3 cards, real filter shortcuts, in-place meal
+/// replacement, and unified Pantry cards for near-expiry rescue.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -72,7 +75,7 @@ class HomeScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: cs.surface,
         body: RefreshIndicator(
-          color: context.sweep.ctaWarm,
+          color: cs.primary,
           onRefresh: () async {
             ref.invalidate(pantryListControllerProvider);
             ref.invalidate(mealPlanForWeekProvider);
@@ -178,7 +181,8 @@ class _HomeContent extends ConsumerWidget {
 
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final nearCount = data.nearExpiryItems.length;
-    final hasExpired = data.health.containsKey(PantryHealth.expired);
+    final expiredCount = data.health[PantryHealth.expired] ?? 0;
+    final hasExpired = expiredCount > 0;
     final suggestions = data.suggestions.when(
       data: (items) => items,
       loading: () => const <DishSuggestion>[],
@@ -210,25 +214,23 @@ class _HomeContent extends ConsumerWidget {
             userName: userName,
             pantryCount: data.ingredientCount,
             nearCount: nearCount,
-            suggestionCount: safetyAllowed && data.suggestions.hasValue
-                ? visibleSuggestions.length
-                : null,
             onPantryTap: () => context.go(Routes.pantry),
-            onSuggestionsTap: () => context.go(Routes.suggestions),
+            onNearTap: () => context.go('${Routes.pantry}?health=soon'),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, 96),
+          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, 96),
           sliver: SliverList.list(
             children: [
               const SetupReminder(),
-              if (hasExpired)
-                TextButton.icon(
-                  onPressed: () =>
-                      context.go('${Routes.pantry}?health=expired'),
-                  icon: const ExcludeSemantics(child: Icon(AppIcons.info)),
-                  label: Text(l10n.homeCheckExpired),
+              if (hasExpired) ...[
+                _ExpiredWarningBanner(
+                  label: l10n.homeCheckExpired,
+                  count: expiredCount,
+                  onTap: () => context.go('${Routes.pantry}?health=expired'),
                 ),
+                Gap.gapMd,
+              ],
               if (safetyAllowed) ...[
                 SectionHeader(
                   title: planned.isEmpty
@@ -258,7 +260,7 @@ class _HomeContent extends ConsumerWidget {
                   ),
                 Gap.gapMd,
               ],
-              // 2. 3-Button Compact Quick Action Dock
+              // Compact 2-action quick dock (Meal Plan lives cleanly on Spotlight above).
               Material(
                 color: cs.surfaceContainerLowest,
                 shape: RoundedRectangleBorder(
@@ -266,54 +268,30 @@ class _HomeContent extends ConsumerWidget {
                   side: BorderSide(color: sweep.hairline),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _QuickDockButton(
-                          icon: AppIcons.scan,
-                          iconBg: sweep.culinaryAccentBg,
-                          iconFg: sweep.ctaWarm,
-                          label: l10n.homeQuickAdd,
-                          sublabel: isVi ? 'Quét · Nói' : 'Scan · Voice',
-                          onTap: () => showAddEntryChooser(context),
-                        ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _QuickDockTile(
+                        icon: AppIcons.scan,
+                        iconBg: sweep.culinaryAccentBg,
+                        iconFg: sweep.culinaryAccent,
+                        label: l10n.homeQuickAdd,
+                        sublabel: isVi ? 'Quét · Gõ' : 'Scan · Type',
+                        onTap: () => showAddEntryChooser(context),
                       ),
-                      VerticalDivider(
-                        width: 1,
-                        indent: Gap.sm,
-                        endIndent: Gap.sm,
-                        color: sweep.hairline,
+                    ),
+                    Container(width: 1, height: 40, color: sweep.hairline),
+                    Expanded(
+                      child: _QuickDockTile(
+                        icon: AppIcons.leaf,
+                        iconBg: sweep.successBg,
+                        iconFg: sweep.successFg,
+                        label: isVi ? 'Tiết kiệm' : 'Saved',
+                        sublabel: wasteLabel,
+                        onTap: () => context.push(Routes.reports),
                       ),
-                      Expanded(
-                        child: _QuickDockButton(
-                          icon: AppIcons.calendar,
-                          iconBg: cs.primaryContainer,
-                          iconFg: cs.primary,
-                          label: isVi ? 'Thực đơn' : 'Meal plan',
-                          sublabel: isVi ? 'Lên lịch ăn' : 'Schedule',
-                          onTap: () => context.push(Routes.mealPlan),
-                        ),
-                      ),
-                      VerticalDivider(
-                        width: 1,
-                        indent: Gap.sm,
-                        endIndent: Gap.sm,
-                        color: sweep.hairline,
-                      ),
-                      Expanded(
-                        child: _QuickDockButton(
-                          icon: AppIcons.leaf,
-                          iconBg: sweep.successBg,
-                          iconFg: sweep.successFg,
-                          label: isVi ? 'Tiết kiệm' : 'Saved',
-                          sublabel: wasteLabel,
-                          onTap: () => context.push(Routes.reports),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -322,7 +300,11 @@ class _HomeContent extends ConsumerWidget {
               SectionHeader(
                 title: l10n.homeUseSoon,
                 actionLabel: l10n.navPantry,
-                onAction: () => context.go(Routes.pantry),
+                onAction: () => context.go(
+                  nearCount > 0
+                      ? '${Routes.pantry}?health=soon'
+                      : Routes.pantry,
+                ),
               ),
               Gap.gapXs,
               if (nearCount == 0 && !hasExpired)
@@ -333,14 +315,21 @@ class _HomeContent extends ConsumerWidget {
                 for (final item in data.nearExpiryItems.take(3))
                   Padding(
                     padding: const EdgeInsets.only(bottom: Gap.xs),
-                    child: _HomePantryTicket(item: item),
+                    child: PantryItemTile(
+                      item: item,
+                      onTap: () =>
+                          context.push('${Routes.pantry}/item/${item.id}'),
+                    ),
                   ),
                 if (safetyAllowed)
-                  TextButton.icon(
-                    onPressed: () =>
-                        context.go('${Routes.suggestions}?filter=nearExpiry'),
-                    icon: const Icon(AppIcons.arrowRight, size: 18),
-                    label: Text(l10n.rescueAction),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          context.go('${Routes.suggestions}?filter=nearExpiry'),
+                      icon: const Icon(AppIcons.arrowRight, size: 18),
+                      label: Text(l10n.rescueAction),
+                    ),
                   ),
               ],
               if (moreSuggestions.isNotEmpty) ...[
@@ -397,17 +386,16 @@ SliverAppBar _buildPinnedBrandSliver(
     titleSpacing: Gap.lg,
     title: Row(
       children: [
-        const AppLogo(size: 30),
+        const AppLogo(size: 28),
         const SizedBox(width: Gap.xs + 2),
         Expanded(
           child: Text(
             'SweepFood',
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: context.text.titleMedium?.copyWith(
               color: sweep.onHeroSurface,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+              letterSpacing: -0.2,
             ),
           ),
         ),
@@ -415,7 +403,7 @@ SliverAppBar _buildPinnedBrandSliver(
     ),
     actions: [
       Padding(
-        padding: const EdgeInsets.only(right: Gap.lg),
+        padding: const EdgeInsets.only(right: Gap.md),
         child: _HeroNotificationButton(
           unread: unread,
           tooltip: l10n.notifTitle,
@@ -440,20 +428,19 @@ class _HomeTopBarContainer extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, Gap.xs),
+          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.md, Gap.xs),
           child: Row(
             children: [
-              const AppLogo(size: 30),
+              const AppLogo(size: 28),
               const SizedBox(width: Gap.xs + 2),
               Expanded(
                 child: Text(
                   'SweepFood',
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: context.text.titleMedium?.copyWith(
                     color: sweep.onHeroSurface,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ),
@@ -470,36 +457,40 @@ class _HomeTopBarContainer extends StatelessWidget {
   }
 }
 
-/// Compact deep-emerald Concept B hero body: greeting, headline, optional
-/// 3-pill KPI strip, and rising 26dp rounded sheet transition.
-class _HomeEmeraldHeroBody extends StatelessWidget {
+/// Slim deep-emerald Home signature hero with meal-time aware kitchen copy
+/// synced to the user's configured Sáng/Trưa/Tối/Ăn vặt schedule.
+class _HomeEmeraldHeroBody extends ConsumerWidget {
   const _HomeEmeraldHeroBody({
     this.userName,
     this.pantryCount,
     this.nearCount,
-    this.suggestionCount,
     this.onPantryTap,
-    this.onSuggestionsTap,
+    this.onNearTap,
   });
 
   final String? userName;
   final int? pantryCount;
   final int? nearCount;
-  final int? suggestionCount;
   final VoidCallback? onPantryTap;
-  final VoidCallback? onSuggestionsTap;
+  final VoidCallback? onNearTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final slotTimes = ref.watch(mealSlotTimesProvider);
+    final now = DateTime.now();
 
-    final baseGreeting = _greeting(l10n, DateTime.now().hour);
+    final baseGreeting = _greeting(l10n, now.hour);
     final trimmedName = userName?.trim() ?? '';
-    final greetingLine = trimmedName.isEmpty
+    final mealTag = _mealTagForNow(now: now, slotTimes: slotTimes, isVi: isVi);
+    final greetingBase = trimmedName.isEmpty
         ? baseGreeting
         : '$baseGreeting, $trimmedName';
+    final greetingLine =
+        mealTag == null ? greetingBase : '$greetingBase · $mealTag';
 
     return DecoratedBox(
       decoration: BoxDecoration(color: sweep.heroSurface),
@@ -507,99 +498,55 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.lg, 2, Gap.lg, Gap.md),
+            padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   greetingLine,
-                  style: context.text.labelLarge?.copyWith(
+                  style: context.text.bodySmall?.copyWith(
                     color: sweep.onHeroMuted,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   l10n.homeWhatToEat,
-                  style: context.text.headlineMedium?.copyWith(
+                  style: context.text.headlineSmall?.copyWith(
                     color: sweep.onHeroSurface,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 if (pantryCount != null) ...[
-                  Gap.gapMd,
-                  Material(
-                    color: sweep.heroSurfaceElevated,
-                    borderRadius: Radii.brMd,
-                    clipBehavior: Clip.antiAlias,
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (value, label, tap) in [
-                            ('$pantryCount', l10n.homeInStock, onPantryTap),
-                            ('${nearCount ?? 0}', l10n.homeSoon, onPantryTap),
-                            (
-                              suggestionCount?.toString() ?? '—',
-                              l10n.homePicks,
-                              onSuggestionsTap,
-                            ),
-                          ]) ...[
-                            if (label != l10n.homeInStock)
-                              VerticalDivider(
-                                width: 1,
-                                indent: Gap.sm,
-                                endIndent: Gap.sm,
-                                color: sweep.onHeroSurface.withValues(
-                                  alpha: .22,
-                                ),
-                              ),
-                            Expanded(
-                              child: InkWell(
-                                onTap: tap,
-                                child: Container(
-                                  alignment: Alignment.center,
-                                  constraints: const BoxConstraints(
-                                    minHeight: 48,
-                                  ),
-                                  padding: const EdgeInsets.all(Gap.xxs),
-                                  child: Text.rich(
-                                    TextSpan(
-                                      style: context.text.bodySmall?.copyWith(
-                                        color: sweep.onHeroMuted,
-                                      ),
-                                      children: [
-                                        TextSpan(
-                                          text: '$value ',
-                                          style: context.text.titleMedium
-                                              ?.copyWith(
-                                                color: sweep.onHeroSurface,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
-                                        TextSpan(text: label),
-                                      ],
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                  const SizedBox(height: Gap.sm),
+                  Wrap(
+                    spacing: Gap.xs,
+                    runSpacing: Gap.xs,
+                    children: [
+                      _HeroStatusPill(
+                        icon: AppIcons.pantry,
+                        label: '$pantryCount ${l10n.homeInStock}',
+                        onTap: onPantryTap,
                       ),
-                    ),
+                      if ((nearCount ?? 0) > 0)
+                        _HeroStatusPill(
+                          icon: AppIcons.clock,
+                          label: '$nearCount ${l10n.homeSoon}',
+                          emphasize: true,
+                          onTap: onNearTap,
+                        ),
+                    ],
                   ),
                 ],
               ],
             ),
           ),
           Container(
-            height: 20,
+            height: 16,
             decoration: BoxDecoration(
               color: cs.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
+                top: Radius.circular(Radii.lg),
               ),
             ),
           ),
@@ -608,11 +555,162 @@ class _HomeEmeraldHeroBody extends StatelessWidget {
     );
   }
 
+  static String? _mealTagForNow({
+    required DateTime now,
+    required Map<MealSlot, TimeOfDay?> slotTimes,
+    required bool isVi,
+  }) {
+    final nowMin = now.hour * 60 + now.minute;
+    int toMin(MealSlot s, int fallbackMin) {
+      final t = slotTimes[s];
+      return t == null ? fallbackMin : t.hour * 60 + t.minute;
+    }
+
+    final breakfast = toMin(MealSlot.breakfast, 7 * 60);
+    final lunch = toMin(MealSlot.lunch, 12 * 60);
+    final snack = toMin(MealSlot.snack, 15 * 60 + 30);
+    final dinner = toMin(MealSlot.dinner, 18 * 60 + 30);
+
+    if (nowMin >= 5 * 60 && nowMin <= breakfast + 150) {
+      return isVi ? 'Bữa sáng' : 'Breakfast time';
+    }
+    if (nowMin > breakfast + 150 && nowMin <= lunch + 120) {
+      return isVi ? 'Bữa trưa' : 'Lunch time';
+    }
+    if (nowMin < dinner - 90 && (nowMin - snack).abs() <= 90) {
+      return isVi ? 'Ăn vặt chiều' : 'Snack time';
+    }
+    if (nowMin >= dinner - 90 && nowMin <= dinner + 180) {
+      return isVi ? 'Bữa tối' : 'Dinner time';
+    }
+    return null;
+  }
+
   static String _greeting(AppL10n l10n, int hour) {
     if (hour < 11) return l10n.greetingMorning;
     if (hour < 14) return l10n.greetingNoon;
     if (hour < 18) return l10n.greetingAfternoon;
     return l10n.greetingEvening;
+  }
+}
+
+class _HeroStatusPill extends StatelessWidget {
+  const _HeroStatusPill({
+    required this.icon,
+    required this.label,
+    this.emphasize = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool emphasize;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sweep = context.sweep;
+    return Material(
+      color: emphasize ? sweep.ctaWarm : sweep.heroSurfaceElevated,
+      borderRadius: BorderRadius.circular(Radii.pill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                AppHaptics.selection();
+                onTap!();
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.sm,
+            vertical: Gap.xs,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: 14,
+                  color: emphasize ? sweep.onCtaWarm : sweep.onHeroMuted,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppTypography.tabular(
+                  context.text.labelMedium?.copyWith(
+                    color: emphasize ? sweep.onCtaWarm : sweep.onHeroSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpiredWarningBanner extends StatelessWidget {
+  const _ExpiredWarningBanner({
+    required this.label,
+    required this.count,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final exp = context.sweep.expired;
+    return Material(
+      color: exp.bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(color: exp.fg.withValues(alpha: 0.25)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          AppHaptics.selection();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTapTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Gap.md,
+              vertical: Gap.sm,
+            ),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(AppIcons.warning, size: 18, color: exp.fg),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: Text(
+                    '$label ($count)',
+                    style: context.text.labelLarge?.copyWith(
+                      color: exp.fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Icon(AppIcons.chevronRight, size: 18, color: exp.fg),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -630,45 +728,51 @@ class _HeroNotificationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: sweep.heroSurfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: Radii.brMd,
-          side: BorderSide(color: sweep.onHeroSurface.withValues(alpha: 0.14)),
-        ),
-        child: InkWell(
-          borderRadius: Radii.brMd,
-          onTap: () {
-            AppHaptics.selection();
-            onPressed();
-          },
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(AppIcons.bell, size: 20, color: sweep.onHeroSurface),
-                if (unread > 0)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: sweep.ctaWarm,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: sweep.heroSurfaceElevated,
-                          width: 1.5,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: sweep.heroSurfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.brMd,
+            side: BorderSide(
+              color: sweep.onHeroSurface.withValues(alpha: 0.14),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              AppHaptics.selection();
+              onPressed();
+            },
+            child: SizedBox(
+              width: kMinTapTarget,
+              height: kMinTapTarget,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(AppIcons.bell, size: 20, color: sweep.onHeroSurface),
+                  if (unread > 0)
+                    Positioned(
+                      top: 11,
+                      right: 11,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: sweep.ctaWarm,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: sweep.heroSurfaceElevated,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -677,8 +781,8 @@ class _HeroNotificationButton extends StatelessWidget {
   }
 }
 
-class _QuickDockButton extends StatelessWidget {
-  const _QuickDockButton({
+class _QuickDockTile extends StatelessWidget {
+  const _QuickDockTile({
     required this.icon,
     required this.iconBg,
     required this.iconFg,
@@ -701,184 +805,48 @@ class _QuickDockButton extends StatelessWidget {
         AppHaptics.selection();
         onTap();
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Gap.xxs,
-          vertical: Gap.sm,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: Radii.brMd,
-              ),
-              child: Icon(icon, size: 18, color: iconFg),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: context.text.labelMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: context.colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 1),
-            Text(
-              sublabel,
-              textAlign: TextAlign.center,
-              style: context.text.labelSmall?.copyWith(
-                letterSpacing: 0,
-                color: context.sweep.textTertiary,
-                fontSize: 10.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact Pantry Ticket for the Home "Cần dùng sớm" list — matches
-/// PantryItemCard Format 1 (urgency stripe, category icon, freshness bar,
-/// dashed divider + countdown stub).
-class _HomePantryTicket extends StatelessWidget {
-  const _HomePantryTicket({required this.item});
-
-  final PantryItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final sweep = context.sweep;
-    final cs = context.colors;
-    final level = Expiry.levelFromDays(item.daysUntilExpiry);
-    final expColors = sweep.expiry(level);
-    final catColors = sweep.categoryForLabel(
-      item.category,
-      fallbackName: item.name,
-    );
-
-    final (stubMain, stubSub) = _countdownStub(item.daysUntilExpiry);
-
-    return Material(
-      color: cs.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: Radii.brXl,
-        side: BorderSide(color: sweep.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          AppHaptics.selection();
-          context.push('${Routes.pantry}/item/${item.id}');
-        },
-        child: IntrinsicHeight(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.sm + 2,
+            vertical: Gap.sm,
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 4.5, color: expColors.fg),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Gap.sm + 4,
-                    Gap.sm + 2,
-                    Gap.sm + 2,
-                    Gap.sm + 2,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: catColors.bg,
-                          borderRadius: Radii.brMd,
-                        ),
-                        child: Icon(
-                          AppIcons.forCategory(
-                            item.category,
-                            fallbackName: item.name,
-                          ),
-                          size: 19,
-                          color: catColors.fg,
-                        ),
-                      ),
-                      const SizedBox(width: Gap.sm + 2),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${item.quantityLabel} · ${item.storageTier.shortLabel(l10n)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.bodySmall?.copyWith(
-                                color: sweep.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            FreshnessBar(
-                              daysUntilExpiry: item.daysUntilExpiry,
-                              referenceDays: item.referenceShelfLifeDays,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: Radii.brMd,
+                ),
+                child: ExcludeSemantics(
+                  child: Icon(icon, size: 17, color: iconFg),
                 ),
               ),
-              CustomPaint(
-                painter: _DashedVerticalPainter(color: sweep.hairline),
-                child: const SizedBox(width: 1),
-              ),
-              Container(
-                width: 82,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                color: expColors.bg.withValues(alpha: 0.45),
+              const SizedBox(width: Gap.xs + 2),
+              Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      stubMain,
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.tabular(
-                        context.text.labelLarge?.copyWith(
-                          color: expColors.fg,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      style: context.text.labelLarge?.copyWith(
+                        color: context.colors.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      stubSub,
+                      sublabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: context.text.labelSmall?.copyWith(
-                        letterSpacing: 0,
-                        color: expColors.fg.withValues(alpha: 0.85),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                      style: AppTypography.tabular(
+                        context.text.bodySmall?.copyWith(
+                          color: context.sweep.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -890,41 +858,6 @@ class _HomePantryTicket extends StatelessWidget {
       ),
     );
   }
-
-  static (String, String) _countdownStub(int? days) {
-    if (days == null) return ('—', 'Chưa rõ');
-    if (days < 0) return ('Quá hạn', '${days.abs()} ngày');
-    if (days == 0) return ('Hôm nay', 'Dùng ngay');
-    return ('$days ngày', 'Còn lại');
-  }
-}
-
-class _DashedVerticalPainter extends CustomPainter {
-  const _DashedVerticalPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.2;
-    const dash = 4.0;
-    const gap = 3.0;
-    var y = 6.0;
-    while (y < size.height - 6) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(0, (y + dash).clamp(0, size.height - 6)),
-        paint,
-      );
-      y += dash + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedVerticalPainter old) =>
-      old.color != color;
 }
 
 class _AllFreshBanner extends StatelessWidget {
@@ -938,7 +871,7 @@ class _AllFreshBanner extends StatelessWidget {
       padding: const EdgeInsets.all(Gap.md),
       decoration: BoxDecoration(
         color: sweep.successBg,
-        borderRadius: Radii.brXl,
+        borderRadius: Radii.brLg,
         border: Border.all(color: sweep.successFg.withValues(alpha: 0.2)),
       ),
       child: Row(
@@ -993,7 +926,7 @@ List<MealPlanEntry> _nextMeal(AsyncValue<MealPlan> plan, DateTime now) {
   return lastCooked;
 }
 
-class _Spotlight extends StatelessWidget {
+class _Spotlight extends ConsumerWidget {
   const _Spotlight({
     this.meals = const [],
     this.suggestion,
@@ -1002,8 +935,42 @@ class _Spotlight extends StatelessWidget {
   final List<MealPlanEntry> meals;
   final DishSuggestion? suggestion;
   final bool compact;
+
+  Future<void> _replaceDish(
+    BuildContext context,
+    WidgetRef ref,
+    MealPlanEntry entry,
+  ) async {
+    bool canReplace() =>
+        ref.read(personalizationControllerProvider).mealPlan.allows(entry.date, entry.slot.wire) &&
+        !mealSlotHasPassed(entry.date, entry.slot, now: ref.read(mealClockProvider)());
+    if (!canReplace()) return;
+    final pick = await DishPickerSheet.show(context, (
+      day: entry.date, slot: entry.slot, replacingId: entry.id,
+    ));
+    if (pick == null || !context.mounted) return;
+    if (!canReplace()) return;
+    try {
+      await ref
+          .read(mealPlanControllerProvider.notifier)
+          .assign(
+            date: entry.date,
+            slot: entry.slot,
+            itemId: entry.id,
+            dishId: pick.dishId,
+            servings: pick.servings,
+            dishName: pick.name,
+            dishImageUrl: pick.imageUrl,
+          );
+    } catch (e) {
+      if (context.mounted) {
+        AppSnack.show(context, context.saveErrorMessage(e));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final entry = meals.firstOrNull;
     final dish = suggestion?.dish;
@@ -1035,13 +1002,13 @@ class _Spotlight extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AspectRatio(
-                  aspectRatio: compact ? 1.85 : 2.2,
+                  aspectRatio: compact ? 1.85 : 2.1,
                   child: RecipeImage(
                     imageUrl: entry?.dishImageUrl ?? dish?.imageUrl,
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(Gap.sm),
+                  padding: const EdgeInsets.all(Gap.md - 2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1051,7 +1018,6 @@ class _Spotlight extends StatelessWidget {
                             ? context.text.titleSmall
                             : context.text.titleLarge,
                         maxLines: compact ? 2 : null,
-                        overflow: compact ? TextOverflow.ellipsis : null,
                       ),
                       Gap.gapXxs,
                       Text(
@@ -1086,9 +1052,12 @@ class _Spotlight extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: Gap.xs,
                 children: [
-                  if (entry?.status == MealPlanItemStatus.planned)
+                  if (entry != null &&
+                      entry.status == MealPlanItemStatus.planned &&
+                      ref.watch(personalizationControllerProvider).mealPlan.allows(entry.date, entry.slot.wire) &&
+                      !mealSlotHasPassed(entry.date, entry.slot, now: ref.watch(mealWindowProvider)))
                     TextButton(
-                      onPressed: () => context.push(Routes.mealPlan),
+                      onPressed: () => _replaceDish(context, ref, entry),
                       child: Text(l.mealReplaceDish),
                     )
                   else if (entry == null && suggestion!.toBuyCount > 0)

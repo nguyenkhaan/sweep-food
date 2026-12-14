@@ -108,9 +108,14 @@ void main() {
 
   group('logout()', () {
     test('clears local tokens even if the network call fails', () async {
+      when(() => store.readAccessToken()).thenAnswer((_) async => 'at');
       when(() => store.readRefreshToken()).thenAnswer((_) async => 'rt');
       when(
-        () => api.post(ApiPaths.logout, body: any(named: 'body')),
+        () => api.post(
+          ApiPaths.logout,
+          body: any(named: 'body'),
+          headers: any(named: 'headers'),
+        ),
       ).thenThrow(Exception('offline'));
 
       final res = await repo.logout();

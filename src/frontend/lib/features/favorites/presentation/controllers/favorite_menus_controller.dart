@@ -18,15 +18,23 @@ class FavoriteMenusController extends _$FavoriteMenusController {
     required String name,
     String? description,
   }) async {
-    final repo = ref.read(favoriteRepositoryProvider);
-    final res = await repo.createFavoriteMenu(
-      name: name,
-      description: description,
-    );
-    return res.fold((f) => throw f, (menu) {
-      ref.invalidateSelf();
-      return menu;
-    });
+    final link = ref.keepAlive();
+    try {
+      final repo = ref.read(favoriteRepositoryProvider);
+      final res = await repo.createFavoriteMenu(
+        name: name,
+        description: description,
+      );
+      final created = res.fold((f) => throw f, (menu) {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+        }
+        return menu;
+      });
+      return created;
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> updateMenu(
@@ -34,22 +42,38 @@ class FavoriteMenusController extends _$FavoriteMenusController {
     String? name,
     String? description,
   }) async {
-    final repo = ref.read(favoriteRepositoryProvider);
-    final res = await repo.updateFavoriteMenu(
-      menuId,
-      name: name,
-      description: description,
-    );
-    res.fold((f) => throw f, (_) {
-      ref.invalidateSelf();
-      ref.invalidate(favoriteMenuDetailControllerProvider(menuId));
-    });
+    final link = ref.keepAlive();
+    try {
+      final repo = ref.read(favoriteRepositoryProvider);
+      final res = await repo.updateFavoriteMenu(
+        menuId,
+        name: name,
+        description: description,
+      );
+      res.fold((f) => throw f, (_) {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+          ref.invalidate(favoriteMenuDetailControllerProvider(menuId));
+        }
+      });
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> deleteMenu(String menuId) async {
-    final repo = ref.read(favoriteRepositoryProvider);
-    final res = await repo.deleteFavoriteMenu(menuId);
-    res.fold((f) => throw f, (_) => ref.invalidateSelf());
+    final link = ref.keepAlive();
+    try {
+      final repo = ref.read(favoriteRepositoryProvider);
+      final res = await repo.deleteFavoriteMenu(menuId);
+      res.fold((f) => throw f, (_) {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+        }
+      });
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> refresh() async {
@@ -68,21 +92,35 @@ class FavoriteMenuDetailController extends _$FavoriteMenuDetailController {
   }
 
   Future<void> addRecipe(String recipeId) async {
-    final repo = ref.read(favoriteRepositoryProvider);
-    final res = await repo.addMenuItem(menuId, recipeId);
-    res.fold((f) => throw f, (_) {
-      ref.invalidateSelf();
-      ref.invalidate(favoriteMenusControllerProvider);
-    });
+    final link = ref.keepAlive();
+    try {
+      final repo = ref.read(favoriteRepositoryProvider);
+      final res = await repo.addMenuItem(menuId, recipeId);
+      res.fold((f) => throw f, (_) {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+          ref.invalidate(favoriteMenusControllerProvider);
+        }
+      });
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> removeRecipe(String itemId) async {
-    final repo = ref.read(favoriteRepositoryProvider);
-    final res = await repo.removeMenuItem(menuId, itemId);
-    res.fold((f) => throw f, (_) {
-      ref.invalidateSelf();
-      ref.invalidate(favoriteMenusControllerProvider);
-    });
+    final link = ref.keepAlive();
+    try {
+      final repo = ref.read(favoriteRepositoryProvider);
+      final res = await repo.removeMenuItem(menuId, itemId);
+      res.fold((f) => throw f, (_) {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+          ref.invalidate(favoriteMenusControllerProvider);
+        }
+      });
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> refresh() async {

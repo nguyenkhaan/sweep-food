@@ -55,5 +55,5 @@ abstract final class Insets {
   static const sheet = EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xl);
 }
 
-/// Minimum interactive hit target.
-const double kMinTapTarget = 44.0;
+/// Minimum interactive hit target (Android Material 3 48dp floor).
+const double kMinTapTarget = 48.0;

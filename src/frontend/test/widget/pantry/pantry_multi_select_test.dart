@@ -8,6 +8,7 @@ import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/pantry_group_card.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -57,12 +58,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('1 loại · 2 lô'), findsOneWidget);
-    await tester.tap(find.textContaining('672 g · 2 lô'));
+    final groupCard = find.byType(PantryGroupCard);
+    expect(
+      find.descendant(of: groupCard, matching: find.text('2 lô')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: groupCard, matching: find.textContaining('672 g')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: groupCard, matching: find.textContaining('Ngăn mát')),
+      findsNothing,
+    );
+    await tester.tap(find.text('2 lô'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pantry-row-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('pantry-row-b')), findsOneWidget);
     expect(
-      tester.getBottomLeft(find.byType(ListView).last).dy,
+      tester.getBottomLeft(find.byKey(const ValueKey('pantry-row-b'))).dy,
       lessThanOrEqualTo(
         tester.getTopLeft(find.byType(FloatingActionButton)).dy,
       ),

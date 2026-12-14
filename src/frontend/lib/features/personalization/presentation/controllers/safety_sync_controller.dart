@@ -145,7 +145,11 @@ class SafetySyncController extends AsyncNotifier<SafetySyncStatus> {
         key: _key(owner), value: jsonEncode(_entry), aOptions: _storageOptions);
 
   Future<bool> submit(SafetyEditBase? base, Map<String, dynamic> patch) {
-    if (ref.mounted) state = const AsyncLoading();
+    final quietKitchenEdit =
+        patch.isNotEmpty &&
+        patch.keys.every((key) => key == 'household_size') &&
+        state.asData?.value == SafetySyncStatus.clear;
+    if (!quietKitchenEdit && ref.mounted) state = const AsyncLoading();
     return _serialized(() async {
     if (base == null || _owner != base.owner) { await _load(); return false; }
     await _load(publish: false);
@@ -159,7 +163,7 @@ class SafetySyncController extends AsyncNotifier<SafetySyncStatus> {
     }
     _entry = {'owner': base.owner, 'base': _copy(base.preferences), 'patch': _copy(patch)};
     try { await _persist(base.owner); } catch (_) { _entry = null; rethrow; }
-    _publish();
+    if (!quietKitchenEdit) _publish();
     return _attempt();
     }).catchError((Object error, StackTrace stack) {
       if (ref.mounted) state = AsyncError(error, stack);
@@ -204,6 +208,8 @@ class SafetySyncController extends AsyncNotifier<SafetySyncStatus> {
           _conflict = _review(entry, server);
           _publish();
         });
+      } else {
+        _publish();
       }
       return false;
     }

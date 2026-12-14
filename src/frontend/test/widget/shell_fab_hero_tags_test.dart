@@ -24,8 +24,6 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            // The Shopping FAB only shows once a list has been generated —
-            // stub one so this test can focus on the hero-tag invariant.
             shoppingListControllerProvider.overrideWith(
               () => _FakeShoppingListController(),
             ),
@@ -39,19 +37,20 @@ void main() {
           ),
         ),
       );
-      // Past the mock's ~320ms latency; Shopping only shows its FAB once loaded.
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
-      final fab = tester.widget<FloatingActionButton>(
+      final fabs = tester.widgetList<FloatingActionButton>(
         find.byType(FloatingActionButton),
       );
-      tags.add(fab.heroTag);
+      for (final fab in fabs) {
+        tags.add(fab.heroTag);
+      }
     }
 
-    expect(tags[0], isNotNull);
-    expect(tags[1], isNotNull);
-    expect(tags[0], isNot(equals(tags[1])));
+    expect(tags, isNotEmpty);
+    expect(tags.every((tag) => tag != null), isTrue);
+    expect(tags.toSet().length, equals(tags.length));
   });
 }
 

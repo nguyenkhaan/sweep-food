@@ -6,12 +6,14 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/preferences_controller.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 
-/// B-02 Thêm món thủ công (Concept B · Format 1 Crisp Sheet).
+/// B-02 Thêm món thủ công — flat M3 sheet with bottom-sheet unit picker and
+/// market-friendly default unit (`cái`).
 class AddShoppingItemSheet extends ConsumerStatefulWidget {
   const AddShoppingItemSheet({super.key});
 
@@ -25,11 +27,17 @@ class AddShoppingItemSheet extends ConsumerStatefulWidget {
 class _State extends ConsumerState<AddShoppingItemSheet> {
   final _name = TextEditingController();
   final _qty = TextEditingController(text: '1');
-  late MeasurementUnit _unit = ref
-      .read(preferencesControllerProvider)
-      .defaultUnit;
+  late MeasurementUnit _unit = _marketDefaultUnit(
+    ref.read(preferencesControllerProvider).defaultUnit,
+  );
   bool _busy = false;
   bool _failed = false;
+
+  static MeasurementUnit _marketDefaultUnit(MeasurementUnit pref) =>
+      pref == MeasurementUnit.gram || pref == MeasurementUnit.milliliter
+      ? MeasurementUnit.piece
+      : pref;
+
   final _attempts = <(String, double, MeasurementUnit), String>{};
   double get _amount => double.tryParse(_qty.text.replaceAll(',', '.')) ?? 0;
   bool get _validAmount => _amount.isFinite && _amount > 0;
@@ -83,77 +91,72 @@ class _State extends ConsumerState<AddShoppingItemSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetGroupCard(
-              padding: const EdgeInsets.all(Gap.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _name,
-                    enabled: !_busy,
-                    onChanged: (_) => setState(() {}),
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.shoppingItemName,
-                      helperText: _name.text.trim().isEmpty
-                          ? l10n.itemNameMissing
-                          : null,
-                    ),
-                  ),
-                  Gap.gapSm,
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _qty,
-                          enabled: !_busy,
-                          onChanged: (_) => setState(() {}),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9.,]'),
-                            ),
-                          ],
-                          decoration: InputDecoration(
-                            labelText: l10n.pantryStatQuantity,
-                            errorMaxLines: 2,
-                            errorText: _validAmount
-                                ? null
-                                : l10n.itemAmountMissing,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.sm),
-                      Expanded(
-                        child: DropdownButtonFormField<MeasurementUnit>(
-                          initialValue: _unit,
-                          icon: const Icon(AppIcons.chevronDown, size: 18),
-                          decoration: InputDecoration(
-                            labelText: l10n.reviewUnit,
-                          ),
-                          items: [
-                            for (final u in MeasurementUnit.values)
-                              DropdownMenuItem(value: u, child: Text(u.label)),
-                          ],
-                          onChanged: _busy
-                              ? null
-                              : (u) => setState(() => _unit = u ?? _unit),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+            TextField(
+              controller: _name,
+              enabled: !_busy,
+              onChanged: (_) => setState(() {}),
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: l10n.shoppingItemName,
+                hintText: l10n.itemNameMissing,
               ),
             ),
             Gap.gapMd,
-            if (_failed)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _qty,
+                    enabled: !_busy,
+                    onChanged: (_) => setState(() {}),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: l10n.pantryStatQuantity,
+                      errorMaxLines: 2,
+                      errorText: _validAmount ? null : l10n.itemAmountMissing,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: AppPickerField(
+                    labelText: l10n.reviewUnit,
+                    valueText: _unit.label,
+                    onTap: _busy
+                        ? null
+                        : () async {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            final picked = await showUnitPickerSheet(
+                              context,
+                              current: _unit,
+                              title: l10n.reviewUnit,
+                            );
+                            if (picked != null) {
+                              setState(() => _unit = picked);
+                            }
+                          },
+                  ),
+                ),
+              ],
+            ),
+            Gap.gapLg,
+            if (_failed) ...[
               Text(
                 l10n.itemSaveFailed,
-                style: TextStyle(color: context.colors.error),
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.error,
+                ),
               ),
+              Gap.gapSm,
+            ],
             SheetWarmButton(
               label: l10n.shoppingAddToList,
               icon: AppIcons.add,

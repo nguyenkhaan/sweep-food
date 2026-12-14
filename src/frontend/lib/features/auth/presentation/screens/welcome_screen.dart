@@ -104,7 +104,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
     final current = slides[_page];
 
-    return EmeraldSystemOverlay(
+    return HeroSystemOverlay(
       child: Scaffold(
         backgroundColor: sweep.heroSurface,
         body: Column(

@@ -1,5 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider, ProviderContainer;
 import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
@@ -45,9 +45,13 @@ Dish? scaledDish(Ref ref, String dishId) {
 final recipeAvailabilityProvider = FutureProvider.autoDispose
     .family<RecipeAvailability?, (String, num)>((ref, key) async {
       if (!isUuid(key.$1) && !ref.watch(appConfigProvider).backend.isMock) return null;
-      final session = ref.watch(sessionControllerProvider);
+      final (isLoading, hasError, userId) = ref.watch(
+        sessionControllerProvider.select(
+          (s) => (s.isLoading, s.hasError, s.asData?.value?.user.id),
+        ),
+      );
       ref.watch(pantryListControllerProvider);
-      if (session.isLoading || session.hasError || session.asData?.value == null) {
+      if (isLoading || hasError || userId == null) {
         return null;
       }
       final result = await ref.watch(recipeAvailabilityRepositoryProvider).fetch(key.$1, key.$2);

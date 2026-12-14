@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sweepfood/core/error/failure.dart';
+import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/storage/prefs.dart';
 import 'package:sweepfood/core/storage/secure_storage.dart';
 import 'package:sweepfood/core/storage/storage_providers.dart';
 import 'package:sweepfood/core/utils/result.dart';
+import 'package:sweepfood/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sweepfood/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sweepfood/features/auth/domain/entities/session.dart';
 import 'package:sweepfood/features/auth/domain/entities/user.dart';
@@ -14,6 +18,8 @@ import 'package:sweepfood/features/auth/domain/repositories/auth_repository.dart
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
+
+class _MockApiClient extends Mock implements ApiClient {}
 
 class _MockSecureStore extends Mock implements SecureStore {}
 
@@ -143,4 +149,29 @@ void main() {
     expect(c.read(sessionControllerProvider).asData?.value, isNull);
     verify(repo.logout).called(1);
   });
+
+  test(
+    'AuthRepositoryImpl.logout clears local tokens immediately without waiting on slow network',
+    () async {
+      final api = _MockApiClient();
+      final stalledRemote = Completer<dynamic>();
+      when(
+        () => api.post(
+          any(),
+          body: any(named: 'body'),
+          query: any(named: 'query'),
+          headers: any(named: 'headers'),
+        ),
+      ).thenAnswer((_) => stalledRemote.future);
+      final impl = AuthRepositoryImpl(AuthRemoteDataSource(api), store);
+
+      final result = await impl.logout().timeout(
+        const Duration(milliseconds: 200),
+      );
+
+      expect(result.isRight(), isTrue);
+      verify(store.clear).called(1);
+      stalledRemote.complete(null);
+    },
+  );
 }

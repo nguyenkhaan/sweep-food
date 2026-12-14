@@ -63,7 +63,11 @@ def test_parse_unknown_confidence_is_low() -> None:
 @pytest.mark.parametrize(
     ("quantity", "unit", "expected"),
     [
-        (3, "GRAM", None),
+        (3, "TON", None),
+        (300, "GRAM", 300.0),
+        (0.5, "KG", 0.5),
+        (500, "ML", 500.0),
+        (1.5, "LITER", 1.5),
         (0, "PIECE", None),
         (2.7, "PIECE", 2),
         (float("inf"), "PACK", None),

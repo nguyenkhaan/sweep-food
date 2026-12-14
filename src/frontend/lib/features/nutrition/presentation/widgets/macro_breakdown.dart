@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/macro_chips.dart';
@@ -24,8 +24,8 @@ class MacroBreakdown extends StatelessWidget {
         style: context.text.bodySmall?.copyWith(color: context.sweep.textSecondary),
       );
     }
-    final note = this.note ?? (nutrition.isCatalogEstimate
-        ? l10n.macroCatalogEstimateNote : l10n.macroEstimateNote);
+    final note = (this.note ?? (nutrition.isCatalogEstimate
+        ? l10n.macroCatalogEstimateNote : l10n.macroEstimateNote)).replaceAll('Quốc gia', 'Quốc\u00A0gia');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

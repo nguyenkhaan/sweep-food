@@ -92,7 +92,7 @@ class _FoodProfileCompletionViewState extends State<FoodProfileCompletionView>
                       final badge = const Interval(
                         .3,
                         .65,
-                        curve: Curves.easeOutBack,
+                        curve: Curves.easeOutCubic,
                       ).transform(t);
                       final check = const Interval(
                         .45,

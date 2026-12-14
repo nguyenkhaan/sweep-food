@@ -167,12 +167,13 @@ void main() {
       of: find.text('Nhập tay'),
       matching: find.byType(GestureDetector),
     );
-    final frozenImage = find.byWidgetPredicate(
-      (w) =>
-          w is Image &&
-          w.image is FileImage &&
-          (w.image as FileImage).file.path == picked,
-    );
+    final frozenImage = find.byWidgetPredicate((w) {
+      if (w is! Image) return false;
+      final provider = w.image is ResizeImage
+          ? (w.image as ResizeImage).imageProvider
+          : w.image;
+      return provider is FileImage && provider.file.path == picked;
+    });
 
     bool chipsEnabled(WidgetTester tester) => tester
         .widgetList<ChoiceChip>(find.byType(ChoiceChip))

@@ -53,26 +53,49 @@ class PushRegistrar {
     }
   }
 
-  /// Call before signing out (while the access token is still valid).
-  /// Best-effort — never throws, so it can't break the sign-out flow.
-  Future<void> clear() async {
-    await _tokenRefreshSub?.cancel();
-    await _onMessageSub?.cancel();
-    await _onOpenedSub?.cancel();
+  /// Clears local push state immediately and runs remote device unregister +
+  /// FCM token deletion in the background with a short timeout so sign-out
+  /// never stalls the UI.
+  Future<void> clear({String? accessToken}) async {
+    unawaited(_tokenRefreshSub?.cancel());
+    unawaited(_onMessageSub?.cancel());
+    unawaited(_onOpenedSub?.cancel());
     _tokenRefreshSub = _onMessageSub = _onOpenedSub = null;
     _listenersWired = false;
 
+    String? deviceId;
     try {
       final prefs = _ref.read(sharedPreferencesProvider);
-      final deviceId = prefs.getString(_kDeviceId);
-      if (deviceId != null) {
-        await _ref.read(deviceRepositoryProvider).unregister(deviceId);
-      }
-      await _ref.read(fcmServiceProvider).deleteToken();
+      deviceId = prefs.getString(_kDeviceId);
       await prefs.remove(_kDeviceId);
       await prefs.remove(_kToken);
     } catch (e, st) {
-      log.w('PushRegistrar.clear failed', error: e, stackTrace: st);
+      log.w('PushRegistrar.clear local prefs failed', error: e, stackTrace: st);
+    }
+
+    unawaited(_clearRemote(deviceId: deviceId, accessToken: accessToken));
+  }
+
+  Future<void> _clearRemote({String? deviceId, String? accessToken}) async {
+    const cleanupTimeout = Duration(seconds: 5);
+    try {
+      final tasks = <Future<void>>[
+        if (deviceId != null)
+          _ref
+              .read(deviceRepositoryProvider)
+              .unregister(deviceId, accessToken: accessToken)
+              .timeout(cleanupTimeout)
+              .then<void>((_) {})
+              .catchError((Object _) {}),
+        _ref
+            .read(fcmServiceProvider)
+            .deleteToken()
+            .timeout(cleanupTimeout)
+            .catchError((Object _) {}),
+      ];
+      await Future.wait(tasks);
+    } catch (e, st) {
+      log.w('PushRegistrar._clearRemote failed', error: e, stackTrace: st);
     }
   }
 

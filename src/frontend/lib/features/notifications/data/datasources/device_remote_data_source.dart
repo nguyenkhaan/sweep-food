@@ -1,4 +1,4 @@
-﻿import 'package:sweepfood/core/network/api_client.dart';
+import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 
 /// Registers / unregisters this device's FCM token against the backend
@@ -19,6 +19,11 @@ class DeviceRemoteDataSource {
   }
 
   /// `DELETE /users/me/devices/{device_id}` — disable one owned registration.
-  Future<void> unregister(String deviceId) =>
-      _api.delete(ApiPaths.device(deviceId));
+  Future<void> unregister(String deviceId, {String? accessToken}) =>
+      _api.delete(
+        ApiPaths.device(deviceId),
+        headers: accessToken != null && accessToken.isNotEmpty
+            ? {'Authorization': 'Bearer $accessToken'}
+            : null,
+      );
 }

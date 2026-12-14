@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:sweepfood/app/theme/app_icons.dart';
+import 'package:sweepfood/app/theme/app_motion.dart';
+import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/reports/domain/entities/waste_reduction_summary.dart';
 
-/// R-01 top-bar period toggle — Tuần này / Tháng này.
+/// R-01 segmented period toggle — Tuần này | Tháng này (single-tap M3 pill bar).
 class PeriodSelector extends StatelessWidget {
   const PeriodSelector({
     required this.value,
@@ -19,33 +20,64 @@ class PeriodSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final fg = foregroundColor ?? context.colors.onSurface;
-    return PopupMenuButton<ReportPeriod>(
-      tooltip: value.label(l10n),
-      initialValue: value,
-      onSelected: onChanged,
-      itemBuilder: (context) => [
-        for (final p in ReportPeriod.values)
-          PopupMenuItem(value: p, child: Text(p.label(l10n))),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                value.label(l10n),
-                style: context.text.labelLarge?.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final duration = AppMotion.resolve(context, context.motion.fast);
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: sweep.hairline),
+      ),
+      child: Row(
+        children: [
+          for (final p in ReportPeriod.values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: p == value,
+                label: p.label(l10n),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  onTap: () {
+                    if (p != value) onChanged(p);
+                  },
+                  child: AnimatedContainer(
+                    duration: duration,
+                    curve: AppMotion.resolveCurve(
+                      context,
+                      context.motion.enterCurve,
+                    ),
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Gap.sm,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p == value ? cs.primary : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      p.label(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.labelLarge?.copyWith(
+                        color: p == value
+                            ? cs.onPrimary
+                            : (foregroundColor ?? sweep.textSecondary),
+                        fontWeight: p == value
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            Icon(AppIcons.chevronDown, size: 16, color: fg),
-          ],
-        ),
+        ],
       ),
     );
   }

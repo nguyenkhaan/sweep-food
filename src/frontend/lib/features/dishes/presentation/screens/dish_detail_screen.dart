@@ -12,6 +12,8 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
+import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
+import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
@@ -77,6 +79,7 @@ class DishDetailScreen extends ConsumerWidget {
         backgroundColor: cs.surface,
         body: AsyncValueWidget<Dish>(
           value: async,
+          loading: const DishDetailSkeleton(),
           onRetry: () => ref.invalidate(dishByIdProvider(dishId)),
           data: (dish) => _DishDetailVisit(
             key: ValueKey((dishId, user?.id, initialServings, mealPlanItemId)),
@@ -164,10 +167,13 @@ class _DishDetailBody extends ConsumerWidget {
     final dishId = dish.id;
     final bound = mealPlanItemId != null;
     final meal = bound ? ref.watch(todayMealPlanProvider).asData?.value?.entries
-        .where((e) => e.id == mealPlanItemId && e.dishId == dishId).firstOrNull : null;
-    final locked = meal != null && mealSlotHasPassed(
-      meal.date, meal.slot, now: ref.watch(mealWindowProvider),
-    );
+        .where((e) => e.id == mealPlanItemId && e.dishId == dishId).firstOrNull ??
+        ref.watch(mealPlanControllerProvider).asData?.value?.entries
+            .where((e) => e.id == mealPlanItemId && e.dishId == dishId).firstOrNull : null;
+    final now = meal == null ? null : ref.watch(mealWindowProvider);
+    final elapsed = meal != null &&
+        mealSlotHasPassed(meal.date, meal.slot, now: now!);
+    final futureMeal = meal != null && meal.date.isAfter(vietnamMealDate(now!));
     final servings = dish.servings;
     final availabilityState = ref.watch(recipeAvailabilityProvider((dishId, meal?.servings ?? servings)));
     final availability = availabilityState.isLoading || availabilityState.hasError
@@ -179,32 +185,47 @@ class _DishDetailBody extends ConsumerWidget {
         Expanded(
           child: CustomScrollView(
             slivers: [
-              // Full-bleed Photo Hero with floating translucent emerald actions
               SliverAppBar(
                 pinned: true,
                 automaticallyImplyLeading: false,
                 expandedHeight: 248,
-                backgroundColor: sweep.heroSurface,
+                backgroundColor: cs.surface,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
-                toolbarHeight: 58,
-                titleSpacing: Gap.lg,
-                title: Row(
-                  children: [
-                    _FloatingHeroButton(
-                      icon: AppIcons.arrowLeft,
-                      tooltip: 'Quay lại',
-                      onPressed: () => context.pop(),
-                    ),
-                  ],
+                toolbarHeight: 60,
+                titleSpacing: Gap.md,
+                leadingWidth: 64,
+                leading: Center(
+                  child: _FloatingHeroButton(
+                    icon: AppIcons.arrowLeft,
+                    tooltip: 'Quay lại',
+                    onPressed: () => context.pop(),
+                  ),
                 ),
                 actions: [
+                  if (!bound) ...[
                   _FloatingHeroButton(
-                    icon: AppIcons.heart,
+                    icon: AppIcons.calendar,
+                    tooltip: l10n.mealAddToPlan,
+                    onPressed: () {
+                      AppHaptics.selection();
+                      _scheduleDish(context, ref, dish);
+                    },
+                  ),
+                  const SizedBox(width: Gap.xs),
+                  ],
+                  _FloatingHeroButton(
+                    icon: isFav ? Icons.favorite_rounded : AppIcons.heart,
+                    iconWidget: FavoriteHeartBurst(
+                      isFavorite: isFav,
+                      size: 19,
+                      activeColor: sweep.ctaWarm,
+                      inactiveColor: sweep.onHeroSurface,
+                    ),
                     iconColor: isFav ? sweep.ctaWarm : sweep.onHeroSurface,
                     active: isFav,
-                    bounceOnTap: true,
+                    bounceOnTap: false,
                     tooltip: isFav ? 'Bỏ thích' : 'Yêu thích',
                     onPressed: () {
                       AppHaptics.light();
@@ -215,7 +236,7 @@ class _DishDetailBody extends ConsumerWidget {
                   ),
                   const SizedBox(width: Gap.xs),
                   Padding(
-                    padding: const EdgeInsets.only(right: Gap.lg),
+                    padding: const EdgeInsets.only(right: Gap.md),
                     child: _FloatingHeroButton(
                       icon: AppIcons.bookmark,
                       bounceOnTap: true,
@@ -231,51 +252,82 @@ class _DishDetailBody extends ConsumerWidget {
                     ),
                   ),
                 ],
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      RecipeImage(
-                        imageUrl: dish.imageUrl,
-                        heroTag: 'dish-$dishId',
-                        fit: BoxFit.cover,
-                        iconSize: 48,
+                flexibleSpace: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final topPad = MediaQuery.paddingOf(context).top;
+                    final collapsedHeight = topPad + 60;
+                    final collapsed =
+                        constraints.maxHeight <= collapsedHeight + 24;
+                    return FlexibleSpaceBar(
+                      centerTitle: false,
+                      expandedTitleScale: 1.0,
+                      collapseMode: MediaQuery.disableAnimationsOf(context)
+                          ? CollapseMode.pin
+                          : CollapseMode.parallax,
+                      titlePadding: const EdgeInsetsDirectional.only(
+                        start: 72,
+                        end: 188,
+                        bottom: 18,
                       ),
-                      // Subtle top & bottom gradient scrims for icon contrast (no glow)
-                      IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.42),
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.28),
-                              ],
-                              stops: const [0.0, 0.48, 1.0],
-                            ),
+                      title: AnimatedOpacity(
+                        opacity: collapsed ? 1.0 : 0.0,
+                        duration: AppMotion.resolve(
+                          context,
+                          context.motion.fast,
+                        ),
+                        child: Text(
+                          dish.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleMedium?.copyWith(
+                            color: cs.onSurface,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                      // Curved bottom sheet cap transitioning photo into surface
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: -1,
-                        child: Container(
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: cs.surface,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(28),
+                      background: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RecipeImage(
+                            imageUrl: dish.imageUrl,
+                            heroTag: 'dish-$dishId',
+                            fit: BoxFit.cover,
+                            iconSize: 48,
+                          ),
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withValues(alpha: 0.42),
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: 0.28),
+                                  ],
+                                  stops: const [0.0, 0.48, 1.0],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: -1,
+                            child: Container(
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: cs.surface,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(20),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
 
@@ -362,12 +414,13 @@ class _DishDetailBody extends ConsumerWidget {
             ],
           ),
         ),
-        if (bound && (meal == null || meal.status != MealPlanItemStatus.planned || locked))
+        if (bound && (meal == null || meal.status != MealPlanItemStatus.planned || elapsed || futureMeal))
           SafeArea(child: Padding(
             padding: Insets.card,
             child: Text(meal == null ? l10n.mealItemUnavailable
                 : meal.status != MealPlanItemStatus.planned ? meal.status.label(l10n)
-                : l10n.mealTimePassed),
+                : elapsed ? l10n.mealTimePassed
+                : '${meal.slot.label(l10n)} · ${meal.date.ddMM} · ${meal.servingsLabel(l10n)}'),
           ))
         else
         _CookBar(
@@ -395,12 +448,14 @@ class _FloatingHeroButton extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.iconWidget,
     this.iconColor,
     this.active = false,
     this.bounceOnTap = false,
   });
 
   final IconData icon;
+  final Widget? iconWidget;
   final String tooltip;
   final VoidCallback onPressed;
   final Color? iconColor;
@@ -421,23 +476,22 @@ class _FloatingHeroButtonState extends State<_FloatingHeroButton>
     super.initState();
     _bounceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 340),
+      duration: const Duration(milliseconds: 180),
     );
     _scaleAnim = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 0.82)
-            .chain(CurveTween(curve: Curves.easeOut)),
-        weight: 22,
+        tween: Tween(
+          begin: 1.0,
+          end: 0.92,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 0.82, end: 1.24)
-            .chain(CurveTween(curve: Curves.easeOutBack)),
-        weight: 43,
-      ),
-      TweenSequenceItem(
-        tween: Tween(begin: 1.24, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeInOut)),
-        weight: 35,
+        tween: Tween(
+          begin: 0.92,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 55,
       ),
     ]).animate(_bounceCtrl);
   }
@@ -474,19 +528,20 @@ class _FloatingHeroButtonState extends State<_FloatingHeroButton>
           borderRadius: Radii.brMd,
           onTap: _handleTap,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: kMinTapTarget,
+            height: kMinTapTarget,
             child: AnimatedBuilder(
               animation: _scaleAnim,
               builder: (context, child) => Transform.scale(
                 scale: _bounceCtrl.isAnimating ? _scaleAnim.value : 1.0,
                 child: child,
               ),
-              child: Icon(
-                widget.icon,
-                size: 19,
-                color: widget.iconColor ?? sweep.onHeroSurface,
-              ),
+              child: widget.iconWidget ??
+                  Icon(
+                    widget.icon,
+                    size: 19,
+                    color: widget.iconColor ?? sweep.onHeroSurface,
+                  ),
             ),
           ),
         ),
@@ -573,12 +628,11 @@ class _IngredientsCard extends StatelessWidget {
       item.missingQuantity != null && item.missingQuantity! > 0).toList();
     final scale = (meal?.servings ?? servings) / servings;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLowest,
-        borderRadius: Radii.brXl,
-        border: Border.all(color: sweep.hairline),
-        boxShadow: Shadows.e1,
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(color: sweep.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,13 +662,11 @@ class _IngredientsCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: sweep.subtleFill,
+                    color: cs.surface,
                     borderRadius: BorderRadius.circular(Radii.pill),
+                    border: Border.all(color: sweep.hairline),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -628,7 +680,7 @@ class _IngredientsCard extends StatelessWidget {
                             : null,
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
                           meal?.servingsLabel(l10n) ?? l10n.servingsCount(servings),
                           style: AppTypography.tabular(
@@ -699,13 +751,16 @@ class _StepperCircle extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: cs.surfaceContainerLowest,
-        shape: const CircleBorder(),
+        shape: CircleBorder(
+          side: BorderSide(color: context.sweep.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 28,
-            height: 28,
+            width: 30,
+            height: 30,
             child: Icon(
               icon,
               size: 14,
@@ -729,12 +784,11 @@ class _StepsCard extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLowest,
-        borderRadius: Radii.brXl,
-        border: Border.all(color: sweep.hairline),
-        boxShadow: Shadows.e1,
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.brLg,
+        side: BorderSide(color: sweep.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -859,6 +913,40 @@ Future<void> _previewCookDish(
   }
 }
 
+Future<void> _scheduleDish(
+  BuildContext context,
+  WidgetRef ref,
+  Dish dish,
+) async {
+  if (!ref.read(safetyActionsAllowedProvider)) {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const SafetySyncBanner(),
+    );
+    return;
+  }
+  try {
+    final target = await MealTargetSheet.show(
+      context,
+      dishId: dish.id,
+      servings: dish.servings.toDouble(),
+      planning: true,
+    );
+    if (target == null || !context.mounted) return;
+    await ref
+        .read(cookingControllerProvider.notifier)
+        .scheduleDish(
+          dishId: dish.id,
+          servings: dish.servings.toDouble(),
+          target: target,
+        );
+    if (context.mounted) context.showSnack(context.l10n.mealSaved);
+  } catch (_) {
+    if (context.mounted) context.showSnack(context.l10n.cookPreviewUnavailable);
+  }
+}
+
 class _CookBar extends ConsumerStatefulWidget {
   const _CookBar({
     required this.dish,
@@ -893,28 +981,6 @@ class _CookBarState extends ConsumerState<_CookBar> {
     }
   }
 
-  Future<void> _schedule() async {
-    if (_busy) return;
-    if (!ref.read(safetyActionsAllowedProvider)) {
-      await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-        builder: (_) => const SafetySyncBanner());
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final target = await MealTargetSheet.show(context, dishId: widget.dish.id,
-        servings: widget.dish.servings.toDouble(), planning: true);
-      if (target == null || !mounted) return;
-      await ref.read(cookingControllerProvider.notifier).scheduleDish(
-        dishId: widget.dish.id, servings: widget.dish.servings.toDouble(), target: target);
-      if (mounted) context.showSnack(context.l10n.mealSaved);
-    } catch (_) {
-      if (mounted) context.showSnack(context.l10n.cookPreviewUnavailable);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final sweep = context.sweep;
@@ -930,18 +996,14 @@ class _CookBarState extends ConsumerState<_CookBar> {
         minimum: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.meal case final meal?)
-            Text('${meal.slot.label(context.l10n)} · ${meal.date.ddMM} · ${meal.servingsLabel(context.l10n)}')
-          else
-          TextButton.icon(onPressed: _busy ? null : _schedule,
-            icon: const Icon(AppIcons.calendar, size: 18),
-            label: Text(context.l10n.mealAddToPlan)),
+            Text('${meal.slot.label(context.l10n)} · ${meal.date.ddMM} · ${meal.servingsLabel(context.l10n)}'),
           Row(
           children: [
             if (widget.onGuidedCook != null) ...[
               Expanded(
                 flex: 42,
                 child: SizedBox(
-                  height: 48,
+                  height: kMinTapTarget,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: cs.primary,
@@ -966,13 +1028,14 @@ class _CookBarState extends ConsumerState<_CookBar> {
             Expanded(
               flex: 58,
               child: SizedBox(
-                height: 48,
+                height: kMinTapTarget,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: sweep.ctaWarm,
                     foregroundColor: sweep.onCtaWarm,
                     elevation: 0,
                     shadowColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
                     shape: const RoundedRectangleBorder(
                       borderRadius: Radii.brLg,
                     ),
@@ -997,7 +1060,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
               ),
             ),
           ],
-        ),
+          ),
         ]),
       ),
     );

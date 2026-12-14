@@ -8,6 +8,7 @@ import 'package:sweepfood/features/ingest/presentation/controllers/ingredient_re
 import 'package:sweepfood/features/pantry/domain/entities/freshness_estimate.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 part 'receipt_review_controller.g.dart';
 
@@ -139,6 +140,32 @@ class ReceiptReviewController extends _$ReceiptReviewController {
       isExpiryWarn: false,
     ),
   );
+
+  void setItemStorageTier(int index, StorageTier tier) {
+    if (index < 0 || index >= state.items.length) return;
+    final current = state.items[index];
+    if (current.storageTier == tier) return;
+    updateItem(
+      index,
+      current.copyWith(
+        storageTier: tier,
+        freshness: null,
+      ),
+    );
+  }
+
+  void addItem(ParsedItemDraft draft) {
+    final newItems = [...state.items, draft];
+    _keys.add(Idempotency.newKey());
+    final newIndex = newItems.length - 1;
+    final shouldSelect = job.type == ScanType.fridge || draft.isSupported;
+    state = state.copyWith(
+      items: newItems,
+      selectedIndices: shouldSelect
+          ? {...state.selectedIndices, newIndex}
+          : state.selectedIndices,
+    );
+  }
 
   void removeItem(int index) {
     final newItems = List<ParsedItemDraft>.from(state.items)..removeAt(index);

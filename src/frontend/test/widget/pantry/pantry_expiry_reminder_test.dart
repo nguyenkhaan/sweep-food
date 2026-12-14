@@ -120,7 +120,10 @@ void main() {
         router.routeInformationProvider.value.uri.toString(),
         Routes.overduePantry,
       );
-      expect(find.textContaining('7 g · 2 lô'), findsOneWidget);
+      await tester.tap(find.text(_past.name));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 g ·'), findsOneWidget);
+      expect(find.textContaining('5 g ·'), findsOneWidget);
       for (final item in _notOverdue) {
         expect(find.text(item.name), findsNothing);
       }
