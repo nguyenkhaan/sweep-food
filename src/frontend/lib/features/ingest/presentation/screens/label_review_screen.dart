@@ -15,11 +15,12 @@ import 'package:sweepfood/core/widgets/app_dialog.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/confidence_field.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/label_review_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
-import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 /// I-03 — Kiểm tra & chỉnh sửa thông tin bóc tách từ tem nhãn OCR.
@@ -231,45 +232,66 @@ class LabelReviewScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AppDialog(
-          title: l10n.reviewNetWeight,
-          tone: AppDialogTone.primary,
-          cancelLabel: l10n.commonCancel,
-          confirmLabel: l10n.commonSave,
-          onCancel: () => ctx.pop(),
-          onConfirm: () {
-            final qty = double.tryParse(qtyController.text.trim());
-            if (qty != null && qty > 0) {
-              controller.setQuantity(qty);
-              controller.setUnit(selectedUnit);
-            }
-            ctx.pop();
-          },
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: qtyController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.pantryStatQuantity),
-              ),
-              const SizedBox(height: Gap.sm),
-              DropdownButtonFormField<MeasurementUnit>(
-                initialValue: selectedUnit,
-                icon: const Icon(AppIcons.chevronDown, size: 18),
-                decoration: InputDecoration(labelText: l10n.reviewUnit),
-                items: MeasurementUnit.values
-                    .map(
-                      (u) => DropdownMenuItem(value: u, child: Text(u.label)),
-                    )
-                    .toList(),
-                onChanged: (u) {
-                  if (u != null) setState(() => selectedUnit = u);
-                },
-              ),
-            ],
-          ),
-        ),
+        builder: (ctx, setState) {
+          final parsedQty =
+              double.tryParse(qtyController.text.trim().replaceAll(',', '.')) ??
+              0;
+          final conversionPreview = kitchenUnitPreview(
+            quantity: parsedQty,
+            unit: selectedUnit,
+            ingredientName: draft.name,
+          );
+          return AppDialog(
+            title: l10n.reviewNetWeight,
+            tone: AppDialogTone.primary,
+            cancelLabel: l10n.commonCancel,
+            confirmLabel: l10n.commonSave,
+            onCancel: () => ctx.pop(),
+            onConfirm: () {
+              final qty = double.tryParse(
+                qtyController.text.trim().replaceAll(',', '.'),
+              );
+              if (qty != null && qty > 0) {
+                controller.setQuantity(qty);
+                controller.setUnit(selectedUnit);
+              }
+              ctx.pop();
+            },
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: qtyController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l10n.pantryStatQuantity,
+                  ),
+                ),
+                const SizedBox(height: Gap.sm),
+                AppPickerField(
+                  labelText: l10n.reviewUnit,
+                  valueText: selectedUnit.label,
+                  onTap: () async {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    final picked = await showUnitPickerSheet(
+                      ctx,
+                      current: selectedUnit,
+                      title: l10n.reviewUnit,
+                    );
+                    if (picked != null) setState(() => selectedUnit = picked);
+                  },
+                ),
+                if (conversionPreview != null) ...[
+                  const SizedBox(height: Gap.xs),
+                  UnitConversionHint(text: conversionPreview),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
