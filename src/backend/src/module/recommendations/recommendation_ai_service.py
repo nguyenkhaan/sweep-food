@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -234,7 +234,8 @@ class RecommendationAIService:
                 MasterIngredientModel.source_code,
                 InventoryBatchModel.current_quantity,
                 InventoryBatchModel.unit,
-                InventoryBatchModel.expires_at,
+                # Keep unusable rows as evidence: absence would trigger the manual-item fallback.
+                func.coalesce(InventoryBatchModel.freshcheck_spoiled_at, InventoryBatchModel.expires_at),
                 InventoryBatchModel.created_at,
             )
             .outerjoin(
@@ -243,8 +244,14 @@ class RecommendationAIService:
             )
             .where(
                 InventoryBatchModel.user_id == user_id,
-                InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
-                InventoryBatchModel.current_quantity > 0,
+                or_(
+                    and_(
+                        InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                        InventoryBatchModel.current_quantity > 0,
+                    ),
+                    # A stale pantry request after disposal must not revive a spoiled ingredient.
+                    InventoryBatchModel.freshcheck_spoiled_at.is_not(None),
+                ),
             )
         )
         stock: _StockByName = {}
@@ -429,7 +436,7 @@ def _with_saved_batches(
     if not batches:
         return (
             None
-            if item.hours_to_expire is not None and item.hours_to_expire < 0
+            if item.hours_to_expire is not None and item.hours_to_expire <= 0
             else item
         )
     usable = [

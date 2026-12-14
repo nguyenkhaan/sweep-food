@@ -33,4 +33,7 @@ class MealPlanProposal {
   final SafetyDiagnostic? safetyDiagnostic;
 
   bool get canConfirm => (status == 'FEASIBLE' || status == 'OPTIMAL') && items.isNotEmpty;
+
+  bool hasElapsedMeal(DateTime now) =>
+      items.any((item) => mealSlotHasPassed(item.date, item.slot, now: now));
 }

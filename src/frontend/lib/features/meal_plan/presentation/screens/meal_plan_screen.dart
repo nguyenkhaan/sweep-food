@@ -19,6 +19,7 @@ import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_she
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
@@ -30,7 +31,6 @@ import 'package:sweepfood/features/settings/presentation/controllers/nutrition_p
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
-
 /// M-01 Thực đơn tuần (Concept B · Format 2: Emerald Hero with Week Nav &
 /// 7-Day Strip + Vertical Culinary Timeline Sáng → Trưa → Tối → Bữa phụ).
 class MealPlanScreen extends ConsumerStatefulWidget {
@@ -41,13 +41,21 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
-  int _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
+  late int _selectedDayIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDayIndex =
+        vietnamMealDate(ref.read(mealClockProvider)()).weekday - 1;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final now = ref.watch(mealWindowProvider);
     final dayLabels = [
       l10n.wdMon,
       l10n.wdTue,
@@ -60,7 +68,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final weekStart = ref.watch(mealPlanWeekStartProvider);
     final async = ref.watch(mealPlanControllerProvider);
     final currentPlan = async.asData?.value;
-    final hasMeals = currentPlan?.entries.any((entry) => entry.status == MealPlanItemStatus.planned) ?? false;
+    final hasMeals =
+        currentPlan?.entries.any(
+          (entry) => entry.status == MealPlanItemStatus.planned,
+        ) ??
+        false;
     final weekLabel =
         '${weekStart.ddMM} – '
         '${weekStart.add(const Duration(days: 6)).ddMM}';
@@ -103,19 +115,28 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             Expanded(
               child: AsyncValueWidget<MealPlan>(
                 value: async,
-                onRetry: () => ref.invalidate(mealPlanControllerProvider),
+                onRetry: () => ref.invalidate(mealPlanForWeekProvider(weekStart)),
                 data: (plan) {
                   final days = plan.days;
                   final safeIdx = _selectedDayIndex.clamp(0, days.length - 1);
                   final selectedDay = days[safeIdx];
+                  final elapsed = {
+                    for (final slot in MealSlot.values)
+                      if (mealSlotHasPassed(selectedDay, slot, now: now)) slot,
+                  };
                   final rows = <({MealSlot slot, MealPlanEntry? entry})>[];
                   for (final slot in MealSlot.values) {
-                    final entries = plan.entries.where((e) => e.isAt(selectedDay, slot)).toList();
+                    final entries = plan.entries
+                        .where((e) => e.isAt(selectedDay, slot))
+                        .toList();
                     if (entries.isEmpty) {
                       rows.add((slot: slot, entry: null));
                     } else {
-                      rows.addAll(entries.map((entry) => (slot: slot, entry: entry)));
-                      rows.add((slot: slot, entry: null));
+                      rows.addAll(
+                        entries.map((entry) => (slot: slot, entry: entry)),
+                      );
+                      if (!elapsed.contains(slot))
+                        rows.add((slot: slot, entry: null));
                     }
                   }
 
@@ -127,7 +148,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Gap.xxl,
                     ),
                     children: [
-                      Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l10n.mealNutritionBasis)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(l10n.mealNutritionBasis),
+                      ),
                       for (var i = 0; i < rows.length; i++)
                         StaggeredReveal(
                           index: i,
@@ -136,16 +160,41 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             entry: rows[i].entry,
                             isFirst: i == 0,
                             isLast: i == rows.length - 1,
-                            onTap: () => rows[i].entry == null
-                                ? _assign(context, ref, selectedDay, rows[i].slot)
-                                : _entryActions(rows[i].entry!),
-                            onClear: () => _entryActions(rows[i].entry!),
+                            isPast: elapsed.contains(rows[i].slot),
+                            onTap: elapsed.contains(rows[i].slot)
+                                ? null
+                                : () => rows[i].entry == null
+                                      ? _assign(
+                                          context,
+                                          ref,
+                                          selectedDay,
+                                          rows[i].slot,
+                                        )
+                                      : _entryActions(rows[i].entry!),
+                            onClear:
+                                elapsed.contains(rows[i].slot) ||
+                                    rows[i].entry == null
+                                ? null
+                                : () => _entryActions(rows[i].entry!),
                           ),
                         ),
                       TextButton.icon(
-                        onPressed: plan.id == null
+                        onPressed:
+                            plan.id == null ||
+                                MealSlot.values.every(
+                                  (slot) => mealSlotHasPassed(
+                                    plan.weekStart.add(const Duration(days: 6)),
+                                    slot,
+                                    now: now,
+                                  ),
+                                )
                             ? null
-                            : () => _openSmartProposal(context, ref, plan.id!, plan.weekStart),
+                            : () => _openSmartProposal(
+                                context,
+                                ref,
+                                plan.id!,
+                                plan.weekStart,
+                              ),
                         icon: const Icon(AppIcons.sparkles, size: 18),
                         label: Text(l10n.mealPlanProposalButton),
                       ),
@@ -196,33 +245,77 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  bool _locked(DateTime day, MealSlot slot) =>
+      mealSlotHasPassed(day, slot, now: ref.read(mealClockProvider)());
+
   Future<void> _entryActions(MealPlanEntry entry) async {
+    if (_locked(entry.date, entry.slot)) return;
     final l10n = context.l10n;
     final planned = entry.status == MealPlanItemStatus.planned;
-    final action = await showModalBottomSheet<String>(context: context, useSafeArea: true,
-      builder: (context) => ListView(shrinkWrap:true, children: [
-        ListTile(title: Text(entry.dishName ?? l10n.mealSlotChosen)),
-        if (planned) ...[
-          const AllergyWarningBanner(),
-          if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
-          ListTile(leading: const Icon(AppIcons.utensils), title: Text(l10n.dishCookedThis),
-            onTap: () => Navigator.pop(context, 'cook')),
-          ListTile(leading: const Icon(AppIcons.arrowLeftRight), title: Text(l10n.mealReplaceDish),
-            onTap: () => Navigator.pop(context, 'replace')),
-          ListTile(leading: const Icon(AppIcons.calendar), title: Text(l10n.mealMove),
-            onTap: () => Navigator.pop(context, 'move')),
-          ListTile(leading: const Icon(AppIcons.arrowRight), title: Text(l10n.mealSkip),
-            onTap: () => Navigator.pop(context, 'skip')),
-        ],
-        if (entry.status == MealPlanItemStatus.skipped)
-          ListTile(title: Text(l10n.mealRestore), onTap: () => Navigator.pop(context, 'restore')),
-        if (entry.status == MealPlanItemStatus.completed)
-          Padding(padding: const EdgeInsets.all(24), child: Text(l10n.mealCompletedPreserved)),
-      ]));
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final now = ref.watch(mealWindowProvider);
+          if (mealSlotHasPassed(entry.date, entry.slot, now: now)) {
+            return ListTile(title: Text(l10n.mealTimePassed));
+          }
+          return ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(title: Text(entry.dishName ?? l10n.mealSlotChosen)),
+              if (planned) ...[
+                const AllergyWarningBanner(),
+                if (entry.date.isSameDay(vietnamMealDate(now)))
+                  ListTile(
+                    leading: const Icon(AppIcons.utensils),
+                    title: Text(l10n.dishCookedThis),
+                    onTap: () => Navigator.pop(context, 'cook'),
+                  ),
+                ListTile(
+                  leading: const Icon(AppIcons.arrowLeftRight),
+                  title: Text(l10n.mealReplaceDish),
+                  onTap: () => Navigator.pop(context, 'replace'),
+                ),
+                ListTile(
+                  leading: const Icon(AppIcons.calendar),
+                  title: Text(l10n.mealMove),
+                  onTap: () => Navigator.pop(context, 'move'),
+                ),
+                ListTile(
+                  leading: const Icon(AppIcons.arrowRight),
+                  title: Text(l10n.mealSkip),
+                  onTap: () => Navigator.pop(context, 'skip'),
+                ),
+              ],
+              if (entry.status == MealPlanItemStatus.skipped)
+                ListTile(
+                  title: Text(l10n.mealRestore),
+                  onTap: () => Navigator.pop(context, 'restore'),
+                ),
+              if (entry.status == MealPlanItemStatus.completed)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(l10n.mealCompletedPreserved),
+                ),
+            ],
+          );
+        },
+      ),
+    );
     if (action == null || !mounted) return;
+    final today = vietnamMealDate(ref.read(mealClockProvider)());
+    if (_locked(entry.date, entry.slot)) {
+      context.showSnack(l10n.mealTimePassed);
+      return;
+    }
     if (!ref.read(safetyActionsAllowedProvider)) {
-      await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-        builder: (_) => const SafetySyncBanner());
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const SafetySyncBanner(),
+      );
       return;
     }
     try {
@@ -230,26 +323,67 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (action == 'replace') {
         await _assign(context, ref, entry.date, entry.slot, itemId: entry.id);
       } else if (action == 'skip' || action == 'restore') {
-        await controller.changeSchedule(entry, status: action == 'skip'
-            ? MealPlanItemStatus.skipped : MealPlanItemStatus.planned);
+        await controller.changeSchedule(
+          entry,
+          status: action == 'skip'
+              ? MealPlanItemStatus.skipped
+              : MealPlanItemStatus.planned,
+        );
       } else if (action == 'move') {
         final week = MealPlan.weekStartOf(entry.date);
-        final date = await showDatePicker(context: context, initialDate: entry.date,
-          firstDate: week, lastDate: week.add(const Duration(days: 6)));
+        final date = await showDatePicker(
+          context: context,
+          initialDate: entry.date,
+          currentDate: today,
+          firstDate: week.isBefore(today) ? today : week,
+          lastDate: week.add(const Duration(days: 6)),
+        );
         if (date == null || !mounted) return;
-        final slot = await showModalBottomSheet<MealSlot>(context: context, useSafeArea: true,
-          builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final slot in MealSlot.values) ListTile(title: Text(slot.label(l10n)),
-              onTap: () => Navigator.pop(context, slot)),
-          ]));
-        if (slot != null && mounted) await controller.changeSchedule(entry, date: date, slot: slot);
+        final slot = await showModalBottomSheet<MealSlot>(
+          context: context,
+          useSafeArea: true,
+          builder: (context) => Consumer(
+            builder: (context, ref, _) {
+              final now = ref.watch(mealWindowProvider);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final slot in MealSlot.values)
+                    ListTile(
+                      title: Text(slot.label(l10n)),
+                      enabled: !mealSlotHasPassed(date, slot, now: now),
+                      onTap: mealSlotHasPassed(date, slot, now: now)
+                          ? null
+                          : () => Navigator.pop(context, slot),
+                    ),
+                ],
+              );
+            },
+          ),
+        );
+        if (slot == null || !mounted) return;
+        if (_locked(entry.date, entry.slot) || _locked(date, slot)) {
+          context.showSnack(l10n.mealTimePassed);
+          return;
+        }
+        await controller.changeSchedule(entry, date: date, slot: slot);
       } else if (action == 'cook') {
-        final preview = await ref.read(cookingControllerProvider.notifier).previewForItem(entry.id);
+        final preview = await ref
+            .read(cookingControllerProvider.notifier)
+            .previewForItem(entry.id);
         if (!mounted) return;
         if (preview.hasMissingIngredients) {
-          await CustomUsageSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+          await CustomUsageSheet.show(
+            context,
+            preview: preview,
+            dishName: entry.dishName ?? preview.recipeName,
+          );
         } else {
-          await PostCookConfirmSheet.show(context, preview: preview, dishName: entry.dishName ?? preview.recipeName);
+          await PostCookConfirmSheet.show(
+            context,
+            preview: preview,
+            dishName: entry.dishName ?? preview.recipeName,
+          );
         }
       }
     } catch (_) {
@@ -267,9 +401,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final prefs = ref.read(sessionControllerProvider).asData?.value?.user.rawPreferences;
-    if (FoodSetupProgress.fromPreferences(prefs ?? const {}) != FoodSetupProgress.complete) {
-      final shouldGenerate = await context.push<bool>(Routes.settingsNutritionSetup);
+    final prefs = ref
+        .read(sessionControllerProvider)
+        .asData
+        ?.value
+        ?.user
+        .rawPreferences;
+    if (FoodSetupProgress.fromPreferences(prefs ?? const {}) !=
+        FoodSetupProgress.complete) {
+      final shouldGenerate = await context.push<bool>(
+        Routes.settingsNutritionSetup,
+      );
       if (shouldGenerate != true || !context.mounted) return;
       _showProposalSheet(context, ref, planId, weekStart);
       return;
@@ -278,7 +420,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     await showModalBottomSheet<void>(
       context: context,
       builder: (_) => MealPlanQuickGenerateSheet(
-        onGenerateNow: () => _showProposalSheet(context, ref, planId, weekStart),
+        onGenerateNow: () =>
+            _showProposalSheet(context, ref, planId, weekStart),
       ),
     );
   }
@@ -293,7 +436,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final servings = ref.read(nutritionProfileControllerProvider).profile.householdSize;
+    final servings = ref
+        .read(nutritionProfileControllerProvider)
+        .profile
+        .householdSize;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -309,25 +455,32 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     BuildContext context,
     WidgetRef ref,
     DateTime day,
-    MealSlot slot,
-    {String? itemId}
-  ) async {
+    MealSlot slot, {
+    String? itemId,
+  }) async {
+    if (_locked(day, slot)) return;
     if (!ref.read(safetyActionsAllowedProvider)) {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
     final picked = await DishPickerSheet.show(context);
     if (picked == null || !context.mounted) return;
+    if (_locked(day, slot)) {
+      context.showSnack(context.l10n.mealTimePassed);
+      return;
+    }
     try {
-      await ref.read(mealPlanControllerProvider.notifier).assign(
-        date: day,
-        slot: slot,
-        dishId: picked.dishId,
-        itemId: itemId,
-        servings: picked.servings,
-        dishName: picked.name,
-        dishImageUrl: picked.imageUrl,
-      );
+      await ref
+          .read(mealPlanControllerProvider.notifier)
+          .assign(
+            date: day,
+            slot: slot,
+            dishId: picked.dishId,
+            itemId: itemId,
+            servings: picked.servings,
+            dishName: picked.name,
+            dishImageUrl: picked.imageUrl,
+          );
     } catch (_) {
       if (context.mounted) context.showSnack(context.l10n.safetySyncError);
     }
@@ -339,8 +492,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   ) async {
     final plan = ref.read(mealPlanControllerProvider).asData?.value;
     if (plan?.id == null) return;
-    final updated = await showModalBottomSheet<bool>(context: context, isScrollControlled: true,
-      builder: (_) => ShoppingPlanSheet(plan: plan!));
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ShoppingPlanSheet(plan: plan!),
+    );
     if (updated == true && context.mounted) context.go(Routes.shopping);
   }
 }
@@ -547,7 +703,7 @@ class _HeaderIconBtn extends StatelessWidget {
   }
 }
 
-class _HeroDayStrip extends StatelessWidget {
+class _HeroDayStrip extends ConsumerWidget {
   const _HeroDayStrip({
     required this.days,
     required this.dayLabels,
@@ -563,9 +719,9 @@ class _HeroDayStrip extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sweep = context.sweep;
-    final now = DateTime.now();
+    final now = vietnamMealDate(ref.watch(mealWindowProvider));
 
     return Row(
       children: [
@@ -693,14 +849,16 @@ class _TimelineMealRow extends StatelessWidget {
     required this.isLast,
     required this.onTap,
     required this.onClear,
+    required this.isPast,
   });
 
+  final bool isPast;
   final MealSlot slot;
   final MealPlanEntry? entry;
   final bool isFirst;
   final bool isLast;
-  final VoidCallback onTap;
-  final VoidCallback onClear;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
 
   IconData _slotIcon(MealSlot slot) => switch (slot) {
     MealSlot.breakfast => AppIcons.sun,
@@ -778,97 +936,109 @@ class _TimelineMealRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: isLast ? 0 : Gap.sm + 4),
-              child: TactileCard(
-                color: cs.surfaceContainerLowest,
-                borderColor: filled
-                    ? cs.primary.withValues(alpha: 0.28)
-                    : sweep.hairline,
-                boxShadow: filled ? Shadows.e1 : null,
-                padding: const EdgeInsets.all(Gap.sm + 4),
-                onTap: onTap,
-                child: Row(
-                  children: [
-                    if (filled && entry!.dishImageUrl != null) ...[
-                      ClipRRect(
-                        borderRadius: Radii.brMd,
-                        child: SizedBox(
-                          width: 52,
-                          height: 52,
-                          child: RecipeImage(
-                            imageUrl: entry!.dishImageUrl,
-                            fit: BoxFit.cover,
-                            iconSize: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.sm + 2),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            slotHeader,
-                            style: context.text.labelSmall?.copyWith(
-                              letterSpacing: 0.6,
-                              fontWeight: FontWeight.w800,
-                              color: filled ? cs.primary : sweep.textTertiary,
+              child: Opacity(
+                opacity: isPast ? 0.55 : 1,
+                child: TactileCard(
+                  color: cs.surfaceContainerLowest,
+                  borderColor: filled
+                      ? cs.primary.withValues(alpha: 0.28)
+                      : sweep.hairline,
+                  boxShadow: filled ? Shadows.e1 : null,
+                  padding: const EdgeInsets.all(Gap.sm + 4),
+                  onTap: onTap,
+                  child: Row(
+                    children: [
+                      if (filled && entry!.dishImageUrl != null) ...[
+                        ClipRRect(
+                          borderRadius: Radii.brMd,
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: RecipeImage(
+                              imageUrl: entry!.dishImageUrl,
+                              fit: BoxFit.cover,
+                              iconSize: 20,
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            filled
-                                ? (entry!.dishName ?? l10n.mealSlotChosen)
-                                : l10n.mealPlanDayEmpty,
-                            style: filled
-                                ? context.text.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  )
-                                : context.text.bodyMedium?.copyWith(
-                                    color: sweep.textTertiary,
-                                  ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (filled) ...[
-                            const SizedBox(height: 2),
+                        ),
+                        const SizedBox(width: Gap.sm + 2),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
                             Text(
-                              '${l10n.servingsCount(entry!.servings.round())} · ${switch (entry!.status) {
-                                MealPlanItemStatus.planned => l10n.mealStatusPlanned,
-                                MealPlanItemStatus.completed => l10n.mealStatusCompleted,
-                                MealPlanItemStatus.skipped => l10n.mealStatusSkipped,
-                              }}',
-                              style: context.text.bodySmall?.copyWith(
-                                color: sweep.textSecondary,
+                              slotHeader,
+                              style: context.text.labelSmall?.copyWith(
+                                letterSpacing: 0.6,
+                                fontWeight: FontWeight.w800,
+                                color: filled ? cs.primary : sweep.textTertiary,
                               ),
                             ),
+                            const SizedBox(height: 3),
+                            Text(
+                              filled
+                                  ? (entry!.dishName ?? l10n.mealSlotChosen)
+                                  : l10n.mealPlanDayEmpty,
+                              style: filled
+                                  ? context.text.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    )
+                                  : context.text.bodyMedium?.copyWith(
+                                      color: sweep.textTertiary,
+                                    ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (isPast) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.mealTimePassed,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: sweep.textSecondary,
+                                ),
+                              ),
+                            ],
+                            if (filled) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '${entry!.servingsLabel(l10n)} · ${entry!.status.label(l10n)}',
+                                style: context.text.bodySmall?.copyWith(
+                                  color: sweep.textSecondary,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: Gap.xs),
-                    if (filled)
-                      IconButton(
-                        tooltip: l10n.mealChooseDestination,
-                        icon: Icon(
-                          AppIcons.moreVertical,
-                          size: 18,
-                          color: sweep.textTertiary,
                         ),
-                        onPressed: onClear,
-                      )
-                    else
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: cs.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(AppIcons.add, size: 16, color: cs.primary),
                       ),
-                  ],
+                      const SizedBox(width: Gap.xs),
+                      if (filled)
+                        IconButton(
+                          tooltip: l10n.mealChooseDestination,
+                          icon: Icon(
+                            AppIcons.moreVertical,
+                            size: 18,
+                            color: sweep.textTertiary,
+                          ),
+                          onPressed: onClear,
+                        )
+                      else if (!isPast)
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: cs.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            AppIcons.add,
+                            size: 16,
+                            color: cs.primary,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

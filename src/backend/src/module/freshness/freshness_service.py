@@ -214,6 +214,8 @@ class FreshnessAssessmentService:
             )
             if existing is not None:
                 return _assessment_response(existing, batch.expires_at)
+            if batch.freshcheck_spoiled_at is not None:
+                raise HTTPException(status_code=409, detail="BATCH_ALREADY_SPOILED")
 
             knowledge_base, freshcheck_ingredient_id = await _resolve_active_mapping(
                 self._session,
@@ -237,6 +239,8 @@ class FreshnessAssessmentService:
             )
             request = replace(request, other_scores=other_scores)
             result = self._engine.assess(knowledge_base, request)
+            if result.blocked and result.tier == "tier_4_spoiled":
+                batch.freshcheck_spoiled_at = assessed_at
             applied_expires_at = _apply_safe_expiry(batch, result, assessed_at)
             decision_expires_at = (
                 result.manufacturer_expires_at

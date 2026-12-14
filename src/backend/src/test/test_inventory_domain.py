@@ -243,7 +243,15 @@ def test_quantity_change_rejects_negative_stock_without_mutation() -> None:
 def test_discard_consumes_full_balance_and_sets_discarded_status() -> None:
     """Discarding preserves the batch while removing it from usable stock."""
     batch = _active_batch(quantity=100.0)
+    batch.freshcheck_spoiled_at = datetime.now(UTC)
     database = FakeAddSession()
+    with pytest.raises(InventoryConflictError):
+        apply_quantity_change(database, batch, InventoryQuantityChange(
+            user_id=USER_ID, quantity_delta=-100.0,
+            event_type=InventoryLedgerEventType.COOKING_CONSUMPTION,
+            idempotency_key="cook-spoiled", reason="Cook",
+        ))
+    assert not database.added and batch.current_quantity == 100
 
     apply_quantity_change(
         database,

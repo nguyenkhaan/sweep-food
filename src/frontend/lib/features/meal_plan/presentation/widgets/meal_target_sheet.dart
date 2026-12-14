@@ -7,6 +7,7 @@ import 'package:sweepfood/features/cooking/presentation/controllers/cooking_cont
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 
 /// Choosing a destination does not assign a recipe or deduct inventory.
 class MealTargetSheet extends ConsumerStatefulWidget {
@@ -46,13 +47,11 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _date = DateTime(now.year, now.month, now.day);
-    _slot = now.hour < 10
-        ? MealSlot.breakfast
-        : now.hour < 15
-        ? MealSlot.lunch
-        : MealSlot.dinner;
+    final now = ref.read(mealClockProvider)();
+    _date = vietnamMealDate(now);
+    _slot = MealSlot.values.firstWhere(
+      (slot) => !mealSlotHasPassed(_date, slot, now: now),
+    );
     _load();
   }
 
@@ -62,16 +61,27 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   }
 
   Future<void> _pickDate() async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = vietnamMealDate(ref.read(mealClockProvider)());
     final date = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: today.subtract(const Duration(days: 7)),
+      currentDate: today,
+      initialDate: _date.isBefore(today) ? today : _date,
+      firstDate: today,
       lastDate: widget.planning ? today.add(const Duration(days: 90)) : today,
     );
     if (date != null && mounted) {
       setState(() {
         _date = date;
+        final now = ref.read(mealClockProvider)();
+        if (mealSlotHasPassed(date, _slot, now: now)) {
+          // Midnight may have passed while the calendar was open.
+          _date = date.isBefore(vietnamMealDate(now))
+              ? vietnamMealDate(now)
+              : date;
+          _slot = MealSlot.values.firstWhere(
+            (s) => !mealSlotHasPassed(_date, s, now: now),
+          );
+        }
         _load();
       });
     }
@@ -80,6 +90,8 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final now = ref.watch(mealWindowProvider);
+    final locked = mealSlotHasPassed(_date, _slot, now: now);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -102,7 +114,9 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
             Text(l10n.mealDestinationHint),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _pickDate,
+              onPressed: widget.planning || _date.isBefore(vietnamMealDate(now))
+                  ? _pickDate
+                  : null,
               icon: const Icon(AppIcons.calendar),
               label: Text(_date.ddMM),
             ),
@@ -115,103 +129,118 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                   ChoiceChip(
                     label: Text(slot.label(l10n)),
                     selected: slot == _slot,
-                    onSelected: (_) => setState(() {
-                      _slot = slot;
-                      _choice = null;
-                    }),
+                    onSelected: mealSlotHasPassed(_date, slot, now: now)
+                        ? null
+                        : (_) => setState(() {
+                            _slot = slot;
+                            _choice = null;
+                          }),
                   ),
               ],
             ),
             const SizedBox(height: 16),
-            FutureBuilder<MealPlan>(
-              future: _plan,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
+            if (locked)
+              Text(l10n.mealTimePassed)
+            else
+              FutureBuilder<MealPlan>(
+                future: _plan,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Column(
+                      children: [
+                        Text(l10n.cookPreviewUnavailable),
+                        TextButton(
+                          onPressed: () => setState(_load),
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final entries = snapshot.data!.entriesAt(_date, _slot);
+                  final reusable = entries
+                      .where(
+                        (entry) =>
+                            entry.status == MealPlanItemStatus.planned &&
+                            entry.dishId == widget.dishId &&
+                            entry.servings == widget.servings,
+                      )
+                      .firstOrNull;
+                  final choice =
+                      _choice ??
+                      (reusable == null ? 'add' : 'reuse:${reusable.id}');
+                  final options = <({String id, String label})>[
+                    if (reusable != null)
+                      (
+                        id: 'reuse:${reusable.id}',
+                        label: l10n.mealUsePlannedDish,
+                      ),
+                    (id: 'add', label: l10n.mealAddDish),
+                    for (final entry in entries.where(
+                      (entry) => entry.status == MealPlanItemStatus.planned,
+                    ))
+                      (
+                        id: 'replace:${entry.id}',
+                        label:
+                            '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId} · ${entry.servings % 1 == 0 ? entry.servings.toInt() : entry.servings} ${l10n.mealPortions} · #${entries.indexOf(entry) + 1}',
+                      ),
+                  ];
                   return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(l10n.cookPreviewUnavailable),
-                      TextButton(
-                        onPressed: () => setState(_load),
-                        child: Text(l10n.commonRetry),
+                      if (entries.any(
+                        (entry) => entry.status == MealPlanItemStatus.completed,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(l10n.mealCompletedPreserved),
+                        ),
+                      RadioGroup<String>(
+                        groupValue: choice,
+                        onChanged: (value) => setState(() => _choice = value),
+                        child: Column(
+                          children: [
+                            for (final option in options)
+                              RadioListTile<String>(
+                                value: option.id,
+                                title: Text(option.label),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          if (mealSlotHasPassed(
+                            _date,
+                            _slot,
+                            now: ref.read(mealClockProvider)(),
+                          )) {
+                            ref.invalidate(mealWindowProvider);
+                            return;
+                          }
+                          Navigator.of(context).pop(
+                            MealTarget(
+                              date: _date,
+                              slot: _slot,
+                              reuseItemId: choice.startsWith('reuse:')
+                                  ? choice.substring(6)
+                                  : null,
+                              replaceItemId: choice.startsWith('replace:')
+                                  ? choice.substring(8)
+                                  : null,
+                            ),
+                          );
+                        },
+                        child: Text(l10n.commonContinue),
                       ),
                     ],
                   );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final entries = snapshot.data!.entriesAt(_date, _slot);
-                final reusable = entries
-                    .where(
-                      (entry) =>
-                          entry.status == MealPlanItemStatus.planned &&
-                          entry.dishId == widget.dishId &&
-                          entry.servings == widget.servings,
-                    )
-                    .firstOrNull;
-                final choice =
-                    _choice ??
-                    (reusable == null ? 'add' : 'reuse:${reusable.id}');
-                final options = <({String id, String label})>[
-                  if (reusable != null)
-                    (
-                      id: 'reuse:${reusable.id}',
-                      label: l10n.mealUsePlannedDish,
-                    ),
-                  (id: 'add', label: l10n.mealAddDish),
-                  for (final entry in entries.where(
-                    (entry) => entry.status == MealPlanItemStatus.planned,
-                  ))
-                    (
-                      id: 'replace:${entry.id}',
-                      label:
-                          '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId} · ${entry.servings % 1 == 0 ? entry.servings.toInt() : entry.servings} ${l10n.mealPortions} · #${entries.indexOf(entry) + 1}',
-                    ),
-                ];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (entries.any(
-                      (entry) => entry.status == MealPlanItemStatus.completed,
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(l10n.mealCompletedPreserved),
-                      ),
-                    RadioGroup<String>(
-                      groupValue: choice,
-                      onChanged: (value) => setState(() => _choice = value),
-                      child: Column(
-                        children: [
-                          for (final option in options)
-                            RadioListTile<String>(
-                              value: option.id,
-                              title: Text(option.label),
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(
-                        MealTarget(
-                          date: _date,
-                          slot: _slot,
-                          reuseItemId: choice.startsWith('reuse:')
-                              ? choice.substring(6)
-                              : null,
-                          replaceItemId: choice.startsWith('replace:')
-                              ? choice.substring(8)
-                              : null,
-                        ),
-                      ),
-                      child: Text(l10n.commonContinue),
-                    ),
-                  ],
-                );
-              },
-            ),
+                },
+              ),
           ],
         ),
       ),

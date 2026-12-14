@@ -26,6 +26,9 @@ _PantryItemDto _$PantryItemDtoFromJson(Map<String, dynamic> json) =>
       expiresAt: json['expires_at'] == null
           ? null
           : DateTime.parse(json['expires_at'] as String),
+      freshCheckSpoiledAt: json['freshcheck_spoiled_at'] == null
+          ? null
+          : DateTime.parse(json['freshcheck_spoiled_at'] as String),
       unitCost: json['unit_cost'] as num?,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
@@ -44,6 +47,7 @@ Map<String, dynamic> _$PantryItemDtoToJson(_PantryItemDto instance) =>
       'purchased_at': instance.purchasedAt?.toIso8601String(),
       'packaged_at': instance.packagedAt?.toIso8601String(),
       'expires_at': instance.expiresAt?.toIso8601String(),
+      'freshcheck_spoiled_at': instance.freshCheckSpoiledAt?.toIso8601String(),
       'unit_cost': instance.unitCost,
       'created_at': instance.createdAt.toIso8601String(),
     };

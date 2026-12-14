@@ -164,6 +164,11 @@ def apply_quantity_change(
         InventoryBatchStatus.DISCARDED,
     }:
         raise InventoryConflictError("Inactive inventory batch cannot be adjusted")
+    if batch.freshcheck_spoiled_at is not None and change.event_type in {
+        InventoryLedgerEventType.MANUAL_CONSUMPTION,
+        InventoryLedgerEventType.COOKING_CONSUMPTION,
+    }:
+        raise InventoryConflictError("FreshCheck marked this batch as spoiled")
     if (
         not isfinite(change.quantity_delta)
         or abs(change.quantity_delta) <= _QUANTITY_EPSILON
@@ -417,14 +422,11 @@ class InventoryService:
             InventoryBatchModel.user_id == user_id,
             InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
             InventoryBatchModel.current_quantity > 0,
-            InventoryBatchModel.expires_at.is_not(None),
-            InventoryBatchModel.expires_at <= datetime.now(_PRODUCT_TIMEZONE),
+            func.coalesce(InventoryBatchModel.freshcheck_spoiled_at, InventoryBatchModel.expires_at)
+            <= datetime.now(_PRODUCT_TIMEZONE),
         )
-        expiration_order = (
-            InventoryBatchModel.expires_at.asc()
-            if query.order == "asc"
-            else InventoryBatchModel.expires_at.desc()
-        )
+        deadline = func.coalesce(InventoryBatchModel.freshcheck_spoiled_at, InventoryBatchModel.expires_at)
+        expiration_order = deadline.asc() if query.order == "asc" else deadline.desc()
         id_order = (
             InventoryBatchModel.id.asc()
             if query.order == "asc"
@@ -964,9 +966,10 @@ class InventoryService:
             packaged_at=batch.packaged_at,
             stored_at=batch.stored_at,
             expires_at=batch.expires_at,
+            freshcheck_spoiled_at=batch.freshcheck_spoiled_at,
             expiration_source=batch.expiration_source,
             freshness=calculate_freshness(
-                batch.expires_at,
+                batch.freshcheck_spoiled_at or batch.expires_at,
                 datetime.now(_PRODUCT_TIMEZONE),
                 warning_days=self.warning_days,
             ),
@@ -1046,7 +1049,7 @@ class InventoryService:
             )
             key = (identity, target_unit)
             freshness = calculate_freshness(
-                batch.expires_at,
+                batch.freshcheck_spoiled_at or batch.expires_at,
                 now,
                 warning_days=warning_days,
             )

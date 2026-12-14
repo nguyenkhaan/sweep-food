@@ -69,7 +69,7 @@ RecommendationPantryItemDraft _pantryItemToRecommendationDraft(
     name: item.name,
     code: item.ingredientId,
     quantityG: quantityG != null && quantityG > 0 ? quantityG : null,
-    hoursToExpire: expiryDate?.difference(DateTime.now()).inHours.toDouble(),
+    hoursToExpire: expiryDate == null ? null : expiryDate.difference(DateTime.now()).inMilliseconds / Duration.millisecondsPerHour,
   );
 }
 
@@ -143,8 +143,7 @@ class SuggestionFilterController extends _$SuggestionFilterController {
 }
 
 bool _isIngredient(PantryItem item) =>
-    item.status == PantryItemStatus.active &&
-    item.source != PantrySource.cooked;
+    item.usable && item.source != PantrySource.cooked;
 
 // Share the unfiltered request between Home and Suggestions without exposing
 // the current ingredient query to the dashboard.

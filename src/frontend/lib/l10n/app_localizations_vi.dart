@@ -433,8 +433,12 @@ class AppL10nVi extends AppL10n {
       'Chọn lượng nguyên liệu đã dùng để cập nhật kho';
 
   @override
-  String cookExactWithServings(int servings) {
-    return 'Trừ kho theo công thức ($servings phần)';
+  String cookExactWithServings(num servings) {
+    final intl.NumberFormat servingsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String servingsString = servingsNumberFormat.format(servings);
+
+    return 'Trừ kho theo công thức ($servingsString phần)';
   }
 
   @override
@@ -2009,6 +2013,34 @@ class AppL10nVi extends AppL10n {
       'Dựa trên các dấu hiệu bạn chọn, FreshCheck đề xuất ưu tiên dùng lô này sớm.';
 
   @override
+  String get noUsableIngredients => 'Chưa có nguyên liệu dùng được';
+
+  @override
+  String get noUsableIngredientsBody =>
+      'Gợi ý món chỉ tính các lô nguyên liệu còn hạn và chưa bị FreshCheck báo hỏng.';
+
+  @override
+  String get spoiledBatch => 'Không nên sử dụng';
+
+  @override
+  String get spoiledBatchReason =>
+      'FreshCheck phát hiện dấu hiệu hỏng. Lô này không được tính khi gợi ý món hoặc nấu ăn. Các lô khác cùng loại không bị ảnh hưởng.';
+
+  @override
+  String get discardBatch => 'Bỏ lô này';
+
+  @override
+  String get keepBatchForLater => 'Để sau';
+
+  @override
+  String discardBatchBody(String quantity, String name) {
+    return 'Bỏ toàn bộ $quantity $name còn lại trong lô này? Thao tác sẽ được ghi vào lịch sử kho.';
+  }
+
+  @override
+  String get batchDiscarded => 'Đã ghi nhận bỏ lô.';
+
+  @override
   String freshScore(String score) {
     return 'Điểm cảm quan: $score/10';
   }
@@ -2694,6 +2726,17 @@ class AppL10nVi extends AppL10n {
       'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.';
 
   @override
+  String get mealTimePassed => 'Bữa đã qua';
+
+  @override
+  String get mealSlotsAllPassed =>
+      'Các bữa đã chọn đều đã qua. Hãy chọn bữa khác hoặc tuần sau.';
+
+  @override
+  String get mealProposalExpired =>
+      'Một bữa trong đề xuất đã qua giờ. Hãy tạo đề xuất mới cho các bữa còn lại.';
+
+  @override
   String get safetySyncDiet => 'Chế độ ăn';
 
   @override
@@ -2860,8 +2903,12 @@ class AppL10nVi extends AppL10n {
   }
 
   @override
-  String homeMealServings(String servings) {
-    return '$servings phần';
+  String homeMealServings(num servings) {
+    final intl.NumberFormat servingsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String servingsString = servingsNumberFormat.format(servings);
+
+    return '$servingsString phần';
   }
 
   @override
@@ -3491,6 +3538,10 @@ class AppL10nVi extends AppL10n {
   String get mealStatusPlanned => 'Chưa nấu';
 
   @override
+  String get mealItemUnavailable =>
+      'Món trong thực đơn đã thay đổi hoặc không còn khả dụng. Hãy mở lại thực đơn.';
+
+  @override
   String get mealStatusCompleted => 'Đã nấu';
 
   @override
@@ -3648,7 +3699,19 @@ class AppL10nVi extends AppL10n {
   String get homeKitchenSoon => 'Dùng sớm';
 
   @override
-  String get homeCheckExpired => 'Xem các lô đã quá hạn';
+  String get homeCheckExpired => 'Xem các lô quá hạn hoặc không nên dùng';
+
+  @override
+  String overdueBatchReminderTitle(int count) {
+    return 'Có $count lô thực phẩm đã quá hạn';
+  }
+
+  @override
+  String get overdueBatchReminderBody =>
+      'Bạn có muốn xem để bỏ các lô này không? Chỉ lô bạn xác nhận bỏ mới được lấy ra khỏi kho.';
+
+  @override
+  String get reviewOverdueBatches => 'Xem lô quá hạn';
 
   @override
   String get stockRescue => 'Ưu tiên dùng';

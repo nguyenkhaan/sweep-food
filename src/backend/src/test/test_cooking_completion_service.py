@@ -239,6 +239,12 @@ def build_recipe_ingredient() -> tuple[RecipeIngredientModel, MasterIngredientMo
     return recipe_ingredient, ingredient
 
 
+@pytest.fixture(autouse=True)
+def meal_plan_clock(monkeypatch):
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now",
+                        lambda: datetime(2026, 8, 31, 1, tzinfo=UTC))
+
+
 def build_meal_plan_item(servings: float = 2.0) -> MealPlanItemModel:
     """Build an owned meal-plan item that selects the completion-test recipe."""
     return MealPlanItemModel(
@@ -369,6 +375,23 @@ async def test_complete_session_marks_its_meal_plan_item_completed() -> None:
     )
 
     assert meal_plan_item.status is MealPlanItemStatus.COMPLETED
+
+
+@pytest.mark.anyio
+async def test_elapsed_meal_cannot_complete_or_deduct_stock():
+    item = build_meal_plan_item()
+    item.planned_for = date(2026, 8, 30)
+    batch = build_batch()
+    database = build_completion_database(batch, item)
+    service = CookingService(cast(AsyncSession, database), FEFOService())
+    with pytest.raises(CookingCompletionConflictError, match="already passed"):
+        await service.complete_session(
+            USER_ID, SESSION_ID, "elapsed-lunch",
+            CompleteCookingSessionRequestDTO(consumption_mode=CookingConsumptionMode.EXACT),
+        )
+    assert item.status is MealPlanItemStatus.PLANNED
+    assert batch.current_quantity == 1 and not database.added
+    assert database.rollback_count == 1 and database.commit_count == 0
 
 
 @pytest.mark.anyio

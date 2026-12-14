@@ -136,7 +136,7 @@ class _SuggestionListScreenState extends ConsumerState<SuggestionListScreen> {
                     )),
                     if (items.isNotEmpty ||
                         ((items is! SuggestionResults || items.safetyDiagnostic == null) &&
-                         pantry.any((p) => p.status == PantryItemStatus.active)))
+                         pantry.any((p) => p.usable && p.source != PantrySource.cooked)))
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.xs),
                         child: _InlineDisclaimer(),
@@ -316,7 +316,7 @@ class _List extends ConsumerWidget {
           key: ValueKey(diagnostic.recipeId), diagnostic: diagnostic, pantry: pantry,
         );
       }
-      if (pantry.any((item) => item.status == PantryItemStatus.active)) {
+      if (pantry.any((item) => item.usable && item.source != PantrySource.cooked)) {
         return ListView(
           padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.xxl),
           children: [
@@ -336,8 +336,8 @@ class _List extends ConsumerWidget {
           const SizedBox(height: 48),
           EmptyState(
             illustrationAsset: 'assets/illustrations/empty_pantry.svg',
-            title: l10n.suggestionsEmptyTitle,
-            message: l10n.suggestionsEmptyBody,
+            title: pantry.isEmpty ? l10n.suggestionsEmptyTitle : l10n.noUsableIngredients,
+            message: pantry.isEmpty ? l10n.suggestionsEmptyBody : l10n.noUsableIngredientsBody,
             actionLabel: l10n.pantryAddIngredient,
             onAction: () => showAddEntryChooser(context),
           ),

@@ -1,5 +1,5 @@
 """Read-only meal proposals and atomic, revalidated confirmation."""
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, timedelta
 from math import isfinite
 from uuid import UUID
 
@@ -34,6 +34,7 @@ from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.meal_plan_item_model import MealPlanItemModel
 from src.model.meal_plan_model import MealPlanModel
+from src.module.meal_plans import meal_plan_time
 from src.module.meal_plans.meal_plan_dto import (
     ConfirmProposalRequestDTO,
     MealPlanProposalDTO,
@@ -94,8 +95,18 @@ class MealPlanProposalService:
     async def propose(self, user_id: UUID, body: MealPlanProposalRequestDTO) -> MealPlanProposalDTO:
         profile = await load_plan_profile(self.session, user_id)
         snapshot = await get_catalog_snapshot(self.session)
-        result = await self.session.execute(select(InventoryBatchModel, MasterIngredientModel).join(MasterIngredientModel, InventoryBatchModel.master_ingredient_id == MasterIngredientModel.id).where(InventoryBatchModel.user_id == user_id, InventoryBatchModel.status == InventoryBatchStatus.ACTIVE, InventoryBatchModel.batch_type == InventoryBatchType.RAW_INGREDIENT, InventoryBatchModel.current_quantity > 0))
-        now = datetime.now(UTC)
+        result = await self.session.execute(
+            select(InventoryBatchModel, MasterIngredientModel)
+            .join(MasterIngredientModel, InventoryBatchModel.master_ingredient_id == MasterIngredientModel.id)
+            .where(
+                InventoryBatchModel.user_id == user_id,
+                InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                InventoryBatchModel.freshcheck_spoiled_at.is_(None),
+                InventoryBatchModel.batch_type == InventoryBatchType.RAW_INGREDIENT,
+                InventoryBatchModel.current_quantity > 0,
+            )
+        )
+        now = meal_plan_time.meal_plan_now()
         stock = []
         pantry = []
         warnings = []
@@ -124,10 +135,10 @@ class MealPlanProposalService:
             ).order_by(MealPlanItemModel.planned_for, MealPlanItemModel.id)
         )).scalars().all())
         engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)
-        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings, existing)
+        return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, pantry, body, warnings, existing, now)
 
     @staticmethod
-    def _solve(engine, snapshot, profile, stock, pantry, body, warnings, existing=()):
+    def _solve(engine, snapshot, profile, stock, pantry, body, warnings, existing=(), now=None):
         occupied = set()
         nutrition = {}
         demands = []
@@ -148,6 +159,12 @@ class MealPlanProposalService:
                 nutrition[item.planned_for] = ((previous[0] + value[0], previous[1] + value[1])
                     if previous is not None and value is not None else None)
         dates = body.planned_dates or [body.starts_on + timedelta(days=i) for i in range(body.days)]
+        now = now or meal_plan_time.meal_plan_now()
+        elapsed = {(day, slot.value) for day in dates for slot in body.slots
+                   if meal_plan_time.slot_is_past(day, slot, now)}
+        if len(elapsed) == len(dates) * len(body.slots):
+            return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["ALL_MEAL_SLOTS_PASSED"])
+        occupied.update(elapsed)
         if all((day, slot.value) in occupied for day in dates for slot in body.slots):
             return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["NO_EMPTY_MEAL_SLOTS"])
         if any(value is None for value in nutrition.values()):
@@ -277,6 +294,8 @@ class MealPlanProposalService:
             seen = set()
             for item in body.items:
                 key = (item.planned_for, item.meal_slot)
+                if meal_plan_time.slot_is_past(item.planned_for, item.meal_slot):
+                    raise HTTPException(409, "Meal slot has already passed; generate a new proposal")
                 if key in occupied:
                     raise HTTPException(409, "Meal slot already contains items")
                 if not plan.starts_on <= item.planned_for <= plan.ends_on:

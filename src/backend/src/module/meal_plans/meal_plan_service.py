@@ -22,6 +22,7 @@ from src.module.meal_plans.meal_plan_dto import (
     UpdateMealPlanItemRequestDTO,
 )
 from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
+from src.module.meal_plans.meal_plan_time import slot_is_past
 
 
 class MealPlanNotFoundError(HTTPException):
@@ -156,6 +157,8 @@ class MealPlanService:
                     await self.db_session.rollback()
                     return response
             self._ensure_date_in_plan(plan, body.planned_for)
+            if slot_is_past(body.planned_for, body.meal_slot):
+                raise MealPlanConflictError("Meal slot has already passed")
             recipe = await self._find_recipe(body.recipe_id)
             await self._verify_recommendation_run(user_id, body.recommendation_run_id)
             await ensure_plan_recipe_allowed(self.db_session, user_id, recipe.id)
@@ -188,6 +191,10 @@ class MealPlanService:
         try:
             plan = await self._find_plan(user_id, plan_id, lock=True)
             item = await self._find_item(plan.id, item_id, lock=True)
+            if slot_is_past(item.planned_for, item.meal_slot) or slot_is_past(
+                body.planned_for or item.planned_for, body.meal_slot or item.meal_slot
+            ):
+                raise MealPlanConflictError("Meal slot has already passed")
             await self._ensure_item_is_unused(item, cancel_planned=True)
             selected_recipe_id = (
                 body.recipe_id if body.recipe_id is not None else item.recipe_id
@@ -216,6 +223,8 @@ class MealPlanService:
         try:
             plan = await self._find_plan(user_id, plan_id, lock=True)
             item = await self._find_item(plan.id, item_id, lock=True)
+            if slot_is_past(item.planned_for, item.meal_slot):
+                raise MealPlanConflictError("Meal slot has already passed")
             await self._ensure_item_is_unused(item)
             await self.db_session.delete(item)
             await self.db_session.commit()

@@ -863,7 +863,7 @@ abstract class AppL10n {
   ///
   /// In vi, this message translates to:
   /// **'Trừ kho theo công thức ({servings} phần)'**
-  String cookExactWithServings(int servings);
+  String cookExactWithServings(num servings);
 
   /// No description provided for @customUsageTitle.
   ///
@@ -3643,6 +3643,54 @@ abstract class AppL10n {
   /// **'Dựa trên các dấu hiệu bạn chọn, FreshCheck đề xuất ưu tiên dùng lô này sớm.'**
   String get freshUseSooner;
 
+  /// No description provided for @noUsableIngredients.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nguyên liệu dùng được'**
+  String get noUsableIngredients;
+
+  /// No description provided for @noUsableIngredientsBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý món chỉ tính các lô nguyên liệu còn hạn và chưa bị FreshCheck báo hỏng.'**
+  String get noUsableIngredientsBody;
+
+  /// No description provided for @spoiledBatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nên sử dụng'**
+  String get spoiledBatch;
+
+  /// No description provided for @spoiledBatchReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'FreshCheck phát hiện dấu hiệu hỏng. Lô này không được tính khi gợi ý món hoặc nấu ăn. Các lô khác cùng loại không bị ảnh hưởng.'**
+  String get spoiledBatchReason;
+
+  /// No description provided for @discardBatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lô này'**
+  String get discardBatch;
+
+  /// No description provided for @keepBatchForLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get keepBatchForLater;
+
+  /// No description provided for @discardBatchBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ toàn bộ {quantity} {name} còn lại trong lô này? Thao tác sẽ được ghi vào lịch sử kho.'**
+  String discardBatchBody(String quantity, String name);
+
+  /// No description provided for @batchDiscarded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận bỏ lô.'**
+  String get batchDiscarded;
+
   /// No description provided for @freshScore.
   ///
   /// In vi, this message translates to:
@@ -4867,6 +4915,24 @@ abstract class AppL10n {
   /// **'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.'**
   String get mealPlanNoDates;
 
+  /// No description provided for @mealTimePassed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa đã qua'**
+  String get mealTimePassed;
+
+  /// No description provided for @mealSlotsAllPassed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các bữa đã chọn đều đã qua. Hãy chọn bữa khác hoặc tuần sau.'**
+  String get mealSlotsAllPassed;
+
+  /// No description provided for @mealProposalExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một bữa trong đề xuất đã qua giờ. Hãy tạo đề xuất mới cho các bữa còn lại.'**
+  String get mealProposalExpired;
+
   /// No description provided for @safetySyncDiet.
   ///
   /// In vi, this message translates to:
@@ -5147,7 +5213,7 @@ abstract class AppL10n {
   ///
   /// In vi, this message translates to:
   /// **'{servings} phần'**
-  String homeMealServings(String servings);
+  String homeMealServings(num servings);
 
   /// No description provided for @homeMealUnscheduled.
   ///
@@ -6277,6 +6343,12 @@ abstract class AppL10n {
   /// **'Chưa nấu'**
   String get mealStatusPlanned;
 
+  /// No description provided for @mealItemUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món trong thực đơn đã thay đổi hoặc không còn khả dụng. Hãy mở lại thực đơn.'**
+  String get mealItemUnavailable;
+
   /// No description provided for @mealStatusCompleted.
   ///
   /// In vi, this message translates to:
@@ -6574,8 +6646,26 @@ abstract class AppL10n {
   /// No description provided for @homeCheckExpired.
   ///
   /// In vi, this message translates to:
-  /// **'Xem các lô đã quá hạn'**
+  /// **'Xem các lô quá hạn hoặc không nên dùng'**
   String get homeCheckExpired;
+
+  /// No description provided for @overdueBatchReminderTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {count} lô thực phẩm đã quá hạn'**
+  String overdueBatchReminderTitle(int count);
+
+  /// No description provided for @overdueBatchReminderBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có muốn xem để bỏ các lô này không? Chỉ lô bạn xác nhận bỏ mới được lấy ra khỏi kho.'**
+  String get overdueBatchReminderBody;
+
+  /// No description provided for @reviewOverdueBatches.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lô quá hạn'**
+  String get reviewOverdueBatches;
 
   /// No description provided for @stockRescue.
   ///

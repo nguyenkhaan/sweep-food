@@ -874,6 +874,7 @@ class ShoppingService:
             select(InventoryBatchModel).where(
                 InventoryBatchModel.user_id == user_id,
                 InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                InventoryBatchModel.freshcheck_spoiled_at.is_(None),
                 InventoryBatchModel.current_quantity > 0,
                 InventoryBatchModel.master_ingredient_id.in_(ingredient_ids),
                 or_(

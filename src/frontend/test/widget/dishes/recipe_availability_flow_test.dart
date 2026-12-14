@@ -29,10 +29,10 @@ class FakeApi extends Mock implements ApiClient {}
 
 class FakeAvailability extends RecipeAvailabilityRepository {
   FakeAvailability() : super(FakeApi());
-  final requests = <int, Completer<Result<RecipeAvailability>>>{};
+  final requests = <num, Completer<Result<RecipeAvailability>>>{};
 
   @override
-  Future<Result<RecipeAvailability>> fetch(String recipeId, int servings) {
+  Future<Result<RecipeAvailability>> fetch(String recipeId, num servings) {
     final completer = Completer<Result<RecipeAvailability>>();
     requests[servings] = completer;
     return completer.future;
@@ -57,7 +57,7 @@ class FakePantry extends PantryListController {
   Future<List<PantryItem>> build() async => [];
 }
 
-RecipeAvailability availability(int servings) => RecipeAvailability(
+RecipeAvailability availability(num servings) => RecipeAvailability(
   recipeId: recipeId,
   servings: servings.toDouble(),
   items: [

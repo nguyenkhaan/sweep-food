@@ -20,8 +20,8 @@ class FreshCheckSheet extends ConsumerStatefulWidget {
 
   final PantryItem item;
 
-  static Future<void> show(BuildContext context, PantryItem item) {
-    return showAppBottomSheet<void>(
+  static Future<bool?> show(BuildContext context, PantryItem item) {
+    return showAppBottomSheet<bool>(
       context,
       builder: (_) => FreshCheckSheet(item: item),
     );
@@ -238,7 +238,7 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                         ),
                       ),
                   ],
-                  if (res.storageTipsVi.isNotEmpty) ...[
+                  if (!spoiled && res.storageTipsVi.isNotEmpty) ...[
                     Gap.gapMd,
                     Text(
                       'Khuyến nghị bảo quản:',
@@ -270,10 +270,22 @@ class _FreshCheckSheetState extends ConsumerState<FreshCheckSheet> {
                       ),
                   ],
                   Gap.gapLg,
-                  PrimaryButton(
-                    label: 'Hoàn tất',
-                    onPressed: () => Navigator.pop(context),
-                  ),
+                  if (spoiled) ...[
+                    Text(context.l10n.spoiledBatchReason),
+                    Gap.gapMd,
+                    PrimaryButton(
+                      label: context.l10n.discardBatch,
+                      onPressed: () => Navigator.pop(context, true),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text(context.l10n.keepBatchForLater),
+                    ),
+                  ] else
+                    PrimaryButton(
+                      label: 'Hoàn tất',
+                      onPressed: () => Navigator.pop(context),
+                    ),
                 ],
               ),
             ),

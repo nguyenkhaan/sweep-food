@@ -7,6 +7,7 @@ import 'package:sweepfood/features/cooking/presentation/controllers/cooking_cont
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_target_sheet.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -58,7 +59,10 @@ void registerMealTargetTests({bool simulateNarrowScreen = true}) {
     MealTarget? selected;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [cookingControllerProvider.overrideWith(_Choices.new)],
+        overrides: [
+          cookingControllerProvider.overrideWith(_Choices.new),
+          mealClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 13, 6)),
+        ],
         child: MaterialApp(
           theme: AppTheme.light,
           locale: const Locale('vi'),
@@ -83,6 +87,8 @@ void registerMealTargetTests({bool simulateNarrowScreen = true}) {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    final breakfast = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sáng'));
+    expect(breakfast.onSelected, isNull);
     await tester.tap(find.text('Trưa'));
     await tester.pumpAndSettle();
     expect(find.text('Thêm món vào bữa này'), findsOneWidget);

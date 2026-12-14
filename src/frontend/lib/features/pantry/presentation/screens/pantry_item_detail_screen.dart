@@ -55,6 +55,31 @@ class _PantryItemDetailScreenState
     }
   }
 
+  Future<void> _discard(PantryItem item) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.discardBatch,
+      message: l10n.discardBatchBody(item.displayQuantity(l10n), item.name),
+      confirmLabel: l10n.discardBatch,
+      cancelLabel: l10n.commonCancel,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(pantryListControllerProvider.notifier).discard(item.id);
+      if (!mounted) return;
+      AppSnack.show(context, l10n.batchDiscarded);
+      context.pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      AppSnack.show(context, l10n.pantryUpdateFailed);
+    }
+  }
+
   Future<void> _delete(PantryItem item) async {
     final l10n = context.l10n;
     final confirmed = await showAppConfirmDialog(
@@ -148,7 +173,7 @@ class _PantryItemDetailScreenState
                   child: _EmeraldBarButton(
                     icon: AppIcons.trash,
                     tooltip: l10n.pantryDeleteMenu,
-                    onPressed: _busy ? null : () => _delete(item),
+                    onPressed: _busy ? null : () => item.freshCheckSpoiled ? _discard(item) : _delete(item),
                   ),
                 ),
               ],
@@ -158,7 +183,10 @@ class _PantryItemDetailScreenState
             SliverToBoxAdapter(
               child: _RadialRingHero(
                 item: item,
-                onFreshCheck: () => FreshCheckSheet.show(context, item),
+                onFreshCheck: () async {
+                  final discard = await FreshCheckSheet.show(context, item);
+                  if (discard == true && mounted) await _discard(item);
+                },
               ),
             ),
 
@@ -175,7 +203,7 @@ class _PantryItemDetailScreenState
                   _StorageInfoGroup(item: item),
                   Gap.gapLg,
                   _QuickActionsGroup(
-                    onFindDishes: item.source == PantrySource.cooked
+                    onFindDishes: !item.usable || item.source == PantrySource.cooked
                         ? null
                         : () {
                             AppHaptics.selection();
@@ -199,7 +227,16 @@ class _PantryItemDetailScreenState
             ),
           ],
         ),
-        bottomNavigationBar: _ActionBar(
+        bottomNavigationBar: !item.usable
+            ? SafeArea(
+                minimum: const EdgeInsets.all(Gap.md),
+                child: FilledButton.icon(
+                  icon: const Icon(AppIcons.trash),
+                  onPressed: _busy ? null : () => _discard(item),
+                  label: Text(l10n.discardBatch),
+                ),
+              )
+            : _ActionBar(
           busy: _busy,
           onAdjust: () => AdjustQuantitySheet.show(context, item),
           onConsumeAll: () => _consumeAll(item),
@@ -264,8 +301,8 @@ class _RadialRingHero extends StatelessWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    final level = Expiry.levelFromDays(item.daysUntilExpiry);
-    final progress = _freshnessFraction(
+    final level = item.expiryLevel;
+    final progress = !item.usable ? 0.0 : _freshnessFraction(
       item.daysUntilExpiry,
       item.referenceShelfLifeDays,
     );
@@ -276,7 +313,11 @@ class _RadialRingHero extends StatelessWidget {
       ExpiryLevel.ok => sweep.onHeroMuted,
     };
 
-    final (String numLabel, String unitLabel) = switch (item.daysUntilExpiry) {
+    final (String numLabel, String unitLabel) = item.freshCheckSpoiled
+        ? ('!', l10n.spoiledBatch)
+        : item.pastDeadline && item.daysUntilExpiry == 0
+        ? ('0', l10n.pastExpiry)
+        : switch (item.daysUntilExpiry) {
       null => ('—', 'CHƯA RÕ'),
       final d when d < 0 => ('$d', 'QUÁ HẠN'),
       0 => ('0', 'HÔM NAY'),
@@ -395,9 +436,11 @@ class _RadialRingHero extends StatelessWidget {
                           height: 1.35,
                         ),
                       ),
-                      if (item.source != PantrySource.cooked)
+                      if (item.freshCheckSpoiled)
+                        Text(l10n.spoiledBatchReason, style: context.text.bodySmall?.copyWith(color: sweep.onHeroSurface)),
+                      if (!item.freshCheckSpoiled && item.source != PantrySource.cooked)
                         const SizedBox(height: Gap.sm + 2),
-                      if (item.source != PantrySource.cooked)
+                      if (!item.freshCheckSpoiled && item.source != PantrySource.cooked)
                         Material(
                           color: sweep.heroSurfaceElevated,
                           shape: RoundedRectangleBorder(
@@ -537,7 +580,7 @@ class _StorageInfoGroup extends StatelessWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final level = Expiry.levelFromDays(item.daysUntilExpiry);
+    final level = item.expiryLevel;
     final expiryColor = switch (level) {
       ExpiryLevel.expired => sweep.expired.fg,
       ExpiryLevel.critical => sweep.ctaWarm,

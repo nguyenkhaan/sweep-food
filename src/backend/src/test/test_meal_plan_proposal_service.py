@@ -31,6 +31,12 @@ from src.module.shopping_lists.shopping_service import ShoppingService
 from src.service.fefo_service import FEFOService
 
 
+@pytest.fixture(autouse=True)
+def meal_plan_clock(monkeypatch):
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now",
+                        lambda: datetime(2026, 1, 1, 0, tzinfo=UTC))
+
+
 def test_proposal_uses_catalog_duration_and_per_serving_protein(monkeypatch):
     module = "src.module.meal_plans.meal_plan_proposal_service"
     ranker = SimpleNamespace(score_candidates=lambda *args: ([0.0], None))
@@ -175,6 +181,39 @@ def _snapshot(recipe_id):
            'required_quantity': 100, 'unit': 'GRAM', 'ingredient_role': 'core'}
     return SimpleNamespace(recipes_by_id={str(recipe_id): recipe},
         ingredients_by_recipe={str(recipe_id): [row]}, master_by_code={})
+
+
+@pytest.mark.anyio
+async def test_sunday_proposal_only_offers_open_meals_and_rejects_stale_bundle(monkeypatch):
+    monday, sunday = date(2026, 12, 7), date(2026, 12, 13)
+    recipe_id = uuid4()
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes = list(snapshot.recipes_by_id.values())
+    engine = SimpleNamespace(categories_map={},
+                             ranker=SimpleNamespace(score_candidates=lambda *_: ([1.0], None)))
+    now = datetime(2026, 12, 13, 11, 29, tzinfo=UTC)
+    proposal = MealPlanProposalService._solve(
+        engine, snapshot, {"scenario_type": "custom"}, [], [],
+        MealPlanProposalRequestDTO(starts_on=monday, days=7, slots=["BREAKFAST", "LUNCH", "DINNER"], servings=1),
+        [], now=now,
+    )
+    assert {(item.planned_for, item.meal_slot) for item in proposal.items} == {
+        (sunday, MealSlot.LUNCH), (sunday, MealSlot.DINNER),
+    }
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now",
+                        lambda: datetime(2026, 12, 13, 11, 30, tzinfo=UTC))
+    async def load_snapshot(_session):
+        return snapshot
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.get_catalog_snapshot", load_snapshot)
+    session = _Session([SimpleNamespace(starts_on=monday, ends_on=sunday), {}, []])
+    body = ConfirmProposalRequestDTO(items=[
+        dict(recipe_id=recipe_id, planned_for=sunday, meal_slot=slot, servings=1)
+        for slot in (MealSlot.DINNER, MealSlot.LUNCH)
+    ])
+    with pytest.raises(HTTPException) as error:
+        await MealPlanProposalService(session).confirm(uuid4(), uuid4(), body)
+    assert error.value.status_code == 409 and "already passed" in error.value.detail
+    assert not session.added and session.commits == 0 and session.rollbacks == 1
 
 
 def test_infeasible_proposal_reports_evaluated_recipe_decision():
@@ -369,12 +408,8 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
     from src.module.meal_plans.meal_plan_dto import MealPlanProposalRequestDTO
 
     now = datetime(2026, 1, 1, 23, tzinfo=UTC)
-    today = now.date()
+    today = (now + timedelta(hours=7)).date()
 
-    class FixedDateTime(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return now
     recipes = [
         {"id": str(uuid4()), "name": f"other-{i}", "default_servings": 1}
         for i in range(64)
@@ -422,7 +457,7 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
         "src.module.meal_plans.meal_plan_proposal_service.engine_for_snapshot",
         lambda snap, model_path=None: Engine(snap, model_path),
     )
-    monkeypatch.setattr("src.module.meal_plans.meal_plan_proposal_service.datetime", FixedDateTime)
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now", lambda: now)
     body = MealPlanProposalRequestDTO(starts_on=today, days=1, slots=["LUNCH"], servings=1)
     result = await MealPlanProposalService(session).propose(uuid4(), body)
     assert "CANDIDATES_LIMITED_TO_STRATIFIED_64" in result.warnings
@@ -434,8 +469,9 @@ async def test_propose_normalizes_kg_liter_and_none_expiry(monkeypatch):
     """R10: StockNormalizer handles KG, LITER, and expires_at=None without crashing."""
     from datetime import timedelta
 
-    now = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    now = datetime(2026, 1, 1, 4, tzinfo=UTC)
     today = now.date()
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now", lambda: now)
     recipe = {"id": str(uuid4()), "name": "Canh", "default_servings": 1}
     snapshot = SimpleNamespace(
         recipes=[recipe],

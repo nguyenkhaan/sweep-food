@@ -80,9 +80,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
         .toSet()
         .length;
     final types = pantryHealthGroups(allItems, threshold: threshold).length;
-    final expiredCount = allItems
-        .where((i) => (i.daysUntilExpiry ?? 0) < 0)
-        .length;
+    final expiredCount = allItems.where((i) => i.overdueInStock).length;
     final subtitleText = [
       '$types ${l10n.pantryKinds}',
       '$totalCount ${l10n.pantryLots}',
@@ -414,8 +412,10 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             if (widget.healthFilter != null)
               InputChip(
                 label: Text(
-                  widget.healthFilter == PantryHealth.expired.name
-                      ? l10n.pastExpiry
+                  widget.healthFilter == Routes.overdueFilter
+                      ? l10n.reviewOverdueBatches
+                      : widget.healthFilter == PantryHealth.expired.name
+                      ? l10n.homeCheckExpired
                       : PantryHealth.values
                                 .where((b) => b.name == widget.healthFilter)
                                 .firstOrNull
@@ -564,16 +564,13 @@ class _PantryList extends ConsumerWidget {
     final bucket = PantryHealth.values
         .where((b) => b.name == healthFilter)
         .firstOrNull;
-    final all =
-        ref.watch(pantryListControllerProvider).asData?.value ??
-        const <PantryItem>[];
+    // A health filter selects batches, not all siblings of a matching ingredient.
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
-    final groups = bucket == null
-        ? null
-        : pantryHealthGroups(all, threshold: threshold);
-    final items = groups == null
-        ? sorted
-        : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
+    final items = healthFilter == Routes.overdueFilter
+        ? sorted.where((item) => item.overdueInStock).toList()
+        : bucket == null
+            ? sorted
+            : sorted.where((i) => PantryHealth.of(i, threshold: threshold) == bucket).toList();
 
     if (items.isEmpty) {
       final filtering = ref.watch(pantryFilterControllerProvider);
@@ -596,8 +593,13 @@ class _PantryList extends ConsumerWidget {
 
     // Never add an expired quantity into a usable balance.
     final lots = <(String, String, bool), List<PantryItem>>{};
+    final spoiled = <List<PantryItem>>[];
     for (final item in items) {
-      final expired = (item.daysUntilExpiry ?? 0) < 0;
+      if (item.freshCheckSpoiled) {
+        spoiled.add([item]);
+        continue;
+      }
+      final expired = item.pastDeadline;
       (lots[(pantryIdentity(item), item.unit.name, expired)] ??= []).add(item);
     }
     final expired = <List<PantryItem>>[];
@@ -622,10 +624,11 @@ class _PantryList extends ConsumerWidget {
       }
     }
 
+    section(l10n.spoiledBatch, spoiled);
     section(l10n.pastExpiry, expired);
     section(l10n.pantrySectionNear, near);
     section(
-      expired.isEmpty && near.isEmpty
+      spoiled.isEmpty && expired.isEmpty && near.isEmpty
           ? l10n.pantrySectionAll
           : l10n.pantrySectionRest,
       rest,
@@ -668,7 +671,7 @@ class _PantryList extends ConsumerWidget {
       key: PageStorageKey((
         pantryIdentity(first),
         first.unit,
-        (earliest ?? 0) < 0,
+        first.pastDeadline,
       )),
       tilePadding: const EdgeInsets.symmetric(horizontal: Gap.sm),
       childrenPadding: const EdgeInsetsDirectional.only(start: Gap.md),
@@ -698,6 +701,15 @@ class _PantryList extends ConsumerWidget {
   Widget _row(BuildContext context, WidgetRef ref, PantryItem item) {
     final l10n = context.l10n;
     final sweep = context.sweep;
+    if (!item.usable) {
+      return ListTile(
+        leading: Icon(AppIcons.warning, color: sweep.expired.fg),
+        title: Text(item.name),
+        subtitle: Text('${item.displayQuantity(l10n)} · ${item.storageTier.shortLabel(l10n)} · ${item.freshCheckSpoiled ? l10n.spoiledBatch : l10n.pastExpiry}'),
+        trailing: const Icon(AppIcons.chevronRight),
+        onTap: () => context.push('${Routes.pantry}/item/${item.id}'),
+      );
+    }
     final isSelected = selectedIds.contains(item.id);
     final multiSelectActive = selectedIds.isNotEmpty;
 

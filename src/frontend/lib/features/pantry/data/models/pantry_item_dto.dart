@@ -40,6 +40,7 @@ abstract class PantryItemDto with _$PantryItemDto {
     @JsonKey(name: 'purchased_at') DateTime? purchasedAt,
     @JsonKey(name: 'packaged_at') DateTime? packagedAt,
     @JsonKey(name: 'expires_at') DateTime? expiresAt,
+    @JsonKey(name: 'freshcheck_spoiled_at') DateTime? freshCheckSpoiledAt,
     @JsonKey(name: 'unit_cost') num? unitCost,
     @JsonKey(name: 'created_at') required DateTime createdAt,
   }) = _PantryItemDto;
@@ -60,6 +61,7 @@ abstract class PantryItemDto with _$PantryItemDto {
     ingredientId: masterIngredientId,
     packedDate: packagedAt?.toLocal(),
     expiryDate: expiresAt?.toLocal(),
+    freshCheckSpoiled: freshCheckSpoiledAt != null,
     referenceShelfLifeDays: null,
     priceVnd: unitCost?.round(),
   );

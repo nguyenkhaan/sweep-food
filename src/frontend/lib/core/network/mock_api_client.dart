@@ -1675,8 +1675,15 @@ class MockApiClient implements ApiClient {
     }
     if (path.startsWith('/freshness/batches/') &&
         path.endsWith('/assessment')) {
+      final result = _mockFreshnessResult(body as Map<String, dynamic>);
+      if (result['tier'] == 'tier_4_spoiled') {
+        await _mutateInventoryBatch(path.split('/')[3], (batch) {
+          batch['freshcheck_spoiled_at'] = result['expires_at'];
+          return batch;
+        });
+      }
       return {
-        ..._mockFreshnessResult(body as Map<String, dynamic>),
+        ...result,
         'assessment_id': 'mock-asm-${_autoId++}',
         'batch_id': path.split('/')[3],
       };

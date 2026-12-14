@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/reports/presentation/screens/reports_screen.dart';
@@ -12,7 +13,7 @@ import 'package:sweepfood/l10n/app_localizations.dart';
 class _MealPlan extends MealPlanController {
   @override
   Future<MealPlan> build() async {
-    final weekStart = MealPlan.weekStartOf(DateTime.now());
+    final weekStart = MealPlan.weekStartOf(vietnamMealDate(ref.read(mealClockProvider)()));
     return MealPlan(
       id: 'plan',
       weekStart: weekStart,
@@ -39,7 +40,10 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [mealPlanControllerProvider.overrideWith(_MealPlan.new)],
+          overrides: [
+            mealPlanControllerProvider.overrideWith(_MealPlan.new),
+            mealClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 13, 12)),
+          ],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppL10n.supportedLocales,
@@ -65,6 +69,11 @@ void main() {
 
       await tester.tap(find.text('T5'));
       await tester.pumpAndSettle();
+      expect(find.text('Canh rau thứ năm'), findsOneWidget);
+      expect(find.text('Bữa đã qua'), findsWidgets);
+      await tester.tap(find.text('Canh rau thứ năm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thay món'), findsNothing);
       expect(find.text('Canh rau thứ năm'), findsOneWidget);
 
       expect(tester.takeException(), isNull);

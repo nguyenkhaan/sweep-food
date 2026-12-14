@@ -28,9 +28,29 @@ enum MealSlot {
   );
 }
 
-/// Backend `MealPlanItemStatus`. The M-01 grid doesn't surface this yet
-/// (every entry the user creates shows as filled regardless) — carried
-/// through so a later cooking-flow pass (Group D) can rely on it.
+const _vietnamOffset = Duration(hours: 7);
+
+/// Calendar date (not an instant), matching the API's `planned_for` field.
+DateTime vietnamMealDate(DateTime instant) {
+  final local = instant.toUtc().add(_vietnamOffset);
+  return DateTime(local.year, local.month, local.day);
+}
+
+/// Exclusive end of this meal's planning window, expressed as a UTC instant.
+DateTime mealSlotDeadline(DateTime day, MealSlot slot) {
+  final (hour, minute) = switch (slot) {
+    MealSlot.breakfast => (12, 0),
+    MealSlot.lunch => (18, 30),
+    MealSlot.dinner || MealSlot.snack => (24, 0),
+  };
+  return DateTime.utc(day.year, day.month, day.day, hour, minute)
+      .subtract(_vietnamOffset);
+}
+
+bool mealSlotHasPassed(DateTime day, MealSlot slot, {DateTime? now}) =>
+    !(now ?? DateTime.now()).isBefore(mealSlotDeadline(day, slot));
+
+/// Persisted state of one scheduled dish, not of the recipe as a whole.
 enum MealPlanItemStatus {
   planned('PLANNED'),
   completed('COMPLETED'),
@@ -38,6 +58,12 @@ enum MealPlanItemStatus {
 
   const MealPlanItemStatus(this.wire);
   final String wire;
+
+  String label(AppL10n l10n) => switch (this) {
+    planned => l10n.mealStatusPlanned,
+    completed => l10n.mealStatusCompleted,
+    skipped => l10n.mealStatusSkipped,
+  };
 
   static MealPlanItemStatus fromWire(String? v) => MealPlanItemStatus.values
       .firstWhere((s) => s.wire == v, orElse: () => MealPlanItemStatus.planned);
@@ -66,4 +92,6 @@ abstract class MealPlanEntry with _$MealPlanEntry {
   }) = _MealPlanEntry;
 
   bool isAt(DateTime day, MealSlot s) => slot == s && date.isSameDay(day);
+
+  String servingsLabel(AppL10n l10n) => l10n.homeMealServings(servings);
 }

@@ -169,13 +169,12 @@ class CookingController extends _$CookingController {
           );
     _requireSafety(revision);
     final entry = result.valueOrThrow;
-    ref.invalidate(mealPlanControllerProvider);
+    ref.invalidate(mealPlanForWeekProvider(plan.weekStart));
     ref.invalidate(shoppingListControllerProvider);
     return entry.id;
   }
 
-  /// Same as [previewForDish] but for an existing meal-plan item (M-01 →
-  /// "Đã nấu" on a planned slot — not wired to any screen yet).
+  /// Review an existing scheduled dish without creating or changing a meal item.
   Future<CookingPreview> previewForItem(String mealPlanItemId) async {
     final request = ++_previewRequest;
     _reviewedPreview = null;
@@ -491,7 +490,7 @@ class CookingController extends _$CookingController {
       ref.invalidate(pantryListControllerProvider);
     }
 
-    ref.invalidate(mealPlanControllerProvider);
+    ref.invalidate(mealPlanForWeekProvider);
     ref.invalidate(shoppingListControllerProvider);
     ref.invalidate(cookingHistoryControllerProvider);
     ref.invalidate(reportsControllerProvider);

@@ -143,6 +143,15 @@ def test_assessment_preserves_manufacturer_expiry() -> None:
     assert result.blocked is False
 
 
+@pytest.mark.parametrize("answer", ["mold", "spoiled"])
+def test_printed_expiry_never_overrides_spoiled_rubric(answer: str) -> None:
+    result = FreshCheckEngine().assess(_knowledge_base(), _request(
+        answers={"appearance": answer}, manufacturer_expires_at=NOW + timedelta(days=4),
+    ))
+    assert result.blocked and result.tier == "tier_4_spoiled"
+    assert result.remaining_hours_max is None
+
+
 def test_hard_stop_blocks_a_numeric_estimate() -> None:
     """A hard-stop answer has priority over shelf-life arithmetic."""
     result = FreshCheckEngine().assess(
