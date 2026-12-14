@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from AI.catalog.errors import CatalogNotLoadedError
 from AI.catalog.master_index import build_master_alias_index
@@ -202,7 +203,8 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         master_filter = MasterIngredientModel.source_code.is_not(None)
 
     master_result = await session.execute(
-        select(MasterIngredientModel).where(master_filter).order_by(MasterIngredientModel.id)
+        select(MasterIngredientModel).where(master_filter)
+        .options(joinedload(MasterIngredientModel.category)).order_by(MasterIngredientModel.id)
     )
     master_models = list(master_result.scalars().all())
     master_ids = [m.id for m in master_models]
@@ -261,6 +263,9 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
         ing_dict: dict[str, Any] = {
             **ai_attrs,
             "id": str(ing.id),
+            "is_optional": ing.is_optional,
+            "category_vi": master.category.name if master and master.category else "",
+            "master_ingredient_code": master.source_code if master else None,
             "master_ingredient_name": master.name if master is not None else None,
             "recipe_id": r_id,
             "required_quantity": float(ing.required_quantity) if getattr(ing, "required_quantity", None) is not None else 0.0,

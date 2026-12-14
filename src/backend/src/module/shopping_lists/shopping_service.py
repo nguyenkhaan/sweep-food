@@ -3,22 +3,24 @@
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from hashlib import sha256
 from typing import Generic, TypeVar, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from AI.meal_planning.pantry import ProjectedPantry, Stock, normalized_amount
 from AI.scaling import DRINKING_WATER_CODE
 from src.model.enum_model import (
     ExpirationSource,
     InventoryBatchStatus,
+    InventoryBatchType,
     MealPlanItemStatus,
     MeasurementUnit,
     ShoppingListStatus,
@@ -36,6 +38,7 @@ from src.model.shopping_mutation_receipt_model import ShoppingMutationReceiptMod
 from src.model.user_model import UserModel
 from src.module.inventory.inventory_dto import CreateInventoryBatchRequestDTO
 from src.module.inventory.inventory_service import InventoryService
+from src.module.meal_plans import meal_plan_time
 from src.module.shopping_lists.shopping_dto import (
     CartTargetDTO,
     CartSelectionDTO,
@@ -140,6 +143,7 @@ class _Requirement:
     unit: MeasurementUnit
     recipe_ids: list[str] = field(default_factory=list)
     source_code: str | None = None
+    available: float = 0.0
 
 
 class ShoppingService:
@@ -363,9 +367,7 @@ class ShoppingService:
         ) for req, in_stock, covered, missing in lines])
 
     async def _prepare_requirements(self, user_id, plan_id, scope, cart, *, lock=False):
-        requirements = (await self._requirements_for_plan(plan_id, scope)
-                        if scope is not None else await self._requirements_for_plan(plan_id))
-        available = await self._available_quantities(user_id, requirements)
+        requirements = await self._project_requirements(user_id, plan_id, scope)
         rows = []
         if cart is not None:
             statement = select(ShoppingListItemModel).where(ShoppingListItemModel.shopping_list_id == cart.id)
@@ -376,7 +378,7 @@ class ShoppingService:
         named = await self._named_ingredients(reserved)
         lines = []
         for req in requirements:
-            in_stock = min(req.quantity, available.get((req.master_ingredient_id, req.unit), 0.0))
+            in_stock = min(req.quantity, req.available)
             covered = sum(convert_quantity(row.missing_quantity, row.unit, req.unit, req.source_code)
                           for row in reserved if (row.master_ingredient_id or
                           (named[row.custom_name].id if row.custom_name in named else None)) == req.master_ingredient_id
@@ -814,7 +816,12 @@ class ShoppingService:
             raise ShoppingIngredientNotFoundError()
         return ingredient
 
-    async def _requirements_for_plan(self, plan_id: UUID, scope: list[ShoppingMealScopeDTO] | None = None) -> list[_Requirement]:
+    async def _project_requirements(
+        self, user_id: UUID, plan_id: UUID, scope: list[ShoppingMealScopeDTO] | None,
+    ) -> list[_Requirement]:
+        """Allocate all open reservations once; scope controls reporting, not stock ownership."""
+        now = meal_plan_time.meal_plan_now()
+        selected = {(entry.planned_for, entry.meal_slot) for entry in scope} if scope is not None else None
         result = await self.db_session.execute(
             select(
                 MealPlanItemModel,
@@ -822,6 +829,7 @@ class ShoppingService:
                 RecipeIngredientModel,
                 MasterIngredientModel,
             )
+            .join(MealPlanModel, MealPlanModel.id == MealPlanItemModel.meal_plan_id)
             .join(RecipeModel, RecipeModel.id == MealPlanItemModel.recipe_id)
             .join(
                 RecipeIngredientModel,
@@ -833,14 +841,16 @@ class ShoppingService:
             )
             .options(joinedload(MasterIngredientModel.category))
             .where(
-                MealPlanItemModel.meal_plan_id == plan_id,
+                MealPlanModel.user_id == user_id,
+                MealPlanItemModel.planned_for >= now.date(),
                 MealPlanItemModel.status == MealPlanItemStatus.PLANNED,
-                *([or_(*(and_(MealPlanItemModel.planned_for == item.planned_for,
-                              MealPlanItemModel.meal_slot == item.meal_slot) for item in scope))] if scope else []),
-            )
+            ).order_by(MealPlanItemModel.created_at, MealPlanItemModel.id, RecipeIngredientModel.id)
         )
-        requirements: list[_Requirement] = []
+        demands = []
+        codes = {}
         for item, recipe, ingredient, master in result.tuples().all():
+            if meal_plan_time.slot_is_past(item.planned_for, item.meal_slot, now):
+                continue
             if master.source_code == DRINKING_WATER_CODE or is_optional_line(ingredient, master):
                 continue
             quantity = float(
@@ -850,50 +860,45 @@ class ShoppingService:
                     Decimal(str(item.servings)) / recipe.default_servings,
                 )
             )
-            self._merge_requirement(
-                requirements,
-                _Requirement(
-                    master_ingredient_id=master.id,
-                    name=master.name,
-                    quantity=quantity,
-                    unit=ingredient.unit,
-                    recipe_ids=[str(recipe.id)],
-                    source_code=master.source_code,
-                ),
+            key = master.source_code or str(master.id)
+            codes[master.id] = key
+            include = item.meal_plan_id == plan_id and (
+                selected is None or (item.planned_for, item.meal_slot) in selected
             )
-        return requirements
-
-    async def _available_quantities(
-        self, user_id: UUID, requirements: list[_Requirement]
-    ) -> dict[tuple[UUID, MeasurementUnit], float]:
-        ingredient_ids = {item.master_ingredient_id for item in requirements}
-        if not ingredient_ids:
-            return {}
-        now = datetime.now(UTC)
-        result = await self.db_session.execute(
-            select(InventoryBatchModel).where(
-                InventoryBatchModel.user_id == user_id,
-                InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
-                InventoryBatchModel.freshcheck_spoiled_at.is_(None),
-                InventoryBatchModel.current_quantity > 0,
-                InventoryBatchModel.master_ingredient_id.in_(ingredient_ids),
-                or_(
-                    InventoryBatchModel.expires_at.is_(None),
-                    InventoryBatchModel.expires_at > now,
-                ),
-            )
+            demands.append((meal_plan_time.planned_use_at(item.planned_for, item.meal_slot, now),
+                            include, key, master, recipe.id, ingredient.unit, quantity))
+        if not any(demand[1] for demand in demands):
+            return []
+        batches = (await self.db_session.execute(select(InventoryBatchModel).where(
+            InventoryBatchModel.user_id == user_id,
+            InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+            InventoryBatchModel.batch_type == InventoryBatchType.RAW_INGREDIENT,
+            InventoryBatchModel.freshcheck_spoiled_at.is_(None),
+            InventoryBatchModel.current_quantity > 0,
+            InventoryBatchModel.master_ingredient_id.in_(codes),
+            or_(InventoryBatchModel.expires_at.is_(None), InventoryBatchModel.expires_at > now),
+        ))).scalars().all()
+        projection = ProjectedPantry(
+            Stock(codes[b.master_ingredient_id], b.unit.value, b.current_quantity,
+                  b.expires_at.replace(tzinfo=UTC) if b.expires_at and b.expires_at.tzinfo is None else b.expires_at)
+            for b in batches
         )
-        batches = list(result.scalars().all())
-        available: dict[tuple[UUID, MeasurementUnit], float] = {}
-        for requirement in requirements:
-            key = (requirement.master_ingredient_id, requirement.unit)
-            available[key] = sum(
-                convert_quantity(batch.current_quantity, batch.unit, requirement.unit, requirement.source_code)
-                for batch in batches
-                if batch.master_ingredient_id == requirement.master_ingredient_id
-                and are_units_compatible(batch.unit, requirement.unit, requirement.source_code)
-            )
-        return available
+        requirements: list[_Requirement] = []
+        for at, include, code, master, recipe_id, unit, quantity in demands:
+            parsed = normalized_amount(quantity, unit.value, ROUND_CEILING, code)
+            covered = 0.0
+            if parsed is not None:
+                base_unit, needed = parsed
+                used = projection.allocate(at, (code, base_unit), needed)
+                if include and used:
+                    covered = quantity if used == needed else convert_quantity(
+                        used / 1000, MeasurementUnit(base_unit), unit, master.source_code
+                    )
+            if include:
+                self._merge_requirement(requirements, _Requirement(
+                    master.id, master.name, quantity, unit, [str(recipe_id)], master.source_code, covered
+                ))
+        return requirements
 
     async def _to_list_dto(self, shopping_list: ShoppingListModel) -> ShoppingListDTO:
         result = await self.db_session.execute(
@@ -945,6 +950,9 @@ class ShoppingService:
             ):
                 requirement.quantity += convert_quantity(
                     candidate.quantity, candidate.unit, requirement.unit, requirement.source_code
+                )
+                requirement.available += convert_quantity(
+                    candidate.available, candidate.unit, requirement.unit, requirement.source_code
                 )
                 requirement.recipe_ids.extend(candidate.recipe_ids)
                 return

@@ -245,7 +245,7 @@ class MockApiClient implements ApiClient {
   }
 
   Future<Map<String, dynamic>> _recipeAvailability(Map<String, dynamic> body, {
-    Map<String, double>? balances, DateTime? plannedDay,
+    Map<String, double>? balances, DateTime? plannedAt,
   }) async {
     final recipeId = body['recipe_id'] as String;
     final recipeIdentities = _mockRecipeIdentities[recipeId];
@@ -257,20 +257,24 @@ class MockApiClient implements ApiClient {
     final catalogIds = (catalog['items'] as List)
         .map((item) => (item as Map<String, dynamic>)['id'])
         .toSet();
-    final batches = [...await _inventoryItems()]..sort((a, b) =>
-        (a['expires_at'] as String? ?? '9999').compareTo(b['expires_at'] as String? ?? '9999'));
+    DateTime? expires(Map<String, dynamic> b) => DateTime.tryParse(b['expires_at'] as String? ?? '');
+    final batches = [...await _inventoryItems()]..sort((a, b) {
+      final left = expires(a), right = expires(b);
+      return left == null ? (right == null ? 0 : 1) : right == null ? -1 : left.compareTo(right);
+    });
     final remaining = balances ?? <String, double>{};
     final results = <Map<String, dynamic>>[];
     final deductions = <Map<String, dynamic>>[];
     final servings = (body['servings'] as num).toDouble();
     final factor = servings / recipe.servings;
-    final now = DateTime.now();
+    final at = plannedAt ?? DateTime.now();
     bool usable(Map<String, dynamic> batch) {
-      final expiry = DateTime.tryParse(batch['expires_at'] as String? ?? '');
+      final expiry = expires(batch);
       return batch['status'] == 'ACTIVE' && batch['freshcheck_spoiled_at'] == null &&
-          (expiry == null || (expiry.isAfter(now) && (plannedDay == null || vietnamMealDate(expiry).isAfter(plannedDay))));
+          (expiry == null || expiry.isAfter(at));
     }
     for (final (index, ingredient) in recipe.ingredients.indexed) {
+      if (plannedAt != null && ingredient.isSeasoning) continue;
       final id = recipeIdentities[ingredient.name];
       final unit = ingredient.unit.wire;
       final required = ingredient.quantityKnown ? ingredient.quantity * factor : null;
@@ -627,26 +631,43 @@ class MockApiClient implements ApiClient {
   MealPlanProfile get _mealProfile => MealPlanProfile.fromPreferencesMap(
       _mockProfile['preferences'] as Map<String, dynamic>? ?? {});
 
+  DateTime _plannedUse(DateTime day, MealSlot slot, DateTime now) {
+    final end = mealSlotDeadline(day, slot);
+    final scheduled = switch (slot) {
+      MealSlot.breakfast => end.subtract(const Duration(hours: 5)),
+      MealSlot.lunch => end.subtract(const Duration(hours: 6, minutes: 30)),
+      MealSlot.dinner => end.subtract(const Duration(hours: 5, minutes: 30)),
+      MealSlot.snack => end.subtract(const Duration(microseconds: 1)),
+    };
+    return scheduled.isBefore(now) ? now : scheduled;
+  }
+
+  List<Map<String, dynamic>> _openReservations(DateTime now) => [
+    for (final plan in _mealPlans)
+      for (final row in (plan['items'] as List).cast<Map<String, dynamic>>())
+        if (row['status'] == 'PLANNED' && !mealSlotHasPassed(DateTime.parse(row['planned_for']),
+            MealSlot.fromWire(row['meal_slot']), now: now))
+          {...row, 'meal_plan_id': plan['id']},
+  ]..sort((a, b) => int.parse((a['id'] as String).split('-').last)
+      .compareTo(int.parse((b['id'] as String).split('-').last)));
+
   Future<Map<String, dynamic>> _slotChoices(Map<String, dynamic> body) async {
     final day = DateTime.parse(body['starts_on'] as String);
     final slot = (body['slots'] as List).single as String;
     final balances = <String, double>{};
     final choices = <Map<String, dynamic>>[];
-    if (_mealProfile.allows(day, slot) && !mealSlotHasPassed(day, MealSlot.fromWire(slot))) {
-      final rows = _mealPlans.expand((plan) => (plan['items'] as List).cast<Map<String, dynamic>>())
-          .where((row) => row['status'] == 'PLANNED').toList()
-        ..sort((a, b) => (a['planned_for'] as String).compareTo(b['planned_for'] as String));
-      for (final row in rows) {
+    final now = DateTime.now();
+    if (_mealProfile.allows(day, slot) && !mealSlotHasPassed(day, MealSlot.fromWire(slot), now: now)) {
+      for (final row in _openReservations(now)) {
         final date = DateTime.parse(row['planned_for'] as String);
-        if (mealSlotHasPassed(date, MealSlot.fromWire(row['meal_slot'] as String))) continue;
         if (row['id'] == body['replacing_item_id'] && day == date && row['meal_slot'] == slot) continue;
-        await _recipeAvailability(row, balances: balances, plannedDay: date);
+        await _recipeAvailability(row, balances: balances, plannedAt: _plannedUse(date, MealSlot.fromWire(row['meal_slot']), now));
       }
       final suggestions = await post(ApiPaths.recommendations, body: {'items': []});
       for (final recipe in suggestions['items'] as List) {
         if (!_mockRecipeIdentities.containsKey(recipe['recipe_id'])) continue;
         final preview = await _recipeAvailability({'recipe_id': recipe['recipe_id'], 'servings': body['servings']},
-            balances: {...balances}, plannedDay: day);
+            balances: {...balances}, plannedAt: _plannedUse(day, MealSlot.fromWire(slot), now));
         final required = (preview['items'] as List).where((i) => i['is_optional'] != true);
         if (required.any((i) => i['state'] == 'unknown')) continue;
         choices.add({
@@ -708,12 +729,6 @@ class MockApiClient implements ApiClient {
   }
 
   // --- Shopping list emulation -----------------------------------------------
-  //
-  // The backend has no "list all" / "active list" endpoint — only
-  // generate-from-plan and read-by-id. `generate` seeds a fresh list from a
-  // canned item set (the mock has no real recipe-ingredient data to compute
-  // quantities from the actual plan); reads/writes after that operate on the
-  // in-memory copy so check/add/delete persist for the session.
 
   final _shoppingLists = <Map<String, dynamic>>[];
   static final _shoppingListItemPath = RegExp(
@@ -727,31 +742,75 @@ class MockApiClient implements ApiClient {
             throw MockFixtureException('Không có shopping list "$id"'),
       );
 
-  Future<Map<String, dynamic>> _generateShoppingList(
-    Map<String, dynamic>? body,
+  Future<List<Map<String, dynamic>>> _shoppingProjection(
+    String planId, List? scope, List<Map<String, dynamic>> cart,
   ) async {
-    final existing = _shoppingLists.where((list) => list['status'] == 'ACTIVE').lastOrNull;
-    if (existing != null) {
-      existing['meal_plan_id'] = body?['meal_plan_id'];
-      existing['generated_at'] = DateTime.now().toIso8601String();
-      _shoppingLists.remove(existing);
-      _shoppingLists.add(existing);
-      return {for (final key in ['id', 'meal_plan_id', 'status', 'generated_at']) key: existing[key]};
+    final balances = <String, double>{};
+    final totals = <(String, MeasurementUnit), Map<String, dynamic>>{};
+    final now = DateTime.now();
+    for (final row in _openReservations(now)) {
+      final day = DateTime.parse(row['planned_for']);
+      final availability = await _recipeAvailability(row, balances: balances,
+          plannedAt: _plannedUse(day, MealSlot.fromWire(row['meal_slot']), now));
+      if (row['meal_plan_id'] != planId || (scope != null && !scope.any((s) =>
+          s['planned_for'] == row['planned_for'] && s['meal_slot'] == row['meal_slot']))) continue;
+      for (final line in availability['items'] as List) {
+        final required = line['required_quantity'] as num?;
+        if (required == null) throw MockFixtureException('Unknown quantity for ${line['ingredient_name']}');
+        final unit = MeasurementUnit.fromWire(line['unit']);
+        final target = CartTarget(line['ingredient_name'], required.toDouble(), unit);
+        final total = totals.putIfAbsent(target.key, () => <String, dynamic>{
+          'name': target.name, 'unit': target.toJson()['unit'],
+          'master_ingredient_id': _mockRecipeIdentities[row['recipe_id']]?[target.name],
+          'required_quantity': 0.0, 'available_quantity': 0.0, 'source_recipe_ids': <String>[],
+        });
+        total['required_quantity'] += target.quantity;
+        final missing = (line['missing_quantity'] as num?) ?? required;
+        total['available_quantity'] += target.quantity - missing * CartTarget.factor(unit);
+        (total['source_recipe_ids'] as List).add(row['recipe_id']);
+      }
     }
-    final seed = await _loadKey('shopping_list') as Map<String, dynamic>;
-    final items = (seed['items'] as List)
-        .map(
-          (e) => {...e as Map<String, dynamic>, 'id': 'mock-sli-${_autoId++}'},
-        )
-        .toList();
-    final list = {
-      'id': 'mock-list-${_autoId++}',
-      'meal_plan_id': body?['meal_plan_id'],
-      'status': 'ACTIVE',
-      'generated_at': DateTime.now().toIso8601String(),
-      'items': items,
+    for (final total in totals.values) {
+      final gap = (total['required_quantity'] - total['available_quantity']) as double;
+      var covered = 0.0;
+      for (final item in cart) {
+        if (item['is_checked'] == true || (item['is_generated'] == true && item['picked'] != true)) continue;
+        final matches = item['master_ingredient_id'] != null
+            ? item['master_ingredient_id'] == total['master_ingredient_id']
+            : (item['custom_name'] ?? item['name']) == total['name'];
+        final factor = _mockUnitMultiplier(item['unit'], total['unit']);
+        if (matches && factor != null) covered += (item['missing_quantity'] as num) * factor;
+      }
+      total['covered_by_cart'] = covered.clamp(0, gap);
+      total['missing_quantity'] = gap - total['covered_by_cart'];
+    }
+    return totals.values.toList();
+  }
+
+  Future<Map<String, dynamic>> _generateShoppingList(Map<String, dynamic> body) async {
+    final existing = _shoppingLists.lastWhereOrNull((list) => list['status'] == 'ACTIVE');
+    final list = existing ?? <String, dynamic>{
+      'id': 'mock-list-${_autoId++}', 'status': 'ACTIVE', 'items': <Map<String, dynamic>>[],
     };
-    _shoppingLists.add(list);
+    final scope = body.containsKey('meal_scope') || body['meal_plan_id'] != list['meal_plan_id']
+        ? body['meal_scope'] : list['meal_scope'];
+    final cart = (list['items'] as List).cast<Map<String, dynamic>>();
+    final totals = await _shoppingProjection(body['meal_plan_id'], scope, cart);
+    final editable = [for (final i in cart) if (i['is_generated'] == true && i['is_checked'] != true && i['picked'] != true) i];
+    for (final line in totals.where((l) => l['missing_quantity'] > 1e-9)) {
+      final prior = editable.firstWhereOrNull((i) =>
+          i['unit'] == line['unit'] && i['master_ingredient_id'] == line['master_ingredient_id'] &&
+          (line['master_ingredient_id'] != null || i['name'] == line['name']));
+      if (prior == null) {
+        cart.add({...line, 'id': 'mock-sli-${_autoId++}', 'is_checked': false, 'is_generated': true});
+      } else {
+        prior.addAll(line);
+        editable.remove(prior);
+      }
+    }
+    cart.removeWhere(editable.contains);
+    list.addAll({'meal_plan_id': body['meal_plan_id'], 'meal_scope': scope, 'generated_at': DateTime.now().toIso8601String()});
+    if (existing == null) _shoppingLists.add(list);
     return {for (final key in ['id', 'meal_plan_id', 'status', 'generated_at']) key: list[key]};
   }
 
@@ -1562,18 +1621,13 @@ class MockApiClient implements ApiClient {
       return _createMealPlanItem(planId, body as Map<String, dynamic>);
     }
     if (path == ApiPaths.shoppingListsGenerate) {
-      return _generateShoppingList(body as Map<String, dynamic>?);
+      return _generateShoppingList(body as Map<String, dynamic>);
     }
     if (path == ApiPaths.shoppingListsPreview) {
-      final seed = await _loadKey('shopping_list') as Map<String, dynamic>;
-      return {'items': [for (final raw in seed['items'] as List) {
-        'name': (raw as Map<String, dynamic>)['name'],
-        'required_quantity': raw['required_quantity'],
-        'available_quantity': raw['available_quantity'],
-        'covered_by_cart': 0,
-        'missing_quantity': raw['missing_quantity'],
-        'unit': raw['unit'],
-      }]};
+      final request = body as Map<String, dynamic>;
+      final active = _shoppingLists.lastWhereOrNull((l) => l['status'] == 'ACTIVE');
+      return {'items': await _shoppingProjection(request['meal_plan_id'], request['meal_scope'],
+          (active?['items'] as List? ?? []).cast<Map<String, dynamic>>())};
     }
     if (path.startsWith('/shopping-lists/') && path.endsWith('/items')) {
       final listId = path.split('/')[2];

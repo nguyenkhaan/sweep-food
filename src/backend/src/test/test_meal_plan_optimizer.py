@@ -1,11 +1,12 @@
 """Focused regression tests for proposal constraints and accounting."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import ValidationError
 
-from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.meal_planning.optimizer import requirements, solve
+from AI.meal_planning.pantry import ProjectedPantry, Stock
 from src.module.meal_plans.meal_plan_dto import MealPlanProposalRequestDTO
 
 
@@ -62,7 +63,7 @@ def test_self_managed_breakfast_validates_slots_and_original_target_bounds():
 def test_lunch_preference_is_slot_specific_and_pantry_wins():
     candidates = [{"id": "warm", "name": "Warm"}, {"id": "cold", "name": "Cold"}]
     needs = [{("x", "GRAM"): 1000}, {("y", "GRAM"): 1000}]
-    stock = [Stock("x", "GRAM", 1, date(2026, 1, 3))]
+    stock = [Stock("x", "GRAM", 1, datetime(2026, 1, 3, tzinfo=UTC))]
     status, items = solve(
         candidates,
         needs,
@@ -121,8 +122,8 @@ def test_expired_stock_and_quantity_are_not_reused():
         needs,
         [0, 0],
         [
-            Stock("x", "GRAM", 1, date(2026, 1, 2)),
-            Stock("y", "GRAM", 1, date(2026, 1, 3)),
+            Stock("x", "GRAM", 1, datetime(2026, 1, 2, tzinfo=UTC)),
+            Stock("y", "GRAM", 1, datetime(2026, 1, 3, tzinfo=UTC)),
         ],
         date(2026, 1, 1),
         2,
@@ -152,8 +153,8 @@ def test_can_select_multiple_real_recipes_per_slot():
     candidates = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]
     needs = [{("x", "GRAM"): 1000}, {("y", "GRAM"): 1000}]
     stocks = [
-        Stock("x", "GRAM", 1, date(2026, 1, 3)),
-        Stock("y", "GRAM", 1, date(2026, 1, 3)),
+        Stock("x", "GRAM", 1, datetime(2026, 1, 3, tzinfo=UTC)),
+        Stock("y", "GRAM", 1, datetime(2026, 1, 3, tzinfo=UTC)),
     ]
     status, items = solve(
         candidates, needs, [1, 1], stocks, date(2026, 1, 1), 1, ["DINNER"], 1
@@ -169,7 +170,7 @@ def test_planned_dates_and_variety_high_and_soft_targets():
         {"id": "c", "name": "C"},
     ]
     needs = [{("x", "GRAM"): 500}, {("y", "GRAM"): 500}, {("z", "GRAM"): 500}]
-    stocks = [Stock("x", "GRAM", 2, date(2026, 1, 10))]
+    stocks = [Stock("x", "GRAM", 2, datetime(2026, 1, 10, tzinfo=UTC))]
     chosen_dates = [date(2026, 1, 1), date(2026, 1, 3)]
     status, items = solve(
         candidates,
@@ -195,8 +196,8 @@ def test_weekly_stock_selection_respects_expiry_and_batch_quantity():
     candidates = [{"id": name, "name": name} for name in ("early", "late", "other")]
     needs = [{(name, "GRAM"): 1000} for name in ("early", "late", "other")]
     stock = [
-        Stock("early", "GRAM", 1, date(2026, 1, 2)),
-        Stock("late", "GRAM", 1, date(2026, 1, 8)),
+        Stock("early", "GRAM", 1, datetime(2026, 1, 2, tzinfo=UTC)),
+        Stock("late", "GRAM", 1, datetime(2026, 1, 8, tzinfo=UTC)),
     ]
     status, items = solve(candidates, needs, [0, 0, 2], stock, start, 7, ["LUNCH"], 1)
 
@@ -270,11 +271,13 @@ def test_weekly_nutrition_targets_apply_to_each_day_not_each_meal():
 
 
 def test_existing_meal_is_not_proposed_again_and_stock_is_reserved_fefo():
-    from AI.meal_planning.optimizer import reserve_stock
     day = date(2026, 1, 1)
-    stock = [Stock("x", "GRAM", 100, date(2026, 1, 3)),
-             Stock("x", "KG", 0.2, date(2026, 1, 4))]
-    remaining = reserve_stock(stock, [(day, {("x", "GRAM"): 150000})])
+    stock = [Stock("x", "GRAM", 100, datetime(2026, 1, 3, tzinfo=UTC)),
+             Stock("x", "KG", 0.2, datetime(2026, 1, 4, tzinfo=UTC))]
+    at = datetime(2026, 1, 1, tzinfo=UTC)
+    pantry = ProjectedPantry(stock)
+    pantry.allocate(at, ("x", "GRAM"), 150000)
+    remaining = pantry.remaining_stock(at)
     assert len(remaining) == 1
     assert remaining[0].quantity == 150
     assert stock[0].quantity == 100  # No persistence or mutation of source stock.

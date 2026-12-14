@@ -15,7 +15,8 @@ class AppL10nVi extends AppL10n {
   String get mealScheduleOff => 'Bỏ qua theo lịch cá nhân';
 
   @override
-  String get mealProjectedEnough => 'Đủ sau khi giữ phần cho các bữa khác';
+  String get mealProjectedEnough =>
+      'Đủ nguyên liệu chính sau khi giữ phần cho các bữa khác';
 
   @override
   String mealProjectedMissing(int count) {
@@ -444,7 +445,7 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get cookConfirmSubtitle =>
-      'Chọn lượng nguyên liệu đã dùng để cập nhật kho';
+      'Bên dưới là lượng theo công thức. Chọn lượng thực tế đã dùng để trừ kho.';
 
   @override
   String cookExactWithServings(num servings) {
@@ -3641,7 +3642,7 @@ class AppL10nVi extends AppL10n {
   String get shoppingPreviewRequired => 'Cần';
 
   @override
-  String get shoppingPreviewStock => 'Trong kho';
+  String get shoppingPreviewStock => 'Từ kho cho bữa đã chọn';
 
   @override
   String get shoppingPreviewCart => 'Đã có trong giỏ';

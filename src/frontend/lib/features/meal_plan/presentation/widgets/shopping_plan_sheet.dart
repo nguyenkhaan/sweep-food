@@ -5,6 +5,7 @@ import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/shopping_list/data/repositories/shopping_list_repository_impl.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_plan_preview.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
@@ -29,10 +30,11 @@ class _ShoppingPlanSheetState extends ConsumerState<ShoppingPlanSheet> {
   @override
   void initState() {
     super.initState();
+    final now = ref.read(mealClockProvider)();
     meals = [
       for (final day in widget.plan.days)
         for (final slot in MealSlot.values)
-          if (widget.plan.entries.any(
+          if (!mealSlotHasPassed(day, slot, now: now) && widget.plan.entries.any(
             (e) => e.status == MealPlanItemStatus.planned && e.isAt(day, slot),
           ))
             ShoppingMealSelection(day, slot),
@@ -244,7 +246,7 @@ class _ShoppingPlanSheetState extends ConsumerState<ShoppingPlanSheet> {
                         Text(l.shoppingScopePreserve),
                         if (selected.isEmpty) ...[
                           const SizedBox(height: 8),
-                          Text(l.shoppingSelectMeal),
+                          Text(meals.isEmpty ? l.shoppingPreviewEmpty : l.shoppingSelectMeal),
                         ],
                       ],
                     ),

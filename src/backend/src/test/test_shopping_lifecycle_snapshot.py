@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
-from src.model.enum_model import MealPlanItemStatus, MeasurementUnit
+from src.model.enum_model import MealPlanItemStatus, MealSlot, MeasurementUnit
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.meal_plan_item_model import MealPlanItemModel
@@ -53,7 +53,7 @@ async def test_new_shopping_requirements_query_only_planned_meal_plan_items() ->
         cast(InventoryService, object()),
     )
 
-    requirements = await service._requirements_for_plan(PLAN_ID)
+    requirements = await service._project_requirements(uuid4(), PLAN_ID, None)
 
     assert requirements == []
     assert database.statement is not None
@@ -90,14 +90,15 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
         )
         for quantity in ("500", "250")
     ]
-    item = MealPlanItemModel(servings=2.0)
+    item = MealPlanItemModel(servings=2.0, meal_plan_id=PLAN_ID, meal_slot=MealSlot.BREAKFAST,
+                             planned_for=(datetime.now(UTC) + timedelta(days=1)).date())
     now = datetime.now(UTC)
     existing = InventoryBatchModel(
         id=uuid4(),
         master_ingredient_id=ingredient_id,
         current_quantity=0.5,
         unit=MeasurementUnit.LITER,
-        expires_at=now + timedelta(days=1),
+        expires_at=now + timedelta(days=2),
         created_at=now,
     )
 
@@ -127,11 +128,10 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
     shopping = ShoppingService(
         cast(AsyncSession, database), cast(InventoryService, object())
     )
-    requirements = await shopping._requirements_for_plan(PLAN_ID)
-    available = await shopping._available_quantities(uuid4(), requirements)
+    requirements = await shopping._project_requirements(uuid4(), PLAN_ID, None)
     assert len(requirements) == 1
     requirement = requirements[0]
-    missing = requirement.quantity - available[(ingredient_id, requirement.unit)]
+    missing = requirement.quantity - requirement.available
     assert missing == 250
 
     purchased = InventoryBatchModel(
@@ -139,7 +139,7 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
         master_ingredient_id=ingredient_id,
         current_quantity=missing,
         unit=requirement.unit,
-        expires_at=now + timedelta(days=2),
+        expires_at=now + timedelta(days=3),
         created_at=now,
     )
     preview = CookingHelper(cast(AsyncSession, database), FEFOService()).build_preview(
@@ -153,3 +153,37 @@ async def test_shopping_shortfall_covers_cooking_with_repeated_ingredient() -> N
         (existing.id, 0.5),
         (purchased.id, 250.0),
     ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("scope_slot", "want", "covered"), [
+    (None, 460, 230), (MealSlot.BREAKFAST, 230, 230), (MealSlot.DINNER, 230, 0),
+])
+async def test_scope_reports_only_its_share_of_open_meals(monkeypatch, scope_slot, want, covered):
+    from types import SimpleNamespace
+    from src.module.shopping_lists.shopping_dto import ShoppingMealScopeDTO
+
+    now = datetime(2026, 12, 7, 4, tzinfo=UTC)  # 11:00 in Vietnam
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now", lambda: now)
+    ingredient = MasterIngredientModel(id=uuid4(), name="Pork", source_code="x")
+    recipe = RecipeModel(id=uuid4(), default_servings=Decimal(1))
+    line = RecipeIngredientModel(id=uuid4(), required_quantity=Decimal(230), unit=MeasurementUnit.GRAM)
+    def planned(slot, days=0):
+        return MealPlanItemModel(meal_plan_id=PLAN_ID, planned_for=(now + timedelta(days=days)).date(),
+                                 meal_slot=slot, servings=1)
+    entries = [planned(MealSlot.LUNCH, -1), planned(MealSlot.BREAKFAST), planned(MealSlot.DINNER)]
+    def lot(amount, expiry):
+        return InventoryBatchModel(master_ingredient_id=ingredient.id, current_quantity=amount,
+                                   unit=MeasurementUnit.GRAM, expires_at=expiry)
+    lots = [lot(200, None), lot(30, now + timedelta(minutes=1)), lot(50, now)]
+    replies = iter([
+        SimpleNamespace(tuples=lambda: SimpleNamespace(all=lambda: [(i, recipe, line, ingredient) for i in entries])),
+        SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: lots)),
+    ])
+    class Database:
+        async def execute(self, statement):
+            return next(replies)
+    scope = [ShoppingMealScopeDTO(planned_for=now.date(), meal_slot=scope_slot)] if scope_slot else None
+    req, = await ShoppingService(Database(), None)._project_requirements(uuid4(), PLAN_ID, scope)
+    assert (req.quantity, req.available) == (want, covered)
+    assert [lot.current_quantity for lot in lots] == [200, 30, 50]

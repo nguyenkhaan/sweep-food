@@ -29,7 +29,7 @@ from AI.scaling import (
     scale_canonical_quantity,
     scale_culinary_display,
 )
-from src.model.enum_model import MeasurementUnit
+from src.model.enum_model import MealSlot, MeasurementUnit
 from src.model.ingredient_category_model import IngredientCategoryModel
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
@@ -660,12 +660,12 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
             },
         ), garnish),
     ]
-    item = MealPlanItemModel(servings=float(servings))
+    item = MealPlanItemModel(servings=float(servings), meal_plan_id=plan_id,
+                             planned_for=datetime(2098, 1, 1).date(), meal_slot=MealSlot.LUNCH)
     query_rows = [(item, recipe, line, master) for line, master in rows]
     result = SimpleNamespace(tuples=lambda: SimpleNamespace(all=lambda: query_rows))
     session = AsyncMock(spec=AsyncSession)
-    # generate(): owner row lock → plan requirements → items of the new cart.
-    session.execute.side_effect = [_LOCK_RESULT, result, _empty_scalars()]
+    session.execute.side_effect = [_LOCK_RESULT, result, _empty_scalars(), _empty_scalars()]
     added: list[object] = []
 
     def add(instance: object) -> None:
@@ -679,7 +679,6 @@ async def test_shopping_and_cooking_agree_on_scaled_shortfalls(servings: int) ->
     shopping._find_receipt = AsyncMock(return_value=None)
     shopping._latest_active = AsyncMock(return_value=None)
     shopping._find_list = AsyncMock()
-    shopping._available_quantities = AsyncMock(return_value={})
     shopping._record_receipt = lambda *args: None
     await shopping.generate(
         user_id, GenerateShoppingListRequestDTO(meal_plan_id=plan_id), "scaling",
@@ -755,7 +754,8 @@ async def test_shopping_and_cooking_share_partial_stock_across_batches(
         )
         for quantity, day in ((20.0, 1), (30.0, 2))
     ]
-    item = MealPlanItemModel(servings=float(servings))
+    item = MealPlanItemModel(servings=float(servings), meal_plan_id=plan_id,
+                             planned_for=datetime(2098, 1, 1).date(), meal_slot=MealSlot.LUNCH)
     query_rows = [(item, recipe, line, flour) for line in lines]
     requirement_result = SimpleNamespace(
         tuples=lambda: SimpleNamespace(all=lambda: query_rows),

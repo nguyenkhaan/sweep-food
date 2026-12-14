@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from AI.catalog.snapshot import get_catalog_snapshot
-from AI.meal_planning.optimizer import Stock, requirements, reserve_stock, solve
+from AI.meal_planning.optimizer import requirements, solve
+from AI.meal_planning.pantry import ProjectedPantry, Stock
 from AI.recommendation.culinary_adaptations import SUPPORTED_HEALTH_CONDITIONS
 from AI.recommendation.dispatch_router import (
     build_stratified_solver_pool,
@@ -114,13 +115,14 @@ class MealPlanProposalService:
             if not master.source_code:
                 warnings.append("UNKNOWN_STOCK_EXCLUDED")
                 continue
-            if batch.expires_at is not None:
-                expiry = batch.expires_at if batch.expires_at.tzinfo is not None else batch.expires_at.replace(tzinfo=UTC)
+            expiry = batch.expires_at
+            if expiry is not None:
+                expiry = expiry if expiry.tzinfo is not None else expiry.replace(tzinfo=UTC)
                 if expiry <= now:
                     continue
-            hours_to_expire, expires_on = normalize_stock_expiry(batch.expires_at, now)
+            hours_to_expire, _ = normalize_stock_expiry(expiry, now)
             stock.append(Stock(str(master.source_code), batch.unit.value, batch.current_quantity,
-                               expires_on, master.name, hours_to_expire))
+                               expiry, master.name, hours_to_expire))
         existing = list((await self.session.execute(
             select(MealPlanItemModel).join(MealPlanModel,
                 MealPlanModel.id == MealPlanItemModel.meal_plan_id).where(
@@ -128,7 +130,7 @@ class MealPlanProposalService:
                 MealPlanItemModel.planned_for >= min(body.starts_on, now.date()),
                 or_(MealPlanItemModel.planned_for <= body.starts_on + timedelta(days=body.days - 1),
                     MealPlanItemModel.status == MealPlanItemStatus.PLANNED),
-            ).order_by(MealPlanItemModel.planned_for, MealPlanItemModel.id)
+            ).order_by(MealPlanItemModel.created_at, MealPlanItemModel.id)
         )).scalars().all())
         engine = await run_in_threadpool(engine_for_snapshot, snapshot, AI_MODEL_PATH)
         return await run_in_threadpool(self._solve, engine, snapshot, profile, stock, body, warnings, existing, now)
@@ -154,7 +156,7 @@ class MealPlanProposalService:
                     stock = []  # Existing demand cannot be quantified safely.
                     warnings.append("UNKNOWN_RESERVED_STOCK")
                 else:
-                    demands.append((item.planned_for, req))
+                    demands.append((meal_plan_time.planned_use_at(item.planned_for, item.meal_slot, now), req))
             if item.status != MealPlanItemStatus.SKIPPED:
                 value = _nutrition(recipe) if recipe else None
                 previous = nutrition.get(item.planned_for, (0, 0))
@@ -174,9 +176,13 @@ class MealPlanProposalService:
             return MealPlanProposalDTO(status="OPTIMAL", items=[], warnings=["NO_EMPTY_MEAL_SLOTS"])
         if any(value is None for value in nutrition.values()):
             warnings.append("PARTIAL_NUTRITION_DATA")
-        stock = reserve_stock(stock, demands)
-        if body.slot_choices:
-            stock = [batch for batch in stock if batch.expires_on > body.starts_on]
+        pantry_projection = ProjectedPantry(stock)
+        for at, req in demands:
+            for key, amount in req.items():
+                pantry_projection.allocate(at, key, amount)
+        first_use = min(meal_plan_time.planned_use_at(day, slot, now) for day in dates
+                        for slot in body.slots if (day, slot.value) not in occupied)
+        stock = pantry_projection.remaining_stock(first_use)
         pantry = [{
             "name": batch.name, "master_ingredient_code": batch.code,
             "quantity_g": normalize_stock_quantity_g(batch.quantity, batch.unit, batch.code),
@@ -200,7 +206,7 @@ class MealPlanProposalService:
                     blocked_diagnostic = safety_diagnostic(str(recipe.get("id")), decisions)
                 continue
             req = requirements(recipe, rows, body.servings)
-            if req is not None:
+            if req:  # Zero mandatory ingredients cannot anchor a meal suggestion.
                 candidates.append(recipe)
                 needs.append(req)
                 adaptations_list.append(adaptations)
@@ -247,8 +253,7 @@ class MealPlanProposalService:
             lunch_scores.append(int(any(term in text for term in terms)))
 
         if body.slot_choices:
-            # reserve_stock normalizes both units and quantities to the same
-            # thousandths used by requirements. Rank fully covered options first.
+            # Rank by mandatory ingredients after all open reservations.
             balances = defaultdict(int)
             for batch in stock:
                 balances[(batch.code, batch.unit)] += round(batch.quantity * 1000)
@@ -290,6 +295,7 @@ class MealPlanProposalService:
             body.days,
             [s.value for s in body.slots],
             body.servings,
+            now=now,
             planned_dates=body.planned_dates,
             repeat_preference=body.repeat_preference or "balanced",
             target_daily_kcal=round(body.target_daily_kcal * (0.8 if body.breakfast_self_managed else 1)) if body.target_daily_kcal is not None else None,
@@ -342,7 +348,7 @@ class MealPlanProposalService:
                 recipe = snapshot.recipes_by_id.get(str(item.recipe_id))
                 rows = snapshot.ingredients_by_recipe.get(str(item.recipe_id), [])
                 decisions = []
-                if recipe is None or not candidate_is_safe(recipe, rows, categories, profile, decisions) or requirements(recipe, rows, item.servings) is None:
+                if recipe is None or not candidate_is_safe(recipe, rows, categories, profile, decisions) or not requirements(recipe, rows, item.servings):
                     detail = safety_detail(str(item.recipe_id), decisions) if decisions else "Recipe no longer satisfies current profile or catalog"
                     raise HTTPException(409, detail)
             self.session.add_all([MealPlanItemModel(meal_plan_id=plan_id, recipe_id=item.recipe_id, planned_for=item.planned_for, meal_slot=item.meal_slot, servings=item.servings, status=MealPlanItemStatus.PLANNED) for item in body.items])

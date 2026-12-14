@@ -15,7 +15,8 @@ class AppL10nEn extends AppL10n {
   String get mealScheduleOff => 'Skipped in your meal schedule';
 
   @override
-  String get mealProjectedEnough => 'Enough after reserving other meals';
+  String get mealProjectedEnough =>
+      'Enough required ingredients after reserving other meals';
 
   @override
   String mealProjectedMissing(int count) {
@@ -450,7 +451,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get cookConfirmSubtitle =>
-      'Pick how much you used so the pantry updates';
+      'These are the recipe amounts. Choose how much you actually used.';
 
   @override
   String cookExactWithServings(num servings) {
@@ -3684,7 +3685,7 @@ class AppL10nEn extends AppL10n {
   String get shoppingPreviewRequired => 'Needed';
 
   @override
-  String get shoppingPreviewStock => 'In stock';
+  String get shoppingPreviewStock => 'From pantry for selected meals';
 
   @override
   String get shoppingPreviewCart => 'Already in cart';

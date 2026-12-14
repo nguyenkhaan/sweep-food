@@ -112,7 +112,7 @@ abstract class AppL10n {
   /// No description provided for @mealProjectedEnough.
   ///
   /// In vi, this message translates to:
-  /// **'Đủ sau khi giữ phần cho các bữa khác'**
+  /// **'Đủ nguyên liệu chính sau khi giữ phần cho các bữa khác'**
   String get mealProjectedEnough;
 
   /// No description provided for @mealProjectedMissing.
@@ -880,7 +880,7 @@ abstract class AppL10n {
   /// No description provided for @cookConfirmSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn lượng nguyên liệu đã dùng để cập nhật kho'**
+  /// **'Bên dưới là lượng theo công thức. Chọn lượng thực tế đã dùng để trừ kho.'**
   String get cookConfirmSubtitle;
 
   /// No description provided for @cookExactWithServings.
@@ -6526,7 +6526,7 @@ abstract class AppL10n {
   /// No description provided for @shoppingPreviewStock.
   ///
   /// In vi, this message translates to:
-  /// **'Trong kho'**
+  /// **'Từ kho cho bữa đã chọn'**
   String get shoppingPreviewStock;
 
   /// No description provided for @shoppingPreviewCart.

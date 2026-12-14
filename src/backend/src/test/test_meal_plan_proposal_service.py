@@ -9,7 +9,8 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.meal_planning.optimizer import requirements, solve
+from AI.meal_planning.pantry import Stock
 from src.model.enum_model import MealSlot, MeasurementUnit
 from src.model.inventory_batch_model import InventoryBatchModel
 from src.model.master_ingredient_model import MasterIngredientModel
@@ -358,7 +359,7 @@ async def test_proposal_confirmation_shopping_and_cooking_share_requirements(mon
     rows = snapshot.ingredients_by_recipe[str(recipe_id)]
     needed = requirements(record, rows, 2)
     status, proposed = solve(
-        [record], [needed], [0], [Stock("1", "GRAM", 100, date(2030, 1, 1))],
+        [record], [needed], [0], [Stock("1", "GRAM", 100, datetime(2030, 1, 1, tzinfo=UTC))],
         date(2026, 12, 7), 1, ["LUNCH"], 2,
     )
     assert status in {"OPTIMAL", "FEASIBLE"}
@@ -388,11 +389,10 @@ async def test_proposal_confirmation_shopping_and_cooking_share_requirements(mon
         expires_at=datetime(2030, 1, 1, tzinfo=UTC), created_at=datetime(2026, 1, 1, tzinfo=UTC))
     shopping_session = _Session([[(selected, recipe, line, ingredient)], [batch]])
     shopping = ShoppingService(cast(AsyncSession, shopping_session), cast(InventoryService, object()))
-    requirements_list = await shopping._requirements_for_plan(plan_id)
-    available = await shopping._available_quantities(uuid4(), requirements_list)
+    requirements_list = await shopping._project_requirements(uuid4(), plan_id, None)
     requirement = requirements_list[0]
     assert requirement.quantity == 100
-    assert available[(ingredient_id, MeasurementUnit.GRAM)] == 100
+    assert requirement.available == 100
     preview = CookingHelper(cast(AsyncSession, shopping_session), FEFOService()).build_preview(
         recipe, [(line, ingredient)], [batch], 2,
     )
@@ -431,7 +431,7 @@ async def test_urgent_pantry_recipe_survives_proposal_candidate_limit(monkeypatc
     batch = SimpleNamespace(
         unit=MeasurementUnit.GRAM,
         current_quantity=100,
-        expires_at=now + timedelta(hours=2),
+        expires_at=now + timedelta(hours=7),  # Still fresh at local noon.
     )
     master = SimpleNamespace(source_code="x", name="carrot")
     session = _Session([{}, [(batch, master)], []])
@@ -541,7 +541,7 @@ def test_picker_accounts_for_open_reservations_only(state, hour, replacing, shor
     body = MealPlanProposalRequestDTO(starts_on=day, days=1,
         slots=["BREAKFAST" if replacing else "DINNER"], servings=2,
         slot_choices=True, replacing_item_id=item_id if replacing else None)
-    stock = [Stock("1", "GRAM", 150, date(2030, 1, 1))]
+    stock = [Stock("1", "GRAM", 150, None)]
     result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "custom"},
         stock, body, [], [item], datetime(2026, 12, 7, hour, tzinfo=UTC))
     assert result.items[0].missing_ingredients == short
@@ -563,3 +563,32 @@ def test_week_and_picker_respect_saved_weekday_exceptions():
         (1, "DINNER"), (2, "LUNCH"), (2, "DINNER")}
     picker = body.model_copy(update={"days": 1, "slots": [MealSlot.LUNCH], "slot_choices": True})
     assert not MealPlanProposalService._solve(engine, snapshot, profile, [], picker, []).items
+
+
+@pytest.mark.parametrize(("slot", "current", "expiry", "missing"), [
+    ("BREAKFAST", "2026-12-06T23:00", "2026-12-07T00:00", 1),  # exactly 07:00 VN
+    ("BREAKFAST", "2026-12-06T23:00", "2026-12-07T00:01", 0),
+    ("BREAKFAST", "2026-12-07T03:00", "2026-12-07T02:59", 1),  # open, already past 07:00
+    ("LUNCH", "2026-12-07T03:00", "2026-12-07T05:00", 1),
+    ("DINNER", "2026-12-07T03:00", "2026-12-07T16:30", 0),
+    ("SNACK", "2026-12-07T03:00", "2026-12-07T16:30", 1),
+    ("SNACK", "2026-12-07T03:00", "2026-12-07T17:00", 0),
+])
+def test_picker_counts_only_required_stock_fresh_at_mealtime(slot, current, expiry, missing):
+    recipe_id = uuid4()
+    snapshot = _snapshot(recipe_id)
+    snapshot.recipes = list(snapshot.recipes_by_id.values())
+    base = snapshot.ingredients_by_recipe[str(recipe_id)][0]
+    snapshot.ingredients_by_recipe[str(recipe_id)].extend([
+        {**base, "master_ingredient_code": "sauce", "is_optional": True},
+        {**base, "master_ingredient_code": "spice", "ingredient_role": "seasoning"},
+        {**base, "master_ingredient_code": "dip", "ingredient_role": "accompaniment"},
+    ])
+    request = MealPlanProposalRequestDTO(starts_on=date(2026, 12, 7), days=1,
+        slots=[slot], servings=1, slot_choices=True)
+    engine = SimpleNamespace(categories_map={}, ranker=SimpleNamespace(score_candidates=lambda *_: ([1], None)))
+    stock = [Stock("1", "GRAM", 49, None),
+             Stock("1", "GRAM", 1, datetime.fromisoformat(expiry).replace(tzinfo=UTC))]
+    result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "custom"}, stock,
+        request, [], now=datetime.fromisoformat(current).replace(tzinfo=UTC))
+    assert [(i.servings, i.missing_ingredients) for i in result.items] == [(1, missing)]

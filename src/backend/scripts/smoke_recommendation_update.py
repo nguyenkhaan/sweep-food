@@ -6,7 +6,8 @@ import time
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
-from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.meal_planning.optimizer import requirements, solve
+from AI.meal_planning.pantry import Stock
 from AI.recommendation.culinary_adaptations import evaluate_health_condition
 from AI.recommendation.dispatch_router import (
     build_stratified_solver_pool,
@@ -154,7 +155,7 @@ def main() -> None:
         pool_recipes,
         pool_needs,
         [0.8] * len(pool_recipes),
-        [Stock("501", "GRAM", 1000, date(2026, 1, 3))],
+        [Stock("501", "GRAM", 1000, datetime(2026, 1, 3, tzinfo=UTC))],
         date(2026, 1, 1),
         7,
         ["LUNCH", "DINNER"],
