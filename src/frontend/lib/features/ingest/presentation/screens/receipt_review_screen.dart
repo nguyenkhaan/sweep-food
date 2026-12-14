@@ -11,6 +11,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
@@ -41,6 +42,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
     final sweep = context.sweep;
     final isEmpty = state.items.isEmpty;
     final isFridge = job.type == ScanType.fridge;
+    final hasOpaqueContainers = job.warnings.contains('ITEMS_IN_OPAQUE_CONTAINERS');
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
     // "All ticked" means every supported food; unsupported ones stay unticked.
     final supportedIdx = [
       for (var i = 0; i < state.items.length; i++)
@@ -83,26 +86,33 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       Gap.gapSm,
                     ],
                     Text(l10n.fridgeReviewIntro, style: context.text.bodyMedium),
-                    if (job.warnings.contains('ITEMS_IN_OPAQUE_CONTAINERS'))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(AppIcons.info),
-                        title: Text(l10n.fridgeOpaque),
-                        trailing: const Icon(AppIcons.chevronRight),
-                        onTap: () async {
-                          final added = await context.push<ParsedItemDraft>(
-                            '${Routes.pantry}/${Routes.addIngredient}?returnDraft=true',
-                          );
-                          if (added == null || !context.mounted) return;
-                          controller.addItem(added);
-                          AppSnack.show(
-                            context,
-                            Localizations.localeOf(context).languageCode == 'vi'
-                                ? 'Đã thêm “${added.name}” vào danh sách duyệt'
-                                : 'Added “${added.name}” to the review list',
-                          );
-                        },
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        hasOpaqueContainers ? AppIcons.info : AppIcons.add,
                       ),
+                      title: Text(
+                        hasOpaqueContainers
+                            ? l10n.fridgeOpaque
+                            : (isVi
+                                  ? 'Thiếu nguyên liệu trong ảnh? Chạm để thêm tay.'
+                                  : 'Missing an item from the photo? Tap to add manually.'),
+                      ),
+                      trailing: const Icon(AppIcons.chevronRight),
+                      onTap: () async {
+                        final added = await context.push<ParsedItemDraft>(
+                          '${Routes.pantry}/${Routes.addIngredient}?returnDraft=true',
+                        );
+                        if (added == null || !context.mounted) return;
+                        controller.addItem(added);
+                        AppSnack.show(
+                          context,
+                          isVi
+                              ? 'Đã thêm “${added.name}” vào danh sách duyệt'
+                              : 'Added “${added.name}” to the review list',
+                        );
+                      },
+                    ),
                   ],
                   if (!isFridge)
                     ScanSourcePhotoCard(
@@ -311,7 +321,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final nameController = TextEditingController(text: item.name);
     final qtyController = TextEditingController(
-      text: item.quantity == 0 ? '' : item.quantity.toString(),
+      text: formatQuantityInput(item.quantity),
     );
     var selectedUnit = item.unit;
     var selectedTier = item.storageTier;
