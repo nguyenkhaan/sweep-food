@@ -61,6 +61,7 @@ class CookableRecipesScreen extends ConsumerWidget {
                 child: AsyncValueWidget<List<DishSuggestion>>(
                   value: suggestions.isLoading ? const AsyncLoading() : suggestions,
                   loading: const _CookableRecipesSkeleton(),
+                  delaySkeleton: false,
                   onRetry: () =>
                       ref.invalidate(cookableSuggestionProvider(query)),
                   data: (items) => _CookableRecipeList(items: items, pantry: selectedItems),
@@ -186,6 +187,7 @@ class _PantryAlternativeSearchState extends ConsumerState<PantryAlternativeSearc
           child: AsyncValueWidget<List<DishSuggestion>>(
             value: results.isLoading ? const AsyncLoading() : results,
             loading: const _CookableRecipesSkeleton(),
+            delaySkeleton: false,
             onRetry: () => ref.invalidate(provider),
             data: (items) => items.isEmpty
                 ? ListView(children: [

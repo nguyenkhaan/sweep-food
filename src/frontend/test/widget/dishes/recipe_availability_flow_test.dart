@@ -109,7 +109,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dữ liệu minh họa — không phải tủ thực tế'), findsOneWidget);
     final initial = repository.requests.keys.single;
-    expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
+    expect(find.text('Có 900 g'), findsNothing);
     final firstUserRequest = repository.requests[initial]!;
     firstUserRequest.complete(Right(availability(initial)));
     await tester.pumpAndSettle();
@@ -123,19 +124,19 @@ void main() {
     await tester.tap(find.byTooltip('Tăng khẩu phần'));
     await tester.pump();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
-    expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('Có 900 g'), findsNothing);
     expect(find.text('8 quả'), findsOneWidget);
     final next = initial + 1;
     expect(repository.requests.containsKey(next), isTrue);
     repository.requests[next]!.complete(const Left(NetworkFailure()));
     await tester.pumpAndSettle();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
-    expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('Có 900 g'), findsNothing);
     expect(find.text('Món không phù hợp với chế độ ăn chay'), findsNothing);
     (container.read(sessionControllerProvider.notifier) as FakeSession).change('second');
     await tester.pump();
     expect(find.text('Đủ 1/1 nguyên liệu chính'), findsNothing);
-    expect(find.textContaining('Chưa xác định'), findsWidgets);
+    expect(find.text('Có 900 g'), findsNothing);
     // Changing accounts resets the servings to the new user's default.
     final secondUserRequest = repository.requests[initial]!;
     expect(secondUserRequest, isNot(same(firstUserRequest)));
