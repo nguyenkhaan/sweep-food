@@ -107,6 +107,9 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
     if (draft.quantity > 0 && _qtyCtrl.text.isEmpty) {
       _qtyCtrl.text = _fmtQty(draft.quantity);
     }
+    if (draft.ingredientId != null) {
+      _query = '';
+    }
     setState(() {});
   }
 
@@ -172,9 +175,7 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
     final sweep = context.sweep;
     final draft = ref.watch(addIngredientControllerProvider(_key));
     final showSuggestions =
-        _nameFocus.hasFocus &&
-        _query.trim().isNotEmpty &&
-        draft.ingredientId == null;
+        _query.trim().isNotEmpty && draft.ingredientId == null;
 
     return Scaffold(
       backgroundColor: cs.surface,
@@ -189,8 +190,6 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
           ),
           Expanded(
             child: ListView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
                 Gap.lg,
                 Gap.xs,

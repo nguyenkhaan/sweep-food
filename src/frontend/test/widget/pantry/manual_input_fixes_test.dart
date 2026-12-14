@@ -253,4 +253,99 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'AddIngredientScreen keeps suggestions visible while scrolling down and after keyboard dismiss',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _MockApiClient();
+      when(
+        () => api.get(ApiPaths.ingredients, query: any(named: 'query')),
+      ).thenAnswer(
+        (_) async => {
+          'items': [
+            for (final entry in [
+              ('ing-1', 'Bánh khoai', 'Tinh bột'),
+              ('ing-2', 'Bánh khoai sọ chiên', 'Tinh bột'),
+              ('ing-3', 'Bánh tôm', 'Tinh bột'),
+              ('ing-4', 'Bột khoai lang', 'Tinh bột'),
+              ('ing-5', 'Bột khoai riềng (bột đao)', 'Tinh bột'),
+              ('ing-6', 'Bột khoai tây (lọc)', 'Tinh bột'),
+              ('ing-7', 'Bột năng', 'Tinh bột'),
+              ('ing-8', 'Khoai lang tím', 'Khoai củ và sản phẩm chế biến'),
+            ])
+              {
+                'id': entry.$1,
+                'name': entry.$2,
+                'category': {'id': 'cat-1', 'name': entry.$3},
+                'default_unit': 'GRAM',
+              },
+          ],
+          'total': 8,
+          'page': 1,
+          'per_page': 8,
+        },
+      );
+      when(
+        () => api.post(
+          ApiPaths.extractionText,
+          body: any(named: 'body'),
+          headers: any(named: 'headers'),
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'items': <Map<String, dynamic>>[],
+          'warnings': <String>['NO_ITEMS_EXTRACTED'],
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiClientProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const AddIngredientScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'Khoai');
+      await tester.pumpAndSettle();
+      expect(find.text('Bánh khoai'), findsOneWidget);
+      expect(find.text('Khoai lang tím'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -250));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Khoai lang tím'), findsOneWidget);
+      verifyNever(
+        () => api.post(
+          ApiPaths.extractionText,
+          body: any(named: 'body'),
+          headers: any(named: 'headers'),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Khoai lang tím'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Khoai lang tím'));
+      await tester.tap(find.text('Khoai lang tím'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Khoai lang tím'), findsOneWidget);
+      expect(find.text('Bánh khoai'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
