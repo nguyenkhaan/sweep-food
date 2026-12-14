@@ -3,6 +3,7 @@
 // Design: ReceiptReview.dc.html
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sweepfood/app/router/routes.dart';
@@ -13,6 +14,7 @@ import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/catalog/domain/entities/ingredient.dart';
 import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
@@ -21,7 +23,7 @@ import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/receipt_review_controller.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/parsed_item_row.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
-import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 /// I-05 — Kiểm tra & chọn lưu danh sách nguyên liệu từ hóa đơn.
@@ -96,29 +98,33 @@ class ReceiptReviewScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: Gap.md),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            state.purchaseDate != null
-                                ? '${state.storeName} · ${state.purchaseDate!.ddMM}'
-                                : state.storeName,
-                            style: context.text.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          GestureDetector(
-                            onTap: () => context.pop(),
-                            child: Text(
-                              l10n.reviewRetake,
-                              style: context.text.bodySmall?.copyWith(
-                                color: context.colors.primary,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              state.purchaseDate != null
+                                  ? '${state.storeName} · ${state.purchaseDate!.ddMM}'
+                                  : state.storeName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            GestureDetector(
+                              onTap: () => context.pop(),
+                              child: Text(
+                                l10n.reviewRetake,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: context.colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -128,24 +134,28 @@ class ReceiptReviewScreen extends ConsumerWidget {
                   else ...[
                     Row(
                       children: [
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '${state.selectedCount}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${state.selectedCount}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              TextSpan(
-                                text: l10n.reviewSelectedOf(state.items.length),
-                                style: TextStyle(color: sweep.textTertiary),
-                              ),
-                            ],
+                                TextSpan(
+                                  text: l10n.reviewSelectedOf(state.items.length),
+                                  style: TextStyle(color: sweep.textTertiary),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodySmall,
                           ),
-                          style: context.text.bodySmall,
                         ),
-                        const Spacer(),
+                        const SizedBox(width: Gap.xs),
                         GestureDetector(
                           onTap: allSelected
                               ? controller.deselectAll
@@ -325,182 +335,260 @@ class ReceiptReviewScreen extends ConsumerWidget {
     await showAppBottomSheet<void>(
       context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => SheetBody(
-          icon: AppIcons.edit,
-          title: l10n.reviewEditItem,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetGroupCard(
-                padding: const EdgeInsets.all(Gap.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      onChanged: isFridge
-                          ? (value) => setState(() {
+        builder: (ctx, setState) {
+          final parsedQty =
+              double.tryParse(qtyController.text.trim().replaceAll(',', '.')) ??
+              0;
+          final conversionPreview = kitchenUnitPreview(
+            quantity: parsedQty,
+            unit: selectedUnit,
+            ingredientName: nameController.text,
+          );
+          return SheetBody(
+            icon: AppIcons.edit,
+            title: l10n.reviewEditItem,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SheetGroupCard(
+                    padding: const EdgeInsets.all(Gap.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: nameController,
+                          onChanged: (value) => setState(() {
+                            if (isFridge) {
                               query = value;
                               selectedIngredient = null;
                               useManualName = true;
-                            })
-                          : null,
-                      decoration: InputDecoration(
-                        labelText: l10n.pantryFieldName,
-                      ),
-                    ),
-                    if (isFridge)
-                      Text(l10n.fridgeReviewIdentityHint, style: context.text.bodySmall),
-                    if (isFridge)
-                      TextButton(
-                        onPressed: () => setState(() {
-                          selectedIngredient = null;
-                          useManualName = true;
-                        }),
-                        child: Text(l10n.fridgeReviewUseManual),
-                      ),
-                    if (isFridge)
-                      Consumer(
-                        builder: (context, ref, _) {
-                          final results = ref.watch(ingredientSearchProvider(query));
-                          return results.maybeWhen(
-                            data: (items) => Wrap(
-                              spacing: Gap.xs,
-                              children: [
-                                for (final ingredient in items.take(8))
-                                  ActionChip(
-                                    label: Text(ingredient.name),
-                                    onPressed: () => setState(() {
-                                      selectedIngredient = ingredient;
-                                      useManualName = false;
-                                      nameController.text = ingredient.name;
-                                      query = ingredient.name;
-                                    }),
-                                  ),
-                              ],
-                            ),
-                            orElse: () => const SizedBox.shrink(),
-                          );
-                        },
-                      ),
-                    Gap.gapSm,
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: qtyController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              labelText: l10n.pantryStatQuantity,
-                            ),
+                            }
+                          }),
+                          decoration: InputDecoration(
+                            labelText: l10n.pantryFieldName,
                           ),
                         ),
-                        const SizedBox(width: Gap.sm),
-                        Expanded(
-                          flex: 3,
-                          child: DropdownButtonFormField<MeasurementUnit>(
-                            initialValue: selectedUnit,
-                            icon: const Icon(AppIcons.chevronDown, size: 18),
-                            decoration: InputDecoration(
-                              labelText: l10n.reviewUnit,
+                        if (isFridge) ...[
+                          const SizedBox(height: Gap.xs),
+                          Text(
+                            l10n.fridgeReviewIdentityHint,
+                            style: context.text.bodySmall,
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () => setState(() {
+                                selectedIngredient = null;
+                                useManualName = true;
+                              }),
+                              child: Text(l10n.fridgeReviewUseManual),
                             ),
-                            items: MeasurementUnit.values
-                                .map(
-                                  (u) => DropdownMenuItem(
-                                    value: u,
-                                    child: Text(u.label),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (u) {
-                              if (u != null) setState(() => selectedUnit = u);
+                          ),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final results = ref.watch(
+                                ingredientSearchProvider(query),
+                              );
+                              return results.maybeWhen(
+                                data: (items) => LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final maxLabelWidth =
+                                        (constraints.maxWidth - 40).clamp(
+                                          80.0,
+                                          double.infinity,
+                                        );
+                                    return Wrap(
+                                      spacing: Gap.xs,
+                                      runSpacing: Gap.xxs,
+                                      children: [
+                                        for (final ingredient in items.take(8))
+                                          ActionChip(
+                                            label: ConstrainedBox(
+                                              constraints: BoxConstraints(
+                                                maxWidth: maxLabelWidth,
+                                              ),
+                                              child: Text(
+                                                ingredient.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            onPressed: () => setState(() {
+                                              selectedIngredient = ingredient;
+                                              useManualName = false;
+                                              nameController.text =
+                                                  ingredient.name;
+                                              query = ingredient.name;
+                                            }),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                orElse: () => const SizedBox.shrink(),
+                              );
                             },
                           ),
+                        ],
+                        Gap.gapSm,
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: qtyController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                    RegExp(r'[0-9.,]'),
+                                  ),
+                                ],
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  labelText: l10n.pantryStatQuantity,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: Gap.sm),
+                            Expanded(
+                              flex: 3,
+                              child: AppPickerField(
+                                labelText: l10n.reviewUnit,
+                                valueText: selectedUnit.label,
+                                onTap: () async {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                  final picked = await showUnitPickerSheet(
+                                    ctx,
+                                    current: selectedUnit,
+                                    title: l10n.reviewUnit,
+                                  );
+                                  if (picked != null) {
+                                    setState(() => selectedUnit = picked);
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (conversionPreview != null) ...[
+                          const SizedBox(height: Gap.xs),
+                          UnitConversionHint(text: conversionPreview),
+                        ],
+                        Gap.gapSm,
+                        AppPickerField(
+                          labelText: l10n.reviewStorageTier,
+                          valueText: selectedTier.label(l10n),
+                          onTap: () async {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            final picked = await showOptionPickerSheet<StorageTier>(
+                              ctx,
+                              title: l10n.reviewStorageTier,
+                              icon: AppIcons.pantry,
+                              current: selectedTier,
+                              options: [
+                                for (final t in StorageTier.values)
+                                  (
+                                    value: t,
+                                    label: t.label(l10n),
+                                    icon: AppIcons.forTier(t),
+                                  ),
+                              ],
+                            );
+                            if (picked != null) {
+                              setState(() => selectedTier = picked);
+                            }
+                          },
                         ),
                       ],
                     ),
-                    Gap.gapSm,
-                    DropdownButtonFormField<StorageTier>(
-                      initialValue: selectedTier,
-                      icon: const Icon(AppIcons.chevronDown, size: 18),
-                      decoration: InputDecoration(
-                        labelText: l10n.reviewStorageTier,
-                      ),
-                      items: StorageTier.values
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(t.label(l10n)),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (t) {
-                        if (t != null) setState(() => selectedTier = t);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              Gap.gapMd,
-              Row(
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: TextButton.icon(
-                      onPressed: () {
-                        controller.removeItem(index);
-                        ctx.pop();
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.colors.error,
-                        minimumSize: const Size(0, 48),
-                      ),
-                      icon: const Icon(AppIcons.trash, size: 16),
-                      label: Text(l10n.reviewRemoveItem),
-                    ),
                   ),
-                  const SizedBox(width: Gap.sm),
-                  Expanded(
-                    flex: 6,
-                    child: SheetWarmButton(
-                      icon: AppIcons.check,
-                      label: l10n.commonSave,
-                      onPressed: () {
-                        final qty =
-                            double.tryParse(qtyController.text.trim().replaceAll(',', '.')) ??
-                            (isFridge ? 0 : item.quantity);
-                        final newName = nameController.text.trim();
-                        final renamed = newName != item.name;
-                        controller.updateItem(
-                          index,
-                          item.copyWith(
-                            name: newName,
-                            quantity: qty,
-                            unit: selectedUnit,
-                            // The food group follows the smart-parser match.
-                            category: selectedIngredient?.category ?? (useManualName || renamed ? '' : item.category),
-                            storageTier: selectedTier,
-                            isExpiryWarn: false,
-                            ingredientId: selectedIngredient?.id ?? (useManualName || renamed ? null : item.ingredientId),
-                            freshness:
-                                renamed || useManualName || selectedIngredient != null || selectedTier != item.storageTier
-                                ? null
-                                : item.freshness,
+                  Gap.gapMd,
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            controller.removeItem(index);
+                            ctx.pop();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.colors.error,
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Gap.xs,
+                            ),
                           ),
-                        );
-                        // Renamed: let the smart parser look at the new name.
-                        if (renamed && !isFridge) controller.rematchItem(index);
-                        ctx.pop();
-                      },
-                    ),
+                          icon: const Icon(AppIcons.trash, size: 16),
+                          label: Text(
+                            l10n.reviewRemoveItem,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Gap.sm),
+                      Expanded(
+                        flex: 5,
+                        child: SheetWarmButton(
+                          icon: AppIcons.check,
+                          label: l10n.commonSave,
+                          onPressed: () {
+                            final qty =
+                                double.tryParse(
+                                  qtyController.text.trim().replaceAll(',', '.'),
+                                ) ??
+                                (isFridge ? 0 : item.quantity);
+                            final newName = nameController.text.trim();
+                            final renamed = newName != item.name;
+                            controller.updateItem(
+                              index,
+                              item.copyWith(
+                                name: newName,
+                                quantity: qty,
+                                unit: selectedUnit,
+                                // The food group follows the smart-parser match.
+                                category:
+                                    selectedIngredient?.category ??
+                                    (useManualName || renamed
+                                        ? ''
+                                        : item.category),
+                                storageTier: selectedTier,
+                                isExpiryWarn: false,
+                                ingredientId:
+                                    selectedIngredient?.id ??
+                                    (useManualName || renamed
+                                        ? null
+                                        : item.ingredientId),
+                                freshness:
+                                    renamed ||
+                                        useManualName ||
+                                        selectedIngredient != null ||
+                                        selectedTier != item.storageTier
+                                    ? null
+                                    : item.freshness,
+                              ),
+                            );
+                            // Renamed: let the smart parser look at the new name.
+                            if (renamed && !isFridge) {
+                              controller.rematchItem(index);
+                            }
+                            ctx.pop();
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
     nameController.dispose();

@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/settings/presentation/controllers/preferences_controller.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list_item.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
@@ -128,19 +129,22 @@ class _State extends ConsumerState<AddShoppingItemSheet> {
                       ),
                       const SizedBox(width: Gap.sm),
                       Expanded(
-                        child: DropdownButtonFormField<MeasurementUnit>(
-                          initialValue: _unit,
-                          icon: const Icon(AppIcons.chevronDown, size: 18),
-                          decoration: InputDecoration(
-                            labelText: l10n.reviewUnit,
-                          ),
-                          items: [
-                            for (final u in MeasurementUnit.values)
-                              DropdownMenuItem(value: u, child: Text(u.label)),
-                          ],
-                          onChanged: _busy
+                        child: AppPickerField(
+                          labelText: l10n.reviewUnit,
+                          valueText: _unit.label,
+                          onTap: _busy
                               ? null
-                              : (u) => setState(() => _unit = u ?? _unit),
+                              : () async {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                  final picked = await showUnitPickerSheet(
+                                    context,
+                                    current: _unit,
+                                    title: l10n.reviewUnit,
+                                  );
+                                  if (picked != null) {
+                                    setState(() => _unit = picked);
+                                  }
+                                },
                         ),
                       ),
                     ],

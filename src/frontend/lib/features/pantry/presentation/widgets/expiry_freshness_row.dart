@@ -70,7 +70,11 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       chips.add(
         InputChip(
           avatar: const Icon(AppIcons.calendar, size: 16),
-          label: Text('Hạn: ${expiryDate!.ddMMyyyy}'),
+          label: Text(
+            'Hạn: ${expiryDate!.toLocal().ddMMyyyy}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           onPressed: () => _pickDate(context),
           onDeleted: () => onChanged(null, null),
         ),
@@ -79,7 +83,11 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       chips.add(
         InputChip(
           avatar: const Icon(AppIcons.shield, size: 16),
-          label: Text('FreshCheck: ${freshness!.expiresAt.ddMMyyyy}'),
+          label: Text(
+            freshness!.expiresAt.toLocal().ddMMyyyy,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           onPressed: () => _openFreshCheck(context),
           onDeleted: () => onChanged(null, null),
         ),

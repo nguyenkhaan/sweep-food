@@ -311,8 +311,14 @@ class _InlineMetaRow extends StatelessWidget {
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: Gap.xs,
+      runSpacing: 2,
       children: [
-        Text(subtitle, style: style),
+        Text(
+          subtitle,
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         if (tier != null && tierLabel != null)
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -321,7 +327,14 @@ class _InlineMetaRow extends StatelessWidget {
                 child: Icon(AppIcons.forTier(tier!), size: 14, color: color),
               ),
               const SizedBox(width: Gap.xxs),
-              Flexible(child: Text(tierLabel!, style: style)),
+              Flexible(
+                child: Text(
+                  tierLabel!,
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
       ],

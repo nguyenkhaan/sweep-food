@@ -10,10 +10,12 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/catalog/domain/entities/ingredient.dart';
 import 'package:sweepfood/features/catalog/presentation/controllers/ingredient_search_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/add_ingredient_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
+import 'package:sweepfood/shared/domain/kitchen_unit_preview.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
@@ -207,53 +209,38 @@ class _AddIngredientScreenState extends ConsumerState<AddIngredientScreen> {
                         ),
                         Gap.gapMd,
                         _FieldLabel(l10n.pantryStatQuantity),
-                        Row(
-                          children: [
-                            _StepButton(
-                              icon: AppIcons.minus,
-                              onTap: draft.quantity <= 0
-                                  ? null
-                                  : () {
-                                      AppHaptics.selection();
-                                      _bumpQty(-_stepFor(draft.unit));
-                                    },
-                            ),
-                            const SizedBox(width: Gap.xs),
-                            Expanded(
-                              child: TextField(
-                                controller: _qtyCtrl,
-                                textAlign: TextAlign.center,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9.,]'),
-                                  ),
-                                ],
-                                decoration: const InputDecoration(
-                                  hintText: '0',
+                        _QuantityUnitInput(
+                          controller: _qtyCtrl,
+                          quantity: draft.quantity,
+                          unit: draft.unit,
+                          step: _stepFor(draft.unit),
+                          isEditing: _isEditing,
+                          conversionPreview: _isEditing
+                              ? null
+                              : kitchenUnitPreview(
+                                  quantity: draft.quantity,
+                                  unit: draft.unit,
+                                  ingredientName: draft.name,
                                 ),
-                                onChanged: (v) => _ctrl.setQuantity(
-                                  double.tryParse(v.replaceAll(',', '.')) ?? 0,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: Gap.xs),
-                            _StepButton(
-                              icon: AppIcons.add,
-                              onTap: () {
-                                AppHaptics.selection();
-                                _bumpQty(_stepFor(draft.unit));
-                              },
-                            ),
-                            const SizedBox(width: Gap.sm),
-                            _UnitDropdown(
-                              value: draft.unit,
-                              onChanged: _isEditing ? null : _ctrl.setUnit,
-                            ),
-                          ],
+                          onDecrement: () {
+                            AppHaptics.selection();
+                            _bumpQty(-_stepFor(draft.unit));
+                          },
+                          onIncrement: () {
+                            AppHaptics.selection();
+                            _bumpQty(_stepFor(draft.unit));
+                          },
+                          onQuantityChanged: (v) => _ctrl.setQuantity(
+                            double.tryParse(v.replaceAll(',', '.')) ?? 0,
+                          ),
+                          onPickUnit: () async {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            final picked = await showUnitPickerSheet(
+                              context,
+                              current: draft.unit,
+                            );
+                            if (picked != null) _ctrl.setUnit(picked);
+                          },
                         ),
                       ],
                     ),
@@ -451,17 +438,30 @@ class _SuggestionList extends ConsumerWidget {
         if (list.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
-          child: Wrap(
-            spacing: Gap.xs,
-            runSpacing: Gap.xxs,
-            children: [
-              for (final ing in list.take(8))
-                ActionChip(
-                  avatar: const Icon(AppIcons.add, size: 15),
-                  label: Text(ing.name),
-                  onPressed: () => onPick(ing),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxLabelWidth =
+                  (constraints.maxWidth - 52).clamp(80.0, double.infinity);
+              return Wrap(
+                spacing: Gap.xs,
+                runSpacing: Gap.xxs,
+                children: [
+                  for (final ing in list.take(8))
+                    ActionChip(
+                      avatar: const Icon(AppIcons.add, size: 15),
+                      label: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxLabelWidth),
+                        child: Text(
+                          ing.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      onPressed: () => onPick(ing),
+                    ),
+                ],
+              );
+            },
           ),
         );
       },
@@ -480,34 +480,111 @@ class _StepButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton.outlined(
       visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 40, height: 42),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       onPressed: onTap,
       icon: Icon(icon, size: 18),
     );
   }
 }
 
-class _UnitDropdown extends StatelessWidget {
-  const _UnitDropdown({required this.value, required this.onChanged});
+class _QuantityUnitInput extends StatelessWidget {
+  const _QuantityUnitInput({
+    required this.controller,
+    required this.quantity,
+    required this.unit,
+    required this.step,
+    required this.isEditing,
+    required this.onDecrement,
+    required this.onIncrement,
+    required this.onQuantityChanged,
+    required this.onPickUnit,
+    this.conversionPreview,
+  });
 
-  final MeasurementUnit value;
-  final ValueChanged<MeasurementUnit>? onChanged;
+  final TextEditingController controller;
+  final double quantity;
+  final MeasurementUnit unit;
+  final double step;
+  final bool isEditing;
+  final String? conversionPreview;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+  final ValueChanged<String> onQuantityChanged;
+  final VoidCallback onPickUnit;
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButton<MeasurementUnit>(
-      value: value,
-      underline: const SizedBox.shrink(),
-      icon: Icon(
-        AppIcons.chevronDown,
-        size: 16,
-        color: context.sweep.textSecondary,
+    final qtyField = TextField(
+      controller: controller,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      decoration: const InputDecoration(
+        hintText: '0',
+        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       ),
-      onChanged: onChanged == null ? null : (u) {
-        if (u != null) onChanged!(u);
-      },
-      items: [
-        for (final u in MeasurementUnit.values)
-          DropdownMenuItem(value: u, child: Text(u.label)),
+      onChanged: onQuantityChanged,
+    );
+
+    final unitPicker = AppPickerField(
+      valueText: unit.label,
+      compact: true,
+      onTap: isEditing ? null : onPickUnit,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+            final compact = constraints.maxWidth < 260 || largeText;
+            if (compact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _StepButton(
+                        icon: AppIcons.minus,
+                        onTap: quantity <= 0 ? null : onDecrement,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(child: qtyField),
+                      const SizedBox(width: 6),
+                      _StepButton(icon: AppIcons.add, onTap: onIncrement),
+                    ],
+                  ),
+                  const SizedBox(height: Gap.xs),
+                  unitPicker,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                _StepButton(
+                  icon: AppIcons.minus,
+                  onTap: quantity <= 0 ? null : onDecrement,
+                ),
+                const SizedBox(width: 6),
+                Expanded(flex: 11, child: qtyField),
+                const SizedBox(width: 6),
+                _StepButton(icon: AppIcons.add, onTap: onIncrement),
+                const SizedBox(width: Gap.xs),
+                Expanded(flex: 9, child: unitPicker),
+              ],
+            );
+          },
+        ),
+        if (conversionPreview != null) ...[
+          const SizedBox(height: Gap.xs),
+          UnitConversionHint(text: conversionPreview!),
+        ],
       ],
     );
   }
@@ -543,6 +620,8 @@ class _DateField extends StatelessWidget {
         ),
         child: Text(
           value?.ddMMyyyy ?? context.l10n.commonNotChosen,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: value == null
               ? context.text.bodyMedium?.copyWith(
                   color: context.sweep.textTertiary,

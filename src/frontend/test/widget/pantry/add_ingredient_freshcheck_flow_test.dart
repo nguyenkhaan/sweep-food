@@ -195,7 +195,7 @@ void main() {
       await tester.tap(find.text('Dùng hạn 04/01'));
       await tester.pumpAndSettle();
 
-      expect(find.text('FreshCheck: 04/01/2030'), findsOneWidget);
+      expect(find.text('04/01/2030'), findsOneWidget);
 
       // Save.
       await tester.tap(find.text('Thêm vào kho'));

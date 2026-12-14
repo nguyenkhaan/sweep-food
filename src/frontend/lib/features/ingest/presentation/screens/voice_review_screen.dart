@@ -12,6 +12,7 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_dialog.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/emerald_split_header.dart';
+import 'package:sweepfood/core/widgets/option_picker_field.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/voice_capture_controller.dart';
@@ -331,8 +332,9 @@ class _VoiceItemRow extends StatelessWidget {
               if (parsed != null && parsed > 0) onQuantityChanged(parsed);
             },
             child: Container(
-              width: 58,
+              constraints: const BoxConstraints(minWidth: 58, maxWidth: 96),
               height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
@@ -341,6 +343,8 @@ class _VoiceItemRow extends StatelessWidget {
               ),
               child: Text(
                 qty,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: context.text.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -348,12 +352,15 @@ class _VoiceItemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Gap.xs),
-          PopupMenuButton<MeasurementUnit>(
-            initialValue: item.unit,
-            onSelected: onUnitChanged,
-            itemBuilder: (_) => MeasurementUnit.values
-                .map((u) => PopupMenuItem(value: u, child: Text(u.label)))
-                .toList(),
+          InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () async {
+              final picked = await showUnitPickerSheet(
+                context,
+                current: item.unit,
+              );
+              if (picked != null) onUnitChanged(picked);
+            },
             child: Container(
               height: 38,
               padding: const EdgeInsets.symmetric(horizontal: 10),
