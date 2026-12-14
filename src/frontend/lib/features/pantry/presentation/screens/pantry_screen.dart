@@ -60,6 +60,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
       if (_selectedIds.contains(id)) {
         _selectedIds.remove(id);
         if (_selectedIds.isEmpty) {
+          _selectionMode = false;
           _showPromptInput = false;
         }
       } else {
@@ -82,49 +83,159 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final l10n = context.l10n;
     final selected = await showAppBottomSheet<PantrySort>(
       context,
-      builder: (sheetCtx) => SheetBody(
-        icon: AppIcons.sort,
-        title: Localizations.localeOf(sheetCtx).languageCode == 'vi'
-            ? 'Sắp xếp kho'
-            : 'Sort pantry',
-        child: Material(
-          color: sheetCtx.colors.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: Radii.brLg,
-            side: BorderSide(color: sheetCtx.sweep.hairline),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < PantrySort.values.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: sheetCtx.sweep.hairline),
-                ListTile(
-                  minVerticalPadding: Gap.sm,
-                  title: Text(
-                    PantrySort.values[i].label(l10n),
-                    style: sheetCtx.text.titleSmall?.copyWith(
-                      fontWeight: PantrySort.values[i] == currentSort
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: PantrySort.values[i] == currentSort
-                          ? sheetCtx.colors.primary
-                          : sheetCtx.colors.onSurface,
-                    ),
+      builder: (sheetCtx) {
+        final isVi = Localizations.localeOf(sheetCtx).languageCode == 'vi';
+        final cs = sheetCtx.colors;
+        final sweep = sheetCtx.sweep;
+
+        IconData iconFor(PantrySort sort) => switch (sort) {
+          PantrySort.priority => AppIcons.clock,
+          PantrySort.name => AppIcons.sort,
+          PantrySort.recent => AppIcons.sparkles,
+        };
+
+        String subtitleFor(PantrySort sort) => switch (sort) {
+          PantrySort.priority =>
+            isVi
+                ? 'Ưu tiên thực phẩm sắp hết hạn lên đầu'
+                : 'Show items expiring soonest first',
+          PantrySort.name =>
+            isVi
+                ? 'Xếp theo thứ tự bảng chữ cái A–Z'
+                : 'Sort alphabetically from A to Z',
+          PantrySort.recent =>
+            isVi
+                ? 'Hiển thị nguyên liệu vừa thêm gần đây nhất'
+                : 'Show most recently added items first',
+        };
+
+        return SheetBody(
+          icon: AppIcons.sort,
+          title: isVi ? 'Sắp xếp kho' : 'Sort pantry',
+          subtitle: isVi
+              ? 'Chọn cách ưu tiên hiển thị danh sách nguyên liệu'
+              : 'Choose how pantry items are ordered',
+          child: Material(
+            color: cs.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: Radii.brLg,
+              side: BorderSide(color: sweep.hairline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < PantrySort.values.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: sweep.hairline),
+                  Builder(
+                    builder: (rowCtx) {
+                      final sort = PantrySort.values[i];
+                      final isSelected = sort == currentSort;
+                      return Material(
+                        color: isSelected
+                            ? cs.primaryContainer.withValues(alpha: 0.45)
+                            : Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            AppHaptics.selection();
+                            Navigator.of(sheetCtx).pop(sort);
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 64),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.md,
+                                vertical: Gap.sm + 2,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? cs.primaryContainer
+                                          : sweep.subtleFill,
+                                      borderRadius: Radii.brMd,
+                                    ),
+                                    child: Icon(
+                                      iconFor(sort),
+                                      size: 18,
+                                      color: isSelected
+                                          ? cs.primary
+                                          : sweep.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: Gap.sm + 2),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          sort.label(l10n),
+                                          style: rowCtx.text.titleSmall
+                                              ?.copyWith(
+                                                fontWeight: isSelected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                color: isSelected
+                                                    ? cs.primary
+                                                    : cs.onSurface,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          subtitleFor(sort),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: rowCtx.text.bodySmall
+                                              ?.copyWith(
+                                                color: sweep.textSecondary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: Gap.sm),
+                                  Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isSelected
+                                          ? cs.primary
+                                          : Colors.transparent,
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? cs.primary
+                                            : sweep.hairline,
+                                        width: 1.6,
+                                      ),
+                                    ),
+                                    child: isSelected
+                                        ? Icon(
+                                            AppIcons.check,
+                                            size: 14,
+                                            color: cs.onPrimary,
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  trailing: PantrySort.values[i] == currentSort
-                      ? Icon(AppIcons.check, color: sheetCtx.colors.primary)
-                      : null,
-                  onTap: () {
-                    AppHaptics.selection();
-                    Navigator.of(sheetCtx).pop(PantrySort.values[i]);
-                  },
-                ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (selected != null && mounted) {
       ref.read(pantryFilterControllerProvider.notifier).setSort(selected);
@@ -143,6 +254,14 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final totalCount = counts[null] ?? 0;
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
     final allItems = listAsync.asData?.value ?? const <PantryItem>[];
+    if (_selectedIds.isNotEmpty) {
+      final liveIds = allItems.map((i) => i.id).toSet();
+      _selectedIds.removeWhere((id) => !liveIds.contains(id));
+      if (_selectedIds.isEmpty) {
+        _selectionMode = false;
+        _showPromptInput = false;
+      }
+    }
     final nearCount = allItems
         .where((i) => isRescueBatch(i, threshold: threshold))
         .map(pantryIdentity)
@@ -249,6 +368,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                 const SizedBox(width: Gap.xs),
                 AppHeaderIconButton(
                   icon: AppIcons.sort,
+                  selected: filter.sort != PantrySort.priority,
                   tooltip: isVi ? 'Sắp xếp' : 'Sort',
                   onTap: () => _showSortSheet(filter.sort),
                 ),
@@ -297,6 +417,57 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
               if (widget.healthFilter != null) context.go(Routes.pantry);
             },
           ),
+          if (_selectionMode && _selectedIds.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, 0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Gap.md,
+                  vertical: Gap.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer.withValues(alpha: 0.6),
+                  borderRadius: Radii.brMd,
+                  border: Border.all(
+                    color: cs.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(AppIcons.check, size: 15, color: cs.primary),
+                    const SizedBox(width: Gap.xs),
+                    Expanded(
+                      child: Text(
+                        isVi
+                            ? 'Chạm nguyên liệu để chọn nấu'
+                            : 'Tap ingredients to cook with',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall?.copyWith(
+                          color: cs.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _clearSelection,
+                      child: Text(
+                        l10n.commonCancel,
+                        style: context.text.labelMedium?.copyWith(
+                          color: cs.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Gap.gapXs,
           Expanded(
             child: RefreshIndicator(

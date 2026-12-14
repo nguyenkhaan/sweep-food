@@ -53,6 +53,128 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
     });
   }
 
+  /// Extracts a suggested duration in minutes when a cooking instruction mentions
+  /// time like "15-20 phút", "10 phút", or "15 min".
+  int? _extractSuggestedMinutes(String text) {
+    final match = RegExp(
+      r'(\d{1,3})\s*(?:[-–]\s*\d{1,3}\s*)?(?:phút|p\b|min)',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final parsed = int.tryParse(match?.group(1) ?? '');
+    if (parsed == null || parsed < 1 || parsed > 180) return null;
+    return parsed;
+  }
+
+  Future<void> _pickCustomMinutes(BuildContext context, int initial) async {
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    var chosen = initial.clamp(1, 180);
+    final picked = await showAppBottomSheet<int>(
+      context,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final cs = ctx.colors;
+          final sweep = ctx.sweep;
+          return SheetBody(
+            icon: AppIcons.timer,
+            title: isVi ? 'Hẹn giờ tùy chỉnh' : 'Custom timer',
+            subtitle: isVi
+                ? 'Chọn số phút phù hợp cho bước nấu này'
+                : 'Pick any duration for this step',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetGroupCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Gap.md,
+                    vertical: Gap.md,
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton.outlined(
+                            tooltip: '-1',
+                            onPressed: chosen > 1
+                                ? () {
+                                    AppHaptics.selection();
+                                    setSheetState(() => chosen -= 1);
+                                  }
+                                : null,
+                            icon: const Icon(AppIcons.minus, size: 18),
+                          ),
+                          const SizedBox(width: Gap.lg),
+                          Text(
+                            ctx.l10n.minutesLabel(chosen),
+                            style: AppTypography.tabular(
+                              ctx.text.headlineMedium?.copyWith(
+                                color: cs.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: Gap.lg),
+                          IconButton.outlined(
+                            tooltip: '+1',
+                            onPressed: chosen < 180
+                                ? () {
+                                    AppHaptics.selection();
+                                    setSheetState(() => chosen += 1);
+                                  }
+                                : null,
+                            icon: const Icon(AppIcons.add, size: 18),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: Gap.sm),
+                      Wrap(
+                        spacing: Gap.xs,
+                        runSpacing: Gap.xs,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final delta in [-5, -1, 1, 5, 10])
+                            ActionChip(
+                              label: Text(
+                                '${delta > 0 ? '+' : ''}$delta ${isVi ? 'phút' : 'm'}',
+                                style: ctx.text.labelSmall?.copyWith(
+                                  letterSpacing: 0,
+                                  fontWeight: FontWeight.w600,
+                                  color: sweep.textSecondary,
+                                ),
+                              ),
+                              onPressed: () {
+                                AppHaptics.selection();
+                                setSheetState(
+                                  () => chosen = (chosen + delta).clamp(1, 180),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Gap.gapMd,
+                SheetWarmButton(
+                  icon: AppIcons.timer,
+                  label: ctx.l10n.dishTimerStart(chosen),
+                  onPressed: () {
+                    AppHaptics.selection();
+                    Navigator.of(ctx).pop(chosen);
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _manualMinutes = picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -128,52 +250,25 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
                   ),
                   Gap.gapMd,
                   if (mins != null)
-                    _StepTimer(minutes: mins)
+                    _StepTimer(
+                      minutes: mins,
+                      onClearManual: prescribed == null || prescribed <= 0
+                          ? () {
+                              AppHaptics.selection();
+                              setState(() => _manualMinutes = null);
+                            }
+                          : null,
+                    )
                   else
-                    PopupMenuButton<int>(
-                      tooltip: l10n.timerChoose,
-                      onSelected: (value) =>
-                          setState(() => _manualMinutes = value),
-                      itemBuilder: (context) => [
-                        for (final minutes in [
-                          1,
-                          2,
-                          3,
-                          5,
-                          10,
-                          15,
-                          20,
-                          30,
-                          45,
-                          60,
-                        ])
-                          PopupMenuItem(
-                            value: minutes,
-                            child: Text(l10n.minutesLabel(minutes)),
-                          ),
-                      ],
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Row(
-                          children: [
-                            ExcludeSemantics(
-                              child: Icon(
-                                AppIcons.timer,
-                                color: context.colors.primary,
-                              ),
-                            ),
-                            const SizedBox(width: Gap.sm),
-                            Expanded(
-                              child: Text(
-                                l10n.timerChoose,
-                                style: context.text.labelLarge,
-                              ),
-                            ),
-                            const ExcludeSemantics(
-                              child: Icon(AppIcons.chevronDown),
-                            ),
-                          ],
-                        ),
+                    _InlineTimerPicker(
+                      suggestedMinutes: _extractSuggestedMinutes(_current.text),
+                      onPickMinutes: (minutes) {
+                        AppHaptics.selection();
+                        setState(() => _manualMinutes = minutes);
+                      },
+                      onCustomTap: () => _pickCustomMinutes(
+                        context,
+                        _extractSuggestedMinutes(_current.text) ?? 10,
                       ),
                     ),
                 ],
@@ -222,9 +317,162 @@ class _GuidedCookSheetState extends State<GuidedCookSheet> {
 }
 
 // Keep timer ticks local. A step change disposes its timer via the scroll view key.
+class _InlineTimerPicker extends StatelessWidget {
+  const _InlineTimerPicker({
+    required this.onPickMinutes,
+    required this.onCustomTap,
+    this.suggestedMinutes,
+  });
+
+  final int? suggestedMinutes;
+  final ValueChanged<int> onPickMinutes;
+  final VoidCallback onCustomTap;
+
+  static const _presets = [3, 5, 10, 15, 20, 30];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final presets = [
+      for (final m in _presets)
+        if (m != suggestedMinutes) m,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(Gap.sm + 2),
+      decoration: BoxDecoration(
+        color: sweep.subtleFill,
+        borderRadius: Radii.brMd,
+        border: Border.all(color: sweep.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(AppIcons.timer, size: 16, color: cs.primary),
+              ),
+              const SizedBox(width: Gap.xs),
+              Expanded(
+                child: Text(
+                  l10n.timerChoose,
+                  style: context.text.labelMedium?.copyWith(
+                    color: sweep.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: onCustomTap,
+                child: Text(
+                  isVi ? 'Tùy chỉnh' : 'Custom',
+                  style: context.text.labelMedium?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Gap.xs),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                if (suggestedMinutes != null) ...[
+                  _TimerPresetPill(
+                    label: isVi
+                        ? 'Gợi ý ${l10n.minutesLabel(suggestedMinutes!)}'
+                        : 'Suggested ${l10n.minutesLabel(suggestedMinutes!)}',
+                    highlighted: true,
+                    icon: AppIcons.sparkles,
+                    onTap: () => onPickMinutes(suggestedMinutes!),
+                  ),
+                  const SizedBox(width: Gap.xs),
+                ],
+                for (final minutes in presets) ...[
+                  if (minutes != presets.first) const SizedBox(width: Gap.xs),
+                  _TimerPresetPill(
+                    label: l10n.minutesLabel(minutes),
+                    highlighted: false,
+                    onTap: () => onPickMinutes(minutes),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimerPresetPill extends StatelessWidget {
+  const _TimerPresetPill({
+    required this.label,
+    required this.highlighted,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool highlighted;
+  final IconData? icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final sweep = context.sweep;
+    return Material(
+      color: highlighted ? cs.primaryContainer : cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        side: BorderSide(
+          color: highlighted ? cs.primary : sweep.hairline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.sm + 2, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 13, color: cs.primary),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: context.text.labelMedium?.copyWith(
+                  letterSpacing: 0,
+                  color: highlighted ? cs.onPrimaryContainer : cs.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StepTimer extends StatefulWidget {
-  const _StepTimer({required this.minutes});
+  const _StepTimer({required this.minutes, this.onClearManual});
   final int minutes;
+  final VoidCallback? onClearManual;
   @override
   State<_StepTimer> createState() => _StepTimerState();
 }
@@ -329,6 +577,14 @@ class _StepTimerState extends State<_StepTimer> {
                         }
                       : null,
                 ),
+                if (widget.onClearManual != null)
+                  IconButton(
+                    tooltip: l10n.timerChoose,
+                    icon: const ExcludeSemantics(
+                      child: Icon(AppIcons.close, size: 18),
+                    ),
+                    onPressed: widget.onClearManual,
+                  ),
               ],
             ),
             Gap.gapSm,

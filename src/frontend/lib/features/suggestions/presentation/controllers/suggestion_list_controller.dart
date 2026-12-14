@@ -159,7 +159,15 @@ Future<List<DishSuggestion>> _fetchSuggestions(
   SuggestionFilter filter,
 ) async {
   ref.watch(
-    sessionControllerProvider.select((session) => session.asData?.value?.user),
+    sessionControllerProvider.select((session) {
+      final user = session.asData?.value?.user;
+      if (user == null) return null;
+      final np = user.nutritionProfile;
+      return '${user.id}|${np.diet.wire}|'
+          '${np.allergies.map((a) => a.wire).join(',')}|'
+          '${np.healthConditions.map((c) => c.wire).join(',')}|'
+          '${np.dislikedIngredients.join(',')}';
+    }),
   );
   if (!ref.watch(safetyActionsAllowedProvider)) {
     throw StateError('Safety preferences are not confirmed');

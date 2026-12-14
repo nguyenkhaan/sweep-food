@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/analytics/analytics_events.dart';
 import 'package:sweepfood/core/analytics/analytics_provider.dart';
@@ -30,10 +31,12 @@ class MealPlanWeekStart extends _$MealPlanWeekStart {
 class MealPlanController extends _$MealPlanController {
   @override
   Future<MealPlan> build() async {
-    final session = ref.watch(sessionControllerProvider);
-    if (session.isLoading ||
-        session.hasError ||
-        session.asData?.value == null) {
+    final (isLoading, hasError, userId) = ref.watch(
+      sessionControllerProvider.select(
+        (s) => (s.isLoading, s.hasError, s.asData?.value?.user.id),
+      ),
+    );
+    if (isLoading || hasError || userId == null) {
       throw StateError('Authentication required');
     }
     final weekStart = ref.watch(mealPlanWeekStartProvider);

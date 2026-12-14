@@ -67,7 +67,7 @@ class ShoppingItemRow extends StatelessWidget {
           ),
           child: Row(
           children: [
-            if (onToggle != null || item.checked) ...[
+            if (onToggle != null) ...[
               _Checkbox(checked: item.checked),
               const SizedBox(width: Gap.sm),
             ],
@@ -217,8 +217,9 @@ class _HavePill extends StatelessWidget {
   }
 }
 
-/// Smooth left-to-right animated strike-through bar drawn over the text width
-/// so checking a shopping item feels tactile without abrupt text reflow.
+/// Smoothly animates color and native multi-line strikethrough so checked
+/// shopping items strike through every wrapped line cleanly (never cutting
+/// between two lines).
 class _AnimatedStrikeText extends StatelessWidget {
   const _AnimatedStrikeText({
     required this.text,
@@ -236,56 +237,25 @@ class _AnimatedStrikeText extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = AppMotion.resolve(
       context,
-      const Duration(milliseconds: 260),
+      const Duration(milliseconds: 220),
     );
     final curve = AppMotion.resolveCurve(context, Curves.easeOutCubic);
     final effectiveStyle = (baseStyle ?? const TextStyle()).copyWith(
       color: struck ? struckColor : baseStyle?.color,
+      decoration: struck ? TextDecoration.lineThrough : TextDecoration.none,
+      decorationColor: struckColor.withValues(alpha: 0.85),
+      decorationThickness: 1.6,
     );
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: struck ? 1.0 : 0.0),
+    return AnimatedDefaultTextStyle(
       duration: duration,
       curve: curve,
-      builder: (context, progress, child) => CustomPaint(
-        foregroundPainter: _StrikeThroughPainter(
-          progress: progress,
-          color: struckColor,
-        ),
-        child: child,
-      ),
-      child: AnimatedDefaultTextStyle(
-        duration: duration,
-        curve: curve,
-        style: effectiveStyle,
-        child: Text(text, maxLines: 2),
+      style: effectiveStyle,
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
-}
-
-class _StrikeThroughPainter extends CustomPainter {
-  const _StrikeThroughPainter({required this.progress, required this.color});
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0.01) return;
-    final y = size.height * 0.54;
-    final endX = size.width * progress.clamp(0.0, 1.0);
-    canvas.drawLine(
-      Offset(0, y),
-      Offset(endX, y),
-      Paint()
-        ..color = color.withValues(alpha: 0.85)
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _StrikeThroughPainter old) =>
-      old.progress != progress || old.color != color;
 }

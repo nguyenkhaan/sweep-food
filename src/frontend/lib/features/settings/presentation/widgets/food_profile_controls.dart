@@ -118,23 +118,40 @@ class DefaultServingsControl extends ConsumerStatefulWidget {
 
 class _ServingsState extends ConsumerState<DefaultServingsControl> {
   bool busy = false;
+  int? _optimisticValue;
+
+  @override
+  void didUpdateWidget(covariant DefaultServingsControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && _optimisticValue == widget.value) {
+      _optimisticValue = null;
+    }
+  }
 
   Future<void> change(int next) async {
     if (busy) return;
     final sync = ref.read(safetySyncControllerProvider.notifier);
     final base = sync.captureBase();
     if (base == null) return;
-    setState(() => busy = true);
+    HapticFeedback.selectionClick();
+    setState(() {
+      busy = true;
+      _optimisticValue = next;
+    });
     try {
       final saved = await sync.submit(base, {'household_size': next});
       if (!mounted) return;
-      if (saved) {
-        HapticFeedback.selectionClick();
-      } else {
+      if (!saved) {
+        setState(() => _optimisticValue = null);
         context.showSnack(context.l10n.safetySyncPending);
+      } else {
+        setState(() => _optimisticValue = null);
       }
     } catch (_) {
-      if (mounted) context.showSnack(context.l10n.safetySyncError);
+      if (mounted) {
+        setState(() => _optimisticValue = null);
+        context.showSnack(context.l10n.safetySyncError);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -142,7 +159,7 @@ class _ServingsState extends ConsumerState<DefaultServingsControl> {
 
   @override
   Widget build(BuildContext context) {
-    final value = widget.value;
+    final value = _optimisticValue ?? widget.value;
     final enabled =
         !busy &&
         ref.watch(safetySyncControllerProvider).asData?.value ==

@@ -226,13 +226,15 @@ class _DishDetailBody extends ConsumerWidget {
                     final collapsed =
                         constraints.maxHeight <= collapsedHeight + 24;
                     return FlexibleSpaceBar(
+                      centerTitle: false,
+                      expandedTitleScale: 1.0,
                       collapseMode: MediaQuery.disableAnimationsOf(context)
                           ? CollapseMode.pin
                           : CollapseMode.parallax,
                       titlePadding: const EdgeInsetsDirectional.only(
-                        start: 68,
-                        end: 112,
-                        bottom: 16,
+                        start: 72,
+                        end: 188,
+                        bottom: 18,
                       ),
                       title: AnimatedOpacity(
                         opacity: collapsed ? 1.0 : 0.0,

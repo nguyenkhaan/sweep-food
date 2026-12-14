@@ -147,12 +147,13 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Thịt bò (unchecked) is rendered
+    // Thịt bò (unchecked) is rendered in default To buy tab
     expect(find.text('Thịt bò'), findsOneWidget);
+    expect(find.text('Cà rốt'), findsNothing);
     await tester.tap(find.text('Đã chuyển vào kho (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Cà rốt'), findsOneWidget);
-    expect(find.byType(ShoppingItemRow), findsNWidgets(2));
+    expect(find.byType(ShoppingItemRow), findsOneWidget);
   });
 
   testWidgets(

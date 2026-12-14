@@ -8,6 +8,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_page_header.dart';
+import 'package:sweepfood/core/widgets/app_search_field.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
@@ -21,58 +22,64 @@ import 'package:sweepfood/features/shopping_list/presentation/widgets/purchase_d
 import 'package:sweepfood/features/shopping_list/presentation/widgets/shopping_item_row.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
-/// B-01 Danh sách mua sắm — Light Material 3 header, collapsed bought section,
-/// contextual transfer bar when items are picked, and M3 FAB when browsing.
-class ShoppingListScreen extends ConsumerWidget {
+enum _CartTab { needed, picked, done }
+
+/// B-01 Danh sách mua sắm — Light Material 3 header with fixed add action,
+/// clear progress breakdown, 3 focused tabs (Cần mua · Đã mua · Đã chuyển vào kho),
+/// quick search, per-aisle bulk check, optimistic picking with Undo, and full-width transfer CTA.
+class ShoppingListScreen extends ConsumerStatefulWidget {
   const ShoppingListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
+}
+
+class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
+  _CartTab _tab = _CartTab.needed;
+  String _query = '';
+
+  List<ShoppingGroup> _filter(List<ShoppingGroup> groups) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return groups;
+    return groups
+        .where((g) => g.item.name.toLowerCase().contains(q))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final async = ref.watch(shoppingListControllerProvider);
     final currentList = async.asData?.value;
     final rows = shoppingGroups(currentList?.items ?? const []);
-    final bought = rows.where((g) => g.item.checked).length;
     final needed = rows
         .where((g) => g.section == ShoppingSection.needed)
         .toList();
     final picked = rows
         .where((g) => g.section == ShoppingSection.picked)
         .toList();
+    final stored = rows
+        .where((g) => g.section == ShoppingSection.stocked)
+        .toList();
+    final transferred = rows
+        .where((g) => g.section == ShoppingSection.transferred)
+        .toList();
+    final bought = picked.length + transferred.length;
     final total = bought + needed.length;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final showTransferBar =
         currentList != null && picked.isNotEmpty && !keyboardOpen;
-    final showAddFab =
-        currentList != null && picked.isEmpty && !keyboardOpen;
+    final showSearch = rows.length > 6;
 
     return Scaffold(
       backgroundColor: cs.surface,
-      floatingActionButton: showAddFab
-          ? FloatingActionButton.extended(
-              heroTag: 'shopping_fab',
-              backgroundColor: sweep.ctaWarm,
-              foregroundColor: sweep.onCtaWarm,
-              elevation: 2,
-              shape: const StadiumBorder(),
-              onPressed: () {
-                AppHaptics.light();
-                AddShoppingItemSheet.show(context);
-              },
-              icon: const Icon(AppIcons.add, size: 20),
-              label: Text(l10n.shoppingAddItem),
-            )
-          : null,
       bottomNavigationBar: showTransferBar
           ? _TransferBottomBar(
               pickedCount: picked.length,
               onTransfer: () => _transfer(context, ref, picked, currentList),
-              onAddItem: () {
-                AppHaptics.light();
-                AddShoppingItemSheet.show(context);
-              },
             )
           : null,
       body: Column(
@@ -80,12 +87,50 @@ class ShoppingListScreen extends ConsumerWidget {
           AppPageHeader(
             title: l10n.shoppingTitle,
             subtitle: currentList?.sourceLabel,
-            showDivider: total == 0,
+            showDivider: total == 0 && rows.isEmpty,
+            trailing: currentList != null
+                ? AppHeaderIconButton(
+                    icon: AppIcons.add,
+                    tooltip: l10n.shoppingAddItem,
+                    onTap: () {
+                      AppHaptics.light();
+                      AddShoppingItemSheet.show(context);
+                    },
+                  )
+                : null,
             bottom: total > 0
-                ? _ShoppingProgressStrip(
-                    bought: bought,
-                    total: total,
-                    remaining: needed.length,
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ShoppingProgressStrip(
+                        bought: bought,
+                        total: total,
+                        remaining: needed.length,
+                        pickedCount: picked.length,
+                      ),
+                      const SizedBox(height: Gap.xs + 2),
+                      _CartTabStrip(
+                        selected: _tab,
+                        neededCount: needed.length,
+                        pickedCount: picked.length,
+                        doneCount: transferred.length + stored.length,
+                        pickedLabel: l10n.cartPicked,
+                        doneLabel: l10n.cartTransferred,
+                        onSelected: (next) {
+                          AppHaptics.selection();
+                          setState(() => _tab = next);
+                        },
+                      ),
+                      if (showSearch) ...[
+                        const SizedBox(height: Gap.xs + 2),
+                        AppSearchField(
+                          hintText: isVi
+                              ? 'Tìm món trong giỏ...'
+                              : 'Search shopping items...',
+                          onChanged: (q) => setState(() => _query = q),
+                        ),
+                      ],
+                    ],
                   )
                 : null,
           ),
@@ -119,12 +164,33 @@ class ShoppingListScreen extends ConsumerWidget {
                       ],
                     );
                   }
-                  final stored = rows
-                      .where((g) => g.section == ShoppingSection.stocked)
-                      .toList();
-                  final transferred = rows
-                      .where((g) => g.section == ShoppingSection.transferred)
-                      .toList();
+
+                  if (list.items.isEmpty) {
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        Gap.lg,
+                        Gap.xl,
+                        Gap.lg,
+                        Gap.xxl,
+                      ),
+                      children: [
+                        EmptyState(
+                          illustrationAsset:
+                              'assets/illustrations/empty_shopping.svg',
+                          title: l10n.shoppingEmptyTitle,
+                          message: l10n.shoppingEmptyBody,
+                          actionLabel: l10n.shoppingAddItem,
+                          onAction: () => AddShoppingItemSheet.show(context),
+                        ),
+                      ],
+                    );
+                  }
+
+                  final filteredNeeded = _filter(needed);
+                  final filteredPicked = _filter(picked);
+                  final filteredTransferred = _filter(transferred);
+                  final filteredStored = _filter(stored);
+
                   String aisleLabel(MarketAisle aisle) => switch (aisle) {
                     MarketAisle.protein => l10n.cartMeat,
                     MarketAisle.produce => l10n.cartProduce,
@@ -132,59 +198,130 @@ class ShoppingListScreen extends ConsumerWidget {
                     MarketAisle.dry => l10n.cartDry,
                     MarketAisle.other => l10n.cartOther,
                   };
+
                   return ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsetsDirectional.fromSTEB(
                       Gap.lg,
-                      Gap.sm,
+                      Gap.xs,
                       Gap.lg,
-                      104,
+                      Gap.xxl,
                     ),
                     children: [
-                      if (list.items.isEmpty)
-                        EmptyState(
-                          illustrationAsset:
-                              'assets/illustrations/empty_shopping.svg',
-                          title: l10n.shoppingEmptyTitle,
-                          message: l10n.shoppingEmptyBody,
-                        ),
-                      for (final aisle in MarketAisle.values)
-                        if (needed.any((g) => g.aisle == aisle))
+                      if (_tab == _CartTab.needed) ...[
+                        if (needed.isEmpty && picked.isNotEmpty)
+                          _AllPickedCard(
+                            pickedCount: picked.length,
+                            onReviewPicked: () =>
+                                setState(() => _tab = _CartTab.picked),
+                            onTransfer: () =>
+                                _transfer(context, ref, picked, list),
+                          )
+                        else if (needed.isEmpty)
+                          _AllDoneCard(
+                            onOpenPantry: () => context.go(Routes.pantry),
+                          )
+                        else if (filteredNeeded.isEmpty)
+                          _NoSearchMatch(query: _query)
+                        else
+                          for (final aisle in MarketAisle.values)
+                            if (filteredNeeded.any((g) => g.aisle == aisle))
+                              Builder(
+                                builder: (_) {
+                                  final aisleGroups = filteredNeeded
+                                      .where((g) => g.aisle == aisle)
+                                      .toList();
+                                  return _CartSection(
+                                    title: aisleLabel(aisle),
+                                    groups: aisleGroups,
+                                    actionLabel: aisleGroups.length > 1
+                                        ? (isVi ? 'Tích hết' : 'Pick all')
+                                        : null,
+                                    onAction: aisleGroups.length > 1
+                                        ? () => _pickAll(
+                                            context,
+                                            ref,
+                                            aisleGroups,
+                                          )
+                                        : null,
+                                    onToggle: (g) => _select(context, ref, g),
+                                    onRemove: (g) =>
+                                        _removeGroup(context, ref, g),
+                                  );
+                                },
+                              ),
+                      ] else if (_tab == _CartTab.picked) ...[
+                        if (picked.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Gap.xl),
+                            child: EmptyState(
+                              icon: AppIcons.shopping,
+                              title: isVi
+                                  ? 'Chưa có món nào chờ vào kho'
+                                  : 'No picked items yet',
+                              message: isVi
+                                  ? 'Tích chọn nguyên liệu ở mục Cần mua khi bạn bỏ vào giỏ.'
+                                  : 'Check off items in the To buy tab as you shop.',
+                            ),
+                          )
+                        else if (filteredPicked.isEmpty)
+                          _NoSearchMatch(query: _query)
+                        else
                           _CartSection(
-                            title: aisleLabel(aisle),
-                            groups: needed
-                                .where((g) => g.aisle == aisle)
-                                .toList(),
+                            title: l10n.cartPicked,
+                            groups: filteredPicked,
+                            actionLabel: filteredPicked.length > 1
+                                ? (isVi ? 'Bỏ tích hết' : 'Unpick all')
+                                : null,
+                            onAction: filteredPicked.length > 1
+                                ? () => _unpickAll(
+                                    context,
+                                    ref,
+                                    filteredPicked,
+                                  )
+                                : null,
                             onToggle: (g) => _select(context, ref, g),
-                            onRemove: (g) => _removeGroup(context, ref, g),
                           ),
-                      if (picked.isNotEmpty)
-                        _CartSection(
-                          title: l10n.cartPicked,
-                          groups: picked,
-                          collapsible: true,
-                          initiallyExpanded: false,
-                          onToggle: (g) => _select(context, ref, g),
-                        ),
-                      if (stored.isNotEmpty)
-                        _CartSection(
-                          title: l10n.cartStocked,
-                          groups: stored,
-                          collapsible: true,
-                        ),
-                      if (transferred.isNotEmpty) ...[
-                        _CartSection(
-                          title: l10n.cartTransferred,
-                          groups: transferred,
-                          collapsible: true,
-                        ),
-                        const SizedBox(height: Gap.xs),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton(
-                            onPressed: () => context.go(Routes.pantry),
-                            child: Text(l10n.cartOpenPantry),
-                          ),
-                        ),
+                      ] else ...[
+                        if (transferred.isEmpty && stored.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Gap.xl),
+                            child: EmptyState(
+                              icon: AppIcons.pantry,
+                              title: isVi
+                                  ? 'Chưa có món nào đã chuyển vào kho'
+                                  : 'No items moved to pantry yet',
+                              message: isVi
+                                  ? 'Sau khi mua xong, bấm Chuyển vào Kho để cập nhật tủ bếp tự động.'
+                                  : 'Transfer picked items to add them directly to your pantry.',
+                            ),
+                          )
+                        else if (filteredTransferred.isEmpty &&
+                            filteredStored.isEmpty)
+                          _NoSearchMatch(query: _query)
+                        else ...[
+                          if (filteredTransferred.isNotEmpty) ...[
+                            _CartSection(
+                              title: l10n.cartTransferred,
+                              groups: filteredTransferred,
+                            ),
+                            const SizedBox(height: Gap.xs),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                onPressed: () => context.go(Routes.pantry),
+                                icon: const Icon(AppIcons.pantry, size: 16),
+                                label: Text(l10n.cartOpenPantry),
+                              ),
+                            ),
+                          ],
+                          if (filteredStored.isNotEmpty)
+                            _CartSection(
+                              title: l10n.cartStocked,
+                              groups: filteredStored,
+                            ),
+                        ],
                       ],
                     ],
                   );
@@ -202,12 +339,65 @@ class ShoppingListScreen extends ConsumerWidget {
     WidgetRef ref,
     ShoppingGroup group,
   ) async {
+    final wasPicked = group.section == ShoppingSection.picked;
+    final action = wasPicked ? 'unpick' : 'pick';
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final notifier = ref.read(shoppingListControllerProvider.notifier);
+
+    if (!wasPicked && context.mounted) {
+      AppSnack.undoable(
+        context,
+        isVi
+            ? 'Đã chọn "${group.item.name}" vào giỏ'
+            : 'Picked "${group.item.name}"',
+        onUndo: () {
+          notifier.setSelection(group.ids, 'unpick');
+        },
+      );
+    }
+
+    final ok = await notifier.setSelection(group.ids, action);
+    if (!ok && context.mounted) {
+      AppSnack.show(context, context.l10n.cartUpdateFailed);
+    }
+  }
+
+  Future<void> _pickAll(
+    BuildContext context,
+    WidgetRef ref,
+    List<ShoppingGroup> groups,
+  ) async {
+    AppHaptics.selection();
+    final ids = [for (final g in groups) ...g.ids];
+    final notifier = ref.read(shoppingListControllerProvider.notifier);
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    if (context.mounted) {
+      AppSnack.undoable(
+        context,
+        isVi
+            ? 'Đã chọn ${groups.length} món vào giỏ'
+            : 'Picked ${groups.length} items',
+        onUndo: () {
+          notifier.setSelection(ids, 'unpick');
+        },
+      );
+    }
+    final ok = await notifier.setSelection(ids, 'pick');
+    if (!ok && context.mounted) {
+      AppSnack.show(context, context.l10n.cartUpdateFailed);
+    }
+  }
+
+  Future<void> _unpickAll(
+    BuildContext context,
+    WidgetRef ref,
+    List<ShoppingGroup> groups,
+  ) async {
+    AppHaptics.selection();
+    final ids = [for (final g in groups) ...g.ids];
     final ok = await ref
         .read(shoppingListControllerProvider.notifier)
-        .setSelection(
-          group.ids,
-          group.section == ShoppingSection.picked ? 'unpick' : 'pick',
-        );
+        .setSelection(ids, 'unpick');
     if (!ok && context.mounted) {
       AppSnack.show(context, context.l10n.cartUpdateFailed);
     }
@@ -294,16 +484,88 @@ class ShoppingListScreen extends ConsumerWidget {
   }
 }
 
+class _CartTabStrip extends StatelessWidget {
+  const _CartTabStrip({
+    required this.selected,
+    required this.neededCount,
+    required this.pickedCount,
+    required this.doneCount,
+    required this.pickedLabel,
+    required this.doneLabel,
+    required this.onSelected,
+  });
+
+  final _CartTab selected;
+  final int neededCount;
+  final int pickedCount;
+  final int doneCount;
+  final String pickedLabel;
+  final String doneLabel;
+  final ValueChanged<_CartTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+
+    Widget buildPill(_CartTab tab, String label) {
+      final active = tab == selected;
+      return Material(
+        color: active ? cs.primary : cs.surfaceContainerLowest,
+        shape: StadiumBorder(
+          side: BorderSide(color: active ? cs.primary : sweep.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onSelected(tab),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Gap.sm + 4,
+              vertical: 7,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTypography.tabular(
+                context.text.labelMedium?.copyWith(
+                  letterSpacing: 0,
+                  color: active ? cs.onPrimary : sweep.textSecondary,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          buildPill(
+            _CartTab.needed,
+            '${isVi ? 'Cần mua' : 'To buy'} ($neededCount)',
+          ),
+          const SizedBox(width: Gap.xs),
+          buildPill(_CartTab.picked, '$pickedLabel ($pickedCount)'),
+          const SizedBox(width: Gap.xs),
+          buildPill(_CartTab.done, '$doneLabel ($doneCount)'),
+        ],
+      ),
+    );
+  }
+}
+
 class _TransferBottomBar extends StatelessWidget {
   const _TransferBottomBar({
     required this.pickedCount,
     required this.onTransfer,
-    required this.onAddItem,
   });
 
   final int pickedCount;
   final VoidCallback onTransfer;
-  final VoidCallback onAddItem;
 
   @override
   Widget build(BuildContext context) {
@@ -320,54 +582,25 @@ class _TransferBottomBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(kMinTapTarget),
-                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
-                    backgroundColor: sweep.ctaWarm,
-                    foregroundColor: sweep.onCtaWarm,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: Radii.brMd,
-                    ),
-                  ),
-                  icon: const Icon(AppIcons.pantry, size: 18),
-                  onPressed: onTransfer,
-                  label: Text(
-                    l10n.cartTransfer(pickedCount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelMedium?.copyWith(
-                      color: sweep.onCtaWarm,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(kMinTapTarget),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+              backgroundColor: sweep.ctaWarm,
+              foregroundColor: sweep.onCtaWarm,
+              shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
+            ),
+            icon: const Icon(AppIcons.pantry, size: 18),
+            onPressed: onTransfer,
+            label: Text(
+              l10n.cartTransfer(pickedCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(
+                color: sweep.onCtaWarm,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(width: Gap.sm),
-              Semantics(
-                button: true,
-                label: l10n.shoppingAddItem,
-                child: Tooltip(
-                  message: l10n.shoppingAddItem,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-                      padding: EdgeInsets.zero,
-                      side: BorderSide(color: sweep.hairline),
-                      foregroundColor: cs.onSurface,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: Radii.brMd,
-                      ),
-                    ),
-                    onPressed: onAddItem,
-                    child: const Icon(AppIcons.add, size: 20),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -380,22 +613,44 @@ class _ShoppingProgressStrip extends StatelessWidget {
     required this.bought,
     required this.total,
     required this.remaining,
+    required this.pickedCount,
   });
 
   final int bought;
   final int total;
   final int remaining;
+  final int pickedCount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final allDone = total > 0 && remaining == 0;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final allDone = total > 0 && remaining == 0 && pickedCount == 0;
     final progress = total == 0 ? 0.0 : (bought / total).clamp(0.0, 1.0);
+    final percent = (progress * 100).round();
+
+    final String detailText;
+    if (allDone) {
+      detailText = l10n.commonDone;
+    } else if (remaining > 0 && pickedCount > 0) {
+      detailText = isVi
+          ? 'Còn $remaining cần mua · $pickedCount chờ vào kho'
+          : '$remaining to buy · $pickedCount awaiting pantry';
+    } else if (remaining > 0) {
+      detailText = l10n.shoppingRemainingLabel(remaining);
+    } else {
+      detailText = isVi
+          ? '$pickedCount món sẵn sàng chuyển vào kho'
+          : '$pickedCount ready to move to pantry';
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Gap.md,
+        vertical: Gap.sm + 2,
+      ),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLowest,
         borderRadius: Radii.brLg,
@@ -406,59 +661,75 @@ class _ShoppingProgressStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                allDone ? AppIcons.badgeCheck : AppIcons.shopping,
-                size: 16,
-                color: allDone ? sweep.successFg : cs.primary,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: allDone ? sweep.successBg : cs.primaryContainer,
+                  borderRadius: Radii.brSm,
+                ),
+                child: Icon(
+                  allDone ? AppIcons.badgeCheck : AppIcons.shopping,
+                  size: 17,
+                  color: allDone ? sweep.successFg : cs.primary,
+                ),
               ),
-              const SizedBox(width: Gap.xs),
+              const SizedBox(width: Gap.sm),
               Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.shoppingProgressLabel(bought, total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.tabular(
+                        context.text.titleSmall?.copyWith(
+                          color: cs.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      detailText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.tabular(
+                        context.text.bodySmall?.copyWith(
+                          color: allDone ? sweep.successFg : sweep.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Gap.xs),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Gap.sm,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: allDone ? sweep.successBg : sweep.subtleFill,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
                 child: Text(
-                  l10n.shoppingProgressLabel(bought, total),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  '$percent%',
                   style: AppTypography.tabular(
-                    context.text.labelMedium?.copyWith(
-                      color: cs.onSurface,
-                      fontWeight: FontWeight.w700,
+                    context.text.labelSmall?.copyWith(
+                      letterSpacing: 0,
+                      color: allDone ? sweep.successFg : cs.primary,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: Gap.xs),
-              if (allDone)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Gap.xs + 2,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: sweep.successBg,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                  ),
-                  child: Text(
-                    l10n.commonDone,
-                    style: context.text.labelSmall?.copyWith(
-                      letterSpacing: 0,
-                      color: sweep.successFg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                )
-              else
-                Text(
-                  l10n.shoppingRemainingLabel(remaining),
-                  maxLines: 1,
-                  style: AppTypography.tabular(
-                    context.text.bodySmall?.copyWith(
-                      color: sweep.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
             ],
           ),
-          const SizedBox(height: Gap.xs),
+          const SizedBox(height: Gap.sm),
           ClipRRect(
             borderRadius: BorderRadius.circular(Radii.pill),
             child: TweenAnimationBuilder<double>(
@@ -481,22 +752,205 @@ class _ShoppingProgressStrip extends StatelessWidget {
   }
 }
 
+class _AllPickedCard extends StatelessWidget {
+  const _AllPickedCard({
+    required this.pickedCount,
+    required this.onReviewPicked,
+    required this.onTransfer,
+  });
+
+  final int pickedCount;
+  final VoidCallback onReviewPicked;
+  final VoidCallback onTransfer;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.lg),
+      child: Container(
+        padding: const EdgeInsets.all(Gap.lg),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLowest,
+          borderRadius: Radii.brLg,
+          border: Border.all(color: cs.primary.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: sweep.successBg,
+                borderRadius: Radii.brMd,
+              ),
+              child: Icon(
+                AppIcons.badgeCheck,
+                color: sweep.successFg,
+                size: 24,
+              ),
+            ),
+            Gap.gapSm,
+            Text(
+              isVi ? 'Đã mua đủ danh sách!' : 'All items picked!',
+              style: context.text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isVi
+                  ? 'Bạn có $pickedCount món đang chờ chuyển vào Kho.'
+                  : 'You have $pickedCount items ready to move to your pantry.',
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(
+                color: sweep.textSecondary,
+              ),
+            ),
+            Gap.gapMd,
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onReviewPicked,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: Radii.brMd,
+                      ),
+                    ),
+                    child: Text(isVi ? 'Xem lại giỏ' : 'Review'),
+                  ),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onTransfer,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: cs.primary,
+                      foregroundColor: cs.onPrimary,
+                      minimumSize: const Size(0, 44),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: Radii.brMd,
+                      ),
+                    ),
+                    child: Text(isVi ? 'Chuyển vào Kho' : 'Move to pantry'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AllDoneCard extends StatelessWidget {
+  const _AllDoneCard({required this.onOpenPantry});
+
+  final VoidCallback onOpenPantry;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.lg),
+      child: Container(
+        padding: const EdgeInsets.all(Gap.lg),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLowest,
+          borderRadius: Radii.brLg,
+          border: Border.all(color: sweep.hairline),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: sweep.successBg,
+                borderRadius: Radii.brMd,
+              ),
+              child: Icon(
+                AppIcons.badgeCheck,
+                color: sweep.successFg,
+                size: 24,
+              ),
+            ),
+            Gap.gapSm,
+            Text(
+              isVi ? 'Tất cả đã vào Kho!' : 'Everything is in your pantry!',
+              style: context.text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isVi
+                  ? 'Danh sách mua sắm tuần này đã hoàn tất gọn gàng.'
+                  : 'Your shopping list is completely checked off.',
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(
+                color: sweep.textSecondary,
+              ),
+            ),
+            Gap.gapMd,
+            FilledButton.tonalIcon(
+              onPressed: onOpenPantry,
+              icon: const Icon(AppIcons.pantry, size: 17),
+              label: Text(context.l10n.cartOpenPantry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoSearchMatch extends StatelessWidget {
+  const _NoSearchMatch({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.xl),
+      child: EmptyState(
+        icon: AppIcons.search,
+        title: isVi
+            ? 'Không tìm thấy “${query.trim()}”'
+            : 'No matches for “${query.trim()}”',
+        message: isVi
+            ? 'Thử tìm ở thẻ khác hoặc bấm dấu + góc phải để thêm mới.'
+            : 'Try another tab or tap + to add a new item.',
+      ),
+    );
+  }
+}
+
 class _CartSection extends ConsumerWidget {
   const _CartSection({
     required this.title,
     required this.groups,
+    this.actionLabel,
+    this.onAction,
     this.onToggle,
     this.onRemove,
-    this.collapsible = false,
-    this.initiallyExpanded = false,
   });
 
   final String title;
   final List<ShoppingGroup> groups;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   final void Function(ShoppingGroup)? onToggle;
   final void Function(ShoppingGroup)? onRemove;
-  final bool collapsible;
-  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -520,41 +974,6 @@ class _CartSection extends ConsumerWidget {
       ],
     ];
 
-    if (collapsible) {
-      return Padding(
-        padding: const EdgeInsets.only(top: Gap.md),
-        child: Material(
-          color: cs.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: Radii.brLg,
-            side: BorderSide(color: sweep.hairline),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              key: PageStorageKey(title),
-              initiallyExpanded: initiallyExpanded,
-              tilePadding: const EdgeInsets.symmetric(
-                horizontal: Gap.md,
-                vertical: 2,
-              ),
-              title: Text(
-                '$title (${groups.length})',
-                style: context.text.titleSmall?.copyWith(
-                  color: sweep.textSecondary,
-                ),
-              ),
-              children: [
-                Divider(height: 1, color: sweep.hairline),
-                ...children,
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -566,22 +985,30 @@ class _CartSection extends ConsumerWidget {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    title,
+                    '$title (${groups.length})',
                     style: context.text.titleSmall?.copyWith(
                       color: sweep.textSecondary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
-              Text(
-                '${groups.length}',
-                style: AppTypography.tabular(
-                  context.text.labelMedium?.copyWith(
-                    color: sweep.textTertiary,
-                    fontWeight: FontWeight.w600,
+              if (actionLabel != null && onAction != null)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onAction,
+                  child: Text(
+                    actionLabel!,
+                    style: context.text.labelMedium?.copyWith(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

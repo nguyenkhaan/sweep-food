@@ -645,7 +645,10 @@ class _ActionGroupRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kMinTapTarget),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.sm + 4,
+            vertical: 12,
+          ),
           child: Row(
             children: [
               ExcludeSemantics(
@@ -659,15 +662,17 @@ class _ActionGroupRow extends StatelessWidget {
                   child: Icon(icon, size: 17, color: cs.primary),
                 ),
               ),
-              const SizedBox(width: Gap.sm + 2),
+              const SizedBox(width: Gap.sm),
               Expanded(
                 child: Text(
                   label,
-                  style: context.text.titleSmall?.copyWith(
+                  style: context.text.bodyMedium?.copyWith(
+                    color: cs.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+              const SizedBox(width: Gap.xs),
               ExcludeSemantics(
                 child: Icon(
                   AppIcons.chevronRight,

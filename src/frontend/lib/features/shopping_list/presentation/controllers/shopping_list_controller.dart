@@ -143,7 +143,8 @@ class ShoppingListController extends _$ShoppingListController {
     }, (_) => true);
   }
 
-  bool _updatingSelection = false;
+  Future<void> _selectionQueue = Future<void>.value();
+  int _pendingMutations = 0;
 
   Future<bool> setSelection(
     List<String> ids,
@@ -152,22 +153,56 @@ class ShoppingListController extends _$ShoppingListController {
     Map<String, double>? amounts,
   }) async {
     final list = _list;
-    if (_updatingSelection || list == null) return false;
-    _updatingSelection = true;
-    try {
+    if (list == null || ids.isEmpty) return false;
+    final idSet = ids.toSet();
+    final isOptimisticPick = action == 'pick' || action == 'unpick';
+
+    if (isOptimisticPick) {
+      final pickNext = action == 'pick';
+      state = AsyncData(
+        list.copyWith(
+          items: [
+            for (final i in list.items)
+              if (idSet.contains(i.id)) i.copyWith(picked: pickNext) else i,
+          ],
+        ),
+      );
+    }
+
+    _pendingMutations++;
+    final prev = _selectionQueue;
+    var ok = false;
+    final task = prev.then((_) async {
+      final currentListId = _list?.id ?? list.id;
       final result = await ref
           .read(shoppingListRepositoryProvider)
-          .setSelection(list.id, ids, action, purchases, amounts: amounts);
-      if (!ref.mounted) return false;
+          .setSelection(
+            currentListId,
+            ids,
+            action,
+            purchases,
+            amounts: amounts,
+          );
+      if (!ref.mounted) return;
       if (result.isLeft()) {
         ref.invalidateSelf();
-        return false;
+        ok = false;
+        return;
       }
-      state = AsyncData(result.valueOrThrow);
+      ok = true;
+      // Only overwrite optimistic state with server response once all queued
+      // rapid taps have settled, avoiding UI flicker during fast multi-picking.
+      if (_pendingMutations == 1 || !isOptimisticPick) {
+        state = AsyncData(result.valueOrThrow);
+      }
       if (action == 'transfer') ref.invalidate(pantryListControllerProvider);
-      return true;
+    });
+    _selectionQueue = task.catchError((_) {});
+    try {
+      await task;
+      return ok;
     } finally {
-      _updatingSelection = false;
+      _pendingMutations = (_pendingMutations - 1).clamp(0, 9999);
     }
   }
 
