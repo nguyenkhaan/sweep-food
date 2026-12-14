@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
@@ -77,7 +78,12 @@ class AddToMenuSheet extends ConsumerWidget {
                   }
                 } catch (e) {
                   if (context.mounted) {
-                    AppSnack.show(context, 'Lỗi: $e');
+                    final message = _friendlyMenuError(
+                      context,
+                      e,
+                      creatingMenu: true,
+                    );
+                    AppSnack.show(context, message);
                   }
                 }
               }
@@ -135,7 +141,18 @@ class AddToMenuSheet extends ConsumerWidget {
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  AppSnack.show(context, 'Lỗi: $e');
+                                  if (e is ConflictFailure) {
+                                    Navigator.of(context).pop();
+                                  }
+                                  AppSnack.show(
+                                    context,
+                                    _friendlyMenuError(
+                                      context,
+                                      e,
+                                      menuName: menu.name,
+                                      recipeName: recipeName,
+                                    ),
+                                  );
                                 }
                               }
                             },
@@ -213,6 +230,35 @@ class AddToMenuSheet extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String _friendlyMenuError(
+    BuildContext context,
+    Object error, {
+    bool creatingMenu = false,
+    String? menuName,
+    String? recipeName,
+  }) {
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    if (error is ConflictFailure) {
+      if (creatingMenu) {
+        return isVi
+            ? 'Tên thực đơn này đã tồn tại, hãy chọn tên khác.'
+            : 'A menu with this name already exists.';
+      }
+      if (recipeName != null && menuName != null) {
+        return isVi
+            ? '“$recipeName” đã có sẵn trong thực đơn “$menuName”.'
+            : '“$recipeName” is already in “$menuName”.';
+      }
+      return isVi
+          ? 'Món ăn này đã có sẵn trong thực đơn.'
+          : 'This recipe is already in the menu.';
+    }
+    if (error is Failure) return error.localizedMessage(context.l10n);
+    return isVi
+        ? 'Không thể lưu vào thực đơn lúc này. Vui lòng thử lại.'
+        : 'Could not save to menu right now. Please try again.';
   }
 }
 
