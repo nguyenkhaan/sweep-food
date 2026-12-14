@@ -31,6 +31,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '10m',
+  teardownTimeout: '10m',
   scenarios: { shopping: { ...pickProfile(PROFILES, 's5_shopping'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['read', 'write']), ...endpointMetrics(ENDPOINTS.shopping) },
   summaryTrendStats: SUMMARY_TREND_STATS,

@@ -33,6 +33,7 @@ const PROFILES = {
 
 export const options = {
   setupTimeout: '10m',
+  teardownTimeout: '10m',
   scenarios: { browse: { ...pickProfile(PROFILES, 's3_recipes'), exec: 'run' } },
   thresholds: { ...thresholdsFor(['read', 'write']), ...endpointMetrics(ENDPOINTS.browse) },
   summaryTrendStats: SUMMARY_TREND_STATS,

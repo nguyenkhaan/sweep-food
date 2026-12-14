@@ -115,6 +115,7 @@ const ALL_ENDPOINTS = Object.values(ENDPOINTS)
 
 export const options = {
   setupTimeout: '15m',
+  teardownTimeout: '15m',
   scenarios: buildScenarios(),
   thresholds: { ...thresholdsFor(['read', 'write', 'heavy']), ...endpointMetrics(ALL_ENDPOINTS) },
   summaryTrendStats: SUMMARY_TREND_STATS,

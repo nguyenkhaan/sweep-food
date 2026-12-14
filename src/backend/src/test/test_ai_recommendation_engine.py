@@ -409,6 +409,28 @@ def test_merge_pantry_items_combines_batches_of_one_ingredient() -> None:
     assert merged[0]["is_staple"] is False
 
 
+@pytest.mark.parametrize(
+    ("quantities", "expected"),
+    [
+        ([None, None], None),
+        ([None, None, None], None),
+        ([None, 100], 100),
+        ([100, None], 100),
+        ([None, 100, 200], 300),
+    ],
+)
+def test_merge_pantry_items_preserves_unknown_quantity(
+    quantities: list[float | None], expected: float | None,
+) -> None:
+    merged = merge_pantry_items(
+        {"name": "Trứng", **({"quantity_g": quantity} if quantity is not None else {})}
+        for quantity in quantities
+    )
+
+    assert len(merged) == 1
+    assert merged[0]["quantity_g"] == expected
+
+
 def test_pantry_index_counts_split_stock_in_full() -> None:
     """Two entries of one ingredient add up instead of keeping the larger one."""
     by_name, _, urgent = _pantry_index(

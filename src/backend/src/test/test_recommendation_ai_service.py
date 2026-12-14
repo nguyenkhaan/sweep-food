@@ -474,6 +474,37 @@ async def test_batches_of_one_ingredient_reach_the_engine_as_one_item() -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("saved_grams", [None, 300])
+async def test_duplicate_items_without_grams_preserve_unknown_or_saved_quantity(
+    saved_grams: float | None,
+) -> None:
+    session = _Session(
+        recipes=[],
+        inventory_expiries=(
+            [_batch_row(saved_grams, timedelta(hours=10))]
+            if saved_grams is not None else []
+        ),
+    )
+    fake_engine = _FakeEngine(_empty_result())
+    service = RecommendationAIService(
+        cast(AsyncSession, session),
+        cast(RecommendationEngine, fake_engine),
+        clock=lambda: NOW,
+    )
+
+    response = await service.recommend(
+        USER_ID,
+        RecommendationRequestDTO(
+            items=[{"name": "Đùi gà"}, {"name": "đùi gà", "quantity_g": None}],
+        ),
+    )
+
+    assert len(response.request.items) == 1
+    assert response.request.items[0].quantity_g == saved_grams
+    assert fake_engine.requests[0].items[0].quantity_g == saved_grams
+
+
+@pytest.mark.anyio
 async def test_rescued_details_split_the_recipe_need_first_expired_first() -> None:
     """Rescued grams are the part of the need drawn from batches expiring soon."""
     session = _Session(
