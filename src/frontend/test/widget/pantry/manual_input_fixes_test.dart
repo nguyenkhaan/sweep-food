@@ -15,6 +15,7 @@ import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/add_ingredient_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/pantry_group_card.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
@@ -156,11 +157,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('4 kg · 2 lô'), findsOneWidget);
-      await tester.tap(find.textContaining('4 kg · 2 lô'));
+      final groupCard = find.byType(PantryGroupCard);
+      expect(
+        find.descendant(of: groupCard, matching: find.text('2 lô')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: groupCard, matching: find.textContaining('4 kg')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: groupCard, matching: find.textContaining('Ngăn mát')),
+        findsNothing,
+      );
+      await tester.tap(find.text('2 lô'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('pantry-row-lot-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('pantry-row-lot-2')), findsOneWidget);
+      expect(find.textContaining('1 kg'), findsOneWidget);
+      expect(find.textContaining('3000 g'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -5,7 +5,6 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
-import 'package:sweepfood/features/pantry/domain/entities/pantry_group_format.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
 
@@ -61,9 +60,6 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
           null,
           (best, day) => best == null || day < best ? day : best,
         );
-    final locations = sortedLots
-        .map((item) => item.storageTier.shortLabel(l10n))
-        .toSet();
     final catColors = sweep.categoryForLabel(
       first.category,
       fallbackName: first.name,
@@ -71,11 +67,7 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
     final level = Expiry.levelFromDays(earliest);
     final expColors = sweep.expiry(level);
 
-    final metaText = [
-      formatGroupedQuantities(sortedLots, l10n),
-      '${sortedLots.length} ${l10n.pantryLots}',
-      locations.join(' / '),
-    ].join(' · ');
+    final metaText = '${sortedLots.length} ${l10n.pantryLots}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.xs),

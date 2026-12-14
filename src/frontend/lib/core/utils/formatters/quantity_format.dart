@@ -14,3 +14,14 @@ String formatQuantity(num value, MeasurementUnit unit, {int decimals = 1}) {
 String formatSavedMass(double kg) => kg < 1
     ? formatQuantity(kg * 1000, MeasurementUnit.gram)
     : formatQuantity(kg, MeasurementUnit.kilogram, decimals: 3);
+
+/// Formats a numeric quantity for editable text fields without a trailing `.0`
+/// (e.g. `300.0` → `"300"`, `1.5` → `"1.5"`, `0` → `""`).
+String formatQuantityInput(num value, {int decimals = 3}) {
+  if (value <= 0) return '';
+  if (value == value.roundToDouble()) return value.round().toString();
+  return value
+      .toStringAsFixed(decimals)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+}

@@ -11,6 +11,7 @@ import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/core/widgets/app_dialog.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/confidence_field.dart';
@@ -232,7 +233,7 @@ class LabelReviewScreen extends ConsumerWidget {
     LabelReviewController controller,
   ) async {
     final qtyController = TextEditingController(
-      text: draft.quantity == 0 ? '' : draft.quantity.toString(),
+      text: formatQuantityInput(draft.quantity),
     );
     var selectedUnit = draft.unit;
     final l10n = context.l10n;
