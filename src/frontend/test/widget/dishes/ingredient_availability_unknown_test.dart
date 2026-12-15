@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
 import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checklist.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 void main() {
   testWidgets('unknown required quantity is not shown as zero or sufficient', (tester) async {
@@ -113,4 +116,95 @@ void main() {
         lessThan(tester.getCenter(find.text('Nước mắm')).dy));
     expect(find.text('Chưa có'), findsOneWidget); // Herb is still required; sauce is not.
   });
+
+  testWidgets(
+    'shows clear different-unit pantry note when unknown item exists in pantry in another unit',
+    (tester) async {
+      final availability = RecipeAvailability.fromJson({
+        'recipe_id': 'recipe',
+        'servings': 3,
+        'items': [
+          {
+            'recipe_ingredient_id': 'cauli-white',
+            'ingredient_name': 'Súp lơ trắng',
+            'required_quantity': 75,
+            'unit': 'GRAM',
+            'available_quantity': null,
+            'missing_quantity': null,
+            'state': 'unknown',
+            'is_optional': false,
+          },
+          {
+            'recipe_ingredient_id': 'cauli-green',
+            'ingredient_name': 'Súp lơ xanh',
+            'required_quantity': 75,
+            'unit': 'GRAM',
+            'available_quantity': null,
+            'missing_quantity': null,
+            'state': 'unknown',
+            'is_optional': false,
+          },
+        ],
+      });
+      final pantry = [
+        PantryItem(
+          id: 'p1',
+          name: 'Súp lơ trắng',
+          category: 'Rau',
+          quantity: 1,
+          unit: MeasurementUnit.piece,
+          storageTier: StorageTier.fridge,
+          addedAt: DateTime(2026, 12, 15),
+          source: PantrySource.manual,
+          status: PantryItemStatus.active,
+        ),
+        PantryItem(
+          id: 'p2',
+          name: 'Súp lơ xanh',
+          category: 'Rau',
+          quantity: 1,
+          unit: MeasurementUnit.piece,
+          storageTier: StorageTier.fridge,
+          addedAt: DateTime(2026, 12, 15),
+          source: PantrySource.manual,
+          status: PantryItemStatus.active,
+        ),
+        PantryItem(
+          id: 'p3',
+          name: 'Súp lơ xanh',
+          category: 'Rau',
+          quantity: 1,
+          unit: MeasurementUnit.piece,
+          storageTier: StorageTier.fridge,
+          addedAt: DateTime(2026, 12, 15),
+          source: PantrySource.manual,
+          status: PantryItemStatus.active,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: IngredientChecklist(
+                ingredients: const [],
+                availability: availability,
+                pantryItems: pantry,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Có 1 cái (khác đơn vị)'), findsOneWidget);
+      expect(find.text('Có 2 cái (khác đơn vị)'), findsOneWidget);
+      expect(find.textContaining('khác đơn vị đo'), findsOneWidget);
+      expect(find.text('Chưa xác định'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
