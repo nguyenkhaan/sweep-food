@@ -231,10 +231,69 @@ def test_ground_pork_uses_its_compartment_and_calendar_months() -> None:
     }}
     start = datetime(2027, 11, 30, 17, tzinfo=UTC)
     assert unchecked_expiry({}, protocols, StorageMode.REFRIGERATED, start) == start + timedelta(days=1)
-    assert unchecked_expiry({}, protocols, StorageMode.FROZEN, start) == start.replace(year=2028, month=2, day=29)
+    assert unchecked_expiry({}, protocols, StorageMode.FROZEN, start) == start + timedelta(days=15)
     assert unchecked_expiry({}, protocols, StorageMode.ROOM_TEMPERATURE, start) == start
     plain = {"household_storage": {"REFRIGERATED": "12–24 giờ"}}
     assert unchecked_expiry({}, plain, StorageMode.REFRIGERATED, start) == start + timedelta(hours=12)
+
+
+@pytest.mark.parametrize(
+    ("interval", "days"),
+    [
+        ("P30D", 30),
+        ("P31D", 15),
+        ("P4W", 28),
+        ("P5W", 15),
+        ("P2M", 15),
+        ("P1Y", 15),
+    ],
+)
+def test_long_reference_fallback_respects_interval_threshold(interval: str, days: int) -> None:
+    protocols = {"household_storage": {"remind_FROZEN": interval}}
+    assert unchecked_expiry({}, protocols, StorageMode.FROZEN, NOW) == NOW + timedelta(days=days)
+
+
+def test_single_month_reference_keeps_calendar_duration() -> None:
+    start = datetime(2028, 1, 31, 9, tzinfo=UTC)
+    protocols = {"household_storage": {"remind_FROZEN": "P1M"}}
+    assert unchecked_expiry({}, protocols, StorageMode.FROZEN, start) == start.replace(month=2, day=29)
+
+
+def test_long_frozen_reference_scales_fallback_and_accounts_for_elapsed_time() -> None:
+    from dataclasses import replace
+
+    kb = _knowledge_base()
+    archetype = replace(
+        kb.archetypes["LEAFY_VEG"],
+        preservation_protocols={"household_storage": {"remind_FROZEN": "P1Y"}},
+    )
+    kb = replace(kb, archetypes={archetype.archetype_id: archetype})
+    engine = FreshCheckEngine()
+    fresh = engine.assess(kb, _request(storage_mode=StorageMode.FROZEN, answers={"appearance": "fresh"}))
+    assert fresh.remaining_hours_min == fresh.remaining_hours_max == 15 * 24
+
+    acceptable = engine.assess(kb, _request(storage_mode=StorageMode.FROZEN, answers={"appearance": "acceptable"}))
+    assert acceptable.remaining_hours_min == acceptable.remaining_hours_max == 12 * 24
+
+    elapsed = engine.assess(kb, _request(
+        storage_mode=StorageMode.FROZEN,
+        purchased_at=NOW - timedelta(days=5),
+        answers={"appearance": "acceptable"},
+    ))
+    assert elapsed.remaining_hours_min == elapsed.remaining_hours_max == 8 * 24
+
+    expired = engine.assess(kb, _request(
+        storage_mode=StorageMode.FROZEN,
+        purchased_at=NOW - timedelta(days=15),
+        answers={"appearance": "fresh"},
+    ))
+    assert expired.blocked
+    assert expired.reason_code == "elapsed"
+
+
+def test_long_base_shelf_life_uses_same_fallback() -> None:
+    base = {"freezer_-18c": {"value": 31 * 24, "claim": "C-1"}}
+    assert unchecked_expiry(base, {}, StorageMode.FROZEN, NOW) == NOW + timedelta(days=15)
 
 
 def test_hard_stop_wins_over_missing_axis_and_printed_expiry() -> None:
@@ -293,8 +352,8 @@ def test_frozen_mode_honors_freezer_guide_and_prep_note_without_48h_cap() -> Non
     )
     assert not acceptable.blocked
     assert acceptable.tier == "tier_2_acceptable"
-    assert acceptable.remaining_days_max is not None
-    assert acceptable.remaining_days_max >= 45
+    assert acceptable.remaining_days_max == 12
+    assert acceptable.remaining_days_min == 12
     assert prep_note in acceptable.storage_tips_vi
 
     warning = FreshCheckEngine().assess(

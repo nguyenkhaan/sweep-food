@@ -12,8 +12,9 @@ from zoneinfo import ZoneInfo
 
 from src.model.enum_model import StorageMode
 
-RULE_VERSION = "freshcheck-infer-v1.4"
+RULE_VERSION = "freshcheck-infer-v1.5"
 _LOWER_BOUND_FACTOR = 0.6
+_LONG_REFERENCE_FALLBACK_HOURS = 15.0 * 24
 _TIER_MAX_HOURS = {
     "tier_2_acceptable": 48.0,
     "tier_3_warning": 24.0,
@@ -410,6 +411,14 @@ def _storage_basis(
         if match is not None:
             n = int(match[1])
             unit = _TIME_UNITS.get(match[2], match[2])
+            if (
+                (unit == "H" and n > 30 * 24)
+                or (unit == "D" and n > 30)
+                or (unit == "W" and n * 7 > 30)
+                or (unit == "M" and n > 1)
+                or unit == "Y"
+            ):
+                return _LONG_REFERENCE_FALLBACK_HOURS, 1.0, None, note
             if unit in ("M", "Y"):
                 start = start.astimezone(_GUIDE_TIMEZONE)
                 year, month = divmod(start.year * 12 + start.month - 1 + n * (12 if unit == "Y" else 1), 12)
@@ -417,6 +426,8 @@ def _storage_basis(
                 return (end - start).total_seconds() / 3600, 1.0, None, note
             return float(n * {"H": 1, "D": 24, "W": 168}[unit]), 1.0, None, note
     hours, claim = _shelf_life_value(base_hours.get(_STORAGE_KEYS[mode]))
+    if hours is not None and hours > 30 * 24:
+        return _LONG_REFERENCE_FALLBACK_HOURS, 1.0, claim, None
     return (
         (hours, _LOWER_BOUND_FACTOR, claim, None)
         if hours is not None

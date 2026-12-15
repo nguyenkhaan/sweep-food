@@ -26,6 +26,13 @@ class StorageReference extends StatelessWidget {
     if (match == null) return null;
     final n = int.parse(match[1]!);
     final unit = match[2];
+    // Long storage references use an earlier check reminder, not an expiry.
+    if ((unit == 'D' && n > 30) ||
+        (unit == 'W' && n * 7 > 30) ||
+        (unit == 'M' && n > 1) ||
+        unit == 'Y') {
+      return DateTime(start.year, start.month, start.day + 15, start.hour, start.minute);
+    }
     if (unit == 'D' || unit == 'W') {
       return DateTime(
         start.year,
