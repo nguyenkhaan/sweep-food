@@ -288,4 +288,30 @@ void main() {
       expect(item.quantity, 0.0);
     });
   });
+
+  group('expiry normalization', () {
+    test(
+      'draftToBody normalizes date-only expiryDate to local end-of-day while preserving explicit time',
+      () {
+        final dateOnly = DateTime(2026, 12, 15);
+        final explicit = DateTime(2026, 12, 15, 18, 30);
+
+        final dateOnlyBody = PantryRemoteDataSource.draftToBody(
+          PantryItemDraft(name: 'Rau cải', quantity: 100, expiryDate: dateOnly),
+        );
+        final explicitBody = PantryRemoteDataSource.draftToBody(
+          PantryItemDraft(name: 'Rau cải', quantity: 100, expiryDate: explicit),
+        );
+
+        expect(
+          dateOnlyBody['expires_at'],
+          DateTime(2026, 12, 15, 23, 59, 59).toUtc().toIso8601String(),
+        );
+        expect(
+          explicitBody['expires_at'],
+          explicit.toUtc().toIso8601String(),
+        );
+      },
+    );
+  });
 }

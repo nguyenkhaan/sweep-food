@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
 import 'package:sweepfood/features/pantry/data/models/freshness_dto.dart';
 import 'package:sweepfood/features/pantry/domain/entities/freshness_estimate.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/freshness_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/expiry_freshness_row.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 const _questions = FreshnessQuestionsResponseDto(
@@ -120,5 +122,42 @@ void main() {
 
     expect(find.text('03/09/2026'), findsOneWidget);
     expect(find.text('Nhập hạn'), findsNothing);
+  });
+
+  testWidgets('picking today as expiry sets end-of-day 23:59:59 so item stays usable today', (
+    tester,
+  ) async {
+    (DateTime?, FreshnessEstimate?)? changed;
+    await _pump(
+      tester,
+      masterIngredientId: 'ing-1',
+      onChanged: (d, f) => changed = (d, f),
+    );
+
+    await tester.tap(find.text('Nhập hạn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final expected = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    expect(changed?.$1, expected);
+    expect(changed?.$2, isNull);
+
+    final item = PantryItem(
+      id: 'today-1',
+      name: 'Rau cải',
+      category: 'Rau',
+      quantity: 200,
+      unit: MeasurementUnit.gram,
+      storageTier: StorageTier.fridge,
+      addedAt: now,
+      expiryDate: changed!.$1,
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+    );
+    expect(item.pastDeadline, isFalse);
+    expect(item.usable, isTrue);
+    expect(item.daysUntilExpiry, 0);
   });
 }

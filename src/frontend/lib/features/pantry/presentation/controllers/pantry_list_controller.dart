@@ -116,6 +116,43 @@ class PantryListController extends _$PantryListController {
     }, (_) => ref.invalidate(pantrySummaryProvider));
   }
 
+  Future<({int deletedCount, int failedCount})> deleteMany(
+    Iterable<String> ids,
+  ) async {
+    final uniqueIds = ids.toSet().toList(growable: false);
+    if (uniqueIds.isEmpty) return (deletedCount: 0, failedCount: 0);
+
+    final succeededIds = <String>{};
+    var failedCount = 0;
+
+    const chunkSize = 4;
+    for (var i = 0; i < uniqueIds.length; i += chunkSize) {
+      final end = (i + chunkSize).clamp(0, uniqueIds.length);
+      final chunk = uniqueIds.sublist(i, end);
+      final results = await Future.wait(
+        chunk.map((id) async {
+          final res = await _repo.delete(id);
+          return (id: id, ok: res.fold((_) => false, (_) => true));
+        }),
+      );
+      for (final r in results) {
+        if (r.ok) {
+          succeededIds.add(r.id);
+        } else {
+          failedCount++;
+        }
+      }
+    }
+
+    if (succeededIds.isNotEmpty) {
+      state = AsyncData(
+        _current.where((i) => !succeededIds.contains(i.id)).toList(),
+      );
+      ref.invalidate(pantrySummaryProvider);
+    }
+    return (deletedCount: succeededIds.length, failedCount: failedCount);
+  }
+
   Future<void> discard(String id) async {
     final result = await _repo.discard(id);
     result.fold((failure) => throw failure, (_) {

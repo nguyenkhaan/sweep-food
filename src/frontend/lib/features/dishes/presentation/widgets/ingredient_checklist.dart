@@ -1,13 +1,15 @@
-import 'package:sweepfood/core/utils/formatters/ingredient_name.dart';
 import 'package:flutter/material.dart';
 import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
-import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
-import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
+import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/formatters/ingredient_name.dart';
+import 'package:sweepfood/core/utils/formatters/quantity_format.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish_ingredient.dart';
 import 'package:sweepfood/features/dishes/domain/entities/recipe_availability.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_group_format.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
@@ -18,6 +20,7 @@ class IngredientChecklist extends StatefulWidget {
     required this.ingredients,
     this.seasonings = const [],
     this.availability,
+    this.pantryItems = const [],
     this.vegetarianConflict = false,
     this.adaptations = const [],
     super.key,
@@ -26,6 +29,7 @@ class IngredientChecklist extends StatefulWidget {
   final List<DishIngredient> ingredients;
   final List<DishIngredient> seasonings;
   final RecipeAvailability? availability;
+  final List<PantryItem> pantryItems;
   final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
 
@@ -58,7 +62,9 @@ class _IngredientChecklistState extends State<IngredientChecklist> {
     final spices = <(String, String?, String?, _Stock?)>[];
     final mainRows = <Widget>[];
     final l10n = context.l10n;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
     var total = 0;
+    var hasAnyUnitMismatch = false;
     if (items != null) {
       final counts = {
         for (final row in ingredients.followedBy(seasonings))
@@ -69,13 +75,30 @@ class _IngredientChecklistState extends State<IngredientChecklist> {
       };
       String? cookingAmount(RecipeAvailabilityItem item) =>
           counts[item.id] ?? _amount(item.requiredQuantity, item.unit);
+      (String, bool) stockDetailFor(RecipeAvailabilityItem item, _Stock stock) {
+        if (stock == _Stock.unknown) {
+          final lots = _matchingPantryLots(item, widget.pantryItems);
+          if (lots.isNotEmpty) {
+            hasAnyUnitMismatch = true;
+            final onHand = formatGroupedQuantities(lots, l10n);
+            return (
+              isVi
+                  ? 'Có $onHand (khác đơn vị)'
+                  : 'Have $onHand (different unit)',
+              true,
+            );
+          }
+        }
+        return (_stockDetail(context, item, stock), false);
+      }
+
       for (final item in items) {
         if (!item.isChecklistMain) {
           final stock = item.isOptional ? null : _stock(item);
           (item.isOptional ? spices : herbs).add((
             item.name,
             cookingAmount(item),
-            stock == null ? null : _stockDetail(context, item, stock),
+            stock == null ? null : stockDetailFor(item, stock).$1,
             stock,
           ));
         } else {
@@ -86,12 +109,14 @@ class _IngredientChecklistState extends State<IngredientChecklist> {
       for (final stock in _Stock.values) {
         for (final item in groups[stock.index]) {
           final prepKey = item.id.isNotEmpty ? item.id : item.name;
+          final (detail, hasDiffUnit) = stockDetailFor(item, stock);
           mainRows.add(
             _IngredientRow(
               name: item.name,
               amount: cookingAmount(item),
               stock: stock,
-              detail: _stockDetail(context, item, stock),
+              detail: detail,
+              hasDifferentUnitStock: hasDiffUnit,
               adaptationBadge: _adaptationBadgeFor(item.name, adaptations, l10n),
               prepped: _prepped.contains(prepKey),
               onTogglePrep: () => _togglePrep(prepKey),
@@ -160,6 +185,43 @@ class _IngredientChecklistState extends State<IngredientChecklist> {
               color: context.sweep.hairline.withValues(alpha: 0.45),
             ),
           row,
+        ],
+        if (hasAnyUnitMismatch) ...[
+          Gap.gapSm,
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Gap.sm,
+              vertical: Gap.xs + 2,
+            ),
+            decoration: BoxDecoration(
+              color: context.colors.primaryContainer.withValues(alpha: 0.45),
+              borderRadius: Radii.brMd,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    AppIcons.info,
+                    size: 16,
+                    color: context.colors.primary,
+                  ),
+                ),
+                const SizedBox(width: Gap.xs),
+                Expanded(
+                  child: Text(
+                    isVi
+                        ? 'Một số nguyên liệu đã có trong tủ nhưng khác đơn vị đo, nên không thêm vào giỏ mua sắm. Bạn tự ước lượng khi nấu nhé.'
+                        : 'Some ingredients are already in your pantry in a different unit, so they are not added to the shopping list. Please estimate when cooking.',
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.colors.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
         if (herbs.isNotEmpty || spices.isNotEmpty) ...[
           Gap.gapXs,
@@ -238,6 +300,31 @@ class _IngredientChecklistState extends State<IngredientChecklist> {
   }
 }
 
+List<PantryItem> _matchingPantryLots(
+  RecipeAvailabilityItem item,
+  List<PantryItem> pantryItems,
+) {
+  if (pantryItems.isEmpty ||
+      item.requiredQuantity == null ||
+      !item.requiredQuantity!.isFinite ||
+      item.requiredQuantity! <= 0) {
+    return const [];
+  }
+  final itemName = item.name.trim().toLowerCase();
+  final shortItemName = formatIngredientName(item.name).trim().toLowerCase();
+  return pantryItems.where((p) {
+    if (p.status != PantryItemStatus.active ||
+        p.source == PantrySource.cooked ||
+        !p.usable ||
+        p.quantity <= 0) {
+      return false;
+    }
+    final pName = p.name.trim().toLowerCase();
+    final shortPName = formatIngredientName(p.name).trim().toLowerCase();
+    return pName == itemName || shortPName == shortItemName;
+  }).toList();
+}
+
 enum _Stock { ready, partial, absent, unknown, unloaded }
 
 String _stockDetail(
@@ -309,6 +396,7 @@ class _IngredientRow extends StatelessWidget {
     this.amount,
     this.detail,
     this.stock = _Stock.unknown,
+    this.hasDifferentUnitStock = false,
     this.adaptationBadge,
     this.prepped = false,
     this.onTogglePrep,
@@ -318,6 +406,7 @@ class _IngredientRow extends StatelessWidget {
   final String? amount;
   final String? detail;
   final _Stock stock;
+  final bool hasDifferentUnitStock;
   final String? adaptationBadge;
   final bool prepped;
   final VoidCallback? onTogglePrep;
@@ -329,7 +418,10 @@ class _IngredientRow extends StatelessWidget {
       _Stock.ready => (AppIcons.checkCircle, sweep.successFg),
       _Stock.partial => (AppIcons.warning, sweep.soon.fg),
       _Stock.absent => (AppIcons.circle, context.colors.error),
-      _Stock.unknown => (AppIcons.info, sweep.textSecondary),
+      _Stock.unknown => (
+        AppIcons.info,
+        hasDifferentUnitStock ? context.colors.primary : sweep.textSecondary,
+      ),
       _Stock.unloaded => (AppIcons.circle, sweep.textTertiary),
     };
     return InkWell(

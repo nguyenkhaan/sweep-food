@@ -8,6 +8,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/core/widgets/app_dialog.dart';
 import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/app_search_field.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
@@ -41,6 +42,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   final Set<String> _selectedIds = {};
   bool _selectionMode = false;
   bool _showPromptInput = false;
+  bool _deleting = false;
   late final TextEditingController _promptController;
 
   @override
@@ -78,6 +80,74 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
       _selectionMode = false;
       _showPromptInput = false;
     });
+  }
+
+  Future<void> _deleteSelected(List<PantryItem> selectedItems) async {
+    if (_deleting || selectedItems.isEmpty) return;
+    _unfocus();
+    final l10n = context.l10n;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final count = selectedItems.length;
+    final previewNames = selectedItems.take(3).map((i) => i.name).join(', ');
+    final preview = count > 3
+        ? (isVi
+              ? '$previewNames và ${count - 3} mục khác'
+              : '$previewNames and ${count - 3} more')
+        : previewNames;
+
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: isVi ? 'Xóa $count nguyên liệu?' : 'Delete $count ingredients?',
+      message: isVi
+          ? 'Bạn có chắc muốn xóa $count nguyên liệu đã chọn ($preview) khỏi kho không? Hành động này không thể hoàn tác.'
+          : 'Are you sure you want to delete $count selected items ($preview) from your pantry? This cannot be undone.',
+      confirmLabel: l10n.commonDelete,
+      cancelLabel: l10n.commonCancel,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    try {
+      final result = await ref
+          .read(pantryListControllerProvider.notifier)
+          .deleteMany(selectedItems.map((i) => i.id));
+      if (!mounted) return;
+      if (result.failedCount == 0) {
+        _clearSelection();
+        AppHaptics.success();
+        AppSnack.show(
+          context,
+          isVi
+              ? 'Đã xóa ${result.deletedCount} nguyên liệu khỏi kho'
+              : 'Deleted ${result.deletedCount} ingredients from pantry',
+        );
+      } else if (result.deletedCount > 0) {
+        final liveIds =
+            (ref.read(pantryListControllerProvider).asData?.value ?? const [])
+                .map((i) => i.id)
+                .toSet();
+        setState(() {
+          _selectedIds.removeWhere((id) => !liveIds.contains(id));
+          if (_selectedIds.isEmpty) {
+            _selectionMode = false;
+            _showPromptInput = false;
+          }
+        });
+        AppSnack.show(
+          context,
+          isVi
+              ? 'Đã xóa ${result.deletedCount} mục, ${result.failedCount} mục lỗi'
+              : 'Deleted ${result.deletedCount} items, ${result.failedCount} failed',
+        );
+      } else {
+        AppSnack.show(context, l10n.pantryDeleteFailed);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _deleting = false);
+      }
+    }
   }
 
   Future<void> _showSortSheet(PantrySort currentSort) async {
@@ -278,6 +348,16 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
       if (nearCount > 0) '$nearCount ${l10n.homeSoon}',
     ].join(' · ');
 
+    final selectedItems = allItems
+        .where((i) => _selectedIds.contains(i.id))
+        .toList();
+    final cookableSelected = selectedItems
+        .where(
+          (i) =>
+              i.source != PantrySource.cooked &&
+              (i.daysUntilExpiry ?? 0) >= 0,
+        )
+        .toList();
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final showMultiBar = _selectedIds.isNotEmpty;
     final showAddFab = !showMultiBar && !keyboardOpen;
@@ -310,25 +390,24 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
       bottomNavigationBar: showMultiBar
           ? _MultiSelectBottomBar(
               selectedCount: _selectedIds.length,
+              deleting: _deleting,
               showPromptInput: _showPromptInput,
               promptController: _promptController,
               onTogglePrompt: () =>
                   setState(() => _showPromptInput = !_showPromptInput),
               onPromptChanged: () => setState(() {}),
               onClearSelection: _clearSelection,
-              onFindRecipes: () {
-                _unfocus();
-                final all =
-                    ref.read(pantryListControllerProvider).asData?.value ?? [];
-                final selectedItems = all
-                    .where((i) => _selectedIds.contains(i.id))
-                    .toList();
-                final prompt = _promptController.text.trim();
-                context.push(
-                  '${Routes.pantry}/${Routes.cookableRecipes}',
-                  extra: (items: selectedItems, prompt: prompt),
-                );
-              },
+              onDeleteSelected: () => _deleteSelected(selectedItems),
+              onFindRecipes: cookableSelected.isEmpty
+                  ? null
+                  : () {
+                      _unfocus();
+                      final prompt = _promptController.text.trim();
+                      context.push(
+                        '${Routes.pantry}/${Routes.cookableRecipes}',
+                        extra: (items: cookableSelected, prompt: prompt),
+                      );
+                    },
             )
           : null,
       body: Column(
@@ -342,7 +421,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                 AppHeaderIconButton(
                   icon: AppIcons.check,
                   selected: _selectionMode || _selectedIds.isNotEmpty,
-                  tooltip: isVi ? 'Chọn nấu' : 'Select to cook',
+                  tooltip: isVi ? 'Chọn nhiều' : 'Select multiple',
                   onTap: () {
                     _unfocus();
                     setState(() {
@@ -441,8 +520,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                     Expanded(
                       child: Text(
                         isVi
-                            ? 'Chạm nguyên liệu để chọn nấu'
-                            : 'Tap ingredients to cook with',
+                            ? 'Chạm nguyên liệu để chọn nấu hoặc xóa'
+                            : 'Tap ingredients to cook with or delete',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodySmall?.copyWith(
@@ -505,26 +584,31 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
 class _MultiSelectBottomBar extends StatelessWidget {
   const _MultiSelectBottomBar({
     required this.selectedCount,
+    required this.deleting,
     required this.showPromptInput,
     required this.promptController,
     required this.onTogglePrompt,
     required this.onPromptChanged,
     required this.onClearSelection,
+    required this.onDeleteSelected,
     required this.onFindRecipes,
   });
 
   final int selectedCount;
+  final bool deleting;
   final bool showPromptInput;
   final TextEditingController promptController;
   final VoidCallback onTogglePrompt;
   final VoidCallback onPromptChanged;
   final VoidCallback onClearSelection;
-  final VoidCallback onFindRecipes;
+  final VoidCallback onDeleteSelected;
+  final VoidCallback? onFindRecipes;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
     final sweep = context.sweep;
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final hasPrompt = showPromptInput || promptController.text.isNotEmpty;
 
     return DecoratedBox(
@@ -597,7 +681,7 @@ class _MultiSelectBottomBar extends StatelessWidget {
                               horizontal: Gap.xs,
                             ),
                           ),
-                          onPressed: onClearSelection,
+                          onPressed: deleting ? null : onClearSelection,
                           child: const Text('Bỏ chọn'),
                         ),
                       ],
@@ -618,7 +702,7 @@ class _MultiSelectBottomBar extends StatelessWidget {
                           ? cs.primaryContainer.withValues(alpha: 0.4)
                           : null,
                     ),
-                    onPressed: onTogglePrompt,
+                    onPressed: deleting ? null : onTogglePrompt,
                     icon: Icon(
                       AppIcons.suggestions,
                       size: 16,
@@ -635,16 +719,65 @@ class _MultiSelectBottomBar extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: Gap.xs),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(kMinTapTarget),
-                  backgroundColor: sweep.ctaWarm,
-                  foregroundColor: sweep.onCtaWarm,
-                  shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
-                ),
-                onPressed: onFindRecipes,
-                icon: const Icon(AppIcons.cook, size: 18),
-                label: const Text('Xem công thức'),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: cs.error,
+                        side: BorderSide(
+                          color: cs.error.withValues(alpha: 0.4),
+                        ),
+                        minimumSize: const Size(0, kMinTapTarget),
+                        padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: Radii.brMd,
+                        ),
+                      ),
+                      onPressed: deleting ? null : onDeleteSelected,
+                      icon: deleting
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: cs.error,
+                              ),
+                            )
+                          : const Icon(AppIcons.trash, size: 17),
+                      label: Text(
+                        isVi ? 'Xóa ($selectedCount)' : 'Delete ($selectedCount)',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Gap.sm),
+                  Expanded(
+                    flex: 6,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, kMinTapTarget),
+                        padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                        backgroundColor: sweep.ctaWarm,
+                        foregroundColor: sweep.onCtaWarm,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: Radii.brMd,
+                        ),
+                      ),
+                      onPressed: deleting ? null : onFindRecipes,
+                      icon: const Icon(AppIcons.cook, size: 18),
+                      label: const Text(
+                        'Xem công thức',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -953,13 +1086,8 @@ class _PantryList extends ConsumerWidget {
           item: item,
           selected: isSelected,
           selectionMode: selectionMode,
-          onSelectedChanged:
-              item.source == PantrySource.cooked
-              ? null
-              : (_) => onToggleSelect(item.id),
-          onTap:
-              multiSelectActive &&
-                  item.source != PantrySource.cooked
+          onSelectedChanged: (_) => onToggleSelect(item.id),
+          onTap: multiSelectActive
               ? () => onToggleSelect(item.id)
               : () {
                   onBeforeNavigate();

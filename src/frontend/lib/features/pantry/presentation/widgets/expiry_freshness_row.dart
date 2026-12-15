@@ -176,7 +176,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 10),
     );
-    if (picked != null) onChanged(picked, null);
+    if (picked != null) onChanged(picked.endOfDay, null);
   }
 
   Future<void> _openFreshCheck(BuildContext context) async {

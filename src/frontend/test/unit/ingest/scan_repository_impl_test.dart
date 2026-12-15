@@ -73,6 +73,7 @@ void main() {
       expect(job.items.single.unit, MeasurementUnit.liter);
       expect(job.items.single.priceVnd, isNull);
       expect(job.items.single.ingredientId, 'ing-9');
+      expect(job.items.single.expiryDate, DateTime(2026, 9, 5, 23, 59, 59));
       expect(job.items.single.isExpiryWarn, isTrue); // confidence < 0.8
     },
   );

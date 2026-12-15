@@ -1,6 +1,5 @@
 """Merge and rank recognized ingredients for photo extraction."""
 
-import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
@@ -33,22 +32,15 @@ def build_photo_line_items(
     master_info: Mapping[str, tuple[UUID, str | None]],
     has_opaque_containers: bool,
 ) -> PhotoLineItemsResult:
-    """Match, merge, rank and cap recognized ingredients."""
-    merged: dict[UUID | str, IngredientPhotoLineItem] = {}
+    """Keep catalog-supported ingredients, then merge, rank and cap them."""
+    merged: dict[UUID, IngredientPhotoLineItem] = {}
     for item in items:
-        master_id, category = (
-            master_info.get(item.code, (None, None))
-            if item.code is not None
-            else (None, None)
-        )
-        key = (
-            master_id
-            if master_id is not None
-            else unicodedata.normalize("NFC", item.name).casefold().strip()
-        )
-        previous = merged.get(key)
+        if item.code is None or item.code not in master_info:
+            continue
+        master_id, category = master_info[item.code]
+        previous = merged.get(master_id)
         if previous is None:
-            merged[key] = IngredientPhotoLineItem(
+            merged[master_id] = IngredientPhotoLineItem(
                 name=item.name,
                 raw_name=item.raw_name,
                 master_ingredient_id=master_id,
@@ -69,7 +61,7 @@ def build_photo_line_items(
         confidence = max(
             (previous.confidence, item.confidence), key=CONFIDENCE_RANK.__getitem__
         )
-        merged[key] = previous.model_copy(
+        merged[master_id] = previous.model_copy(
             update={
                 "quantity": quantity,
                 "confidence": confidence,
@@ -86,8 +78,6 @@ def build_photo_line_items(
         warnings.append("ITEMS_IN_OPAQUE_CONTAINERS")
     if any(item.confidence is PhotoConfidence.LOW for item in lines):
         warnings.append("LOW_CONFIDENCE_ITEMS")
-    if any(item.master_ingredient_id is None for item in lines):
-        warnings.append("UNMATCHED_ITEMS")
     if truncated:
         warnings.append("ITEMS_TRUNCATED")
     status = (
