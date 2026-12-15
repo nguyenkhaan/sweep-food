@@ -49,9 +49,33 @@ class _State extends ConsumerState<CustomUsageSheet> {
   bool _busy = false;
   bool _failed = false;
 
+  String _quantityLabel(ProposedDeduction d, double value) {
+    final quarters = value * 4;
+    if (d.quarterSteps == null || quarters != quarters.roundToDouble()) {
+      return formatQuantity(value, d.unit, decimals: 3);
+    }
+    final whole = quarters ~/ 4;
+    final fraction = const ['', '¼', '½', '¾'][quarters.toInt() % 4];
+    final number = whole == 0 && fraction.isNotEmpty
+        ? fraction
+        : '$whole$fraction';
+    return '$number ${d.unit.label}';
+  }
+
   Future<void> _edit(ProposedDeduction deduction, double current) async {
     final l10n = context.l10n;
     final form = GlobalKey<FormState>();
+    String display(double value) {
+      if (value == 0) return '0';
+      // Keep very small non-zero portions distinguishable from zero.
+      final number = value < 0.001
+          ? value.toStringAsPrecision(3)
+          : formatQuantityInput(value);
+      return number.replaceAll('.', ',');
+    }
+
+    final initial = display(current);
+    final maximum = display(deduction.quantity);
     var amount = current;
     final value = await showDialog<double>(
       context: context,
@@ -61,7 +85,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
           key: form,
           child: TextFormField(
             autofocus: true,
-            initialValue: current.toString(),
+            initialValue: initial,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               suffixText:
@@ -69,13 +93,16 @@ class _State extends ConsumerState<CustomUsageSheet> {
               errorMaxLines: 2,
             ),
             validator: (raw) {
-              final v = double.tryParse(
-                (raw ?? '').trim().replaceAll(',', '.'),
-              );
-              if (v == null || !v.isFinite || v < 0 || v > deduction.quantity) {
-                return l10n.usageRange;
+              final input = (raw ?? '').trim().replaceAll('.', ',');
+              // A rounded proposal can be slightly higher than the exact stock.
+              if (input == initial) {
+                amount = current;
+                return null;
               }
-              amount = v;
+              final v = double.tryParse(input.replaceAll(',', '.'));
+              if (v == null || !v.isFinite || v < 0) return l10n.usageRange;
+              amount = input == maximum ? deduction.quantity : v;
+              if (amount > deduction.quantity) return l10n.usageRange;
               return null;
             },
           ),
@@ -186,6 +213,7 @@ class _State extends ConsumerState<CustomUsageSheet> {
                       Builder(
                         builder: (context) {
                           final d = preview.proposedDeductions[idx];
+                          final steps = d.quarterSteps;
                           final item = byId[d.batchId];
                           final name = item?.name ?? context.l10n.catOther;
                           final key = '${d.recipeIngredientId}|${d.batchId}';
@@ -215,8 +243,8 @@ class _State extends ConsumerState<CustomUsageSheet> {
                                       ),
                                     ),
                                     Text(
-                                      '${formatQuantity(value, d.unit, decimals: 3)}'
-                                      ' / ${formatQuantity(d.quantity, d.unit, decimals: 3)}',
+                                      '${_quantityLabel(d, value)}'
+                                      ' / ${_quantityLabel(d, d.quantity)}',
                                       style: AppTypography.tabular(
                                         context.text.labelMedium?.copyWith(
                                           color: cs.primary,
@@ -251,11 +279,37 @@ class _State extends ConsumerState<CustomUsageSheet> {
                                           inactiveTrackColor: sweep.subtleFill,
                                           thumbColor: cs.primary,
                                           trackHeight: 5,
+                                          activeTickMarkColor: cs.onPrimary,
+                                          inactiveTickMarkColor: cs.primary,
                                         ),
                                         child: Slider(
-                                          value: value,
-                                          max: d.quantity == 0 ? 1 : d.quantity,
-                                          onChanged: _busy || _failed
+                                          value:
+                                              steps != null &&
+                                                  value == d.quantity
+                                              ? steps / 4
+                                              : value,
+                                          max: steps != null
+                                              ? steps / 4
+                                              : d.quantity == 0
+                                              ? 1
+                                              : d.quantity,
+                                          divisions: steps ?? 10,
+                                          label: steps != null
+                                              ? _quantityLabel(d, value)
+                                              : d.quantity > 0
+                                              ? '${(100 * value / d.quantity).round()}%'
+                                              : '0%',
+                                          semanticFormatterCallback:
+                                              steps == null
+                                              ? null
+                                              : (v) => _quantityLabel(
+                                                  d,
+                                                  v.clamp(0.0, d.quantity),
+                                                ),
+                                          onChanged:
+                                              _busy ||
+                                                  _failed ||
+                                                  d.quantity <= 0
                                               ? null
                                               : (v) => notifier.slide(d, v),
                                         ),

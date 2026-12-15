@@ -9,6 +9,7 @@ import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_
 import 'package:sweepfood/features/meal_plan/presentation/screens/meal_plan_screen.dart';
 import 'package:sweepfood/features/personalization/domain/entities/meal_plan_profile.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/reports/presentation/screens/reports_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -42,7 +43,65 @@ class _SkippedThursday extends PersonalizationController {
   );
 }
 
+class _RecordingMealPlan extends _MealPlan {
+  final removed = <String?>[];
+
+  @override
+  Future<void> clear(DateTime date, MealSlot slot, {String? itemId, Future<bool>? undo}) async {
+    if (undo != null && await undo) return;
+    removed.add(itemId);
+  }
+}
+
 void main() {
+  testWidgets('removing a dish requires confirmation and passes its item ID', (tester) async {
+    final controller = _RecordingMealPlan();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        mealPlanControllerProvider.overrideWith(() => controller),
+        mealClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 17)),
+        safetyActionsAllowedProvider.overrideWithValue(true),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        home: const MealPlanScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    for (final choice in ['Hủy', 'Hoàn tác', 'Xoá']) {
+      final options = find.byTooltip('Tùy chọn bữa ăn');
+      await tester.ensureVisible(options);
+      await tester.tap(options);
+      await tester.pumpAndSettle();
+      final remove = find.text('Xóa khỏi thực đơn');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa “Canh rau thứ năm” khỏi bữa này?'), findsOneWidget);
+      expect(controller.removed, isEmpty);
+      await tester.tap(find.text(choice == 'Hủy' ? choice : 'Xoá'));
+      await tester.pumpAndSettle();
+      if (choice == 'Hủy') continue;
+      expect(find.text('Canh rau thứ năm'), findsNothing);
+      expect(controller.removed, isEmpty);
+      if (choice == 'Hoàn tác') {
+        await tester.tap(find.text('Hoàn tác'));
+        await tester.pumpAndSettle();
+        expect(find.text('Canh rau thứ năm'), findsOneWidget);
+        continue;
+      }
+      await tester.pump(const Duration(seconds: 4));
+      expect(controller.removed, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(controller.removed, ['thursday-lunch']);
+  });
+
   testWidgets('a disabled day preserves the skipped row as history but not as a planned meal', (tester) async {
     final day = DateTime(2026, 12, 17);
     await tester.pumpWidget(ProviderScope(

@@ -3645,6 +3645,22 @@ class AppL10nVi extends AppL10n {
   String get mealStatusSkipped => 'Đã bỏ qua';
 
   @override
+  String get mealRemove => 'Xóa khỏi thực đơn';
+
+  @override
+  String mealRemoveConfirm(Object dish) {
+    return 'Xóa “$dish” khỏi bữa này?';
+  }
+
+  @override
+  String mealRemoved(Object dish) {
+    return 'Đã xóa «$dish» khỏi bữa này.';
+  }
+
+  @override
+  String get mealRemoveFailed => 'Chưa xóa được món. Vui lòng thử lại.';
+
+  @override
   String get mealSkip => 'Bỏ qua món này';
 
   @override

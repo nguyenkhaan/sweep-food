@@ -152,7 +152,10 @@ class MealPlanController extends _$MealPlanController {
     }
   }
 
-  Future<void> clear(DateTime date, MealSlot slot, {String? itemId}) async {
+  Future<void> clear(DateTime date, MealSlot slot, {
+    String? itemId,
+    Future<bool>? undo,
+  }) async {
     final owner = ref.read(sessionControllerProvider).asData?.value?.user.id;
     if (owner == null) throw StateError('Authentication required');
     final plan = state.asData?.value;
@@ -165,17 +168,26 @@ class MealPlanController extends _$MealPlanController {
         : plan.entries.where((entry) => entry.id == itemId).firstOrNull;
     if (entry == null) return;
 
-    final result = await ref
-        .read(mealPlanRepositoryProvider)
-        .removeEntry(weekStart: plan.weekStart, itemId: entry.id);
-    result.valueOrThrow;
-    if (!ref.mounted ||
-        ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
-      return;
-    }
-    if (ref.mounted) {
+    // Keep the original week and item while the user can still cancel.
+    final link = ref.keepAlive();
+    try {
+      if (undo != null && await undo) return;
+      if (!ref.mounted ||
+          ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+        return;
+      }
+      final result = await ref
+          .read(mealPlanRepositoryProvider)
+          .removeEntry(weekStart: plan.weekStart, itemId: entry.id);
+      result.valueOrThrow;
+      if (!ref.mounted ||
+          ref.read(sessionControllerProvider).asData?.value?.user.id != owner) {
+        return;
+      }
       ref.invalidate(shoppingListControllerProvider);
       ref.invalidate(mealPlanForWeekProvider(plan.weekStart));
+    } finally {
+      link.close();
     }
   }
 }

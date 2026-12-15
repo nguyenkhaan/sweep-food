@@ -6529,6 +6529,30 @@ abstract class AppL10n {
   /// **'Đã bỏ qua'**
   String get mealStatusSkipped;
 
+  /// No description provided for @mealRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa khỏi thực đơn'**
+  String get mealRemove;
+
+  /// No description provided for @mealRemoveConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa “{dish}” khỏi bữa này?'**
+  String mealRemoveConfirm(Object dish);
+
+  /// No description provided for @mealRemoved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xóa «{dish}» khỏi bữa này.'**
+  String mealRemoved(Object dish);
+
+  /// No description provided for @mealRemoveFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xóa được món. Vui lòng thử lại.'**
+  String get mealRemoveFailed;
+
   /// No description provided for @mealSkip.
   ///
   /// In vi, this message translates to:

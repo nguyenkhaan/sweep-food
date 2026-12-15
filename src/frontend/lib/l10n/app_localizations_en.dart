@@ -3690,6 +3690,22 @@ class AppL10nEn extends AppL10n {
   String get mealStatusSkipped => 'Skipped';
 
   @override
+  String get mealRemove => 'Remove from meal plan';
+
+  @override
+  String mealRemoveConfirm(Object dish) {
+    return 'Remove “$dish” from this meal?';
+  }
+
+  @override
+  String mealRemoved(Object dish) {
+    return 'Removed “$dish” from this meal.';
+  }
+
+  @override
+  String get mealRemoveFailed => 'Couldn’t remove the dish. Please try again.';
+
+  @override
   String get mealSkip => 'Skip this dish';
 
   @override

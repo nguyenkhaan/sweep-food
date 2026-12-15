@@ -115,6 +115,11 @@ void main() {
               as Map<String, dynamic>;
       expect(body['email'], 'nguyen.a@example.com');
       expect(body['phone'], '+84901234567');
+      await tester.enterText(find.byType(TextField), '01 23-456');
+      await tester.pump();
+      for (final digit in '012345'.split('')) {
+        expect(find.text(digit), findsOneWidget);
+      }
       expect(find.textContaining('nguyen.a@example.com'), findsOneWidget);
     },
   );

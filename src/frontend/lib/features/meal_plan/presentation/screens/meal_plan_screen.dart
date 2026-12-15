@@ -43,6 +43,7 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
+  final _pendingRemoval = <String>{};
   late int _selectedDayIndex;
 
   @override
@@ -69,7 +70,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       l10n.wdSun,
     ];
     final weekStart = ref.watch(mealPlanWeekStartProvider);
-    final async = ref.watch(mealPlanControllerProvider);
+    final async = ref.watch(mealPlanControllerProvider).whenData((plan) {
+      if (_pendingRemoval.isEmpty) return plan;
+      return plan.copyWith(entries: [
+        for (final entry in plan.entries)
+          if (!_pendingRemoval.contains(entry.id)) entry,
+      ]);
+    });
     final slotTimes = ref.watch(mealSlotTimesProvider);
     final currentPlan = async.asData?.value;
     final hasMeals =
@@ -319,7 +326,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         if (mealSlotHasPassed(entry.date, entry.slot, now: now)) return ListTile(title: Text(l10n.mealTimePassed));
         return SheetBody(
         title: entry.dishName ?? l10n.mealSlotChosen,
-        child: SingleChildScrollView(
+        child: Material(
+          type: MaterialType.transparency,
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,6 +375,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   title: Text(l10n.mealRestore),
                   onTap: () => Navigator.pop(sheetCtx, 'restore'),
                 ),
+              if (planned || entry.status == MealPlanItemStatus.skipped)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  textColor: Theme.of(sheetCtx).colorScheme.error,
+                  iconColor: Theme.of(sheetCtx).colorScheme.error,
+                  leading: const Icon(AppIcons.trash),
+                  title: Text(l10n.mealRemove),
+                  onTap: () => Navigator.pop(sheetCtx, 'remove'),
+                ),
               if (entry.status == MealPlanItemStatus.completed)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Gap.md),
@@ -376,6 +394,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 ),
             ],
           ),
+        ),
         ),
       );
       }),
@@ -400,7 +419,48 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
     try {
       final controller = ref.read(mealPlanControllerProvider.notifier);
-      if (action == 'replace') {
+      if (action == 'remove') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: Text(l10n.mealRemoveConfirm(entry.dishName ?? l10n.mealSlotChosen)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: Text(l10n.commonCancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(l10n.commonDelete, style: TextStyle(color: Theme.of(dialog).colorScheme.error)),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+        if (_locked(entry.date, entry.slot)) {
+          context.showSnack(l10n.mealTimePassed);
+          return;
+        }
+        final messenger = ScaffoldMessenger.of(context);
+        // Queue removals so each dish gets its own undo window.
+        final bar = messenger.showSnackBar(SnackBar(
+          content: Text(l10n.mealRemoved(entry.dishName ?? l10n.mealSlotChosen)),
+          duration: const Duration(seconds: 5),
+          persist: false,
+          action: SnackBarAction(label: l10n.commonUndo, onPressed: () {}),
+        ));
+        setState(() => _pendingRemoval.add(entry.id));
+        try {
+          await ref.read(mealPlanControllerProvider.notifier).clear(
+            entry.date,
+            entry.slot,
+            itemId: entry.id,
+            undo: bar.closed.then((reason) => reason == SnackBarClosedReason.action),
+          );
+        } finally {
+          if (mounted) setState(() => _pendingRemoval.remove(entry.id));
+        }
+      } else if (action == 'replace') {
         await _assign(context, ref, entry.date, entry.slot, itemId: entry.id);
       } else if (action == 'skip' || action == 'restore') {
         await controller.changeSchedule(
@@ -468,7 +528,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         }
       }
     } catch (_) {
-      if (mounted) context.showSnack(l10n.cookPreviewUnavailable);
+      if (mounted) context.showSnack(action == 'remove' ? l10n.mealRemoveFailed : l10n.cookPreviewUnavailable);
     }
   }
 

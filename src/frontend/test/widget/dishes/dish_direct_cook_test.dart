@@ -47,7 +47,7 @@ class _PartialCooking extends CookingController {
       ScaledPreviewIngredient(recipeIngredientId: 'egg', ingredientName: 'Trứng gà', quantity: 560, unit: MeasurementUnit.gram),
     ],
     proposedDeductions: [
-      ProposedDeduction(recipeIngredientId: 'egg', batchId: 'b3', quantity: 220, unit: MeasurementUnit.gram),
+      ProposedDeduction(recipeIngredientId: 'egg', batchId: 'b3', quantity: 11 / 30, unit: MeasurementUnit.gram),
     ],
     missingIngredients: [
       MissingIngredientPreview(recipeIngredientId: 'egg', ingredientName: 'Trứng gà', missingQuantity: 340, unit: MeasurementUnit.gram),
@@ -179,15 +179,63 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(CustomUsageSheet), findsOneWidget);
       expect(find.textContaining('Kho chưa đủ theo công thức.'), findsOneWidget);
-      expect(find.text('220 g / 220 g'), findsOneWidget);
+      expect(find.text('0,367 g / 0,367 g'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('0,367'), findsOneWidget);
+      await tester.tap(find.text('Lưu'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       final slider = find.byType(Slider);
+      expect(tester.widget<Slider>(slider).value, 11 / 30);
       await tester.tapAt(tester.getTopLeft(slider) + const Offset(1, 20));
       await tester.pump();
       expect(tester.widget<Slider>(slider).value, 0);
-      expect(find.text('0 g / 220 g'), findsOneWidget);
+      expect(tester.widget<Slider>(slider).divisions, 10);
+      expect(find.text('0 g / 0,367 g'), findsOneWidget);
       expect(find.textContaining('Không thể kiểm tra món này'), findsNothing);
     });
   }
+  testWidgets('counted ingredients use quarter units and an exact last stop', (tester) async {
+    const preview = CookingPreview(
+      mealPlanItemId: 'p', recipeId: 'r', recipeName: 'Soup', servings: 1,
+      proposedDeductions: [
+        ProposedDeduction(recipeIngredientId: 'a', batchId: 'a', quantity: 1, unit: MeasurementUnit.piece),
+        ProposedDeduction(recipeIngredientId: 'b', batchId: 'b', quantity: 2, unit: MeasurementUnit.fruit),
+        ProposedDeduction(recipeIngredientId: 'c', batchId: 'c', quantity: 11 / 30, unit: MeasurementUnit.root),
+      ],
+    );
+    await tester.pumpWidget(ProviderScope(
+      overrides: [...confirmedSafetyOverrides(), ...apiOverrides(client)],
+      child: MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppL10n.supportedLocales,
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        theme: AppTheme.light,
+        home: const Scaffold(body: CustomUsageSheet(preview: preview, dishName: 'Soup')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    Slider slider(int index) => tester.widget<Slider>(find.byType(Slider).at(index));
+    expect(slider(0).divisions, 4);
+    expect(slider(1).divisions, 8);
+    expect(slider(2).divisions, 2);
+    for (final (value, label) in [(0.25, '¼'), (0.5, '½'), (0.75, '¾'), (1.0, '1')]) {
+      slider(0).onChanged!(value);
+      await tester.pump();
+      expect(find.text('$label cái / 1 cái'), findsOneWidget);
+    }
+    slider(1).onChanged!(1.25);
+    slider(2).onChanged!(0.25);
+    await tester.pump();
+    expect(find.text('1¼ quả / 2 quả'), findsOneWidget);
+    expect(find.text('¼ củ / 0,367 củ'), findsOneWidget);
+    slider(2).onChanged!(slider(2).max);
+    await tester.pump();
+    expect(find.text('0,367 củ / 0,367 củ'), findsOneWidget);
+  });
+
   testWidgets('confirmation shows scaled stock quantities for five servings', (tester) async {
     const preview = CookingPreview(
       mealPlanItemId: 'meal',
