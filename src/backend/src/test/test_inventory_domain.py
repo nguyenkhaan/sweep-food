@@ -1,9 +1,12 @@
 """Unit tests for inventory shelf-life and freshness calculations."""
 
+import base64
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from uuid import UUID
 
 import pytest
+from PIL import Image
 from pydantic import ValidationError
 
 from src.model.enum_model import (
@@ -279,3 +282,37 @@ def test_inventory_dates_must_include_a_timezone() -> None:
             storage_mode=StorageMode.REFRIGERATED,
             expires_at=datetime.fromisoformat("2026-09-03T09:00:00"),
         )
+
+
+def test_inventory_supports_only_bounded_jpeg_data_urls() -> None:
+    def jpeg(size: int) -> str:
+        output = BytesIO()
+        Image.effect_noise((size, size), 50).convert("RGB").save(
+            output, "JPEG", quality=50
+        )
+        return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode()
+
+    batch = {
+        "custom_name": "Sữa",
+        "quantity": 1,
+        "unit": "GRAM",
+        "storage_mode": "REFRIGERATED",
+    }
+    media = jpeg(120)
+    assert len(media) > 2048
+    for valid in [media, "https://example.com/item.jpg", None]:
+        body = CreateInventoryBatchRequestDTO.model_validate(
+            {**batch, "media_url": valid}
+        )
+        assert body.media_url == valid
+    for invalid in [
+        jpeg(161),
+        "data:image/jpeg;base64,YWJj",
+        "data:text/html;base64,AAAA",
+        "x" * 2049,
+        media + "x" * 12288,
+    ]:
+        with pytest.raises(ValidationError):
+            CreateInventoryBatchRequestDTO.model_validate(
+                {**batch, "media_url": invalid}
+            )

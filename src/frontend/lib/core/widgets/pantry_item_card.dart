@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
 import 'package:sweepfood/core/widgets/freshness_bar.dart';
+import 'package:sweepfood/core/widgets/ingredient_thumbnail.dart';
 import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/core/widgets/tactile_card.dart';
 import 'package:sweepfood/shared/domain/expiry_status.dart';
@@ -25,6 +26,7 @@ class PantryItemCard extends StatelessWidget {
     this.tier,
     this.category,
     this.referenceShelfLifeDays,
+    this.mediaUrl,
     this.leadingIcon = AppIcons.leaf,
     this.selected,
     this.selectionMode = false,
@@ -41,6 +43,7 @@ class PantryItemCard extends StatelessWidget {
   final StorageTier? tier;
   final String? category;
   final int? referenceShelfLifeDays;
+  final String? mediaUrl;
   final IconData leadingIcon;
 
   /// When non-null, tapping the leading icon toggles multi-select state.
@@ -101,6 +104,7 @@ class PantryItemCard extends StatelessWidget {
           _CategorySelectTile(
             name: name,
             icon: leadingIcon,
+            mediaUrl: mediaUrl,
             bg: catColors.bg,
             fg: catColors.fg,
             selected: isSelected,
@@ -245,6 +249,7 @@ class _CategorySelectTile extends StatelessWidget {
   const _CategorySelectTile({
     required this.name,
     required this.icon,
+    required this.mediaUrl,
     required this.bg,
     required this.fg,
     required this.selected,
@@ -255,6 +260,7 @@ class _CategorySelectTile extends StatelessWidget {
 
   final String name;
   final IconData icon;
+  final String? mediaUrl;
   final Color bg;
   final Color fg;
   final bool selected;
@@ -300,11 +306,14 @@ class _CategorySelectTile extends StatelessWidget {
                 size: 19,
                 color: sweep.textSecondary,
               )
-            : DuotoneCategoryBadge(
-                key: const ValueKey('cat-icon'),
-                icon: icon,
-                bg: bg,
-                fg: fg,
+            : IngredientThumbnail(
+                mediaUrl: mediaUrl,
+                fallback: DuotoneCategoryBadge(
+                  key: const ValueKey('cat-icon'),
+                  icon: icon,
+                  bg: bg,
+                  fg: fg,
+                ),
               ),
       ),
     );

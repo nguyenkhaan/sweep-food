@@ -29,6 +29,7 @@ class PantryItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PantryItemCard(
       name: item.name,
+      mediaUrl: item.mediaUrl,
       subtitle: [
         item.displayQuantity(context.l10n),
         if (item.category.trim().isNotEmpty) item.category.trim(),

@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/widgets/ingredient_thumbnail.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 
 /// Editable summary row for one [ParsedItemDraft].
@@ -21,6 +22,7 @@ class ParsedItemRow extends StatelessWidget {
     this.selected = true,
     this.onToggle,
     this.onEdit,
+    this.onCrop,
     this.onDelete,
     this.unsupported = false,
     this.showMissingQuantity = false,
@@ -31,6 +33,7 @@ class ParsedItemRow extends StatelessWidget {
   final bool selected;
   final VoidCallback? onToggle;
   final VoidCallback? onEdit;
+  final VoidCallback? onCrop;
   final VoidCallback? onDelete;
   final bool unsupported;
   final bool showMissingQuantity;
@@ -85,6 +88,44 @@ class ParsedItemRow extends StatelessWidget {
                 _Checkbox(selected: selected, hairline: sweep.hairline),
                 const SizedBox(width: Gap.sm),
               ],
+              if (onCrop != null) ...[
+                Tooltip(
+                  message: '${context.l10n.fridgeCropTitle} · ${item.name}',
+                  child: InkWell(
+                    onTap: onCrop,
+                    borderRadius: Radii.brMd,
+                    child: SizedBox.square(
+                      dimension: kMinTapTarget,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          IngredientThumbnail(
+                            mediaUrl: item.mediaUrl,
+                            fallback: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: Radii.brMd,
+                                color: context.colors.primaryContainer,
+                              ),
+                              child: Icon(Icons.add_photo_alternate_outlined,
+                                  color: context.colors.onPrimaryContainer),
+                            ),
+                          ),
+                          if (item.mediaUrl != null)
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: CircleAvatar(
+                                radius: 10,
+                                backgroundColor: context.colors.surface,
+                                child: Icon(Icons.crop, size: 14, color: context.colors.primary),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Gap.xs),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +138,7 @@ class ParsedItemRow extends StatelessWidget {
                             ? context.colors.onSurface
                             : sweep.textTertiary,
                       ),
-                      maxLines: 1,
+                      maxLines: onCrop == null ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
@@ -107,7 +148,7 @@ class ParsedItemRow extends StatelessWidget {
                         color: sweep.textTertiary,
                         fontSize: 11,
                       ),
-                      maxLines: 1,
+                      maxLines: onCrop == null ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (item.photoConfidence == 'LOW')

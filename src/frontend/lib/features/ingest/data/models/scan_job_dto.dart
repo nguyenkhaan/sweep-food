@@ -28,6 +28,7 @@ abstract class ParsedItemDraftDto with _$ParsedItemDraftDto {
     @JsonKey(name: 'master_ingredient_id') String? masterIngredientId,
     String? photoConfidence,
     String? photoNote,
+    @JsonKey(name: 'bounding_box') List<double>? boundingBox,
   }) = _ParsedItemDraftDto;
 
   factory ParsedItemDraftDto.fromJson(Map<String, dynamic> json) =>
@@ -46,6 +47,7 @@ abstract class ParsedItemDraftDto with _$ParsedItemDraftDto {
     ingredientId: masterIngredientId,
     photoConfidence: photoConfidence,
     photoNote: photoNote,
+    boundingBox: boundingBox,
   );
 }
 
@@ -148,6 +150,7 @@ abstract class ScanJobDto with _$ScanJobDto {
                 category: li['category']?.toString().trim() ?? '',
                 photoConfidence: photoConfidence,
                 photoNote: photoNote,
+                boundingBox: isFridge ? _photoBox(li['bounding_box']) : null,
               ),
             );
           }
@@ -318,3 +321,13 @@ String _barcodeCategoryVi(String value) => switch (value.trim().toLowerCase()) {
   'snacks' || 'snack' => 'Đồ ăn nhẹ',
   _ => value,
 };
+
+
+List<double>? _photoBox(Object? value) {
+  if (value case [num x, num y, num w, num h]) {
+    if (x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 && y + h <= 1) {
+      return [x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()];
+    }
+  }
+  return null;
+}

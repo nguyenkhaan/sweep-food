@@ -42,7 +42,11 @@ INGREDIENT_PHOTO_PROMPT: Final[str] = (
     "- For loose/bulk produce, meat, fish, or leafy vegetables where piece count is unclear, give a conservative rough estimate in GRAM or KG (e.g., 300 GRAM for a bunch of greens or small tray of meat, 500 GRAM for a bag of tomatoes) or ML/LITER for visible liquids.\n"
     "- Only leave quantity and unit null if the amount is genuinely impossible to judge because almost all of the item is hidden.\n"
     "Set confidence to HIGH, MEDIUM, or LOW. Note is a short Vietnamese description of location or packaging (max 60 chars) or null.\n"
-    'Return only JSON: {"items": [{"name": "string", "quantity": null, "unit": null, "confidence": "HIGH|MEDIUM|LOW", "note": null}], "has_opaque_containers": false}.'
+    "For each ingredient include bounding_box: [left, top, width, height] as fractions "
+    "of the full upright image (0 to 1, origin top left, x right, y down). "
+    "Tightly enclose the visible object, not the shelf. For scattered duplicates "
+    "choose the clearest example. Use null if its position is uncertain.\n"
+    'Return only JSON: {"items": [{"name": "string", "quantity": null, "unit": null, "confidence": "HIGH|MEDIUM|LOW", "note": null, "bounding_box": [0.1, 0.2, 0.3, 0.25]}], "has_opaque_containers": false}.'
 )
 
 
@@ -72,6 +76,21 @@ class PhotoUnit(str, Enum):
     LITER = "LITER"
 
 
+PhotoBox = tuple[float, float, float, float]
+
+
+def _photo_box(value: object) -> PhotoBox | None:
+    """Invalid localization should never discard a recognized ingredient."""
+    if not isinstance(value, list) or len(value) != 4:
+        return None
+    if any(type(n) not in (int, float) or not 0 <= n <= 1 for n in value):
+        return None
+    x, y, width, height = map(float, value)
+    if width <= 0 or height <= 0 or x + width > 1 or y + height > 1:
+        return None
+    return x, y, width, height
+
+
 @dataclass(frozen=True)
 class RecognizedItem:
     """One visible ingredient."""
@@ -81,6 +100,7 @@ class RecognizedItem:
     unit: PhotoUnit | None
     confidence: PhotoConfidence
     note: str | None
+    bounding_box: PhotoBox | None = None
 
 
 @dataclass(frozen=True)
@@ -162,7 +182,16 @@ def parse_recognized_photo(payload: object) -> RecognizedPhoto:
             quantity, unit = None, None
         raw_note = raw.get("note")
         note = raw_note.strip()[:120] or None if isinstance(raw_note, str) else None
-        items.append(RecognizedItem(name, quantity, unit, confidence, note))
+        items.append(
+            RecognizedItem(
+                name,
+                quantity,
+                unit,
+                confidence,
+                note,
+                _photo_box(raw.get("bounding_box")),
+            )
+        )
     opaque = payload.get("has_opaque_containers")
     return RecognizedPhoto(items, opaque if isinstance(opaque, bool) else False)
 

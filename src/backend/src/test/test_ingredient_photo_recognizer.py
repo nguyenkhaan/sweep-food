@@ -417,3 +417,19 @@ async def test_recognize_logs_warning_on_length_finish_reason(
     assert any(
         "finish_reason=length" in msg and "req-trunc-1" in msg for msg in warnings
     )
+
+
+@pytest.mark.parametrize(
+    "box", [None, [], [0, 0, 0, 1], [0.9, 0, 0.2, 1], [True, 0, 1, 1], ["0", 1, 2, 3]]
+)
+def test_bad_box_does_not_drop_ingredient(box: object) -> None:
+    result = parse_recognized_photo(
+        {
+            "items": [
+                {"name": "sữa", "bounding_box": box},
+                {"name": "táo", "bounding_box": [0, 0.2, 0.3, 0.8]},
+            ]
+        }
+    )
+    assert result.items[0].bounding_box is None
+    assert result.items[1].bounding_box == (0, 0.2, 0.3, 0.8)

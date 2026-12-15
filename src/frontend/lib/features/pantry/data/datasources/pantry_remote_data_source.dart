@@ -8,8 +8,8 @@ import 'package:sweepfood/features/pantry/domain/entities/inventory_ledger.dart'
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item_draft.dart';
 import 'package:sweepfood/features/pantry/domain/repositories/pantry_repository.dart';
-import 'package:sweepfood/shared/domain/storage_tier.dart';
 import 'package:sweepfood/shared/domain/paginated.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 /// Talks to `/inventory/batches`. Throws on failure — the repository catches
 /// and maps. See `docs/api-contract.md` §10.
@@ -191,6 +191,7 @@ class PantryRemoteDataSource {
       'master_ingredient_id': d.ingredientId
     else
       'custom_name': d.name.trim(),
+    if (d.mediaUrl != null) 'media_url': d.mediaUrl,
     'quantity': d.quantity,
     'unit': d.unit.inventoryWire,
     'storage_mode': d.storageTier.backendWire,

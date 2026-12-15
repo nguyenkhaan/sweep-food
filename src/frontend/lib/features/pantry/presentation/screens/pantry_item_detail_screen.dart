@@ -14,6 +14,7 @@ import 'package:sweepfood/core/widgets/app_dialog.dart';
 import 'package:sweepfood/core/widgets/app_page_header.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/empty_state.dart';
+import 'package:sweepfood/core/widgets/ingredient_thumbnail.dart';
 import 'package:sweepfood/core/widgets/secondary_button.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_item_controller.dart';
@@ -347,6 +348,13 @@ class _FreshnessSummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (item.mediaUrl != null)
+                    IngredientThumbnail(
+                      mediaUrl: item.mediaUrl,
+                      size: 64,
+                      fallback: const SizedBox.shrink(),
+                    ),
+                  if (item.mediaUrl != null) Gap.gapXs,
                   Text(
                     item.name,
                     maxLines: 2,

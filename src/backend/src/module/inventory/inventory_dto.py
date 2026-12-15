@@ -1,12 +1,22 @@
 """Request and response DTOs for inventory APIs."""
 
+import base64
 from datetime import datetime
 from enum import Enum
+from io import BytesIO
 from math import isfinite
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from PIL import Image
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from AI.kitchen_measures import KitchenUnit
 from src.model.enum_model import (
@@ -35,6 +45,29 @@ def _require_timezone(value: datetime | None) -> datetime | None:
     return value
 
 
+def _validate_batch_media(value: str) -> str:
+    """Retain the existing URL limit. Only bounded JPEG thumbnails may exceed it."""
+    prefix = "data:image/jpeg;base64,"
+    if not value.startswith(prefix):
+        if len(value) > 2048 or value.lstrip().lower().startswith("data:"):
+            raise ValueError("Invalid inventory media URL")
+        return value
+    try:
+        data = base64.b64decode(value[len(prefix) :], validate=True)
+        with Image.open(BytesIO(data), formats=["JPEG"]) as image:
+            if max(image.size) > 160:
+                raise ValueError("Thumbnail too large")
+            image.load()
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        raise ValueError("Invalid inventory JPEG thumbnail") from error
+    return value
+
+
+BatchMedia = Annotated[
+    str, Field(max_length=12288), AfterValidator(_validate_batch_media)
+]
+
+
 class CreateInventoryBatchRequestDTO(BaseModel):
     """Create one independently tracked raw-ingredient batch."""
 
@@ -51,7 +84,7 @@ class CreateInventoryBatchRequestDTO(BaseModel):
     expires_at: datetime | None = None
     unit_cost: float | None = Field(default=None, ge=0)
     note: str | None = Field(default=None, max_length=1000)
-    media_url: str | None = Field(default=None, max_length=2048)
+    media_url: BatchMedia | None = None
 
     @field_validator("purchased_at", "packaged_at", "stored_at", "expires_at")
     @classmethod
@@ -88,7 +121,7 @@ class UpdateInventoryBatchRequestDTO(BaseModel):
     expires_at: datetime | None = None
     unit_cost: float | None = Field(default=None, ge=0)
     note: str | None = Field(default=None, max_length=1000)
-    media_url: str | None = Field(default=None, max_length=2048)
+    media_url: BatchMedia | None = None
     reason: str = Field(min_length=1, max_length=500)
 
     @field_validator("purchased_at", "packaged_at", "stored_at", "expires_at")

@@ -443,7 +443,11 @@ POST /extractions/barcode?barcode=<string>  (auth, không upload) -> BarcodeExtr
 
 ### `POST /extractions/photo/ingredients` — chụp nguyên liệu
 
-Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, trả danh sách các món **nhìn rõ** trong ảnh để người dùng duyệt rồi lưu kho. Giới hạn file giống `ocr/*`: `image/jpeg|png|webp`, tối đa `EXTRACTION_MAX_IMAGE_SIZE` (mặc định 5 MB). Độ phân giải gửi lên model do backend tự chọn theo kết quả đo ở việc 1.2; FE gửi ảnh gốc sau khi crop, không tự thu nhỏ.
+Mỗi phần tử của `fields.line_items` có thể có `bounding_box` dạng `[x, y, width, height]` hoặc `null`. Tọa độ tính từ góc trên trái của ảnh sau khi xoay theo EXIF, theo tỷ lệ 0–1 trên từng trục. Nếu thiếu khung, người dùng vẫn có thể tự cắt ảnh. Khi gộp các món cùng mã, giữ một khung đại diện.
+
+Sau khi duyệt, ứng dụng gửi ảnh thu nhỏ trong `media_url` của từng lô qua `POST /inventory/batches`. Dùng `data:image/jpeg;base64,...` tối đa 12.288 ký tự, kích thước tối đa 160 × 160 px. URL thông thường vẫn giới hạn 2.048 ký tự. Ảnh gốc không được gửi kèm lô.
+
+Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, trả danh sách các món **nhìn rõ** trong ảnh để người dùng duyệt rồi lưu kho. Giới hạn file giống `ocr/*`: `image/jpeg|png|webp`, tối đa `EXTRACTION_MAX_IMAGE_SIZE` (mặc định 5 MB). Độ phân giải gửi lên model do backend tự chọn theo kết quả đo ở việc 1.2; FE gửi ảnh trước khi cắt riêng từng món.
 
 **`IngredientPhotoExtractionResponse`** (cùng envelope với các endpoint khác):
 ```json
@@ -462,6 +466,7 @@ Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, tr�
         "quantity": null,
         "unit": null,
         "confidence": "HIGH|MEDIUM|LOW",
+        "bounding_box": [0.05, 0.65, 0.30, 0.20],
         "note": "ngăn dưới, còn trong túi|null"
       },
       {
@@ -472,6 +477,7 @@ Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, tr�
         "quantity": 6,
         "unit": "PIECE",
         "confidence": "HIGH",
+        "bounding_box": null,
         "note": null
       }
     ]
@@ -493,6 +499,7 @@ Nhận một ảnh tủ lạnh, khay đồ hoặc nguyên liệu bày sẵn, tr�
 | `quantity` | number \| null | Chỉ có khi đếm được rõ số đơn vị nhìn thấy (6 quả trứng, 2 hộp sữa). **Không ước lượng khối lượng** từ ảnh, vì vậy không bao giờ trả `GRAM`/`KG`. |
 | `unit` | `PIECE` \| `PACK` \| null | Đi cùng `quantity`; `null` khi `quantity` là `null`. |
 | `confidence` | `HIGH` \| `MEDIUM` \| `LOW` | Mức chắc chắn của model về **tên món**. FE hiện nhãn "AI chưa chắc" khi là `LOW`. |
+| `bounding_box` | number[4] \| null | Vùng ảnh đại diện của nguyên liệu trước khi chỉnh tay. |
 | `note` | string \| null | Ghi chú ngắn tiếng Việt của model (vị trí, tình trạng bao bì), chỉ để hiển thị gợi ý; không lưu kho. |
 
 `line_items` không có `unit_price`/`total_price` (ảnh không có giá). Không có `total_amount`, `currency`, `invoice_date`, `vendor_name`. `confidence` ở cấp envelope luôn là `{}` vì độ tin cậy nằm trên từng món. `raw_text` luôn là chuỗi rỗng.

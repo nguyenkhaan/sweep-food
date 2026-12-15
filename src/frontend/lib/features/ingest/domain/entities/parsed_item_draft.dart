@@ -29,6 +29,9 @@ abstract class ParsedItemDraft with _$ParsedItemDraft {
     String? ingredientId,
     String? photoConfidence,
     String? photoNote,
+    /// Normalized left, top, width and height in the oriented source photo.
+    List<double>? boundingBox,
+    String? mediaUrl,
 
     /// FreshCheck estimate accepted when no printed expiry date exists.
     FreshnessEstimate? freshness,
@@ -59,6 +62,7 @@ abstract class ParsedItemDraft with _$ParsedItemDraft {
       expiryDate: expiryDate,
       priceVnd: priceVnd,
       ingredientId: ingredientId,
+      mediaUrl: mediaUrl,
       freshness: freshness,
     );
   }

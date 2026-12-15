@@ -5,6 +5,7 @@ import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
+import 'package:sweepfood/core/widgets/ingredient_thumbnail.dart';
 import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 
@@ -97,13 +98,19 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
                       height: kMinTapTarget,
                       child: Center(
                         child: ExcludeSemantics(
-                          child: DuotoneCategoryBadge(
-                            icon: AppIcons.forCategory(
-                              first.category,
-                              fallbackName: first.name,
+                          child: IngredientThumbnail(
+                            mediaUrl: sortedLots
+                                .map((lot) => lot.mediaUrl)
+                                .nonNulls
+                                .firstOrNull,
+                            fallback: DuotoneCategoryBadge(
+                              icon: AppIcons.forCategory(
+                                first.category,
+                                fallbackName: first.name,
+                              ),
+                              bg: catColors.bg,
+                              fg: catColors.fg,
                             ),
-                            bg: catColors.bg,
-                            fg: catColors.fg,
                           ),
                         ),
                       ),

@@ -24,6 +24,9 @@ _ParsedItemDraftDto _$ParsedItemDraftDtoFromJson(Map<String, dynamic> json) =>
       masterIngredientId: json['master_ingredient_id'] as String?,
       photoConfidence: json['photoConfidence'] as String?,
       photoNote: json['photoNote'] as String?,
+      boundingBox: (json['bounding_box'] as List<dynamic>?)
+          ?.map((e) => (e as num).toDouble())
+          .toList(),
     );
 
 Map<String, dynamic> _$ParsedItemDraftDtoToJson(_ParsedItemDraftDto instance) =>
@@ -40,4 +43,5 @@ Map<String, dynamic> _$ParsedItemDraftDtoToJson(_ParsedItemDraftDto instance) =>
       'master_ingredient_id': instance.masterIngredientId,
       'photoConfidence': instance.photoConfidence,
       'photoNote': instance.photoNote,
+      'bounding_box': instance.boundingBox,
     };

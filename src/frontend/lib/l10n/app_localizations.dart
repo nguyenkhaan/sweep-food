@@ -187,6 +187,54 @@ abstract class AppL10n {
   /// **'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.'**
   String get fridgeOpaque;
 
+  /// No description provided for @fridgeCropTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cắt ảnh'**
+  String get fridgeCropTitle;
+
+  /// No description provided for @fridgeCropHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo để di chuyển, chụm hai ngón để thu phóng.'**
+  String get fridgeCropHelp;
+
+  /// No description provided for @fridgeCropSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh này'**
+  String get fridgeCropSave;
+
+  /// No description provided for @fridgeCropRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ảnh'**
+  String get fridgeCropRemove;
+
+  /// No description provided for @fridgeCropError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể mở ảnh. Hãy thử chụp lại.'**
+  String get fridgeCropError;
+
+  /// No description provided for @fridgeCropHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào ảnh từng món để chỉnh khung trước khi nhập kho.'**
+  String get fridgeCropHint;
+
+  /// No description provided for @fridgeCropReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại khung'**
+  String get fridgeCropReset;
+
+  /// No description provided for @fridgeCropZoom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu phóng'**
+  String get fridgeCropZoom;
+
   /// No description provided for @fridgeReviewIntro.
   ///
   /// In vi, this message translates to:

@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PantryItem {
 
- String get id; String get name; String get category; double get quantity; MeasurementUnit get unit; StorageTier get storageTier; DateTime get addedAt; PantrySource get source; PantryItemStatus get status; String? get ingredientId; DateTime? get packedDate; bool get freshCheckSpoiled; DateTime? get expiryDate; int? get referenceShelfLifeDays; int? get priceVnd;
+ String get id; String get name; String get category; double get quantity; MeasurementUnit get unit; StorageTier get storageTier; DateTime get addedAt; PantrySource get source; PantryItemStatus get status; String? get ingredientId; String? get mediaUrl; DateTime? get packedDate; bool get freshCheckSpoiled; DateTime? get expiryDate; int? get referenceShelfLifeDays; int? get priceVnd;
 /// Create a copy of PantryItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $PantryItemCopyWith<PantryItem> get copyWith => _$PantryItemCopyWithImpl<PantryI
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PantryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.freshCheckSpoiled, freshCheckSpoiled) || other.freshCheckSpoiled == freshCheckSpoiled)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PantryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.freshCheckSpoiled, freshCheckSpoiled) || other.freshCheckSpoiled == freshCheckSpoiled)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,quantity,unit,storageTier,addedAt,source,status,ingredientId,packedDate,freshCheckSpoiled,expiryDate,referenceShelfLifeDays,priceVnd);
+int get hashCode => Object.hash(runtimeType,id,name,category,quantity,unit,storageTier,addedAt,source,status,ingredientId,mediaUrl,packedDate,freshCheckSpoiled,expiryDate,referenceShelfLifeDays,priceVnd);
 
 @override
 String toString() {
-  return 'PantryItem(id: $id, name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, addedAt: $addedAt, source: $source, status: $status, ingredientId: $ingredientId, packedDate: $packedDate, freshCheckSpoiled: $freshCheckSpoiled, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd)';
+  return 'PantryItem(id: $id, name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, addedAt: $addedAt, source: $source, status: $status, ingredientId: $ingredientId, mediaUrl: $mediaUrl, packedDate: $packedDate, freshCheckSpoiled: $freshCheckSpoiled, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $PantryItemCopyWith<$Res>  {
   factory $PantryItemCopyWith(PantryItem value, $Res Function(PantryItem) _then) = _$PantryItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime addedAt, PantrySource source, PantryItemStatus status, String? ingredientId, DateTime? packedDate, bool freshCheckSpoiled, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd
+ String id, String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime addedAt, PantrySource source, PantryItemStatus status, String? ingredientId, String? mediaUrl, DateTime? packedDate, bool freshCheckSpoiled, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd
 });
 
 
@@ -62,7 +62,7 @@ class _$PantryItemCopyWithImpl<$Res>
 
 /// Create a copy of PantryItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? addedAt = null,Object? source = null,Object? status = null,Object? ingredientId = freezed,Object? packedDate = freezed,Object? freshCheckSpoiled = null,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? addedAt = null,Object? source = null,Object? status = null,Object? ingredientId = freezed,Object? mediaUrl = freezed,Object? packedDate = freezed,Object? freshCheckSpoiled = null,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -74,6 +74,7 @@ as StorageTier,addedAt: null == addedAt ? _self.addedAt : addedAt // ignore: cas
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as PantrySource,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PantryItemStatus,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,packedDate: freezed == packedDate ? _self.packedDate : packedDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,freshCheckSpoiled: null == freshCheckSpoiled ? _self.freshCheckSpoiled : freshCheckSpoiled // ignore: cast_nullable_to_non_nullable
 as bool,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PantryItem() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
+return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)  $default,) {final _that = this;
 switch (_that) {
 case _PantryItem():
-return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
+return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  DateTime addedAt,  PantrySource source,  PantryItemStatus status,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  bool freshCheckSpoiled,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd)?  $default,) {final _that = this;
 switch (_that) {
 case _PantryItem() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
+return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.addedAt,_that.source,_that.status,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.freshCheckSpoiled,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.id,_that.name,_that.category,_that.quantity,_that.unit,_th
 
 
 class _PantryItem extends PantryItem {
-  const _PantryItem({required this.id, required this.name, required this.category, required this.quantity, required this.unit, required this.storageTier, required this.addedAt, required this.source, required this.status, this.ingredientId, this.packedDate, this.freshCheckSpoiled = false, this.expiryDate, this.referenceShelfLifeDays, this.priceVnd}): super._();
+  const _PantryItem({required this.id, required this.name, required this.category, required this.quantity, required this.unit, required this.storageTier, required this.addedAt, required this.source, required this.status, this.ingredientId, this.mediaUrl, this.packedDate, this.freshCheckSpoiled = false, this.expiryDate, this.referenceShelfLifeDays, this.priceVnd}): super._();
   
 
 @override final  String id;
@@ -233,6 +234,7 @@ class _PantryItem extends PantryItem {
 @override final  PantrySource source;
 @override final  PantryItemStatus status;
 @override final  String? ingredientId;
+@override final  String? mediaUrl;
 @override final  DateTime? packedDate;
 @override@JsonKey() final  bool freshCheckSpoiled;
 @override final  DateTime? expiryDate;
@@ -249,16 +251,16 @@ _$PantryItemCopyWith<_PantryItem> get copyWith => __$PantryItemCopyWithImpl<_Pan
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PantryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.freshCheckSpoiled, freshCheckSpoiled) || other.freshCheckSpoiled == freshCheckSpoiled)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PantryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.freshCheckSpoiled, freshCheckSpoiled) || other.freshCheckSpoiled == freshCheckSpoiled)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,quantity,unit,storageTier,addedAt,source,status,ingredientId,packedDate,freshCheckSpoiled,expiryDate,referenceShelfLifeDays,priceVnd);
+int get hashCode => Object.hash(runtimeType,id,name,category,quantity,unit,storageTier,addedAt,source,status,ingredientId,mediaUrl,packedDate,freshCheckSpoiled,expiryDate,referenceShelfLifeDays,priceVnd);
 
 @override
 String toString() {
-  return 'PantryItem(id: $id, name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, addedAt: $addedAt, source: $source, status: $status, ingredientId: $ingredientId, packedDate: $packedDate, freshCheckSpoiled: $freshCheckSpoiled, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd)';
+  return 'PantryItem(id: $id, name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, addedAt: $addedAt, source: $source, status: $status, ingredientId: $ingredientId, mediaUrl: $mediaUrl, packedDate: $packedDate, freshCheckSpoiled: $freshCheckSpoiled, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd)';
 }
 
 
@@ -269,7 +271,7 @@ abstract mixin class _$PantryItemCopyWith<$Res> implements $PantryItemCopyWith<$
   factory _$PantryItemCopyWith(_PantryItem value, $Res Function(_PantryItem) _then) = __$PantryItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime addedAt, PantrySource source, PantryItemStatus status, String? ingredientId, DateTime? packedDate, bool freshCheckSpoiled, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd
+ String id, String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, DateTime addedAt, PantrySource source, PantryItemStatus status, String? ingredientId, String? mediaUrl, DateTime? packedDate, bool freshCheckSpoiled, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd
 });
 
 
@@ -286,7 +288,7 @@ class __$PantryItemCopyWithImpl<$Res>
 
 /// Create a copy of PantryItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? addedAt = null,Object? source = null,Object? status = null,Object? ingredientId = freezed,Object? packedDate = freezed,Object? freshCheckSpoiled = null,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? addedAt = null,Object? source = null,Object? status = null,Object? ingredientId = freezed,Object? mediaUrl = freezed,Object? packedDate = freezed,Object? freshCheckSpoiled = null,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,}) {
   return _then(_PantryItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -298,6 +300,7 @@ as StorageTier,addedAt: null == addedAt ? _self.addedAt : addedAt // ignore: cas
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as PantrySource,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PantryItemStatus,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,packedDate: freezed == packedDate ? _self.packedDate : packedDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,freshCheckSpoiled: null == freshCheckSpoiled ? _self.freshCheckSpoiled : freshCheckSpoiled // ignore: cast_nullable_to_non_nullable
 as bool,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable

@@ -22,6 +22,7 @@ from AI.extraction.ocr.receipt_parser import parse_receipt_text
 from AI.extraction.pantry_parser import CatalogPantryParser, PantryItemMatcher
 from AI.extraction.photo.ingredient_photo_recognizer import (
     OpenAIIngredientPhotoRecognizer,
+    PhotoBox,
     PhotoConfidence,
     PhotoUnit,
 )
@@ -47,6 +48,7 @@ class ProcessedPhotoItem:
     unit: PhotoUnit | None
     confidence: PhotoConfidence
     note: str | None
+    bounding_box: PhotoBox | None = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,7 @@ class AIExtractionService:
                         unit=item.unit,
                         confidence=item.confidence,
                         note=item.note,
+                        bounding_box=item.bounding_box,
                     )
                 )
             return enriched_items

@@ -7,7 +7,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from AI.extraction.photo.ingredient_photo_recognizer import PhotoConfidence, PhotoUnit
+from AI.extraction.photo.ingredient_photo_recognizer import (
+    PhotoBox,
+    PhotoConfidence,
+    PhotoUnit,
+)
 
 
 class ExtractionStatus(str, Enum):
@@ -110,6 +114,7 @@ class IngredientPhotoLineItem(BaseModel):
     quantity: float | None = None
     unit: PhotoUnit | None = None
     confidence: PhotoConfidence
+    bounding_box: PhotoBox | None = None
     note: str | None = None
 
     @model_validator(mode="after")

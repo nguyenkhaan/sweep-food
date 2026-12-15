@@ -62,6 +62,32 @@ class AppL10nEn extends AppL10n {
       'Food inside closed containers isn’t visible. Add it manually.';
 
   @override
+  String get fridgeCropTitle => 'Crop photo';
+
+  @override
+  String get fridgeCropHelp => 'Drag to move and pinch to zoom.';
+
+  @override
+  String get fridgeCropSave => 'Use photo';
+
+  @override
+  String get fridgeCropRemove => 'Remove photo';
+
+  @override
+  String get fridgeCropError =>
+      'Could not open the photo. Try taking it again.';
+
+  @override
+  String get fridgeCropHint =>
+      'Tap an item photo to adjust its crop before saving.';
+
+  @override
+  String get fridgeCropReset => 'Reset crop';
+
+  @override
+  String get fridgeCropZoom => 'Zoom';
+
+  @override
   String get fridgeReviewIntro =>
       'Select what you want to keep. Tap the pencil to correct an ingredient or its quantity.';
 

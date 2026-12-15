@@ -30,6 +30,7 @@ abstract class PantryItemDto with _$PantryItemDto {
   const factory PantryItemDto({
     required String id,
     @JsonKey(name: 'master_ingredient_id') String? masterIngredientId,
+    @JsonKey(name: 'media_url') String? mediaUrl,
     @JsonKey(name: 'custom_name') String? customName,
     @JsonKey(name: 'ingredient_name') required String ingredientName,
     @JsonKey(name: 'current_quantity') required double currentQuantity,
@@ -59,6 +60,7 @@ abstract class PantryItemDto with _$PantryItemDto {
     source: source == 'LEFTOVER' ? PantrySource.cooked : PantrySource.manual,
     status: PantryItemStatus.fromWire(_statusFromBackend(status)),
     ingredientId: masterIngredientId,
+    mediaUrl: mediaUrl,
     packedDate: packagedAt?.toLocal(),
     expiryDate: expiresAt?.toLocal(),
     freshCheckSpoiled: freshCheckSpoiledAt != null,

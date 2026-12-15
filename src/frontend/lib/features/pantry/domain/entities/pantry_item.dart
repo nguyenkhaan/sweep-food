@@ -62,6 +62,7 @@ abstract class PantryItem with _$PantryItem {
     required PantrySource source,
     required PantryItemStatus status,
     String? ingredientId,
+    String? mediaUrl,
     DateTime? packedDate,
     @Default(false) bool freshCheckSpoiled,
     DateTime? expiryDate,

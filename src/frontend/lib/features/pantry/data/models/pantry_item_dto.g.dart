@@ -10,6 +10,7 @@ _PantryItemDto _$PantryItemDtoFromJson(Map<String, dynamic> json) =>
     _PantryItemDto(
       id: json['id'] as String,
       masterIngredientId: json['master_ingredient_id'] as String?,
+      mediaUrl: json['media_url'] as String?,
       customName: json['custom_name'] as String?,
       ingredientName: json['ingredient_name'] as String,
       currentQuantity: (json['current_quantity'] as num).toDouble(),
@@ -37,6 +38,7 @@ Map<String, dynamic> _$PantryItemDtoToJson(_PantryItemDto instance) =>
     <String, dynamic>{
       'id': instance.id,
       'master_ingredient_id': instance.masterIngredientId,
+      'media_url': instance.mediaUrl,
       'custom_name': instance.customName,
       'ingredient_name': instance.ingredientName,
       'current_quantity': instance.currentQuantity,

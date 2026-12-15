@@ -49,6 +49,7 @@ def build_photo_line_items(
                 unit=item.unit,
                 confidence=item.confidence,
                 note=item.note,
+                bounding_box=item.bounding_box,
             )
             continue
         quantity = previous.quantity
@@ -63,6 +64,8 @@ def build_photo_line_items(
         )
         merged[master_id] = previous.model_copy(
             update={
+                # Keep one object rather than cropping the space between duplicates.
+                "bounding_box": previous.bounding_box or item.bounding_box,
                 "quantity": quantity,
                 "confidence": confidence,
                 "note": previous.note if previous.note is not None else item.note,

@@ -158,8 +158,8 @@ void main() {
         id: 'retry',
         type: ScanType.fridge,
         items: [
-          ParsedItemDraft(name: 'Tomato', quantity: 2),
-          ParsedItemDraft(name: 'Egg', quantity: 3),
+          ParsedItemDraft(name: 'Tomato', quantity: 2, mediaUrl: 'tomato.jpg'),
+          ParsedItemDraft(name: 'Egg', quantity: 3, mediaUrl: 'egg.jpg'),
         ],
       );
       final repo = MockPantryRepository();
@@ -168,6 +168,7 @@ void main() {
       when(() => repo.add(any(), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((inv) async {
         final draft = inv.positionalArguments.first as PantryItemDraft;
+        expect(draft.mediaUrl, attempts == 0 ? 'tomato.jpg' : 'egg.jpg');
         keys.add(inv.namedArguments[#idempotencyKey] as String);
         attempts++;
         if (attempts == 2) return const Left(NetworkFailure());

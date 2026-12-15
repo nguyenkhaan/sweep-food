@@ -61,6 +61,31 @@ class AppL10nVi extends AppL10n {
       'Không nhìn thấy đồ trong hộp kín. Chạm để thêm tay.';
 
   @override
+  String get fridgeCropTitle => 'Cắt ảnh';
+
+  @override
+  String get fridgeCropHelp => 'Kéo để di chuyển, chụm hai ngón để thu phóng.';
+
+  @override
+  String get fridgeCropSave => 'Dùng ảnh này';
+
+  @override
+  String get fridgeCropRemove => 'Bỏ ảnh';
+
+  @override
+  String get fridgeCropError => 'Không thể mở ảnh. Hãy thử chụp lại.';
+
+  @override
+  String get fridgeCropHint =>
+      'Chạm vào ảnh từng món để chỉnh khung trước khi nhập kho.';
+
+  @override
+  String get fridgeCropReset => 'Đặt lại khung';
+
+  @override
+  String get fridgeCropZoom => 'Thu phóng';
+
+  @override
   String get fridgeReviewIntro =>
       'Chọn những món muốn nhập kho. Chạm bút chì để sửa tên hoặc lượng thực có.';
 

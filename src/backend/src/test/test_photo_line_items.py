@@ -1,5 +1,6 @@
 """Tests for ingredient photo line item processing."""
 
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 import pytest
@@ -173,3 +174,19 @@ def test_line_item_rejects_quantity_without_unit() -> None:
 
 def test_line_item_has_no_price_fields() -> None:
     assert "unit_price" not in IngredientPhotoLineItem.model_fields
+
+
+def test_merge_retains_one_representative_box() -> None:
+    first = _item("sữa", "1")
+    box = (0.1, 0.2, 0.3, 0.4)
+    lines = build_photo_line_items(
+        [
+            first,
+            replace(first, bounding_box=box),
+            replace(first, bounding_box=(0.7, 0.2, 0.1, 0.1)),
+        ],
+        _catalog("1"),
+        False,
+    ).line_items
+    assert len(lines) == 1
+    assert lines[0].model_dump(mode="json")["bounding_box"] == list(box)

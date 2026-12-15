@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PantryItemDraft {
 
- String get name; String get category; double get quantity; MeasurementUnit get unit; StorageTier get storageTier; PantrySource get source; String? get ingredientId; DateTime? get packedDate; DateTime? get expiryDate; int? get referenceShelfLifeDays; int? get priceVnd;/// FreshCheck estimate accepted in place of a printed expiry date; applied
+ String get name; String get category; double get quantity; MeasurementUnit get unit; StorageTier get storageTier; PantrySource get source; String? get ingredientId; String? get mediaUrl; DateTime? get packedDate; DateTime? get expiryDate; int? get referenceShelfLifeDays; int? get priceVnd;/// FreshCheck estimate accepted in place of a printed expiry date; applied
 /// through the batch assessment after the item is saved.
  FreshnessEstimate? get freshness;
 /// Create a copy of PantryItemDraft
@@ -27,16 +27,16 @@ $PantryItemDraftCopyWith<PantryItemDraft> get copyWith => _$PantryItemDraftCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PantryItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.source, source) || other.source == source)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.freshness, freshness) || other.freshness == freshness));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PantryItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.source, source) || other.source == source)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.freshness, freshness) || other.freshness == freshness));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,source,ingredientId,packedDate,expiryDate,referenceShelfLifeDays,priceVnd,freshness);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,source,ingredientId,mediaUrl,packedDate,expiryDate,referenceShelfLifeDays,priceVnd,freshness);
 
 @override
 String toString() {
-  return 'PantryItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, source: $source, ingredientId: $ingredientId, packedDate: $packedDate, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd, freshness: $freshness)';
+  return 'PantryItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, source: $source, ingredientId: $ingredientId, mediaUrl: $mediaUrl, packedDate: $packedDate, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd, freshness: $freshness)';
 }
 
 
@@ -47,7 +47,7 @@ abstract mixin class $PantryItemDraftCopyWith<$Res>  {
   factory $PantryItemDraftCopyWith(PantryItemDraft value, $Res Function(PantryItemDraft) _then) = _$PantryItemDraftCopyWithImpl;
 @useResult
 $Res call({
- String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, PantrySource source, String? ingredientId, DateTime? packedDate, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd, FreshnessEstimate? freshness
+ String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, PantrySource source, String? ingredientId, String? mediaUrl, DateTime? packedDate, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd, FreshnessEstimate? freshness
 });
 
 
@@ -64,7 +64,7 @@ class _$PantryItemDraftCopyWithImpl<$Res>
 
 /// Create a copy of PantryItemDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? source = null,Object? ingredientId = freezed,Object? packedDate = freezed,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,Object? freshness = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? source = null,Object? ingredientId = freezed,Object? mediaUrl = freezed,Object? packedDate = freezed,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,Object? freshness = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -73,6 +73,7 @@ as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non
 as MeasurementUnit,storageTier: null == storageTier ? _self.storageTier : storageTier // ignore: cast_nullable_to_non_nullable
 as StorageTier,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as PantrySource,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,packedDate: freezed == packedDate ? _self.packedDate : packedDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,referenceShelfLifeDays: freezed == referenceShelfLifeDays ? _self.referenceShelfLifeDays : referenceShelfLifeDays // ignore: cast_nullable_to_non_nullable
@@ -175,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PantryItemDraft() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
   return orElse();
 
 }
@@ -196,10 +197,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)  $default,) {final _that = this;
 switch (_that) {
 case _PantryItemDraft():
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -216,10 +217,10 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String category,  double quantity,  MeasurementUnit unit,  StorageTier storageTier,  PantrySource source,  String? ingredientId,  String? mediaUrl,  DateTime? packedDate,  DateTime? expiryDate,  int? referenceShelfLifeDays,  int? priceVnd,  FreshnessEstimate? freshness)?  $default,) {final _that = this;
 switch (_that) {
 case _PantryItemDraft() when $default != null:
-return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
+return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storageTier,_that.source,_that.ingredientId,_that.mediaUrl,_that.packedDate,_that.expiryDate,_that.referenceShelfLifeDays,_that.priceVnd,_that.freshness);case _:
   return null;
 
 }
@@ -231,7 +232,7 @@ return $default(_that.name,_that.category,_that.quantity,_that.unit,_that.storag
 
 
 class _PantryItemDraft extends PantryItemDraft {
-  const _PantryItemDraft({this.name = '', this.category = '', this.quantity = 0, this.unit = MeasurementUnit.gram, this.storageTier = StorageTier.fridge, this.source = PantrySource.manual, this.ingredientId, this.packedDate, this.expiryDate, this.referenceShelfLifeDays, this.priceVnd, this.freshness}): super._();
+  const _PantryItemDraft({this.name = '', this.category = '', this.quantity = 0, this.unit = MeasurementUnit.gram, this.storageTier = StorageTier.fridge, this.source = PantrySource.manual, this.ingredientId, this.mediaUrl, this.packedDate, this.expiryDate, this.referenceShelfLifeDays, this.priceVnd, this.freshness}): super._();
   
 
 @override@JsonKey() final  String name;
@@ -241,6 +242,7 @@ class _PantryItemDraft extends PantryItemDraft {
 @override@JsonKey() final  StorageTier storageTier;
 @override@JsonKey() final  PantrySource source;
 @override final  String? ingredientId;
+@override final  String? mediaUrl;
 @override final  DateTime? packedDate;
 @override final  DateTime? expiryDate;
 @override final  int? referenceShelfLifeDays;
@@ -259,16 +261,16 @@ _$PantryItemDraftCopyWith<_PantryItemDraft> get copyWith => __$PantryItemDraftCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PantryItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.source, source) || other.source == source)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.freshness, freshness) || other.freshness == freshness));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PantryItemDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.storageTier, storageTier) || other.storageTier == storageTier)&&(identical(other.source, source) || other.source == source)&&(identical(other.ingredientId, ingredientId) || other.ingredientId == ingredientId)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.packedDate, packedDate) || other.packedDate == packedDate)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.referenceShelfLifeDays, referenceShelfLifeDays) || other.referenceShelfLifeDays == referenceShelfLifeDays)&&(identical(other.priceVnd, priceVnd) || other.priceVnd == priceVnd)&&(identical(other.freshness, freshness) || other.freshness == freshness));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,source,ingredientId,packedDate,expiryDate,referenceShelfLifeDays,priceVnd,freshness);
+int get hashCode => Object.hash(runtimeType,name,category,quantity,unit,storageTier,source,ingredientId,mediaUrl,packedDate,expiryDate,referenceShelfLifeDays,priceVnd,freshness);
 
 @override
 String toString() {
-  return 'PantryItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, source: $source, ingredientId: $ingredientId, packedDate: $packedDate, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd, freshness: $freshness)';
+  return 'PantryItemDraft(name: $name, category: $category, quantity: $quantity, unit: $unit, storageTier: $storageTier, source: $source, ingredientId: $ingredientId, mediaUrl: $mediaUrl, packedDate: $packedDate, expiryDate: $expiryDate, referenceShelfLifeDays: $referenceShelfLifeDays, priceVnd: $priceVnd, freshness: $freshness)';
 }
 
 
@@ -279,7 +281,7 @@ abstract mixin class _$PantryItemDraftCopyWith<$Res> implements $PantryItemDraft
   factory _$PantryItemDraftCopyWith(_PantryItemDraft value, $Res Function(_PantryItemDraft) _then) = __$PantryItemDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, PantrySource source, String? ingredientId, DateTime? packedDate, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd, FreshnessEstimate? freshness
+ String name, String category, double quantity, MeasurementUnit unit, StorageTier storageTier, PantrySource source, String? ingredientId, String? mediaUrl, DateTime? packedDate, DateTime? expiryDate, int? referenceShelfLifeDays, int? priceVnd, FreshnessEstimate? freshness
 });
 
 
@@ -296,7 +298,7 @@ class __$PantryItemDraftCopyWithImpl<$Res>
 
 /// Create a copy of PantryItemDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? source = null,Object? ingredientId = freezed,Object? packedDate = freezed,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,Object? freshness = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? category = null,Object? quantity = null,Object? unit = null,Object? storageTier = null,Object? source = null,Object? ingredientId = freezed,Object? mediaUrl = freezed,Object? packedDate = freezed,Object? expiryDate = freezed,Object? referenceShelfLifeDays = freezed,Object? priceVnd = freezed,Object? freshness = freezed,}) {
   return _then(_PantryItemDraft(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -305,6 +307,7 @@ as double,unit: null == unit ? _self.unit : unit // ignore: cast_nullable_to_non
 as MeasurementUnit,storageTier: null == storageTier ? _self.storageTier : storageTier // ignore: cast_nullable_to_non_nullable
 as StorageTier,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as PantrySource,ingredientId: freezed == ingredientId ? _self.ingredientId : ingredientId // ignore: cast_nullable_to_non_nullable
+as String?,mediaUrl: freezed == mediaUrl ? _self.mediaUrl : mediaUrl // ignore: cast_nullable_to_non_nullable
 as String?,packedDate: freezed == packedDate ? _self.packedDate : packedDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,referenceShelfLifeDays: freezed == referenceShelfLifeDays ? _self.referenceShelfLifeDays : referenceShelfLifeDays // ignore: cast_nullable_to_non_nullable

@@ -1,6 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sweepfood/core/media/ingredient_photo.dart';
 import 'package:sweepfood/core/network/api_result.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
+import 'package:sweepfood/core/utils/logger.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/ingest/data/datasources/scan_remote_data_source.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
@@ -50,6 +52,26 @@ class ScanRepositoryImpl implements ScanRepository {
       mediaPath: mediaPath,
       transcript: transcript,
     );
-    return dto.toEntity().copyWith(sourcePath: mediaPath);
+    final job = dto.toEntity().copyWith(sourcePath: mediaPath);
+    if (type != ScanType.fridge ||
+        mediaPath == null ||
+        !job.items.any((item) => item.boundingBox != null)) {
+      return job;
+    }
+    try {
+      final photos = await cropIngredients(mediaPath, [
+        for (final item in job.items) item.boundingBox,
+      ]);
+      return job.copyWith(
+        items: [
+          for (final (index, item) in job.items.indexed)
+            item.copyWith(mediaUrl: photos[index]),
+        ],
+      );
+    } on Exception catch (error) {
+      // An unreadable local image must not discard a successful server scan.
+      log.w('Ingredient thumbnails unavailable: ${error.runtimeType}');
+      return job;
+    }
   });
 }

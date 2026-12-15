@@ -1283,7 +1283,12 @@ async def test_process_photo_enriches_names(category: ImageCategory) -> None:
         return_value=RecognizedPhoto(
             [
                 RecognizedItem(
-                    "sữa tươi", 2, PhotoUnit.PACK, PhotoConfidence.HIGH, "ngăn dưới"
+                    "sữa tươi",
+                    2,
+                    PhotoUnit.PACK,
+                    PhotoConfidence.HIGH,
+                    "ngăn dưới",
+                    bounding_box=(0.1, 0.2, 0.3, 0.4),
                 )
             ],
             True,
@@ -1296,6 +1301,7 @@ async def test_process_photo_enriches_names(category: ImageCategory) -> None:
     )
     photo = await service.process_ingredients_photo(b"image")
     item = photo.items[0]
+    assert item.bounding_box == (0.1, 0.2, 0.3, 0.4)
     assert (item.name, item.raw_name, item.code) == ("Sữa tươi", "sữa tươi", "10001")
     assert (item.quantity, item.unit, item.confidence, item.note) == (
         2,
@@ -1413,6 +1419,7 @@ async def test_photo_ingredients_success_matches_contract(
         "category",
         "quantity",
         "unit",
+        "bounding_box",
         "confidence",
         "note",
     }

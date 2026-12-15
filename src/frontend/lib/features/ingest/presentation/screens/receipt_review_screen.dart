@@ -16,6 +16,7 @@ import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
 import 'package:sweepfood/features/ingest/presentation/controllers/receipt_review_controller.dart';
+import 'package:sweepfood/features/ingest/presentation/widgets/ingredient_crop_screen.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/parsed_item_edit_sheet.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/parsed_item_row.dart';
 import 'package:sweepfood/features/ingest/presentation/widgets/scan_source_photo_card.dart';
@@ -35,6 +36,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
     final sweep = context.sweep;
     final isEmpty = state.items.isEmpty;
     final isFridge = job.type == ScanType.fridge;
+    final canCrop = isFridge && job.sourcePath?.trim().isNotEmpty == true;
     final hasOpaqueContainers = job.warnings.contains('ITEMS_IN_OPAQUE_CONTAINERS');
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     // "All ticked" means every supported food; unsupported ones stay unticked.
@@ -79,6 +81,8 @@ class ReceiptReviewScreen extends ConsumerWidget {
                       Gap.gapSm,
                     ],
                     Text(l10n.fridgeReviewIntro, style: context.text.bodyMedium),
+                    if (canCrop && !isEmpty)
+                      Text(l10n.fridgeCropHint, style: context.text.bodySmall),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
@@ -192,6 +196,17 @@ class ReceiptReviewScreen extends ConsumerWidget {
                         selected: state.isSelected(i),
                         unsupported: !isFridge && !state.items[i].isSupported,
                         showMissingQuantity: isFridge,
+                        onCrop: !canCrop ? null : () async {
+                          final updated = await Navigator.of(context).push<ParsedItemDraft>(
+                            MaterialPageRoute(builder: (_) => IngredientCropScreen(
+                              path: job.sourcePath!,
+                              item: state.items[i],
+                            )),
+                          );
+                          if (updated != null && context.mounted) {
+                            controller.updateItem(i, updated);
+                          }
+                        },
                         onToggle: () => controller.toggleItem(i),
                         onEdit: () =>
                             _editItem(context, i, state.items[i], controller),
