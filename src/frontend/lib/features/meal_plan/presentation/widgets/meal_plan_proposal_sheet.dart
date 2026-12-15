@@ -9,6 +9,7 @@ import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
@@ -54,12 +55,14 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
     final isVi = Localizations.localeOf(context).languageCode == 'vi';
     final proposal = ref.watch(mealPlanProposalControllerProvider);
     final allowed = ref.watch(safetyActionsAllowedProvider);
+    final now = ref.watch(mealWindowProvider);
     final loaded = proposal.asData?.value;
     final canConfirm =
         allowed &&
         !proposal.isLoading &&
         loaded != null &&
         loaded.canConfirm &&
+        !loaded.hasElapsedMeal(now) &&
         !loaded.warnings.contains('NO_EMPTY_MEAL_SLOTS');
 
     return SizedBox(
@@ -138,6 +141,9 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
                           ),
                         );
                       }
+                      if (value.warnings.contains('ALL_MEAL_SLOTS_PASSED')) {
+                        return _ProposalNoticeCard(icon: AppIcons.clock, message: l10n.mealSlotsAllPassed);
+                      }
                       if (value.warnings.contains('NO_EMPTY_MEAL_SLOTS')) {
                         return _ProposalNoticeCard(
                           icon: AppIcons.badgeCheck,
@@ -169,6 +175,15 @@ class _MealPlanProposalSheetState extends ConsumerState<MealPlanProposalSheet> {
                         );
                       }
 
+                      if (value.hasElapsedMeal(now)) {
+                        return Column(children: [
+                          _ProposalNoticeCard(icon: AppIcons.clock, message: l10n.mealProposalExpired),
+                          TextButton(
+                            onPressed: () => ref.read(mealPlanProposalControllerProvider.notifier).generate(widget.weekStart, widget.servings),
+                            child: Text(l10n.mealPlanProposalButton),
+                          ),
+                        ]);
+                      }
                       final grouped = <DateTime, List<ProposedMeal>>{};
                       for (final item in value.items) {
                         final key = DateTime(

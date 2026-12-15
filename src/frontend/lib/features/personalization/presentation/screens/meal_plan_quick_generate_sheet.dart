@@ -61,7 +61,7 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
                 spacing: Gap.xs,
                 runSpacing: Gap.xs,
                 children: [
-                  _SummaryPill(label: l10n.persQuickSheetOnePerson),
+                  _SummaryPill(label: l10n.homeMealServings(pers.nutrition.householdSize)),
                   _SummaryPill(
                     label: l10n.persQuickSheetKcalPerDay(mp.targets.dailyKcal),
                   ),
@@ -70,13 +70,15 @@ class MealPlanQuickGenerateSheet extends ConsumerWidget {
                   ),
                   _SummaryPill(
                     label: l10n.persQuickSheetDays(
-                      mp.schedule.plannedWeekdays.length,
+                      mp.schedule.scheduledWeekdayCount,
                     ),
                   ),
                   _SummaryPill(label: repeatLabel),
                 ],
               ),
             ),
+            Gap.gapXs,
+            Text(l10n.mealNutritionBasis, style: context.text.bodySmall),
             const SizedBox(height: Gap.lg),
             Row(
               children: [

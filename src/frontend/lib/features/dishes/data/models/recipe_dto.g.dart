@@ -20,6 +20,11 @@ _RecipeDto _$RecipeDtoFromJson(Map<String, dynamic> json) => _RecipeDto(
   nutrition: json['nutrition'] == null
       ? null
       : RecipeNutritionDto.fromJson(json['nutrition'] as Map<String, dynamic>),
+  catalogNutrition: json['catalog_nutrition'] == null
+      ? null
+      : RecipeNutritionDto.fromJson(
+          json['catalog_nutrition'] as Map<String, dynamic>,
+        ),
   ingredients:
       (json['ingredients'] as List<dynamic>?)
           ?.map((e) => RecipeIngredientDto.fromJson(e as Map<String, dynamic>))
@@ -39,6 +44,7 @@ Map<String, dynamic> _$RecipeDtoToJson(_RecipeDto instance) =>
       'servings': instance.servings,
       'instructions': instance.instructions,
       'nutrition': instance.nutrition,
+      'catalog_nutrition': instance.catalogNutrition,
       'ingredients': instance.ingredients,
     };
 

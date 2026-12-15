@@ -19,11 +19,13 @@ import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_she
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/shopping_plan_sheet.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/screens/meal_plan_quick_generate_sheet.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
@@ -41,13 +43,22 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
-  int _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
+  late int _selectedDayIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDayIndex =
+        vietnamMealDate(ref.read(mealClockProvider)()).weekday - 1;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
+    final now = ref.watch(mealWindowProvider);
+    final schedule = ref.watch(personalizationControllerProvider.select((p) => p.mealPlan));
     final dayLabels = [
       l10n.wdMon,
       l10n.wdTue,
@@ -75,10 +86,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       final safeIdx = _selectedDayIndex.clamp(0, currentPlan.days.length - 1);
       final day = currentPlan.days[safeIdx];
       final planned = MealSlot.values
-          .where((s) => currentPlan.entryAt(day, s) != null)
+          .where((s) => currentPlan.countsForDay(day, s))
           .length;
-      daySummarySubtitle =
-          '${dayLabels[safeIdx]}, ${day.ddMM} · $planned/${MealSlot.values.length} bữa';
+      final visibleSlots = MealSlot.values.where((s) =>
+          schedule.allows(day, s.wire) || currentPlan.countsForDay(day, s)).length;
+      daySummarySubtitle = visibleSlots == 0 ? l10n.mealScheduleOff :
+          '${dayLabels[safeIdx]}, ${day.ddMM} · $planned/$visibleSlots bữa';
     }
 
     return SurfaceSystemOverlay(
@@ -160,11 +173,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               child: AsyncValueWidget<MealPlan>(
                 value: async,
                 loading: const MealPlanSkeleton(),
-                onRetry: () => ref.invalidate(mealPlanControllerProvider),
+                onRetry: () => ref.invalidate(mealPlanForWeekProvider(weekStart)),
                 data: (plan) {
                   final days = plan.days;
                   final safeIdx = _selectedDayIndex.clamp(0, days.length - 1);
                   final selectedDay = days[safeIdx];
+                  final visibleSlots = MealSlot.values.where((slot) =>
+                      schedule.allows(selectedDay, slot.wire) || plan.entries.any((entry) => entry.isAt(selectedDay, slot)));
 
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
@@ -187,9 +202,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                           ),
                         ),
                       ),
-                      for (final slot in MealSlot.values) ...[
+                      for (final slot in visibleSlots) ...[
                         _MealSlotCard(
                           slot: slot,
+                          past: mealSlotHasPassed(selectedDay, slot, now: now),
                           scheduledTime: slotTimes[slot],
                           entries: plan.entries
                               .where((e) => e.isAt(selectedDay, slot))
@@ -199,7 +215,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             slot,
                             slotTimes[slot],
                           ),
-                          onAddDish: () =>
+                          onAddDish: !schedule.allows(selectedDay, slot.wire) || mealSlotHasPassed(selectedDay, slot, now: now) ? null : () =>
                               _assign(context, ref, selectedDay, slot),
                           onOpenDish: _openDish,
                           onEntryActions: _entryActions,
@@ -218,7 +234,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                           ),
                           side: BorderSide(color: sweep.hairline),
                         ),
-                        onPressed: plan.id == null
+                        onPressed: plan.id == null || MealSlot.values.every((slot) => mealSlotHasPassed(days.last, slot, now: now))
                             ? null
                             : () => _openSmartProposal(
                                 context,
@@ -276,22 +292,32 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     );
   }
 
+  bool _locked(DateTime day, MealSlot slot) =>
+      mealSlotHasPassed(day, slot, now: ref.read(mealClockProvider)());
+
   Future<void> _openDish(MealPlanEntry entry) async {
     if (entry.dishId.isEmpty) {
       await _entryActions(entry);
       return;
     }
     final servings = entry.servings.round();
-    final query = servings > 0 ? '?servings=$servings' : '';
-    await context.push('${Routes.suggestions}/dish/${entry.dishId}$query');
+    await context.push(Uri(path: '${Routes.suggestions}/dish/${entry.dishId}', queryParameters: {
+      if (servings > 0) 'servings': '$servings',
+      'mealPlanItemId': entry.id,
+    }).toString());
   }
 
   Future<void> _entryActions(MealPlanEntry entry) async {
+    if (_locked(entry.date, entry.slot)) return;
     final l10n = context.l10n;
     final planned = entry.status == MealPlanItemStatus.planned;
     final action = await showAppBottomSheet<String>(
       context,
-      builder: (sheetCtx) => SheetBody(
+      builder: (sheetCtx) => Consumer(builder: (context, ref, _) {
+        final now = ref.watch(mealWindowProvider);
+        final enabled = ref.watch(personalizationControllerProvider).mealPlan.allows(entry.date, entry.slot.wire);
+        if (mealSlotHasPassed(entry.date, entry.slot, now: now)) return ListTile(title: Text(l10n.mealTimePassed));
+        return SheetBody(
         title: entry.dishName ?? l10n.mealSlotChosen,
         child: SingleChildScrollView(
           child: Column(
@@ -307,14 +333,14 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   onTap: () => Navigator.pop(sheetCtx, 'view'),
                 ),
               if (planned) ...[
-                if (!entry.date.isAfter(DateUtils.dateOnly(DateTime.now())))
+                if (entry.date.isSameDay(vietnamMealDate(now)))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(AppIcons.utensils),
                     title: Text(l10n.dishCookedThis),
                     onTap: () => Navigator.pop(sheetCtx, 'cook'),
                   ),
-                ListTile(
+                if (enabled) ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(AppIcons.arrowLeftRight),
                   title: Text(l10n.mealReplaceDish),
@@ -333,7 +359,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   onTap: () => Navigator.pop(sheetCtx, 'skip'),
                 ),
               ],
-              if (entry.status == MealPlanItemStatus.skipped)
+              if (enabled && entry.status == MealPlanItemStatus.skipped)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(AppIcons.refresh),
@@ -351,9 +377,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             ],
           ),
         ),
-      ),
+      );
+      }),
     );
     if (action == null || !mounted) return;
+    final today = vietnamMealDate(ref.read(mealClockProvider)());
+    if (_locked(entry.date, entry.slot)) {
+      context.showSnack(l10n.mealTimePassed);
+      return;
+    }
     if (action == 'view') {
       await _openDish(entry);
       return;
@@ -382,13 +414,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         final date = await showDatePicker(
           context: context,
           initialDate: entry.date,
-          firstDate: week,
+          currentDate: today,
+          firstDate: week.isBefore(today) ? today : week,
           lastDate: week.add(const Duration(days: 6)),
         );
         if (date == null || !mounted) return;
         final slot = await showAppBottomSheet<MealSlot>(
           context,
-          builder: (sheetCtx) => SheetBody(
+          builder: (sheetCtx) => Consumer(builder: (context, ref, _) {
+            final now = ref.watch(mealWindowProvider);
+            final schedule = ref.watch(personalizationControllerProvider).mealPlan;
+            return SheetBody(
             title: l10n.mealMove,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -397,13 +433,19 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(slot.label(l10n)),
+                    enabled: schedule.allows(date, slot.wire) && !mealSlotHasPassed(date, slot, now: now),
                     onTap: () => Navigator.pop(sheetCtx, slot),
                   ),
               ],
             ),
-          ),
+          );
+          }),
         );
         if (slot != null && mounted) {
+          if (_locked(entry.date, entry.slot) || _locked(date, slot)) {
+            context.showSnack(l10n.mealTimePassed);
+            return;
+          }
           await controller.changeSchedule(entry, date: date, slot: slot);
         }
       } else if (action == 'cook') {
@@ -459,7 +501,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     await showModalBottomSheet<void>(
       context: context,
       builder: (_) => MealPlanQuickGenerateSheet(
-        onGenerateNow: () => _showProposalSheet(context, ref, planId, weekStart),
+        onGenerateNow: () =>
+            _showProposalSheet(context, ref, planId, weekStart),
       ),
     );
   }
@@ -527,22 +570,30 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     MealSlot slot, {
     String? itemId,
   }) async {
+    if (_locked(day, slot)) return;
     if (!ref.read(safetyActionsAllowedProvider)) {
       context.showSnack(context.l10n.safetySyncPending);
       return;
     }
-    final picked = await DishPickerSheet.show(context);
+    if (!ref.read(personalizationControllerProvider).mealPlan.allows(day, slot.wire)) return;
+    final picked = await DishPickerSheet.show(context, (day: day, slot: slot, replacingId: itemId));
     if (picked == null || !context.mounted) return;
+    if (_locked(day, slot)) {
+      context.showSnack(context.l10n.mealTimePassed);
+      return;
+    }
     try {
-      await ref.read(mealPlanControllerProvider.notifier).assign(
-        date: day,
-        slot: slot,
-        dishId: picked.dishId,
-        itemId: itemId,
-        servings: picked.servings,
-        dishName: picked.name,
-        dishImageUrl: picked.imageUrl,
-      );
+      await ref
+          .read(mealPlanControllerProvider.notifier)
+          .assign(
+            date: day,
+            slot: slot,
+            dishId: picked.dishId,
+            itemId: itemId,
+            servings: picked.servings,
+            dishName: picked.name,
+            dishImageUrl: picked.imageUrl,
+          );
     } catch (_) {
       if (context.mounted) context.showSnack(context.l10n.safetySyncError);
     }
@@ -624,7 +675,7 @@ class _WeekNavigatorCapsule extends StatelessWidget {
   }
 }
 
-class _DayStrip extends StatelessWidget {
+class _DayStrip extends ConsumerWidget {
   const _DayStrip({
     required this.days,
     required this.dayLabels,
@@ -640,10 +691,10 @@ class _DayStrip extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sweep = context.sweep;
     final cs = context.colors;
-    final now = DateTime.now();
+    final now = vietnamMealDate(ref.watch(mealWindowProvider));
 
     return Row(
       children: [
@@ -657,7 +708,7 @@ class _DayStrip extends StatelessWidget {
                   final selected = i == selectedIndex;
                   final isToday = d.isSameDay(now);
                   final plannedCount = MealSlot.values
-                      .where((s) => plan.entryAt(d, s) != null)
+                      .where((s) => plan.countsForDay(d, s))
                       .length;
 
                   return InkWell(
@@ -765,6 +816,7 @@ class _DayStrip extends StatelessWidget {
 class _MealSlotCard extends StatelessWidget {
   const _MealSlotCard({
     required this.slot,
+    required this.past,
     required this.scheduledTime,
     required this.entries,
     required this.onEditTime,
@@ -777,7 +829,8 @@ class _MealSlotCard extends StatelessWidget {
   final TimeOfDay? scheduledTime;
   final List<MealPlanEntry> entries;
   final VoidCallback onEditTime;
-  final VoidCallback onAddDish;
+  final bool past;
+  final VoidCallback? onAddDish;
   final ValueChanged<MealPlanEntry> onOpenDish;
   final ValueChanged<MealPlanEntry> onEntryActions;
 
@@ -855,7 +908,7 @@ class _MealSlotCard extends StatelessWidget {
                             ? 'Chỉnh giờ ${slot.label(l10n)}'
                             : 'Edit ${slot.label(l10n)} time',
                         child: InkWell(
-                          onTap: onEditTime,
+                          onTap: past ? null : onEditTime,
                           borderRadius: BorderRadius.circular(Radii.pill),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -892,7 +945,9 @@ class _MealSlotCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                TextButton.icon(
+                if (past)
+                  Text(l10n.mealTimePassed, style: context.text.labelSmall)
+                else if (onAddDish != null) TextButton.icon(
                   style: TextButton.styleFrom(
                     minimumSize: const Size(kMinTapTarget, 40),
                     padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
@@ -926,7 +981,7 @@ class _MealSlotCard extends StatelessWidget {
             for (var i = 0; i < entries.length; i++) ...[
               Divider(height: 1, color: sweep.hairline),
               InkWell(
-                onTap: () {
+                onTap: past ? null : () {
                   AppHaptics.selection();
                   onOpenDish(entries[i]);
                 },
@@ -968,7 +1023,7 @@ class _MealSlotCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${l10n.servingsCount(entries[i].servings.round())} · ${switch (entries[i].status) {
+                              '${entries[i].servingsLabel(l10n)} · ${switch (entries[i].status) {
                                 MealPlanItemStatus.planned => l10n.mealStatusPlanned,
                                 MealPlanItemStatus.completed => l10n.mealStatusCompleted,
                                 MealPlanItemStatus.skipped => l10n.mealStatusSkipped,
@@ -980,7 +1035,7 @@ class _MealSlotCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
+                      if (!past) IconButton(
                         tooltip: 'Tùy chọn bữa ăn',
                         constraints: const BoxConstraints(
                           minWidth: kMinTapTarget,

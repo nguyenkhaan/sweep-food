@@ -6,6 +6,8 @@ class NutritionInfo {
     required this.carbG,
     required this.lipidG,
     this.isAvailable = true,
+    this.isCatalogEstimate = false,
+    this.hasEnergy = true,
   });
 
   const NutritionInfo.zero()
@@ -13,20 +15,26 @@ class NutritionInfo {
       proteinG = 0,
       carbG = 0,
       lipidG = 0,
-      isAvailable = true;
+      isAvailable = true, hasEnergy = true, isCatalogEstimate = false;
+
+  const NutritionInfo.energyOnly(this.energyKcal)
+    : proteinG = 0, carbG = 0, lipidG = 0,
+      isAvailable = false, hasEnergy = true, isCatalogEstimate = false;
 
   const NutritionInfo.unavailable()
     : energyKcal = 0,
       proteinG = 0,
       carbG = 0,
       lipidG = 0,
-      isAvailable = false;
+      isAvailable = false, hasEnergy = false, isCatalogEstimate = false;
 
   final double energyKcal;
   final double proteinG;
   final double carbG;
   final double lipidG;
   final bool isAvailable;
+  final bool hasEnergy;
+  final bool isCatalogEstimate;
 
   NutritionInfo scale(double factor) => NutritionInfo(
     energyKcal: energyKcal * factor,
@@ -34,6 +42,8 @@ class NutritionInfo {
     carbG: carbG * factor,
     lipidG: lipidG * factor,
     isAvailable: isAvailable,
+    hasEnergy: hasEnergy,
+    isCatalogEstimate: isCatalogEstimate,
   );
 
   NutritionInfo operator +(NutritionInfo other) => NutritionInfo(
@@ -42,6 +52,8 @@ class NutritionInfo {
     carbG: carbG + other.carbG,
     lipidG: lipidG + other.lipidG,
     isAvailable: isAvailable && other.isAvailable,
+    hasEnergy: hasEnergy && other.hasEnergy,
+    isCatalogEstimate: isCatalogEstimate || other.isCatalogEstimate,
   );
 
   /// Per-serving from a whole-dish total.

@@ -7,7 +7,6 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/formatters/expiry_text.dart';
 import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
-import 'package:sweepfood/shared/domain/expiry_status.dart';
 
 /// Unified flat Material 3 expandable card for multi-lot Pantry items (e.g.
 /// `Cà chua · 6 lô`). Shares the exact 16dp hairline shell and urgency pill of
@@ -65,8 +64,7 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
       first.category,
       fallbackName: first.name,
     );
-    final level = Expiry.levelFromDays(earliest);
-    final expColors = sweep.expiry(level);
+    final expColors = sweep.expiry(first.expiryLevel);
 
     final metaText = '${sortedLots.length} ${l10n.pantryLots}';
 
@@ -143,7 +141,9 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
                                     ),
                                   ),
                                   child: Text(
-                                    expiryText(earliest, l10n),
+                                    first.pastDeadline && earliest == 0
+                                        ? l10n.pastExpiry
+                                        : expiryText(earliest, l10n),
                                     style: AppTypography.tabular(
                                       context.text.labelSmall?.copyWith(
                                         letterSpacing: 0,
@@ -185,7 +185,7 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: _expanded
-                  ? Container(
+                  ? Ink(
                       color: cs.surface,
                       padding: const EdgeInsets.fromLTRB(
                         Gap.sm,
@@ -199,7 +199,7 @@ class _PantryGroupCardState extends State<PantryGroupCard> {
                           for (var i = 0; i < sortedLots.length; i++) ...[
                             if (i == 0 &&
                                 sortedLots.length > 1 &&
-                                (sortedLots[0].daysUntilExpiry ?? 999) >= 0)
+                                first.usable)
                               Padding(
                                 padding: const EdgeInsets.only(
                                   left: 4,

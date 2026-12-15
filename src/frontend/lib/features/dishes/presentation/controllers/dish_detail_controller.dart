@@ -43,7 +43,7 @@ Dish? scaledDish(Ref ref, String dishId) {
 }
 
 final recipeAvailabilityProvider = FutureProvider.autoDispose
-    .family<RecipeAvailability?, (String, int)>((ref, key) async {
+    .family<RecipeAvailability?, (String, num)>((ref, key) async {
       if (!isUuid(key.$1) && !ref.watch(appConfigProvider).backend.isMock) return null;
       final (isLoading, hasError, userId) = ref.watch(
         sessionControllerProvider.select(

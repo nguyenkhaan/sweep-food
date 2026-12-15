@@ -6,11 +6,12 @@ import argparse
 import statistics
 import time
 from collections import Counter
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from AI.catalog.snapshot import load_snapshot_from_bundle
-from AI.meal_planning.optimizer import Stock, requirements, solve
+from AI.meal_planning.optimizer import requirements, solve
+from AI.meal_planning.pantry import Stock
 from AI.recommendation.dispatch_router import build_stratified_solver_pool
 from AI.recommendation.engine import RecommendationEngine
 from AI.recommendation.scenario_rules import evaluate_candidate_restrictions
@@ -103,7 +104,7 @@ def main() -> None:
             [candidates[i] for i in idx],
             [needs[i] for i in idx],
             [scores[i] for i in idx],
-            [Stock("7001", "GRAM", 400, date(2026, 1, 2))],
+            [Stock("7001", "GRAM", 400, datetime(2026, 1, 2, tzinfo=UTC))],
             date(2026, 1, 1),
             7,
             ["LUNCH", "DINNER"],

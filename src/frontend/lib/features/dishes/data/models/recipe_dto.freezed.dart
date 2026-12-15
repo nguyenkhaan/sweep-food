@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$RecipeDto {
 
  String get id; String get name; String get description;@JsonKey(name: 'media_url') String? get mediaUrl;@JsonKey(name: 'default_servings', fromJson: _asDouble) double? get defaultServings;@JsonKey(name: 'estimated_cooking_minutes') int get estimatedCookingMinutes;@JsonKey(name: 'estimated_cost', fromJson: _asDouble) double? get estimatedCost;// Detail-only fields (absent on the list endpoint).
-@JsonKey(fromJson: _asDouble) double? get servings; Map<String, dynamic>? get instructions; RecipeNutritionDto? get nutrition; List<RecipeIngredientDto> get ingredients;
+@JsonKey(fromJson: _asDouble) double? get servings; Map<String, dynamic>? get instructions; RecipeNutritionDto? get nutrition;@JsonKey(name: 'catalog_nutrition') RecipeNutritionDto? get catalogNutrition; List<RecipeIngredientDto> get ingredients;
 /// Create a copy of RecipeDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $RecipeDtoCopyWith<RecipeDto> get copyWith => _$RecipeDtoCopyWithImpl<RecipeDto>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.defaultServings, defaultServings) || other.defaultServings == defaultServings)&&(identical(other.estimatedCookingMinutes, estimatedCookingMinutes) || other.estimatedCookingMinutes == estimatedCookingMinutes)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.instructions, instructions)&&(identical(other.nutrition, nutrition) || other.nutrition == nutrition)&&const DeepCollectionEquality().equals(other.ingredients, ingredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.defaultServings, defaultServings) || other.defaultServings == defaultServings)&&(identical(other.estimatedCookingMinutes, estimatedCookingMinutes) || other.estimatedCookingMinutes == estimatedCookingMinutes)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other.instructions, instructions)&&(identical(other.nutrition, nutrition) || other.nutrition == nutrition)&&(identical(other.catalogNutrition, catalogNutrition) || other.catalogNutrition == catalogNutrition)&&const DeepCollectionEquality().equals(other.ingredients, ingredients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,description,mediaUrl,defaultServings,estimatedCookingMinutes,estimatedCost,servings,const DeepCollectionEquality().hash(instructions),nutrition,const DeepCollectionEquality().hash(ingredients));
+int get hashCode => Object.hash(runtimeType,id,name,description,mediaUrl,defaultServings,estimatedCookingMinutes,estimatedCost,servings,const DeepCollectionEquality().hash(instructions),nutrition,catalogNutrition,const DeepCollectionEquality().hash(ingredients));
 
 @override
 String toString() {
-  return 'RecipeDto(id: $id, name: $name, description: $description, mediaUrl: $mediaUrl, defaultServings: $defaultServings, estimatedCookingMinutes: $estimatedCookingMinutes, estimatedCost: $estimatedCost, servings: $servings, instructions: $instructions, nutrition: $nutrition, ingredients: $ingredients)';
+  return 'RecipeDto(id: $id, name: $name, description: $description, mediaUrl: $mediaUrl, defaultServings: $defaultServings, estimatedCookingMinutes: $estimatedCookingMinutes, estimatedCost: $estimatedCost, servings: $servings, instructions: $instructions, nutrition: $nutrition, catalogNutrition: $catalogNutrition, ingredients: $ingredients)';
 }
 
 
@@ -49,11 +49,11 @@ abstract mixin class $RecipeDtoCopyWith<$Res>  {
   factory $RecipeDtoCopyWith(RecipeDto value, $Res Function(RecipeDto) _then) = _$RecipeDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String description,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'default_servings', fromJson: _asDouble) double? defaultServings,@JsonKey(name: 'estimated_cooking_minutes') int estimatedCookingMinutes,@JsonKey(name: 'estimated_cost', fromJson: _asDouble) double? estimatedCost,@JsonKey(fromJson: _asDouble) double? servings, Map<String, dynamic>? instructions, RecipeNutritionDto? nutrition, List<RecipeIngredientDto> ingredients
+ String id, String name, String description,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'default_servings', fromJson: _asDouble) double? defaultServings,@JsonKey(name: 'estimated_cooking_minutes') int estimatedCookingMinutes,@JsonKey(name: 'estimated_cost', fromJson: _asDouble) double? estimatedCost,@JsonKey(fromJson: _asDouble) double? servings, Map<String, dynamic>? instructions, RecipeNutritionDto? nutrition,@JsonKey(name: 'catalog_nutrition') RecipeNutritionDto? catalogNutrition, List<RecipeIngredientDto> ingredients
 });
 
 
-$RecipeNutritionDtoCopyWith<$Res>? get nutrition;
+$RecipeNutritionDtoCopyWith<$Res>? get nutrition;$RecipeNutritionDtoCopyWith<$Res>? get catalogNutrition;
 
 }
 /// @nodoc
@@ -66,7 +66,7 @@ class _$RecipeDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecipeDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? description = null,Object? mediaUrl = freezed,Object? defaultServings = freezed,Object? estimatedCookingMinutes = null,Object? estimatedCost = freezed,Object? servings = freezed,Object? instructions = freezed,Object? nutrition = freezed,Object? ingredients = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? description = null,Object? mediaUrl = freezed,Object? defaultServings = freezed,Object? estimatedCookingMinutes = null,Object? estimatedCost = freezed,Object? servings = freezed,Object? instructions = freezed,Object? nutrition = freezed,Object? catalogNutrition = freezed,Object? ingredients = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -78,6 +78,7 @@ as int,estimatedCost: freezed == estimatedCost ? _self.estimatedCost : estimated
 as double?,servings: freezed == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
 as double?,instructions: freezed == instructions ? _self.instructions : instructions // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>?,nutrition: freezed == nutrition ? _self.nutrition : nutrition // ignore: cast_nullable_to_non_nullable
+as RecipeNutritionDto?,catalogNutrition: freezed == catalogNutrition ? _self.catalogNutrition : catalogNutrition // ignore: cast_nullable_to_non_nullable
 as RecipeNutritionDto?,ingredients: null == ingredients ? _self.ingredients : ingredients // ignore: cast_nullable_to_non_nullable
 as List<RecipeIngredientDto>,
   ));
@@ -93,6 +94,18 @@ $RecipeNutritionDtoCopyWith<$Res>? get nutrition {
 
   return $RecipeNutritionDtoCopyWith<$Res>(_self.nutrition!, (value) {
     return _then(_self.copyWith(nutrition: value));
+  });
+}/// Create a copy of RecipeDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RecipeNutritionDtoCopyWith<$Res>? get catalogNutrition {
+    if (_self.catalogNutrition == null) {
+    return null;
+  }
+
+  return $RecipeNutritionDtoCopyWith<$Res>(_self.catalogNutrition!, (value) {
+    return _then(_self.copyWith(catalogNutrition: value));
   });
 }
 }
@@ -176,10 +189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition,  List<RecipeIngredientDto> ingredients)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition, @JsonKey(name: 'catalog_nutrition')  RecipeNutritionDto? catalogNutrition,  List<RecipeIngredientDto> ingredients)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecipeDto() when $default != null:
-return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.ingredients);case _:
+return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.catalogNutrition,_that.ingredients);case _:
   return orElse();
 
 }
@@ -197,10 +210,10 @@ return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defau
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition,  List<RecipeIngredientDto> ingredients)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition, @JsonKey(name: 'catalog_nutrition')  RecipeNutritionDto? catalogNutrition,  List<RecipeIngredientDto> ingredients)  $default,) {final _that = this;
 switch (_that) {
 case _RecipeDto():
-return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.ingredients);case _:
+return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.catalogNutrition,_that.ingredients);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -217,10 +230,10 @@ return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defau
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition,  List<RecipeIngredientDto> ingredients)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String description, @JsonKey(name: 'media_url')  String? mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble)  double? defaultServings, @JsonKey(name: 'estimated_cooking_minutes')  int estimatedCookingMinutes, @JsonKey(name: 'estimated_cost', fromJson: _asDouble)  double? estimatedCost, @JsonKey(fromJson: _asDouble)  double? servings,  Map<String, dynamic>? instructions,  RecipeNutritionDto? nutrition, @JsonKey(name: 'catalog_nutrition')  RecipeNutritionDto? catalogNutrition,  List<RecipeIngredientDto> ingredients)?  $default,) {final _that = this;
 switch (_that) {
 case _RecipeDto() when $default != null:
-return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.ingredients);case _:
+return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defaultServings,_that.estimatedCookingMinutes,_that.estimatedCost,_that.servings,_that.instructions,_that.nutrition,_that.catalogNutrition,_that.ingredients);case _:
   return null;
 
 }
@@ -232,7 +245,7 @@ return $default(_that.id,_that.name,_that.description,_that.mediaUrl,_that.defau
 @JsonSerializable()
 
 class _RecipeDto extends RecipeDto {
-  const _RecipeDto({required this.id, required this.name, this.description = '', @JsonKey(name: 'media_url') this.mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble) this.defaultServings, @JsonKey(name: 'estimated_cooking_minutes') this.estimatedCookingMinutes = 0, @JsonKey(name: 'estimated_cost', fromJson: _asDouble) this.estimatedCost, @JsonKey(fromJson: _asDouble) this.servings, final  Map<String, dynamic>? instructions, this.nutrition, final  List<RecipeIngredientDto> ingredients = const <RecipeIngredientDto>[]}): _instructions = instructions,_ingredients = ingredients,super._();
+  const _RecipeDto({required this.id, required this.name, this.description = '', @JsonKey(name: 'media_url') this.mediaUrl, @JsonKey(name: 'default_servings', fromJson: _asDouble) this.defaultServings, @JsonKey(name: 'estimated_cooking_minutes') this.estimatedCookingMinutes = 0, @JsonKey(name: 'estimated_cost', fromJson: _asDouble) this.estimatedCost, @JsonKey(fromJson: _asDouble) this.servings, final  Map<String, dynamic>? instructions, this.nutrition, @JsonKey(name: 'catalog_nutrition') this.catalogNutrition, final  List<RecipeIngredientDto> ingredients = const <RecipeIngredientDto>[]}): _instructions = instructions,_ingredients = ingredients,super._();
   factory _RecipeDto.fromJson(Map<String, dynamic> json) => _$RecipeDtoFromJson(json);
 
 @override final  String id;
@@ -254,6 +267,7 @@ class _RecipeDto extends RecipeDto {
 }
 
 @override final  RecipeNutritionDto? nutrition;
+@override@JsonKey(name: 'catalog_nutrition') final  RecipeNutritionDto? catalogNutrition;
  final  List<RecipeIngredientDto> _ingredients;
 @override@JsonKey() List<RecipeIngredientDto> get ingredients {
   if (_ingredients is EqualUnmodifiableListView) return _ingredients;
@@ -275,16 +289,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.defaultServings, defaultServings) || other.defaultServings == defaultServings)&&(identical(other.estimatedCookingMinutes, estimatedCookingMinutes) || other.estimatedCookingMinutes == estimatedCookingMinutes)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._instructions, _instructions)&&(identical(other.nutrition, nutrition) || other.nutrition == nutrition)&&const DeepCollectionEquality().equals(other._ingredients, _ingredients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.mediaUrl, mediaUrl) || other.mediaUrl == mediaUrl)&&(identical(other.defaultServings, defaultServings) || other.defaultServings == defaultServings)&&(identical(other.estimatedCookingMinutes, estimatedCookingMinutes) || other.estimatedCookingMinutes == estimatedCookingMinutes)&&(identical(other.estimatedCost, estimatedCost) || other.estimatedCost == estimatedCost)&&(identical(other.servings, servings) || other.servings == servings)&&const DeepCollectionEquality().equals(other._instructions, _instructions)&&(identical(other.nutrition, nutrition) || other.nutrition == nutrition)&&(identical(other.catalogNutrition, catalogNutrition) || other.catalogNutrition == catalogNutrition)&&const DeepCollectionEquality().equals(other._ingredients, _ingredients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,description,mediaUrl,defaultServings,estimatedCookingMinutes,estimatedCost,servings,const DeepCollectionEquality().hash(_instructions),nutrition,const DeepCollectionEquality().hash(_ingredients));
+int get hashCode => Object.hash(runtimeType,id,name,description,mediaUrl,defaultServings,estimatedCookingMinutes,estimatedCost,servings,const DeepCollectionEquality().hash(_instructions),nutrition,catalogNutrition,const DeepCollectionEquality().hash(_ingredients));
 
 @override
 String toString() {
-  return 'RecipeDto(id: $id, name: $name, description: $description, mediaUrl: $mediaUrl, defaultServings: $defaultServings, estimatedCookingMinutes: $estimatedCookingMinutes, estimatedCost: $estimatedCost, servings: $servings, instructions: $instructions, nutrition: $nutrition, ingredients: $ingredients)';
+  return 'RecipeDto(id: $id, name: $name, description: $description, mediaUrl: $mediaUrl, defaultServings: $defaultServings, estimatedCookingMinutes: $estimatedCookingMinutes, estimatedCost: $estimatedCost, servings: $servings, instructions: $instructions, nutrition: $nutrition, catalogNutrition: $catalogNutrition, ingredients: $ingredients)';
 }
 
 
@@ -295,11 +309,11 @@ abstract mixin class _$RecipeDtoCopyWith<$Res> implements $RecipeDtoCopyWith<$Re
   factory _$RecipeDtoCopyWith(_RecipeDto value, $Res Function(_RecipeDto) _then) = __$RecipeDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String description,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'default_servings', fromJson: _asDouble) double? defaultServings,@JsonKey(name: 'estimated_cooking_minutes') int estimatedCookingMinutes,@JsonKey(name: 'estimated_cost', fromJson: _asDouble) double? estimatedCost,@JsonKey(fromJson: _asDouble) double? servings, Map<String, dynamic>? instructions, RecipeNutritionDto? nutrition, List<RecipeIngredientDto> ingredients
+ String id, String name, String description,@JsonKey(name: 'media_url') String? mediaUrl,@JsonKey(name: 'default_servings', fromJson: _asDouble) double? defaultServings,@JsonKey(name: 'estimated_cooking_minutes') int estimatedCookingMinutes,@JsonKey(name: 'estimated_cost', fromJson: _asDouble) double? estimatedCost,@JsonKey(fromJson: _asDouble) double? servings, Map<String, dynamic>? instructions, RecipeNutritionDto? nutrition,@JsonKey(name: 'catalog_nutrition') RecipeNutritionDto? catalogNutrition, List<RecipeIngredientDto> ingredients
 });
 
 
-@override $RecipeNutritionDtoCopyWith<$Res>? get nutrition;
+@override $RecipeNutritionDtoCopyWith<$Res>? get nutrition;@override $RecipeNutritionDtoCopyWith<$Res>? get catalogNutrition;
 
 }
 /// @nodoc
@@ -312,7 +326,7 @@ class __$RecipeDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecipeDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? description = null,Object? mediaUrl = freezed,Object? defaultServings = freezed,Object? estimatedCookingMinutes = null,Object? estimatedCost = freezed,Object? servings = freezed,Object? instructions = freezed,Object? nutrition = freezed,Object? ingredients = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? description = null,Object? mediaUrl = freezed,Object? defaultServings = freezed,Object? estimatedCookingMinutes = null,Object? estimatedCost = freezed,Object? servings = freezed,Object? instructions = freezed,Object? nutrition = freezed,Object? catalogNutrition = freezed,Object? ingredients = null,}) {
   return _then(_RecipeDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -324,6 +338,7 @@ as int,estimatedCost: freezed == estimatedCost ? _self.estimatedCost : estimated
 as double?,servings: freezed == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
 as double?,instructions: freezed == instructions ? _self._instructions : instructions // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>?,nutrition: freezed == nutrition ? _self.nutrition : nutrition // ignore: cast_nullable_to_non_nullable
+as RecipeNutritionDto?,catalogNutrition: freezed == catalogNutrition ? _self.catalogNutrition : catalogNutrition // ignore: cast_nullable_to_non_nullable
 as RecipeNutritionDto?,ingredients: null == ingredients ? _self._ingredients : ingredients // ignore: cast_nullable_to_non_nullable
 as List<RecipeIngredientDto>,
   ));
@@ -340,6 +355,18 @@ $RecipeNutritionDtoCopyWith<$Res>? get nutrition {
 
   return $RecipeNutritionDtoCopyWith<$Res>(_self.nutrition!, (value) {
     return _then(_self.copyWith(nutrition: value));
+  });
+}/// Create a copy of RecipeDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RecipeNutritionDtoCopyWith<$Res>? get catalogNutrition {
+    if (_self.catalogNutrition == null) {
+    return null;
+  }
+
+  return $RecipeNutritionDtoCopyWith<$Res>(_self.catalogNutrition!, (value) {
+    return _then(_self.copyWith(catalogNutrition: value));
   });
 }
 }

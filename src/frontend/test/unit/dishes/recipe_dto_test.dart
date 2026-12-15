@@ -67,6 +67,24 @@ void main() {
     expect(dish.nutritionPerServing.isAvailable, isFalse);
   });
 
+  test('uses one catalog estimate per actual serving, without mixing sources', () {
+    final json = _recipeJson(servings: 1.5)
+      ..['nutrition'] = {'calories': 80, 'protein_g': 0}
+      ..['catalog_nutrition'] = {'calories': 450, 'protein_g': 15, 'fat_g': 30, 'carbs_g': 45};
+    final n = RecipeDto.fromJson(json).toEntity().nutritionPerServing;
+    expect([n.energyKcal, n.proteinG, n.lipidG, n.carbG], [300, 10, 20, 30]);
+    expect(n.isCatalogEstimate, isTrue);
+    json['nutrition'] = {'protein_g': 0, 'fat_g': 15, 'carbs_g': 0};
+    final measured = RecipeDto.fromJson(json).toEntity().nutritionPerServing;
+    expect([measured.energyKcal, measured.isCatalogEstimate], [90, false]);
+  });
+
+  test('calories alone can be shown but cannot imply macro slices', () {
+    final json = _recipeJson()..['nutrition'] = {'calories': 220};
+    final n = RecipeDto.fromJson(json).toEntity().nutritionPerServing;
+    expect([n.hasEnergy, n.energyKcal, n.isAvailable], [true, 110, false]);
+  });
+
   group('RecipeDto.toEntity()', () {
     test('maps the backend recipe shape to a Dish', () {
       final dish = RecipeDto.fromJson(_recipeJson()).toEntity();

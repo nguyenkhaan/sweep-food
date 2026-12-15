@@ -64,10 +64,8 @@ async def test_refresh_preserves_manual_purchased_and_picked_rows():
     class Service(ShoppingService):
         async def _find_list(self, user, list_id, *, lock):
             assert user == owner and list_id == cart_id and lock
-        async def _requirements_for_plan(self, _):
-            return [_Requirement(ingredient, "Ingredient", 100, MeasurementUnit.GRAM, ["new-recipe"])]
-        async def _available_quantities(self, user, requirements):
-            return {(ingredient, MeasurementUnit.GRAM): 30}
+        async def _project_requirements(self, user, plan_id, scope):
+            return [_Requirement(ingredient, "Ingredient", 100, MeasurementUnit.GRAM, ["new-recipe"], available=30)]
     database = Database()
     cart = SimpleNamespace(id=cart_id, meal_plan_id=uuid4(), generated_at=None)
     await Service(database, None)._refresh_generated(owner, cart)
@@ -119,21 +117,6 @@ def test_scope_rejects_days_outside_owned_plan():
 
 
 @pytest.mark.anyio
-async def test_selected_meals_filter_recipe_query():
-    class Database:
-        statement = None
-        async def execute(self, statement):
-            self.statement = statement
-            return SimpleNamespace(tuples=lambda: SimpleNamespace(all=lambda: []))
-    database = Database()
-    scope = [ShoppingMealScopeDTO(planned_for=date(2026, 1, 5), meal_slot=MealSlot.LUNCH)]
-    assert await ShoppingService(database, None)._requirements_for_plan(uuid4(), scope) == []
-    params = database.statement.compile().params
-    assert date(2026, 1, 5) in params.values()
-    assert MealSlot.LUNCH in params.values()
-
-
-@pytest.mark.anyio
 async def test_preview_counts_existing_manual_and_picked_without_writing():
     owner, ingredient, plan_id, cart_id = uuid4(), uuid4(), uuid4(), uuid4()
     def row(amount, generated, picked=False):
@@ -149,10 +132,8 @@ async def test_preview_counts_existing_manual_and_picked_without_writing():
         async def _find_plan(self, user, requested_id, *, lock):
             return SimpleNamespace(id=plan_id, starts_on=date(2026, 1, 5), ends_on=date(2026, 1, 11))
         async def _latest_active(self, user, *, lock=False): return SimpleNamespace(id=cart_id)
-        async def _requirements_for_plan(self, _):
-            return [_Requirement(ingredient, "Cà chua", 100, MeasurementUnit.GRAM)]
-        async def _available_quantities(self, user, requirements):
-            return {(ingredient, MeasurementUnit.GRAM): 30}
+        async def _project_requirements(self, user, plan_id, scope):
+            return [_Requirement(ingredient, "Cà chua", 100, MeasurementUnit.GRAM, available=30)]
     preview = await Service(Database(), None).preview(owner, GenerateShoppingListRequestDTO(meal_plan_id=plan_id))
     line = preview.items[0]
     assert (line.required_quantity, line.available_quantity, line.covered_by_cart, line.missing_quantity) == (100, 30, 30, 40)

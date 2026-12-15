@@ -97,6 +97,30 @@ abstract class AppL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @mealWeekdaySettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn bữa theo từng thứ'**
+  String get mealWeekdaySettings;
+
+  /// No description provided for @mealScheduleOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua theo lịch cá nhân'**
+  String get mealScheduleOff;
+
+  /// No description provided for @mealProjectedEnough.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ nguyên liệu chính sau khi giữ phần cho các bữa khác'**
+  String get mealProjectedEnough;
+
+  /// No description provided for @mealProjectedMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mua thêm {count} nguyên liệu'**
+  String mealProjectedMissing(int count);
+
   /// No description provided for @fridgeCaptureTitle.
   ///
   /// In vi, this message translates to:
@@ -856,14 +880,14 @@ abstract class AppL10n {
   /// No description provided for @cookConfirmSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn lượng nguyên liệu đã dùng để cập nhật kho'**
+  /// **'Bên dưới là lượng theo công thức. Chọn lượng thực tế đã dùng để trừ kho.'**
   String get cookConfirmSubtitle;
 
   /// No description provided for @cookExactWithServings.
   ///
   /// In vi, this message translates to:
   /// **'Trừ kho theo công thức ({servings} phần)'**
-  String cookExactWithServings(int servings);
+  String cookExactWithServings(num servings);
 
   /// No description provided for @customUsageTitle.
   ///
@@ -1627,6 +1651,24 @@ abstract class AppL10n {
   /// **'Ước tính theo 1 khẩu phần · nguồn Viện Dinh dưỡng Quốc gia'**
   String get macroEstimateNote;
 
+  /// No description provided for @macroCatalogEstimateNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính cho 1 khẩu phần theo công thức. Năng lượng thực tế có thể thay đổi theo định lượng.'**
+  String get macroCatalogEstimateNote;
+
+  /// No description provided for @macroMissingBreakdown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có số liệu năng lượng, nhưng chưa đủ dữ liệu để chia theo đạm, tinh bột và chất béo.'**
+  String get macroMissingBreakdown;
+
+  /// No description provided for @macroUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu để ước tính năng lượng của món này.'**
+  String get macroUnavailable;
+
   /// No description provided for @ingredientCount.
   ///
   /// In vi, this message translates to:
@@ -1864,8 +1906,68 @@ abstract class AppL10n {
   /// No description provided for @mealPlanPickDishSub.
   ///
   /// In vi, this message translates to:
-  /// **'Từ gợi ý hợp tủ bếp của bạn'**
+  /// **'Chọn từ gợi ý theo kho hoặc tìm trong thư viện món.'**
   String get mealPlanPickDishSub;
+
+  /// No description provided for @dishLibrary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư viện món'**
+  String get dishLibrary;
+
+  /// No description provided for @dishLibrarySuggestions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý AI'**
+  String get dishLibrarySuggestions;
+
+  /// No description provided for @dishLibrarySearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm theo tên món'**
+  String get dishLibrarySearch;
+
+  /// No description provided for @dishLibraryMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món chính'**
+  String get dishLibraryMain;
+
+  /// No description provided for @dishLibrarySoup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Canh'**
+  String get dishLibrarySoup;
+
+  /// No description provided for @dishLibraryStarter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khai vị / Gỏi'**
+  String get dishLibraryStarter;
+
+  /// No description provided for @dishLibrarySnack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn vặt'**
+  String get dishLibrarySnack;
+
+  /// No description provided for @dishLibraryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có món nào khớp với lựa chọn này.'**
+  String get dishLibraryEmpty;
+
+  /// No description provided for @dishLibraryClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa bộ lọc và từ khóa'**
+  String get dishLibraryClear;
+
+  /// No description provided for @dishLibraryPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang {page}/{pages}'**
+  String dishLibraryPage(int page, int pages);
 
   /// No description provided for @mealSlotChosen.
   ///
@@ -3643,6 +3745,54 @@ abstract class AppL10n {
   /// **'Dựa trên các dấu hiệu bạn chọn, FreshCheck đề xuất ưu tiên dùng lô này sớm.'**
   String get freshUseSooner;
 
+  /// No description provided for @noUsableIngredients.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nguyên liệu dùng được'**
+  String get noUsableIngredients;
+
+  /// No description provided for @noUsableIngredientsBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý món chỉ tính các lô nguyên liệu còn hạn và chưa bị FreshCheck báo hỏng.'**
+  String get noUsableIngredientsBody;
+
+  /// No description provided for @spoiledBatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nên sử dụng'**
+  String get spoiledBatch;
+
+  /// No description provided for @spoiledBatchReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'FreshCheck phát hiện dấu hiệu hỏng. Lô này không được tính khi gợi ý món hoặc nấu ăn. Các lô khác cùng loại không bị ảnh hưởng.'**
+  String get spoiledBatchReason;
+
+  /// No description provided for @discardBatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lô này'**
+  String get discardBatch;
+
+  /// No description provided for @keepBatchForLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get keepBatchForLater;
+
+  /// No description provided for @discardBatchBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ toàn bộ {quantity} {name} còn lại trong lô này? Thao tác sẽ được ghi vào lịch sử kho.'**
+  String discardBatchBody(String quantity, String name);
+
+  /// No description provided for @batchDiscarded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận bỏ lô.'**
+  String get batchDiscarded;
+
   /// No description provided for @freshScore.
   ///
   /// In vi, this message translates to:
@@ -4867,6 +5017,24 @@ abstract class AppL10n {
   /// **'Không còn ngày đã chọn trong tuần này sau ngày bắt đầu của bạn.'**
   String get mealPlanNoDates;
 
+  /// No description provided for @mealTimePassed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bữa đã qua'**
+  String get mealTimePassed;
+
+  /// No description provided for @mealSlotsAllPassed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các bữa đã chọn đều đã qua. Hãy chọn bữa khác hoặc tuần sau.'**
+  String get mealSlotsAllPassed;
+
+  /// No description provided for @mealProposalExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một bữa trong đề xuất đã qua giờ. Hãy tạo đề xuất mới cho các bữa còn lại.'**
+  String get mealProposalExpired;
+
   /// No description provided for @safetySyncDiet.
   ///
   /// In vi, this message translates to:
@@ -5147,7 +5315,7 @@ abstract class AppL10n {
   ///
   /// In vi, this message translates to:
   /// **'{servings} phần'**
-  String homeMealServings(String servings);
+  String homeMealServings(num servings);
 
   /// No description provided for @homeMealUnscheduled.
   ///
@@ -6277,6 +6445,12 @@ abstract class AppL10n {
   /// **'Chưa nấu'**
   String get mealStatusPlanned;
 
+  /// No description provided for @mealItemUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món trong thực đơn đã thay đổi hoặc không còn khả dụng. Hãy mở lại thực đơn.'**
+  String get mealItemUnavailable;
+
   /// No description provided for @mealStatusCompleted.
   ///
   /// In vi, this message translates to:
@@ -6430,7 +6604,7 @@ abstract class AppL10n {
   /// No description provided for @shoppingPreviewStock.
   ///
   /// In vi, this message translates to:
-  /// **'Trong kho'**
+  /// **'Từ kho cho bữa đã chọn'**
   String get shoppingPreviewStock;
 
   /// No description provided for @shoppingPreviewCart.
@@ -6574,8 +6748,26 @@ abstract class AppL10n {
   /// No description provided for @homeCheckExpired.
   ///
   /// In vi, this message translates to:
-  /// **'Xem các lô đã quá hạn'**
+  /// **'Xem các lô quá hạn hoặc không nên dùng'**
   String get homeCheckExpired;
+
+  /// No description provided for @overdueBatchReminderTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {count} lô thực phẩm đã quá hạn'**
+  String overdueBatchReminderTitle(int count);
+
+  /// No description provided for @overdueBatchReminderBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có muốn xem để bỏ các lô này không? Chỉ lô bạn xác nhận bỏ mới được lấy ra khỏi kho.'**
+  String get overdueBatchReminderBody;
+
+  /// No description provided for @reviewOverdueBatches.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lô quá hạn'**
+  String get reviewOverdueBatches;
 
   /// No description provided for @stockRescue.
   ///

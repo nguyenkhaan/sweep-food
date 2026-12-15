@@ -6,6 +6,8 @@
 
 Các màn hình có từ [PR #69](https://github.com/nguyenkhaan/sweep-food/pull/69) dùng bố cục của phiên bản đó. Luồng nhập cá nhân hóa và lưu hồ sơ, kiểm tra kho, đồng bộ dị ứng và xác nhận thực đơn vẫn dùng hợp đồng API hiện tại.
 
+Khi vào app, nếu kho còn lô đã đến hạn sử dụng, app nhắc một lần trong phiên đăng nhập. **Xem lô quá hạn** chỉ lọc danh sách; **Để sau** không đổi kho. Việc bỏ lô vẫn cần xác nhận riêng.
+
 ## Tài liệu
 
 | File                                                      | Nội dung                                                                                       |

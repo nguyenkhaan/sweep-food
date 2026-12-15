@@ -11,6 +11,7 @@ import 'package:sweepfood/features/auth/presentation/controllers/session_control
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_sync_controller.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_proposal_repository.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_plan_proposal_sheet.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -37,6 +38,7 @@ class _Personalization extends PersonalizationController {
 
 void main() {
   testWidgets('proposal lists dishes before confirmation', (tester) async {
+    var now = DateTime.utc(2026, 12, 7, 11, 29);
     final api = _Api();
     when(() => api.post(ApiPaths.mealPlanProposals, body: any(named: 'body'))).thenAnswer((_) async => {
       'status': 'FEASIBLE', 'warnings': ['ALLERGEN_CHECK_REQUIRED'], 'items': [
@@ -44,6 +46,7 @@ void main() {
       ],
     });
     final container = ProviderContainer(overrides: [
+      mealClockProvider.overrideWithValue(() => now),
       mealPlanProposalRepositoryProvider.overrideWithValue(MealPlanProposalRepository(api)),
       sessionControllerProvider.overrideWith(_Session.new),
       safetySyncControllerProvider.overrideWith(_Sync.new),
@@ -71,7 +74,15 @@ void main() {
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
     expect(find.text('Xác nhận thực đơn'), findsOneWidget);
+    now = DateTime.utc(2026, 12, 7, 11, 30);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Xác nhận thực đơn'), findsNothing);
+    expect(find.textContaining('Một bữa trong đề xuất đã qua giờ'), findsOneWidget);
+    expect(find.text('Đề xuất thực đơn tuần'), findsOneWidget);
     verifyNever(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body')));
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
   });
 
   testWidgets('proposal explains an unknown health restriction without claiming safety', (tester) async {
@@ -111,5 +122,7 @@ void main() {
     expect(find.textContaining('Chưa đủ bằng chứng'), findsOneWidget);
     expect(find.textContaining('Kiểm tra kỹ nhãn'), findsNothing);
     expect(find.text('Xác nhận thực đơn'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
   });
 }

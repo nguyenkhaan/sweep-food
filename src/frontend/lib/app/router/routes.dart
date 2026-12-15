@@ -21,6 +21,8 @@ abstract final class Routes {
   static const profile = '/profile';
 
   // Pantry sub-routes
+  static const overdueFilter = 'overdue';
+  static const overduePantry = '$pantry?health=$overdueFilter';
   static const pantryItem = 'item/:id'; // relative to /pantry
   static const addIngredient = 'add'; // relative to /pantry
   static const cookableRecipes = 'recipes'; // relative to /pantry

@@ -13,7 +13,7 @@ enum PantryHealth {
 
   static PantryHealth of(PantryItem item, {int threshold = 3}) {
     final days = item.daysUntilExpiry;
-    if (days != null && days < 0) return expired;
+    if (item.freshCheckSpoiled || item.pastDeadline) return expired;
     if (days != null && days <= threshold) return soon;
     if (days == null || item.storageTier == StorageTier.pantryShelf) return dry;
     return fresh;
@@ -21,14 +21,8 @@ enum PantryHealth {
 }
 
 /// Same local calendar window on Home and Suggestions; expired stock isn't usable.
-bool isRescueBatch(PantryItem item, {int threshold = 3}) {
-  final days = item.daysUntilExpiry;
-  return item.status == PantryItemStatus.active &&
-      item.quantity > 0 &&
-      days != null &&
-      days >= 0 &&
-      days <= threshold;
-}
+bool isRescueBatch(PantryItem item, {int threshold = 3}) =>
+    item.isNearExpiry(threshold: threshold);
 
 String pantryIdentity(PantryItem item) => item.ingredientId?.isNotEmpty == true
     ? 'ingredient:${item.ingredientId}'

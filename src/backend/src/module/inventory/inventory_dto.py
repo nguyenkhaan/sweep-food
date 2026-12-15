@@ -212,6 +212,7 @@ class InventoryBatchDTO(BaseModel):
     packaged_at: datetime | None
     stored_at: datetime | None
     expires_at: datetime | None
+    freshcheck_spoiled_at: datetime | None = None
     expiration_source: ExpirationSource
     freshness: FreshnessState
     unit_cost: float | None

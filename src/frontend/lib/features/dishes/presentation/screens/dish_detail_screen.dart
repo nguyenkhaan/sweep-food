@@ -9,6 +9,7 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_snackbar.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/kitchen_micro_interactions.dart';
@@ -16,6 +17,7 @@ import 'package:sweepfood/core/widgets/loading_skeleton.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/cooking/presentation/controllers/cooking_controller.dart';
+import 'package:sweepfood/features/cooking/domain/entities/cooking_preview.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/custom_usage_sheet.dart';
 import 'package:sweepfood/features/cooking/presentation/widgets/post_cook_confirm_sheet.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
@@ -28,6 +30,9 @@ import 'package:sweepfood/features/dishes/presentation/widgets/ingredient_checkl
 import 'package:sweepfood/features/dishes/presentation/widgets/recipe_shopping_button.dart';
 import 'package:sweepfood/features/favorites/presentation/controllers/favorite_recipes_controller.dart';
 import 'package:sweepfood/features/favorites/presentation/widgets/add_to_menu_sheet.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_target_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
@@ -41,12 +46,14 @@ import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 class DishDetailScreen extends ConsumerWidget {
   const DishDetailScreen({
     required this.dishId,
+    this.mealPlanItemId,
     this.suggestion,
     this.initialServings,
     super.key,
   });
 
   final String dishId;
+  final String? mealPlanItemId;
   final DishSuggestion? suggestion;
   final int? initialServings;
 
@@ -75,7 +82,8 @@ class DishDetailScreen extends ConsumerWidget {
           loading: const DishDetailSkeleton(),
           onRetry: () => ref.invalidate(dishByIdProvider(dishId)),
           data: (dish) => _DishDetailVisit(
-            key: ValueKey((dishId, user?.id, initialServings)),
+            key: ValueKey((dishId, user?.id, initialServings, mealPlanItemId)),
+            mealPlanItemId: mealPlanItemId,
             dish: dish,
             defaultServings: initialServings != null && initialServings! > 0
                 ? initialServings!
@@ -95,6 +103,7 @@ class _DishDetailVisit extends StatefulWidget {
   const _DishDetailVisit({
     required this.dish,
     required this.defaultServings,
+    required this.mealPlanItemId,
     required this.isFav,
     this.score,
     this.suggestion,
@@ -103,6 +112,7 @@ class _DishDetailVisit extends StatefulWidget {
 
   final Dish dish;
   final int defaultServings;
+  final String? mealPlanItemId;
   final bool isFav;
   final int? score;
   final DishSuggestion? suggestion;
@@ -120,7 +130,10 @@ class _DishDetailVisitState extends State<_DishDetailVisit> {
 
   @override
   Widget build(BuildContext context) => _DishDetailBody(
-    dish: widget.dish.scaledTo(_servings ?? widget.defaultServings),
+    dish: widget.mealPlanItemId == null
+        ? widget.dish.scaledTo(_servings ?? widget.defaultServings)
+        : widget.dish,
+    mealPlanItemId: widget.mealPlanItemId,
     isFav: widget.isFav,
     score: widget.score,
     suggestion: widget.suggestion,
@@ -131,6 +144,7 @@ class _DishDetailVisitState extends State<_DishDetailVisit> {
 class _DishDetailBody extends ConsumerWidget {
   const _DishDetailBody({
     required this.dish,
+    required this.mealPlanItemId,
     required this.onServingsChanged,
     required this.isFav,
     this.score,
@@ -138,6 +152,7 @@ class _DishDetailBody extends ConsumerWidget {
   });
 
   final Dish dish;
+  final String? mealPlanItemId;
   final ValueChanged<int> onServingsChanged;
   final bool isFav;
   final int? score;
@@ -150,8 +165,17 @@ class _DishDetailBody extends ConsumerWidget {
     final cs = context.colors;
     final dish = _withRecommendationContext(this.dish, suggestion);
     final dishId = dish.id;
+    final bound = mealPlanItemId != null;
+    final meal = bound ? ref.watch(todayMealPlanProvider).asData?.value?.entries
+        .where((e) => e.id == mealPlanItemId && e.dishId == dishId).firstOrNull ??
+        ref.watch(mealPlanControllerProvider).asData?.value?.entries
+            .where((e) => e.id == mealPlanItemId && e.dishId == dishId).firstOrNull : null;
+    final now = meal == null ? null : ref.watch(mealWindowProvider);
+    final elapsed = meal != null &&
+        mealSlotHasPassed(meal.date, meal.slot, now: now!);
+    final futureMeal = meal != null && meal.date.isAfter(vietnamMealDate(now!));
     final servings = dish.servings;
-    final availabilityState = ref.watch(recipeAvailabilityProvider((dishId, servings)));
+    final availabilityState = ref.watch(recipeAvailabilityProvider((dishId, meal?.servings ?? servings)));
     final availability = availabilityState.isLoading || availabilityState.hasError
         ? null
         : availabilityState.asData?.value;
@@ -180,6 +204,7 @@ class _DishDetailBody extends ConsumerWidget {
                   ),
                 ),
                 actions: [
+                  if (!bound) ...[
                   _FloatingHeroButton(
                     icon: AppIcons.calendar,
                     tooltip: l10n.mealAddToPlan,
@@ -189,6 +214,7 @@ class _DishDetailBody extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(width: Gap.xs),
+                  ],
                   _FloatingHeroButton(
                     icon: isFav ? Icons.favorite_rounded : AppIcons.heart,
                     iconWidget: FavoriteHeartBurst(
@@ -338,21 +364,20 @@ class _DishDetailBody extends ConsumerWidget {
                             icon: AppIcons.clock,
                             label: '${dish.totalTimeMin} phút',
                           ),
-                        if (dish.nutritionPerServing.isAvailable)
+                        if (dish.nutritionPerServing.hasEnergy)
                           _MetaPill(
                             icon: AppIcons.flame,
-                            label:
-                                '${dish.nutritionPerServing.energyKcal.round()} kcal / phần',
+                            label: l10n.dishMetaKcalPerServing(
+                              dish.nutritionPerServing.energyKcal.round(),
+                            ),
                           ),
                       ],
                     ),
                     Gap.gapMd,
 
                     // Nutrition breakdown card
-                    if (dish.nutritionPerServing.isAvailable) ...[
-                      MacroBreakdown(nutrition: dish.nutritionPerServing),
-                      Gap.gapMd,
-                    ],
+                    MacroBreakdown(nutrition: dish.nutritionPerServing),
+                    Gap.gapMd,
 
                     if (suggestion != null &&
                         suggestion!.adaptations.isNotEmpty) ...[
@@ -366,6 +391,7 @@ class _DishDetailBody extends ConsumerWidget {
                     IngredientCues.wrap(ref, _IngredientsCard(
                       dish: dish,
                       servings: servings,
+                      meal: meal,
                       availability: availability,
                       vegetarianConflict: !availabilityState.isLoading &&
                           _vegetarianConflict(availabilityState.error, dishId),
@@ -388,8 +414,19 @@ class _DishDetailBody extends ConsumerWidget {
             ],
           ),
         ),
+        if (bound && (meal == null || meal.status != MealPlanItemStatus.planned || elapsed || futureMeal))
+          SafeArea(child: Padding(
+            padding: Insets.card,
+            child: Text(meal == null ? l10n.mealItemUnavailable
+                : meal.status != MealPlanItemStatus.planned ? meal.status.label(l10n)
+                : elapsed ? l10n.mealTimePassed
+                : '${meal.slot.label(l10n)} · ${meal.date.ddMM} · ${meal.servingsLabel(l10n)}'),
+          ))
+        else
         _CookBar(
           dish: dish,
+          meal: meal,
+          onCook: () => _previewCookDish(context, ref, dish, meal),
           onGuidedCook: dish.steps.isEmpty
               ? null
               : () => GuidedCookSheet.show(
@@ -397,7 +434,7 @@ class _DishDetailBody extends ConsumerWidget {
                   dishName: dish.name,
                   steps: dish.steps,
                   onFinishCooking: () => _previewCookDish(
-                    context, ref, dish,
+                    context, ref, dish, meal,
                   ),
                 ),
         ),
@@ -564,6 +601,7 @@ class _IngredientsCard extends StatelessWidget {
   const _IngredientsCard({
     required this.dish,
     required this.servings,
+    this.meal,
     required this.availability,
     required this.vegetarianConflict,
     required this.isDemo,
@@ -573,6 +611,7 @@ class _IngredientsCard extends StatelessWidget {
 
   final Dish dish;
   final int servings;
+  final MealPlanEntry? meal;
   final RecipeAvailability? availability;
   final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
@@ -587,6 +626,7 @@ class _IngredientsCard extends StatelessWidget {
     final missing = availability?.items.where((item) =>
       !item.isOptional && item.state == AvailabilityState.shortage &&
       item.missingQuantity != null && item.missingQuantity! > 0).toList();
+    final scale = (meal?.servings ?? servings) / servings;
 
     return Material(
       color: cs.surfaceContainerLowest,
@@ -631,6 +671,7 @@ class _IngredientsCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (meal == null)
                       _StepperCircle(
                         icon: AppIcons.minus,
                         tooltip: 'Giảm khẩu phần',
@@ -641,7 +682,7 @@ class _IngredientsCard extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
-                          l10n.servingsCount(servings),
+                          meal?.servingsLabel(l10n) ?? l10n.servingsCount(servings),
                           style: AppTypography.tabular(
                             context.text.labelMedium?.copyWith(
                               fontWeight: FontWeight.w700,
@@ -649,6 +690,7 @@ class _IngredientsCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (meal == null)
                       _StepperCircle(
                         icon: AppIcons.add,
                         tooltip: 'Tăng khẩu phần',
@@ -666,8 +708,12 @@ class _IngredientsCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(Gap.md),
             child: IngredientChecklist(
-              ingredients: dish.mainIngredients,
-              seasonings: dish.seasonings,
+              ingredients: scale == 1 ? dish.mainIngredients : [
+                for (final item in dish.mainIngredients) item.scaledBy(scale),
+              ],
+              seasonings: scale == 1 ? dish.seasonings : [
+                for (final item in dish.seasonings) item.scaledBy(scale),
+              ],
               availability: availability,
               vegetarianConflict: vegetarianConflict,
               adaptations: adaptations,
@@ -807,6 +853,7 @@ Future<void> _previewCookDish(
   BuildContext context,
   WidgetRef ref,
   Dish dish,
+  MealPlanEntry? meal,
 ) async {
   if (!ref.read(safetyActionsAllowedProvider)) {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const SafetySyncBanner());
@@ -814,14 +861,29 @@ Future<void> _previewCookDish(
   }
   try {
     final controller = ref.read(cookingControllerProvider.notifier);
-    final servings = dish.servings.toDouble();
-    final target = await MealTargetSheet.show(context, dishId: dish.id, servings: servings);
-    if (target == null || !context.mounted) return;
-    final preview = await controller.previewForDish(
-      dishId: dish.id,
-      servings: servings,
-      target: target,
-    );
+    final CookingPreview preview;
+    if (meal != null) {
+      final current = ref.read(todayMealPlanProvider).asData?.value?.entries
+          .where((e) => e.id == meal.id).firstOrNull;
+      if (current != meal || meal.status != MealPlanItemStatus.planned ||
+          mealSlotHasPassed(meal.date, meal.slot, now: ref.read(mealClockProvider)())) {
+        context.showSnack(context.l10n.mealItemUnavailable);
+        return;
+      }
+      preview = await controller.previewForItem(meal.id);
+      if (!context.mounted) return;
+      if (preview.mealPlanItemId != meal.id || preview.recipeId != dish.id ||
+          preview.servings != meal.servings) {
+        ref.invalidate(mealPlanForWeekProvider);
+        context.showSnack(context.l10n.mealItemUnavailable);
+        return;
+      }
+    } else {
+      final servings = dish.servings.toDouble();
+      final target = await MealTargetSheet.show(context, dishId: dish.id, servings: servings);
+      if (target == null || !context.mounted) return;
+      preview = await controller.previewForDish(dishId: dish.id, servings: servings, target: target);
+    }
     if (!context.mounted) return;
     if (preview.hasMissingIngredients) {
       await CustomUsageSheet.show(
@@ -888,10 +950,14 @@ Future<void> _scheduleDish(
 class _CookBar extends ConsumerStatefulWidget {
   const _CookBar({
     required this.dish,
+    required this.meal,
+    required this.onCook,
     this.onGuidedCook,
   });
 
   final Dish dish;
+  final MealPlanEntry? meal;
+  final Future<void> Function() onCook;
   final VoidCallback? onGuidedCook;
 
   @override
@@ -909,9 +975,7 @@ class _CookBarState extends ConsumerState<_CookBar> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await _previewCookDish(
-        context, ref, widget.dish,
-      );
+      await widget.onCook();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -930,7 +994,10 @@ class _CookBarState extends ConsumerState<_CookBar> {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
-        child: Row(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (widget.meal case final meal?)
+            Text('${meal.slot.label(context.l10n)} · ${meal.date.ddMM} · ${meal.servingsLabel(context.l10n)}'),
+          Row(
           children: [
             if (widget.onGuidedCook != null) ...[
               Expanded(
@@ -993,7 +1060,8 @@ class _CookBarState extends ConsumerState<_CookBar> {
               ),
             ),
           ],
-        ),
+          ),
+        ]),
       ),
     );
   }

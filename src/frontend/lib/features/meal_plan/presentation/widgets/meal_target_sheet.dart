@@ -11,6 +11,9 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dar
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_target.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
 
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+
 /// Choosing a destination does not assign a recipe or deduct inventory.
 class MealTargetSheet extends ConsumerStatefulWidget {
   const MealTargetSheet({
@@ -49,14 +52,16 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _date = DateTime(now.year, now.month, now.day);
-    _slot = now.hour < 10
-        ? MealSlot.breakfast
-        : now.hour < 15
-        ? MealSlot.lunch
-        : MealSlot.dinner;
+    final now = ref.read(mealClockProvider)();
+    _date = vietnamMealDate(now);
+    _slot = _firstSlot(now);
     _load();
+  }
+
+  MealSlot _firstSlot(DateTime now) {
+    final profile = ref.read(personalizationControllerProvider).mealPlan;
+    return MealSlot.values.firstWhere((slot) => !mealSlotHasPassed(_date, slot, now: now) &&
+        profile.allows(_date, slot.wire), orElse: () => MealSlot.dinner);
   }
 
   void _load() {
@@ -65,16 +70,26 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   }
 
   Future<void> _pickDate() async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = vietnamMealDate(ref.read(mealClockProvider)());
     final date = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: today.subtract(const Duration(days: 7)),
+      currentDate: today,
+      initialDate: _date.isBefore(today) ? today : _date,
+      firstDate: today,
       lastDate: widget.planning ? today.add(const Duration(days: 90)) : today,
     );
     if (date != null && mounted) {
       setState(() {
         _date = date;
+        final now = ref.read(mealClockProvider)();
+        if (mealSlotHasPassed(date, _slot, now: now) ||
+            !ref.read(personalizationControllerProvider).mealPlan.allows(date, _slot.wire)) {
+          // Midnight may have passed while the calendar was open.
+          _date = date.isBefore(vietnamMealDate(now))
+              ? vietnamMealDate(now)
+              : date;
+          _slot = _firstSlot(now);
+        }
         _load();
       });
     }
@@ -83,6 +98,10 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final now = ref.watch(mealWindowProvider);
+    final locked = mealSlotHasPassed(_date, _slot, now: now);
+    final profile = ref.watch(personalizationControllerProvider).mealPlan;
+    final enabled = profile.allows(_date, _slot.wire);
     final cs = context.colors;
     final sweep = context.sweep;
     final slotTimes = ref.watch(mealSlotTimesProvider);
@@ -95,6 +114,8 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
     };
 
     Widget buildSlotTile(MealSlot slot) {
+      final disabled = mealSlotHasPassed(_date, slot, now: now) ||
+          (widget.planning && !profile.allows(_date, slot.wire));
       final selected = slot == _slot;
       final time = slotTimes[slot];
       final timeText =
@@ -111,7 +132,7 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () {
+            onTap: disabled ? null : () {
               AppHaptics.selection();
               setState(() {
                 _slot = slot;
@@ -130,7 +151,7 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                     Icon(
                       selected ? AppIcons.check : iconFor(slot),
                       size: 16,
-                      color: selected ? cs.primary : sweep.textSecondary,
+                      color: disabled ? cs.onSurface.withValues(alpha: 0.38) : selected ? cs.primary : sweep.textSecondary,
                     ),
                     const SizedBox(width: Gap.xs),
                     Expanded(
@@ -209,7 +230,7 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
                 side: BorderSide(color: cs.primary.withValues(alpha: 0.45)),
                 shape: const RoundedRectangleBorder(borderRadius: Radii.brMd),
               ),
-              onPressed: _pickDate,
+              onPressed: widget.planning || _date.isBefore(vietnamMealDate(now)) ? _pickDate : null,
               icon: const Icon(AppIcons.calendar, size: 18),
               label: Text(
                 _date.ddMM,
@@ -236,95 +257,111 @@ class _MealTargetSheetState extends ConsumerState<MealTargetSheet> {
               ],
             ),
             const SizedBox(height: Gap.md),
-            FutureBuilder<MealPlan>(
-              future: _plan,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
+            if (locked)
+              Text(l10n.mealTimePassed)
+            else if (!enabled && widget.planning)
+              Text(l10n.mealScheduleOff)
+            else
+              FutureBuilder<MealPlan>(
+                future: _plan,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Column(
+                      children: [
+                        Text(l10n.cookPreviewUnavailable),
+                        TextButton(
+                          onPressed: () => setState(_load),
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final entries = snapshot.data!.entriesAt(_date, _slot);
+                  final reusable = entries
+                      .where(
+                        (entry) =>
+                            entry.status == MealPlanItemStatus.planned &&
+                            entry.dishId == widget.dishId &&
+                            entry.servings == widget.servings,
+                      )
+                      .firstOrNull;
+                  if (!enabled && reusable == null) return Text(l10n.mealScheduleOff);
+                  final choice =
+                      (enabled ? _choice : null) ??
+                      (reusable == null ? 'add' : 'reuse:${reusable.id}');
+                  final options = <({String id, String label})>[
+                    if (reusable != null)
+                      (
+                        id: 'reuse:${reusable.id}',
+                        label: l10n.mealUsePlannedDish,
+                      ),
+                    if (enabled) (id: 'add', label: l10n.mealAddDish),
+                    for (final entry in entries.where(
+                      (entry) => enabled && entry.status == MealPlanItemStatus.planned,
+                    ))
+                      (
+                        id: 'replace:${entry.id}',
+                        label:
+                            '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId} · ${entry.servings % 1 == 0 ? entry.servings.toInt() : entry.servings} ${l10n.mealPortions} · #${entries.indexOf(entry) + 1}',
+                      ),
+                  ];
                   return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(l10n.cookPreviewUnavailable),
-                      TextButton(
-                        onPressed: () => setState(_load),
-                        child: Text(l10n.commonRetry),
+                      if (entries.any(
+                        (entry) => entry.status == MealPlanItemStatus.completed,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(l10n.mealCompletedPreserved),
+                        ),
+                      RadioGroup<String>(
+                        groupValue: choice,
+                        onChanged: (value) => setState(() => _choice = value),
+                        child: Column(
+                          children: [
+                            for (final option in options)
+                              RadioListTile<String>(
+                                value: option.id,
+                                title: Text(option.label),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          if (mealSlotHasPassed(
+                            _date,
+                            _slot,
+                            now: ref.read(mealClockProvider)(),
+                          )) {
+                            ref.invalidate(mealWindowProvider);
+                            return;
+                          }
+                          Navigator.of(context).pop(
+                            MealTarget(
+                              date: _date,
+                              slot: _slot,
+                              reuseItemId: choice.startsWith('reuse:')
+                                  ? choice.substring(6)
+                                  : null,
+                              replaceItemId: choice.startsWith('replace:')
+                                  ? choice.substring(8)
+                                  : null,
+                            ),
+                          );
+                        },
+                        child: Text(l10n.commonContinue),
                       ),
                     ],
                   );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final entries = snapshot.data!.entriesAt(_date, _slot);
-                final reusable = entries
-                    .where(
-                      (entry) =>
-                          entry.status == MealPlanItemStatus.planned &&
-                          entry.dishId == widget.dishId &&
-                          entry.servings == widget.servings,
-                    )
-                    .firstOrNull;
-                final choice =
-                    _choice ??
-                    (reusable == null ? 'add' : 'reuse:${reusable.id}');
-                final options = <({String id, String label})>[
-                  if (reusable != null)
-                    (
-                      id: 'reuse:${reusable.id}',
-                      label: l10n.mealUsePlannedDish,
-                    ),
-                  (id: 'add', label: l10n.mealAddDish),
-                  for (final entry in entries.where(
-                    (entry) => entry.status == MealPlanItemStatus.planned,
-                  ))
-                    (
-                      id: 'replace:${entry.id}',
-                      label:
-                          '${l10n.mealReplaceDish}: ${entry.dishName ?? entry.dishId} · ${entry.servings % 1 == 0 ? entry.servings.toInt() : entry.servings} ${l10n.mealPortions} · #${entries.indexOf(entry) + 1}',
-                    ),
-                ];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (entries.any(
-                      (entry) => entry.status == MealPlanItemStatus.completed,
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(l10n.mealCompletedPreserved),
-                      ),
-                    RadioGroup<String>(
-                      groupValue: choice,
-                      onChanged: (value) => setState(() => _choice = value),
-                      child: Column(
-                        children: [
-                          for (final option in options)
-                            RadioListTile<String>(
-                              value: option.id,
-                              title: Text(option.label),
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(
-                        MealTarget(
-                          date: _date,
-                          slot: _slot,
-                          reuseItemId: choice.startsWith('reuse:')
-                              ? choice.substring(6)
-                              : null,
-                          replaceItemId: choice.startsWith('replace:')
-                              ? choice.substring(8)
-                              : null,
-                        ),
-                      ),
-                      child: Text(l10n.commonContinue),
-                    ),
-                  ],
-                );
-              },
-            ),
+                },
+              ),
           ],
         ),
       ),

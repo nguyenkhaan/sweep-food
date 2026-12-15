@@ -35,6 +35,7 @@ abstract class RecipeDto with _$RecipeDto {
     @JsonKey(fromJson: _asDouble) double? servings,
     Map<String, dynamic>? instructions,
     RecipeNutritionDto? nutrition,
+    @JsonKey(name: 'catalog_nutrition') RecipeNutritionDto? catalogNutrition,
     @Default(<RecipeIngredientDto>[]) List<RecipeIngredientDto> ingredients,
   }) = _RecipeDto;
 
@@ -54,7 +55,7 @@ abstract class RecipeDto with _$RecipeDto {
       cuisine: '',
       difficulty: '',
       imageUrl: mediaUrl,
-      nutritionPerServing: _perServing(servingCount),
+      nutritionPerServing: _perServing(raw > 0 ? raw : 1),
       ingredients: [
         for (final i in ingredients)
           i.toDishIngredient(
@@ -65,23 +66,33 @@ abstract class RecipeDto with _$RecipeDto {
     );
   }
 
-  NutritionInfo _perServing(int servingCount) {
-    final n = nutrition;
-    if (n == null ||
-        n.calories == null ||
-        n.proteinG == null ||
-        n.carbsG == null ||
-        n.fatG == null) {
-      return const NutritionInfo.unavailable();
-    }
-    final divisor = servingCount <= 0 ? 1 : servingCount;
+  NutritionInfo _perServing(double servings) {
+    final breakdown = _breakdown(nutrition, servings) ??
+        _breakdown(catalogNutrition, servings, isCatalogEstimate: true);
+    if (breakdown != null) return breakdown;
+    final kcal = _valid(nutrition?.calories) ? nutrition?.calories : catalogNutrition?.calories;
+    if (_valid(kcal)) return NutritionInfo.energyOnly(kcal! / servings);
+    return const NutritionInfo.unavailable();
+  }
+
+  static NutritionInfo? _breakdown(
+    RecipeNutritionDto? source, double servings, {bool isCatalogEstimate = false}
+  ) {
+    if (source == null) return null;
+    final protein = source.proteinG, carb = source.carbsG, fat = source.fatG;
+    if (!_valid(protein) || !_valid(carb) || !_valid(fat)) return null;
+    final kcal = _valid(source.calories) ? source.calories! : protein! * 4 + carb! * 4 + fat! * 9;
     return NutritionInfo(
-      energyKcal: (n.calories ?? 0) / divisor,
-      proteinG: (n.proteinG ?? 0) / divisor,
-      carbG: (n.carbsG ?? 0) / divisor,
-      lipidG: (n.fatG ?? 0) / divisor,
+      energyKcal: kcal / servings,
+      proteinG: protein! / servings,
+      carbG: carb! / servings,
+      lipidG: fat! / servings,
+      isCatalogEstimate: isCatalogEstimate,
     );
   }
+
+  static bool _valid(double? value) =>
+      value != null && value.isFinite && value >= 0;
 
   List<CookingStep> _steps() {
     final raw = instructions?['steps'];

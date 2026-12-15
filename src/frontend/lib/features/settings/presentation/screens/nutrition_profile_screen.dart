@@ -8,6 +8,7 @@ import 'package:sweepfood/app/theme/app_typography.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage1_onboarding_controller.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/settings/presentation/widgets/food_profile_controls.dart';
@@ -290,7 +291,12 @@ class NutritionProfileScreen extends ConsumerWidget {
             DefaultServingsControl(value: profile.householdSize, plain: true),
             row(
               l10n.profileSchedule,
-              '${schedule.plannedWeekdays.map((day) => days[day - 1]).join(', ')}\n${slots.join(' · ')}',
+              schedule.skippedSlotsByWeekday.isEmpty
+                  ? '${schedule.plannedWeekdays.map((day) => days[day - 1]).join(', ')}\n${slots.join(' · ')}'
+                  : schedule.plannedWeekdays.map((day) {
+                      final meals = MealSlot.values.where((s) => schedule.includes(day, s.wire));
+                      return '${days[day - 1]}: ${meals.isEmpty ? l10n.mealScheduleOff : meals.map((s) => s.label(l10n)).join(' · ')}';
+                    }).join('\n'),
               FoodProfileSection.schedule,
             ),
             row(
@@ -434,7 +440,7 @@ class NutritionProfileScreen extends ConsumerWidget {
                       ? l10n.foodWeeklySummary(
                           number.format(weekly.targets.dailyKcal),
                           weekly.targets.dailyProteinG,
-                          weekly.schedule.plannedWeekdays.length,
+                          weekly.schedule.scheduledWeekdayCount,
                         )
                       : l10n.formNotSetUp,
                   onTap: () => edit(FoodProfileSection.targets),

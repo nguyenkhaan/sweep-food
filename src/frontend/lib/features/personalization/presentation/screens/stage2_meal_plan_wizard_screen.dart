@@ -3,6 +3,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/domain/services/nutrition_calculator.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/stage2_meal_plan_wizard_controller.dart';
@@ -495,6 +496,28 @@ class _StepScheduleState extends State<_StepSchedule> {
               ],
             );
           },
+        ),
+        ExpansionTile(
+          title: Text(l10n.mealWeekdaySettings),
+          children: [
+            for (final (day, label) in _weekdays(l10n))
+              if (s.plannedWeekdays.contains(day))
+                ListTile(
+                  title: Text(label),
+                  subtitle: Wrap(
+                    spacing: Gap.xs,
+                    children: [
+                      for (final slot in MealSlot.values)
+                        if (s.effectiveApiSlots.contains(slot.wire))
+                          FilterChip(
+                            label: Text(slot.label(l10n)),
+                            selected: s.includes(day, slot.wire),
+                            onSelected: (_) => ctrl.toggleSlotForWeekday(day, slot.wire),
+                          ),
+                    ],
+                  ),
+                ),
+          ],
         ),
         const SizedBox(height: Gap.lg),
         Text(

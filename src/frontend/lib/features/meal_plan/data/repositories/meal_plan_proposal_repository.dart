@@ -29,11 +29,15 @@ class MealPlanProposalRepository {
     List<String>? lovedIngredients,
     bool? breakfastSelfManaged,
     String? lunchStyle,
+    bool slotChoices = false,
+    String? replacingItemId,
   }) =>
       runGuarded(() async {
         final response = await _api.post(ApiPaths.mealPlanProposals, body: {
           'starts_on': MealPlanRemoteDataSource.dateOnly(weekStart),
-          'days': 7,
+          'days': slotChoices ? 1 : 7,
+          if (slotChoices) 'slot_choices': true,
+          if (replacingItemId != null) 'replacing_item_id': replacingItemId,
           'slots': slots ?? [MealSlot.breakfast.wire, MealSlot.lunch.wire, MealSlot.dinner.wire],
           'servings': servings,
           if (plannedDates != null && plannedDates.isNotEmpty)
@@ -56,6 +60,7 @@ class MealPlanProposalRepository {
             date: DateTime.parse(item['planned_for'] as String),
             slot: slot,
             servings: (item['servings'] as num).toDouble(),
+            missingIngredients: item['missing_ingredients'] as int?,
           );
         }).toList(growable: false);
         return MealPlanProposal(
