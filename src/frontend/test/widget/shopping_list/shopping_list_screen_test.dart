@@ -213,12 +213,14 @@ void main() {
         find.descendant(of: chicken, matching: find.byTooltip('Mở chỉnh sửa')),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Giá (VNĐ, tùy chọn)'), findsNothing);
       await tester.tap(find.text('Ngăn đông'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lưu 2 món vào kho'));
       await tester.pumpAndSettle();
       expect(controller.received, {'item-1': 300.0, 'item-2': 400.0});
       expect(controller.stored!['item-1']!.storageTier.backendWire, 'FROZEN');
+      expect(controller.stored!['item-1']!.priceVnd, isNull);
       expect(controller.stored!['item-1']!.expiryDate, isNull);
       expect(controller.stored!['item-2']!.expiryDate, isNull);
       expect(
