@@ -67,10 +67,15 @@ void main() {
     final tail = DateTime.now().microsecondsSinceEpoch.toString();
     final phone = '+8493${tail.substring(tail.length - 8)}';
     const password = 'secret12345';
-    await auth.register(phone: phone, password: password, name: 'Notif Live');
+    await auth.register(
+      phone: phone,
+      email: registrationEmail(phone),
+      password: password,
+      name: 'Notif Live',
+    );
     final session = await auth.verifyRegisterAndLogin(
       phone: phone,
-      otp: otpCapture.takeOtp(),
+      otp: await registrationCode(phone),
       password: password,
     );
     session.fold((f) => fail('sign-in failed: $f'), (_) {});

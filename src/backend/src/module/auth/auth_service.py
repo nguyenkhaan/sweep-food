@@ -29,6 +29,7 @@ from src.module.auth.auth_dto import (
     OTPIssueResponseDTO,
     PasswordOTPRequestDTO,
     RegisterRequestDTO,
+    RegistrationOTPResponseDTO,
     TokenPairDTO,
     VerifyPasswordRequestDTO,
     VerifyRegisterRequestDTO,
@@ -106,16 +107,14 @@ class AuthService:
     async def register(
         self,
         request: RegisterRequestDTO,
-    ) -> OTPIssueResponseDTO:
+    ) -> RegistrationOTPResponseDTO:
         """Create an unverified user and send its registration OTP."""
         try:
             existing_user = await self.find_user_by_phone(request.phone)
             if existing_user is not None:
                 raise DuplicateRegistrationError("Phone is already registered")
-            if request.email is not None:
-                existing_email_user = await self.find_user_by_email(request.email)
-                if existing_email_user is not None:
-                    raise DuplicateRegistrationError("Email is already registered")
+            if await self.find_user_by_email(request.email) is not None:
+                raise DuplicateRegistrationError("Email is already registered")
             user = UserModel(
                 name=request.name,
                 email=request.email,
@@ -135,43 +134,51 @@ class AuthService:
             await self.db_session.rollback()
             print(f"Database error: {error}")
             raise
-        return await self._issue_and_send_registration_otp(request.phone, request.email)
+        return await self._issue_and_send_registration_otp(request.email)
 
-    async def resend_register_otp(self, phone: str) -> OTPIssueResponseDTO:
+    async def resend_register_otp(self, phone: str) -> RegistrationOTPResponseDTO:
         """Issue a replacement OTP only for an unverified registration account."""
         try:
             user = await self.find_user_by_phone(phone)
-            if user is None or user.status is not AccountStatus.UNVERIFIED:
+            if (
+                user is None
+                or user.status is not AccountStatus.UNVERIFIED
+                or not user.email
+            ):
                 raise AccountNotActiveError("Registration cannot be resent")
         except SQLAlchemyError as error:
             await self.db_session.rollback()
             print(f"Database error: {error}")
             raise
-        return await self._issue_and_send_registration_otp(phone, user.email)
+        return await self._issue_and_send_registration_otp(user.email)
 
     async def verify_register(
         self,
         request: VerifyRegisterRequestDTO,
     ) -> None:
         """Verify registration OTP and activate the account without issuing tokens."""
-        verification = await self.otp_service.verify_otp(
-            channel=OTPChannel.SMS,
-            destination=request.phone,
-            purpose=OTPPurpose.REGISTER,
-            otp=request.otp,
-        )
-        await self.otp_service.consume_grant(
-            grant=verification.grant,
-            channel=OTPChannel.SMS,
-            destination=request.phone,
-            purpose=OTPPurpose.REGISTER,
-        )
         try:
             user = await self.find_user_by_phone(request.phone)
-            if user is None or user.status is not AccountStatus.UNVERIFIED:
+            if (
+                user is None
+                or user.status is not AccountStatus.UNVERIFIED
+                or not user.email
+            ):
                 raise AccountNotActiveError("Registration cannot be verified")
+            verification = await self.otp_service.verify_otp(
+                channel=OTPChannel.EMAIL,
+                destination=user.email,
+                purpose=OTPPurpose.REGISTER,
+                otp=request.otp,
+            )
+            await self.otp_service.consume_grant(
+                grant=verification.grant,
+                channel=OTPChannel.EMAIL,
+                destination=user.email,
+                purpose=OTPPurpose.REGISTER,
+            )
             user.status = AccountStatus.ACTIVE
-            user.phone_verified_at = datetime.now(UTC)
+            user.email_verified_at = datetime.now(UTC)
             await self.db_session.commit()
         except SQLAlchemyError as error:
             await self.db_session.rollback()
@@ -223,9 +230,7 @@ class AuthService:
             user = await self.find_user_by_phone(request.phone)
             if user is None or user.status is not AccountStatus.ACTIVE:
                 raise AccountNotActiveError("Password cannot be changed")
-            user.password_hash = await run_in_threadpool(
-                hashing, request.new_password
-            )
+            user.password_hash = await run_in_threadpool(hashing, request.new_password)
             await self.revoke_user_sessions(user.id)
             await self.db_session.commit()
         except SQLAlchemyError as error:
@@ -363,23 +368,25 @@ class AuthService:
         )
 
     async def _issue_and_send_registration_otp(
-        self,
-        phone: str,
-        email: str | None,
-    ) -> OTPIssueResponseDTO:
-        """Send the registration OTP by SMS and, when present, by email."""
-        issued_otp = await self.issue_and_send_otp(phone, OTPPurpose.REGISTER)
-        if email is not None:
-            await self.email_delivery_service.send_otp(
-                OTPDeliveryRequest(
-                    destination=email,
-                    template_id=OTPPurpose.REGISTER.value,
-                    otp=issued_otp.otp,
-                    expires_in_seconds=issued_otp.expires_in_seconds,
-                    correlation_id=token_urlsafe(16),
-                )
+        self, email: str
+    ) -> RegistrationOTPResponseDTO:
+        """Scope the challenge and its delivery to the registered email."""
+        issued = await self.otp_service.issue_otp(
+            channel=OTPChannel.EMAIL,
+            destination=email,
+            purpose=OTPPurpose.REGISTER,
+            ip_address=None,
+        )
+        await self.email_delivery_service.send_otp(
+            OTPDeliveryRequest(
+                destination=email,
+                template_id=OTPPurpose.REGISTER.value,
+                otp=issued.otp,
+                expires_in_seconds=issued.expires_in_seconds,
+                correlation_id=token_urlsafe(16),
             )
-        return issued_otp
+        )
+        return RegistrationOTPResponseDTO(expires_in_seconds=issued.expires_in_seconds)
 
     async def find_user_by_phone(self, phone: str) -> UserModel | None:
         """Return the user matching one normalized phone number."""

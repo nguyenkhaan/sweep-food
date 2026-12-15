@@ -94,9 +94,10 @@ void main() {
     test('returns the OTP lifetime in seconds', () async {
       when(
         () => api.post(ApiPaths.register, body: any(named: 'body')),
-      ).thenAnswer((_) async => {'otp': '123456', 'expires_in_seconds': 300});
+      ).thenAnswer((_) async => {'expires_in_seconds': 300});
 
       final res = await repo.register(
+        email: 'a@example.com',
         phone: '+84901234567',
         password: 'secret123',
         name: 'A',

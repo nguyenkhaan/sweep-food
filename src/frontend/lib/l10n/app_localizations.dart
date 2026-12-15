@@ -2557,12 +2557,6 @@ abstract class AppL10n {
   /// **'Email'**
   String get authEmail;
 
-  /// No description provided for @authEmailOptional.
-  ///
-  /// In vi, this message translates to:
-  /// **'Email (không bắt buộc)'**
-  String get authEmailOptional;
-
   /// No description provided for @authPassword.
   ///
   /// In vi, this message translates to:
@@ -2644,8 +2638,8 @@ abstract class AppL10n {
   /// No description provided for @authOtpSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Mã gồm 6 chữ số đã được gửi tới {phone}.'**
-  String authOtpSubtitle(String phone);
+  /// **'Mã gồm 6 chữ số đã được gửi tới email {email}.'**
+  String authOtpSubtitle(String email);
 
   /// No description provided for @authOtpLabel.
   ///

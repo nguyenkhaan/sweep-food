@@ -12,8 +12,8 @@ from src.module.auth.auth_dependency import get_auth_service
 from src.module.auth.auth_dto import (
     AccessTokenDTO,
     LoginRequestDTO,
-    OTPIssueResponseDTO,
     PasswordOTPRequestDTO,
+    RegistrationOTPResponseDTO,
     TokenPairDTO,
     VerifyRegisterRequestDTO,
 )
@@ -29,17 +29,16 @@ class FakeAuthService:
     async def register(
         self,
         _body: object,
-    ) -> OTPIssueResponseDTO:
-        """Return a stable generated OTP without database or provider I/O."""
-        return OTPIssueResponseDTO(
-            otp="654321",
+    ) -> RegistrationOTPResponseDTO:
+        """Return a stable lifetime without database or provider I/O."""
+        return RegistrationOTPResponseDTO(
             expires_in_seconds=300,
         )
 
     async def resend_register_otp(
         self,
         _phone: str,
-    ) -> OTPIssueResponseDTO:
+    ) -> RegistrationOTPResponseDTO:
         """Simulate the Redis resend cooldown domain failure."""
         raise OTPResendCooldownError()
 
@@ -72,10 +71,10 @@ class FakeAuthService:
 
 
 @pytest.mark.anyio
-async def test_register_route_returns_the_generated_otp(
+async def test_register_route_returns_only_lifetime(
     api_client: httpx.AsyncClient,
 ) -> None:
-    """Registration returns the generated OTP required by the MVP contract."""
+    """Registration must not leak the email code."""
     fake_service = FakeAuthService()
 
     async def get_fake_auth_service() -> FakeAuthService:
@@ -90,6 +89,7 @@ async def test_register_route_returns_the_generated_otp(
                 "phone": "+84901234567",
                 "password": "new-password",
                 "name": "Cloudian",
+                "email": "cloudian@example.com",
             },
         )
     finally:
@@ -97,7 +97,6 @@ async def test_register_route_returns_the_generated_otp(
 
     assert response.status_code == 200
     assert response.json() == {
-        "otp": "654321",
         "expires_in_seconds": 300,
     }
 
@@ -106,7 +105,7 @@ async def test_register_route_returns_the_generated_otp(
 @pytest.mark.parametrize(
     ("path", "extra"),
     [
-        ("/api/auth/register", {"password": "new-password"}),
+        ("/api/auth/register", {"password": "new-password", "email": "a@example.com"}),
         ("/api/auth/register/resend-otp", {}),
         ("/api/auth/verify/register", {"otp": "123456"}),
         ("/api/auth/login", {"password": "new-password"}),

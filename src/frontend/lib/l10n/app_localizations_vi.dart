@@ -1406,9 +1406,6 @@ class AppL10nVi extends AppL10n {
   String get authEmail => 'Email';
 
   @override
-  String get authEmailOptional => 'Email (không bắt buộc)';
-
-  @override
   String get authPassword => 'Mật khẩu';
 
   @override
@@ -1448,8 +1445,8 @@ class AppL10nVi extends AppL10n {
   String get authOtpTitle => 'Nhập mã xác thực';
 
   @override
-  String authOtpSubtitle(String phone) {
-    return 'Mã gồm 6 chữ số đã được gửi tới $phone.';
+  String authOtpSubtitle(String email) {
+    return 'Mã gồm 6 chữ số đã được gửi tới email $email.';
   }
 
   @override

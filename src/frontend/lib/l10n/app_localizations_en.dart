@@ -1433,9 +1433,6 @@ class AppL10nEn extends AppL10n {
   String get authEmail => 'Email';
 
   @override
-  String get authEmailOptional => 'Email (optional)';
-
-  @override
   String get authPassword => 'Password';
 
   @override
@@ -1475,8 +1472,8 @@ class AppL10nEn extends AppL10n {
   String get authOtpTitle => 'Enter verification code';
 
   @override
-  String authOtpSubtitle(String phone) {
-    return 'We sent a 6-digit code to $phone.';
+  String authOtpSubtitle(String email) {
+    return 'We emailed a 6-digit code to $email.';
   }
 
   @override

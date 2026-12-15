@@ -7,7 +7,7 @@ import 'package:sweepfood/shared/domain/nutrition_profile.dart';
 part 'auth_dto.freezed.dart';
 part 'auth_dto.g.dart';
 
-/// `POST /auth/register`, `/register/resend-otp`, `/password/reset`,
+/// `POST /auth/password/reset`,
 /// `/password/change` — the backend returns the generated OTP (MVP/local) and
 /// its lifetime. The frontend only needs the lifetime for the resend timer.
 @freezed

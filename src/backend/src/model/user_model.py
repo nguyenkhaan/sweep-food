@@ -25,8 +25,9 @@ class UserModel(TimestampedUUIDModel):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "status <> 'ACTIVE' OR phone_verified_at IS NOT NULL",
-            name="active_user_requires_verified_phone",
+            "status <> 'ACTIVE' OR phone_verified_at IS NOT NULL"
+            " OR (email IS NOT NULL AND email_verified_at IS NOT NULL)",
+            name="active_user_requires_verified_contact",
         ),
     )
 

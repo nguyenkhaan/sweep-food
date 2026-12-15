@@ -22,7 +22,13 @@ class RegisterRequestDTO(BaseModel):
     phone: PhoneNumber
     password: str = Field(min_length=8, max_length=128)
     name: str | None = Field(default=None, max_length=100)
-    email: ContactEmail | None = None
+    email: ContactEmail
+
+
+class RegistrationOTPResponseDTO(BaseModel):
+    """Only the mailbox recipient should receive the registration code."""
+
+    expires_in_seconds: int
 
 
 class PasswordOTPRequestDTO(BaseModel):
