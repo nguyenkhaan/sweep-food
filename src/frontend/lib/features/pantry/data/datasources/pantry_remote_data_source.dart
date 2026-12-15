@@ -1,5 +1,6 @@
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/utils/idempotency.dart';
 import 'package:sweepfood/features/pantry/data/models/inventory_ledger_dto.dart';
 import 'package:sweepfood/features/pantry/data/models/pantry_item_dto.dart';
@@ -78,7 +79,9 @@ class PantryRemoteDataSource {
       if (draft.packedDate != null)
         'packaged_at': draft.packedDate!.toUtc().toIso8601String(),
       if (draft.expiryDate != null)
-        'expires_at': draft.expiryDate!.toUtc().toIso8601String(),
+        'expires_at': draft.expiryDate!.normalizedExpiryDeadline
+            .toUtc()
+            .toIso8601String(),
       if (draft.priceVnd != null) 'unit_cost': draft.priceVnd,
     };
     Map<String, dynamic>? latestJson;
@@ -194,7 +197,9 @@ class PantryRemoteDataSource {
     if (d.packedDate != null)
       'packaged_at': d.packedDate!.toUtc().toIso8601String(),
     if (d.expiryDate != null)
-      'expires_at': d.expiryDate!.toUtc().toIso8601String(),
+      'expires_at': d.expiryDate!.normalizedExpiryDeadline
+          .toUtc()
+          .toIso8601String(),
     if (d.priceVnd != null) 'unit_cost': d.priceVnd,
   };
 }
