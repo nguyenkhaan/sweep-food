@@ -6,6 +6,46 @@ import 'package:sweepfood/features/dishes/domain/entities/local_dishes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('scoped shopping does not spend the same batch for two meals', () async {
+    final client = MockApiClient(latency: Duration.zero);
+    final day = DateTime.now().toUtc().add(const Duration(days: 20)).toIso8601String().substring(0, 10);
+    final plan = await client.post(ApiPaths.mealPlans, body: {'starts_on': day, 'ends_on': day});
+    await client.post(ApiPaths.inventoryBatches, body: {
+      'master_ingredient_id': 'i5', 'quantity': 100, 'unit': 'GRAM',
+      'storage_mode': 'REFRIGERATED', 'expires_at': '${day}T16:30:00Z',
+    });
+    for (final slot in ['BREAKFAST', 'DINNER']) {
+      await client.post(ApiPaths.mealPlanItems(plan['id']), body: {
+        'recipe_id': 'd1', 'planned_for': day, 'meal_slot': slot, 'servings': 1,
+      });
+    }
+    Future<Map> chicken(String? slot) async {
+      final response = await client.post(ApiPaths.shoppingListsPreview, body: {
+        'meal_plan_id': plan['id'],
+        if (slot != null) 'meal_scope': [{'planned_for': day, 'meal_slot': slot}],
+      });
+      return (response['items'] as List).whereType<Map>().singleWhere((i) => i['name'] == 'Ức gà');
+    }
+    expect((await chicken('BREAKFAST'))['missing_quantity'], 0);
+    expect((await chicken('DINNER'))['missing_quantity'], 100);
+    final week = await chicken(null);
+    expect([week['required_quantity'], week['available_quantity'], week['missing_quantity']], [200, 100, 100]);
+  });
+
+  test('shopping counts a measured ingredient even without a mock inventory identity', () async {
+    final client = MockApiClient(latency: Duration.zero);
+    final day = DateTime.now().toUtc().add(const Duration(days: 20)).toIso8601String().substring(0, 10);
+    final plan = await client.post(ApiPaths.mealPlans, body: {'starts_on': day, 'ends_on': day});
+    await client.post(ApiPaths.mealPlanItems(plan['id']), body: {
+      'recipe_id': 'd4', 'planned_for': day, 'meal_slot': 'DINNER', 'servings': 1,
+    });
+    final response = await client.post(ApiPaths.shoppingListsPreview, body: {'meal_plan_id': plan['id']});
+    final items = (response['items'] as List).whereType<Map>();
+    expect(items.map((i) => i['name']), unorderedEquals(['Thịt ba chỉ', 'Hành tím']));
+    final shallot = items.singleWhere((i) => i['name'] == 'Hành tím');
+    expect([shallot['required_quantity'], shallot['available_quantity'], shallot['missing_quantity']], [1, 0, 1]);
+  });
+
   test('mock stock responds to servings and inventory changes', () async {
     final client = MockApiClient(latency: Duration.zero);
     Future<Map<String, dynamic>> chicken(int servings) async {
@@ -39,7 +79,13 @@ void main() {
     }
     final d2 = await rows('d2', 3);
     expect(d2.firstWhere((item) => item['ingredient_name'] == 'Cá lóc')['state'], 'unknown');
-    expect(d2.firstWhere((item) => item['ingredient_name'] == 'Cải bó xôi')['state'], 'sufficient');
+    // The seeded bunch expired at local midnight. Only the newly added one can be used.
+    expect(d2.firstWhere((item) => item['ingredient_name'] == 'Cải bó xôi')['missing_quantity'], 1);
+    await client.post(ApiPaths.inventoryBatches, body: {
+      'master_ingredient_id': 'i6', 'quantity': 1, 'unit': 'bo', 'storage_mode': 'REFRIGERATED',
+    });
+    final fresh = (await rows('d2', 3)).firstWhere((item) => item['ingredient_name'] == 'Cải bó xôi');
+    expect([fresh['available_quantity'], fresh['state']], [1, 'sufficient']);
     final d3 = await rows('d3', 2);
     expect(d3.firstWhere((item) => item['ingredient_name'] == 'Trứng gà')['state'], 'sufficient');
     final more = await rows('d3', 8);

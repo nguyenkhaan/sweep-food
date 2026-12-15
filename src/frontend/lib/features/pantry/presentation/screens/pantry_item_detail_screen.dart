@@ -58,6 +58,31 @@ class _PantryItemDetailScreenState
     }
   }
 
+  Future<void> _discard(PantryItem item) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.discardBatch,
+      message: l10n.discardBatchBody(item.displayQuantity(l10n), item.name),
+      confirmLabel: l10n.discardBatch,
+      cancelLabel: l10n.commonCancel,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(pantryListControllerProvider.notifier).discard(item.id);
+      if (!mounted) return;
+      AppSnack.show(context, l10n.batchDiscarded);
+      context.pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      AppSnack.show(context, l10n.pantryUpdateFailed);
+    }
+  }
+
   Future<void> _delete(PantryItem item) async {
     final l10n = context.l10n;
     final confirmed = await showAppConfirmDialog(
@@ -124,7 +149,7 @@ class _PantryItemDetailScreenState
                 AppHeaderIconButton(
                   icon: AppIcons.edit,
                   tooltip: l10n.commonEdit,
-                  onTap: _busy
+                  onTap: _busy || item.freshCheckSpoiled
                       ? null
                       : () => context.push(
                           '${Routes.pantry}/add',
@@ -136,7 +161,9 @@ class _PantryItemDetailScreenState
                   enabled: !_busy,
                   icon: Icon(AppIcons.moreVertical, color: cs.onSurface),
                   onSelected: (v) {
-                    if (v == 'delete') _delete(item);
+                    if (v == 'delete') {
+                      if (item.usable) { _delete(item); } else { _discard(item); }
+                    }
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(
@@ -146,7 +173,7 @@ class _PantryItemDetailScreenState
                           Icon(AppIcons.trash, size: 18, color: cs.error),
                           const SizedBox(width: Gap.sm),
                           Text(
-                            l10n.pantryDeleteMenu,
+                            item.usable ? l10n.pantryDeleteMenu : l10n.discardBatch,
                             style: TextStyle(color: cs.error),
                           ),
                         ],
@@ -167,15 +194,17 @@ class _PantryItemDetailScreenState
                 children: [
                   _FreshnessSummaryCard(
                     item: item,
-                    onFreshCheck: () => FreshCheckSheet.show(context, item),
+                    onFreshCheck: () async {
+                      final discard = await FreshCheckSheet.show(context, item);
+                      if (discard == true && mounted) await _discard(item);
+                    },
                   ),
                   Gap.gapLg,
                   _StorageInfoGroup(item: item),
                   Gap.gapLg,
                   _QuickActionsGroup(
                     onFindDishes:
-                        item.source == PantrySource.cooked ||
-                            (item.daysUntilExpiry ?? 0) < 0
+                        item.source == PantrySource.cooked || !item.usable
                         ? null
                         : () {
                             AppHaptics.selection();
@@ -199,7 +228,16 @@ class _PantryItemDetailScreenState
             ),
           ],
         ),
-        bottomNavigationBar: _ActionBar(
+        bottomNavigationBar: !item.usable
+            ? SafeArea(
+                minimum: const EdgeInsets.all(Gap.md),
+                child: FilledButton.icon(
+                  icon: const Icon(AppIcons.trash),
+                  onPressed: _busy ? null : () => _discard(item),
+                  label: Text(l10n.discardBatch),
+                ),
+              )
+            : _ActionBar(
           busy: _busy,
           onAdjust: () => AdjustQuantitySheet.show(context, item),
           onConsumeAll: () => _consumeAll(item),
@@ -222,12 +260,13 @@ class _FreshnessSummaryCard extends StatelessWidget {
     final cs = context.colors;
 
     final days = item.daysUntilExpiry;
-    final isExpired = days != null && days < 0;
-    final level = Expiry.levelFromDays(days);
+    final isExpired = item.pastDeadline || item.freshCheckSpoiled;
+    final level = item.expiryLevel;
     final colors = sweep.expiry(level);
-    final progress = _freshnessFraction(days, item.referenceShelfLifeDays);
+    final progress = isExpired ? 0.0 : _freshnessFraction(days, item.referenceShelfLifeDays);
 
-    final statusLabel = switch (days) {
+    final statusLabel = item.freshCheckSpoiled ? l10n.spoiledBatch
+        : item.pastDeadline && days == 0 ? l10n.pastExpiry : switch (days) {
       null => 'Chưa có hạn dùng',
       final d when d < 0 => 'Quá hạn ${-d} ngày',
       0 => 'Hết hạn hôm nay',
@@ -348,7 +387,9 @@ class _FreshnessSummaryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (item.source != PantrySource.cooked)
+                      if (item.freshCheckSpoiled)
+                        Text(l10n.spoiledBatchReason, style: context.text.bodySmall),
+                      if (!item.freshCheckSpoiled && item.source != PantrySource.cooked)
                         ActionChip(
                           avatar: Icon(
                             AppIcons.shield,
@@ -440,7 +481,7 @@ class _StorageInfoGroup extends StatelessWidget {
     final l10n = context.l10n;
     final sweep = context.sweep;
     final cs = context.colors;
-    final level = Expiry.levelFromDays(item.daysUntilExpiry);
+    final level = item.expiryLevel;
     final expiryColor = switch (level) {
       ExpiryLevel.expired => sweep.expired.fg,
       ExpiryLevel.critical => sweep.ctaWarm,

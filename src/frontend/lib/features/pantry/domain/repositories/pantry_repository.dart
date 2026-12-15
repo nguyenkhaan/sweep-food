@@ -48,6 +48,7 @@ abstract interface class PantryRepository {
   });
 
   Future<Result<void>> delete(String id);
+  Future<Result<void>> discard(String id);
 
   /// Reduce the quantity by [quantityUsed]; reaching 0 marks it `used`.
   Future<Result<PantryItem>> consume(String id, {required double quantityUsed});

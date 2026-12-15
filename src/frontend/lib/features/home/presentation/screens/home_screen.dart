@@ -24,6 +24,7 @@ import 'package:sweepfood/features/home/presentation/widgets/setup_reminder.dart
 import 'package:sweepfood/features/ingest/presentation/screens/add_entry_chooser_sheet.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_slot_times_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/dish_picker_sheet.dart';
@@ -31,6 +32,7 @@ import 'package:sweepfood/features/notifications/presentation/controllers/notifi
 import 'package:sweepfood/features/pantry/domain/entities/pantry_health.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/pantry/presentation/widgets/pantry_item_tile.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
@@ -76,7 +78,7 @@ class HomeScreen extends ConsumerWidget {
           color: cs.primary,
           onRefresh: () async {
             ref.invalidate(pantryListControllerProvider);
-            ref.invalidate(mealPlanControllerProvider);
+            ref.invalidate(mealPlanForWeekProvider);
             ref.invalidate(pantrySuggestionsProvider);
             try {
               final refresh = ref.refresh(homeDashboardProvider.future);
@@ -147,7 +149,10 @@ class _HomeContent extends ConsumerWidget {
     final sweep = context.sweep;
     final cs = context.colors;
 
-    if (data.isEmpty) {
+    final planned = safetyAllowed
+        ? _nextMeal(ref.watch(todayMealPlanProvider), ref.watch(mealWindowProvider))
+        : const <MealPlanEntry>[];
+    if (data.isEmpty && planned.isEmpty) {
       return CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -186,9 +191,6 @@ class _HomeContent extends ConsumerWidget {
     final visibleSuggestions = safetyAllowed
         ? suggestions
         : const <DishSuggestion>[];
-    final planned = safetyAllowed
-        ? _nextMeal(ref.watch(mealPlanControllerProvider))
-        : const <MealPlanEntry>[];
     final firstSuggestion = planned.isEmpty
         ? visibleSuggestions.firstOrNull
         : null;
@@ -908,22 +910,20 @@ class _AllFreshBanner extends StatelessWidget {
   }
 }
 
-List<MealPlanEntry> _nextMeal(AsyncValue<MealPlan> plan) {
-  if (!plan.hasValue || plan.isLoading || plan.hasError) return const [];
-  final now = DateTime.now();
-  for (final slot in [
-    if (now.hour < 11) MealSlot.breakfast,
-    if (now.hour < 15) MealSlot.lunch,
-    if (now.hour < 18) MealSlot.snack,
-    MealSlot.dinner,
-  ]) {
-    final entries = plan.requireValue
-        .entriesAt(now, slot)
-        .where((e) => e.status == MealPlanItemStatus.planned)
-        .toList();
-    if (entries.isNotEmpty) return entries;
+List<MealPlanEntry> _nextMeal(AsyncValue<MealPlan> plan, DateTime now) {
+  final week = plan.asData?.value;
+  if (week == null) return const [];
+  final today = vietnamMealDate(now);
+  List<MealPlanEntry> lastCooked = const [];
+  for (final slot in MealSlot.values) {
+    final entries = week.entriesAt(today, slot)
+        .where((e) => e.status != MealPlanItemStatus.skipped).toList();
+    if (entries.isEmpty) continue;
+    if (!mealSlotHasPassed(today, slot, now: now)) return entries;
+    final cooked = entries.where((e) => e.status == MealPlanItemStatus.completed).toList();
+    if (cooked.isNotEmpty) lastCooked = cooked;
   }
-  return const [];
+  return lastCooked;
 }
 
 class _Spotlight extends ConsumerWidget {
@@ -941,8 +941,15 @@ class _Spotlight extends ConsumerWidget {
     WidgetRef ref,
     MealPlanEntry entry,
   ) async {
-    final pick = await DishPickerSheet.show(context);
+    bool canReplace() =>
+        ref.read(personalizationControllerProvider).mealPlan.allows(entry.date, entry.slot.wire) &&
+        !mealSlotHasPassed(entry.date, entry.slot, now: ref.read(mealClockProvider)());
+    if (!canReplace()) return;
+    final pick = await DishPickerSheet.show(context, (
+      day: entry.date, slot: entry.slot, replacingId: entry.id,
+    ));
     if (pick == null || !context.mounted) return;
+    if (!canReplace()) return;
     try {
       await ref
           .read(mealPlanControllerProvider.notifier)
@@ -968,11 +975,17 @@ class _Spotlight extends ConsumerWidget {
     final entry = meals.firstOrNull;
     final dish = suggestion?.dish;
     final title = entry?.dishName ?? dish?.name ?? l.homeMealSelectedFallback;
-    final id = entry?.dishId ?? dish!.id;
-    void open() => context.push(
-      '${Routes.suggestions}/dish/$id${entry == null ? '' : '?servings=${entry.servings.round()}'}',
-      extra: suggestion,
+    void openMeal(MealPlanEntry meal) => context.push(
+      Uri(path: '${Routes.suggestions}/dish/${meal.dishId}',
+          queryParameters: {'mealPlanItemId': meal.id}).toString(),
     );
+    void open() {
+      if (entry != null) {
+        openMeal(entry);
+      } else {
+        context.push('${Routes.suggestions}/dish/${dish!.id}', extra: suggestion);
+      }
+    }
     return Material(
       color: context.colors.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
@@ -1009,7 +1022,7 @@ class _Spotlight extends ConsumerWidget {
                       Gap.gapXxs,
                       Text(
                         entry != null
-                            ? '${l.homeMealServings(entry.servings.toStringAsFixed(entry.servings % 1 == 0 ? 0 : 1))} · ${l.mealStatusPlanned}'
+                            ? '${entry.servingsLabel(l)} · ${entry.status.label(l)}'
                             : dish!.shortMeta(l),
                         style: context.text.bodySmall,
                       ),
@@ -1024,10 +1037,9 @@ class _Spotlight extends ConsumerWidget {
               ListTile(
                 dense: true,
                 title: Text(extra.dishName ?? l.homeMealSelectedFallback),
+                subtitle: Text('${extra.servingsLabel(l)} · ${extra.status.label(l)}'),
                 trailing: const Icon(AppIcons.chevronRight),
-                onTap: () => context.push(
-                  '${Routes.suggestions}/dish/${extra.dishId}?servings=${extra.servings.round()}',
-                ),
+                onTap: () => openMeal(extra),
               ),
             Divider(height: 1, color: context.sweep.hairline),
             Padding(
@@ -1040,17 +1052,20 @@ class _Spotlight extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: Gap.xs,
                 children: [
-                  if (entry != null)
+                  if (entry != null &&
+                      entry.status == MealPlanItemStatus.planned &&
+                      ref.watch(personalizationControllerProvider).mealPlan.allows(entry.date, entry.slot.wire) &&
+                      !mealSlotHasPassed(entry.date, entry.slot, now: ref.watch(mealWindowProvider)))
                     TextButton(
                       onPressed: () => _replaceDish(context, ref, entry),
                       child: Text(l.mealReplaceDish),
                     )
-                  else if (suggestion!.toBuyCount > 0)
+                  else if (entry == null && suggestion!.toBuyCount > 0)
                     TextButton(
                       onPressed: open,
                       child: Text(l.chipToBuy(suggestion!.toBuyCount)),
                     )
-                  else
+                  else if (entry == null)
                     TextButton(
                       onPressed: open,
                       child: Text(l.dishTabIngredients),

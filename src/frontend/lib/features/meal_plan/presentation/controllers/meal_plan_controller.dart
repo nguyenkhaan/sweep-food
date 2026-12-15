@@ -7,6 +7,7 @@ import 'package:sweepfood/features/auth/presentation/controllers/session_control
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_repository_impl.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
 
@@ -16,12 +17,29 @@ part 'meal_plan_controller.g.dart';
 @riverpod
 class MealPlanWeekStart extends _$MealPlanWeekStart {
   @override
-  DateTime build() => MealPlan.weekStartOf(DateTime.now());
+  DateTime build() => MealPlan.weekStartOf(vietnamMealDate(ref.read(mealClockProvider)()));
 
   void next() => state = state.add(const Duration(days: 7));
   void previous() => state = state.subtract(const Duration(days: 7));
-  void thisWeek() => state = MealPlan.weekStartOf(DateTime.now());
+  void thisWeek() => state = MealPlan.weekStartOf(vietnamMealDate(ref.read(mealClockProvider)()));
 }
+
+/// Home always reads today's week; browsing the calendar must not change it.
+final mealPlanForWeekProvider = FutureProvider.autoDispose.family<MealPlan, DateTime>((ref, week) async {
+  final (loading, failed, userId) = ref.watch(sessionControllerProvider.select(
+    (s) => (s.isLoading, s.hasError, s.asData?.value?.user.id),
+  ));
+  if (loading || failed || userId == null) {
+    throw StateError('Authentication required');
+  }
+  final result = await ref.watch(mealPlanRepositoryProvider).forWeek(week);
+  return result.valueOrThrow;
+});
+
+final todayMealPlanProvider = Provider.autoDispose((ref) {
+  final week = ref.watch(mealWindowProvider.select((now) => MealPlan.weekStartOf(vietnamMealDate(now))));
+  return ref.watch(mealPlanForWeekProvider(week));
+});
 
 /// M-01 weekly grid. Re-fetches when the week changes. Assigning an empty
 /// cell creates a new `meal-plans/{id}/items` row; re-assigning a filled one
@@ -30,19 +48,8 @@ class MealPlanWeekStart extends _$MealPlanWeekStart {
 @riverpod
 class MealPlanController extends _$MealPlanController {
   @override
-  Future<MealPlan> build() async {
-    final (isLoading, hasError, userId) = ref.watch(
-      sessionControllerProvider.select(
-        (s) => (s.isLoading, s.hasError, s.asData?.value?.user.id),
-      ),
-    );
-    if (isLoading || hasError || userId == null) {
-      throw StateError('Authentication required');
-    }
-    final weekStart = ref.watch(mealPlanWeekStartProvider);
-    final res = await ref.watch(mealPlanRepositoryProvider).forWeek(weekStart);
-    return res.valueOrThrow;
-  }
+  Future<MealPlan> build() =>
+      ref.watch(mealPlanForWeekProvider(ref.watch(mealPlanWeekStartProvider)).future);
 
   Future<void> assign({
     required DateTime date,
@@ -57,7 +64,8 @@ class MealPlanController extends _$MealPlanController {
       throw StateError('Safety preferences are not confirmed');
     }
     final owner = ref.read(sessionControllerProvider).asData!.value!.user.id;
-    final plan = state.asData?.value;
+    // Home may replace today's dish while the calendar shows another week.
+    final plan = ref.read(mealPlanForWeekProvider(MealPlan.weekStartOf(date))).asData?.value;
     if (plan == null) throw StateError('Meal plan is not available');
     final existing = itemId == null
         ? null
@@ -74,6 +82,8 @@ class MealPlanController extends _$MealPlanController {
     });
 
     final repo = ref.read(mealPlanRepositoryProvider);
+    final link = ref.keepAlive();
+    try {
     final result = existing == null
         ? await repo.addEntry(
             weekStart: plan.weekStart,
@@ -100,7 +110,10 @@ class MealPlanController extends _$MealPlanController {
 
     if (ref.mounted) {
       ref.invalidate(shoppingListControllerProvider);
-      ref.invalidateSelf();
+      ref.invalidate(mealPlanForWeekProvider(plan.weekStart));
+    }
+    } finally {
+      link.close();
     }
   }
 
@@ -135,7 +148,7 @@ class MealPlanController extends _$MealPlanController {
     if (ref.mounted &&
         ref.read(sessionControllerProvider).asData?.value?.user.id == owner) {
       ref.invalidate(shoppingListControllerProvider);
-      ref.invalidateSelf();
+      ref.invalidate(mealPlanForWeekProvider(plan.weekStart));
     }
   }
 
@@ -162,7 +175,7 @@ class MealPlanController extends _$MealPlanController {
     }
     if (ref.mounted) {
       ref.invalidate(shoppingListControllerProvider);
-      ref.invalidateSelf();
+      ref.invalidate(mealPlanForWeekProvider(plan.weekStart));
     }
   }
 }

@@ -17,10 +17,15 @@ class MacroBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = (this.note ?? context.l10n.macroEstimateNote).replaceAll(
-      'Quốc gia',
-      'Quốc\u00A0gia',
-    );
+    final l10n = context.l10n;
+    if (!nutrition.isAvailable) {
+      return Text(
+        nutrition.hasEnergy ? l10n.macroMissingBreakdown : l10n.macroUnavailable,
+        style: context.text.bodySmall?.copyWith(color: context.sweep.textSecondary),
+      );
+    }
+    final note = (this.note ?? (nutrition.isCatalogEstimate
+        ? l10n.macroCatalogEstimateNote : l10n.macroEstimateNote)).replaceAll('Quốc gia', 'Quốc\u00A0gia');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

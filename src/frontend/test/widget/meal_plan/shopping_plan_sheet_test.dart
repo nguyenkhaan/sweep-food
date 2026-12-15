@@ -5,6 +5,7 @@ import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/shopping_plan_sheet.dart';
 import 'package:sweepfood/features/shopping_list/data/repositories/shopping_list_repository_impl.dart';
 import 'package:sweepfood/features/shopping_list/domain/entities/shopping_list.dart';
@@ -68,6 +69,7 @@ void main() {
       id: 'plan',
       weekStart: monday,
       entries: [
+        MealPlanEntry(id: 'expired', date: monday, slot: MealSlot.breakfast, dishId: '3', servings: 1),
         MealPlanEntry(
           id: 'a',
           date: monday,
@@ -87,6 +89,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mealClockProvider.overrideWithValue(() => DateTime.utc(2026, 1, 5, 5)),
           shoppingListRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
@@ -98,6 +101,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Sáng'), findsNothing);
     await tester.tap(find.text('Xem trước'));
     await tester.pumpAndSettle();
     expect(repository.previews, 1);

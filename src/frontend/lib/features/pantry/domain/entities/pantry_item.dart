@@ -63,6 +63,7 @@ abstract class PantryItem with _$PantryItem {
     required PantryItemStatus status,
     String? ingredientId,
     DateTime? packedDate,
+    @Default(false) bool freshCheckSpoiled,
     DateTime? expiryDate,
     int? referenceShelfLifeDays,
     int? priceVnd,
@@ -71,10 +72,16 @@ abstract class PantryItem with _$PantryItem {
   /// Whole days until [expiryDate] (date-only). Negative = past. `null` = no HSD.
   int? get daysUntilExpiry => Expiry.daysUntil(expiryDate);
 
-  ExpiryLevel get expiryLevel => Expiry.levelFromDays(daysUntilExpiry);
+  bool get pastDeadline => expiryDate != null && !expiryDate!.isAfter(DateTime.now());
+  bool get overdueInStock => status == PantryItemStatus.active && quantity > 0 && pastDeadline;
+  bool get usable => status == PantryItemStatus.active && quantity > 0 && !freshCheckSpoiled && !pastDeadline;
+
+  ExpiryLevel get expiryLevel => freshCheckSpoiled || pastDeadline
+      ? ExpiryLevel.expired
+      : Expiry.levelFromDays(daysUntilExpiry);
 
   bool isNearExpiry({int threshold = 3}) =>
-      Expiry.isNearExpiry(daysUntilExpiry, threshold: threshold);
+      usable && Expiry.isNearExpiry(daysUntilExpiry, threshold: threshold);
 
   /// Lower = more urgent. Items in the "eat soon" tier get bumped up; items
   /// with no expiry sink to the bottom.

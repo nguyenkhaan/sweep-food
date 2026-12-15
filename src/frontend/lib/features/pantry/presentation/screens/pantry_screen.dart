@@ -270,9 +270,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
         .toSet()
         .length;
     final types = pantryHealthGroups(allItems, threshold: threshold).length;
-    final expiredCount = allItems
-        .where((i) => (i.daysUntilExpiry ?? 0) < 0)
-        .length;
+    final expiredCount = allItems.where((i) => i.overdueInStock).length;
     final subtitleText = [
       '$types ${l10n.pantryKinds} · $totalCount ${l10n.pantryLots}',
       if (expiredCount > 0)
@@ -390,8 +388,10 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: InputChip(
                   label: Text(
-                    widget.healthFilter == PantryHealth.expired.name
-                        ? l10n.pastExpiry
+                    widget.healthFilter == Routes.overdueFilter
+                        ? l10n.reviewOverdueBatches
+                        : widget.healthFilter == PantryHealth.expired.name
+                        ? l10n.homeCheckExpired
                         : widget.healthFilter == PantryHealth.soon.name
                         ? l10n.pantrySectionNear
                         : PantryHealth.values
@@ -676,16 +676,13 @@ class _PantryList extends ConsumerWidget {
     final bucket = PantryHealth.values
         .where((b) => b.name == healthFilter)
         .firstOrNull;
-    final all =
-        ref.watch(pantryListControllerProvider).asData?.value ??
-        const <PantryItem>[];
+    // A health filter selects batches, not all siblings of a matching ingredient.
     final threshold = ref.watch(appConfigProvider).nearExpiryDays;
-    final groups = bucket == null
-        ? null
-        : pantryHealthGroups(all, threshold: threshold);
-    final items = groups == null
-        ? sorted
-        : sorted.where((i) => groups[pantryIdentity(i)] == bucket).toList();
+    final items = healthFilter == Routes.overdueFilter
+        ? sorted.where((item) => item.overdueInStock).toList()
+        : bucket == null
+            ? sorted
+            : sorted.where((i) => PantryHealth.of(i, threshold: threshold) == bucket).toList();
 
     if (items.isEmpty) {
       final filtering = ref.watch(pantryFilterControllerProvider);
@@ -715,8 +712,13 @@ class _PantryList extends ConsumerWidget {
     // Never add an expired quantity into a usable balance, and group all
     // lots of the same ingredient together regardless of unit (e.g. g + kg).
     final lots = <(String, bool), List<PantryItem>>{};
+    final spoiled = <List<PantryItem>>[];
     for (final item in items) {
-      final expired = (item.daysUntilExpiry ?? 0) < 0;
+      if (item.freshCheckSpoiled) {
+        spoiled.add([item]);
+        continue;
+      }
+      final expired = item.pastDeadline;
       (lots[(pantryIdentity(item), expired)] ??= []).add(item);
     }
     final expired = <List<PantryItem>>[];
@@ -741,10 +743,11 @@ class _PantryList extends ConsumerWidget {
       }
     }
 
+    section(l10n.spoiledBatch, spoiled);
     section(l10n.pastExpiry, expired);
     section(l10n.pantrySectionNear, near);
     section(
-      expired.isEmpty && near.isEmpty
+      spoiled.isEmpty && expired.isEmpty && near.isEmpty
           ? l10n.pantrySectionAll
           : l10n.pantrySectionRest,
       rest,
@@ -768,15 +771,8 @@ class _PantryList extends ConsumerWidget {
   Widget _group(BuildContext context, WidgetRef ref, List<PantryItem> lots) {
     if (lots.length == 1) return _row(context, ref, lots.single);
     final first = lots.first;
-    final earliest = lots
-        .map((i) => i.daysUntilExpiry)
-        .whereType<int>()
-        .fold<int?>(
-          null,
-          (best, day) => best == null || day < best ? day : best,
-        );
     return PantryGroupCard(
-      key: PageStorageKey((pantryIdentity(first), (earliest ?? 0) < 0)),
+      key: PageStorageKey((pantryIdentity(first), first.pastDeadline)),
       lots: lots,
       initiallyExpanded: lots.any((i) => selectedIds.contains(i.id)),
       lotBuilder: (lot) => _row(context, ref, lot),
@@ -786,6 +782,15 @@ class _PantryList extends ConsumerWidget {
   Widget _row(BuildContext context, WidgetRef ref, PantryItem item) {
     final l10n = context.l10n;
     final sweep = context.sweep;
+    if (!item.usable) {
+      return ListTile(
+        leading: Icon(AppIcons.warning, color: sweep.expired.fg),
+        title: Text(item.name),
+        subtitle: Text('${item.displayQuantity(l10n)} · ${item.storageTier.shortLabel(l10n)} · ${item.freshCheckSpoiled ? l10n.spoiledBatch : l10n.pastExpiry}'),
+        trailing: const Icon(AppIcons.chevronRight),
+        onTap: () => context.push('${Routes.pantry}/item/${item.id}'),
+      );
+    }
     final isSelected = selectedIds.contains(item.id);
     final multiSelectActive = selectionMode || selectedIds.isNotEmpty;
 
@@ -949,14 +954,12 @@ class _PantryList extends ConsumerWidget {
           selected: isSelected,
           selectionMode: selectionMode,
           onSelectedChanged:
-              item.source == PantrySource.cooked ||
-                  (item.daysUntilExpiry ?? 0) < 0
+              item.source == PantrySource.cooked
               ? null
               : (_) => onToggleSelect(item.id),
           onTap:
               multiSelectActive &&
-                  item.source != PantrySource.cooked &&
-                  (item.daysUntilExpiry ?? 0) >= 0
+                  item.source != PantrySource.cooked
               ? () => onToggleSelect(item.id)
               : () {
                   onBeforeNavigate();

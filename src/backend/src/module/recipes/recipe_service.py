@@ -53,6 +53,7 @@ class RecipeService:
         *,
         query: str | None,
         tag: str | None,
+        dish_type: str | None,
         max_cooking_minutes: int | None,
         page: int,
         per_page: int,
@@ -61,6 +62,7 @@ class RecipeService:
         filters = self._filters(
             query=query,
             tag=tag,
+            dish_type=dish_type,
             max_cooking_minutes=max_cooking_minutes,
         )
         count_statement = select(count()).select_from(RecipeModel)
@@ -177,6 +179,16 @@ class RecipeService:
                 sugar_g=nutrition.sugar_g,
                 other_nutrients=nutrition.other_nutrients,
             ),
+            # Keep the strict ingredient calculation separate from the chart estimate.
+            catalog_nutrition=(
+                self._scaled_nutrition(recipe, scale)
+                if None in (nutrition.protein_g, nutrition.fat_g, nutrition.carbs_g)
+                and any(value is not None for value in (
+                    recipe.total_calories, recipe.total_protein_g,
+                    recipe.total_fat_g, recipe.total_carbs_g,
+                ))
+                else None
+            ),
             ingredients=ingredient_dtos,
         )
 
@@ -217,14 +229,17 @@ class RecipeService:
         *,
         query: str | None,
         tag: str | None,
+        dish_type: str | None,
         max_cooking_minutes: int | None,
     ) -> list[ColumnElement[bool]]:
         """Build case-insensitive text, tag, and cooking-time filters."""
         filters: list[ColumnElement[bool]] = []
         if query is not None and (normalized_query := query.strip().casefold()):
             filters.append(
-                func.lower(RecipeModel.name).like(f"%{normalized_query}%"),
+                func.lower(RecipeModel.name).contains(normalized_query, autoescape=True),
             )
+        if dish_type and (category := dish_type.strip()):
+            filters.append(RecipeModel.tags["dish_type"].as_string() == category)
         if tag is not None and (normalized_tag := tag.strip().casefold()):
             filters.append(RecipeModel.tags["values"].contains([normalized_tag]))
         if max_cooking_minutes is not None:

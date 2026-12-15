@@ -14,7 +14,7 @@ class RecipeAvailabilityRepository {
   const RecipeAvailabilityRepository(this._api);
   final ApiClient _api;
 
-  Future<Result<RecipeAvailability>> fetch(String recipeId, int servings) =>
+  Future<Result<RecipeAvailability>> fetch(String recipeId, num servings) =>
       runGuarded(() async {
         final json = await _api.post(
           ApiPaths.recipeAvailability,

@@ -87,6 +87,7 @@ abstract class MealPlanSchedule with _$MealPlanSchedule {
     @Default(false) bool includeMorningSnack,
     @Default(false) bool includeAfternoonSnack,
     @Default(<int>[1, 2, 3, 4, 5, 6, 7]) List<int> plannedWeekdays,
+    @Default(<String, List<String>>{}) Map<String, List<String>> skippedSlotsByWeekday,
     @Default(RepeatPreference.balanced) RepeatPreference repeatPreference,
     @Default(1) int startOffsetDays,
   }) = _MealPlanSchedule;
@@ -99,7 +100,15 @@ abstract class MealPlanSchedule with _$MealPlanSchedule {
   int get activeMainSlotCount =>
       mealSlots.where((s) => s == 'BREAKFAST' || s == 'LUNCH' || s == 'DINNER').length;
 
-  int get totalPlannedMeals => plannedWeekdays.length * activeMainSlotCount;
+  bool includes(int weekday, String slot) => plannedWeekdays.contains(weekday) &&
+      (slot == 'SNACK' ? hasAnySnack : mealSlots.contains(slot)) &&
+      !(skippedSlotsByWeekday['$weekday']?.contains(slot) ?? false);
+
+  int get scheduledWeekdayCount =>
+      plannedWeekdays.where((day) => effectiveApiSlots.any((slot) => includes(day, slot))).length;
+
+  int get totalPlannedMeals => plannedWeekdays.fold(0, (n, day) =>
+      n + mealSlots.where((slot) => includes(day, slot)).length);
 
   List<String> get effectiveApiSlots {
     final list = <String>[
@@ -141,6 +150,11 @@ abstract class MealPlanSchedule with _$MealPlanSchedule {
       includeMorningSnack: map['include_morning_snack'] == true,
       includeAfternoonSnack: map['include_afternoon_snack'] == true,
       plannedWeekdays: weekdays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : weekdays,
+      skippedSlotsByWeekday: {
+        if (map['skipped_slots_by_weekday'] case final Map skipped)
+          for (final entry in skipped.entries)
+            if (entry.value is List) entry.key.toString(): List<String>.from((entry.value as List).whereType<String>()),
+      },
       repeatPreference: RepeatPreference.fromWire(
         map['repeat_preference']?.toString(),
       ),
@@ -155,6 +169,7 @@ abstract class MealPlanSchedule with _$MealPlanSchedule {
     'include_morning_snack': includeMorningSnack,
     'include_afternoon_snack': includeAfternoonSnack,
     'planned_weekdays': plannedWeekdays,
+    'skipped_slots_by_weekday': skippedSlotsByWeekday,
     'repeat_preference': repeatPreference.wire,
     'start_offset_days': startOffsetDays.clamp(0, 6),
   };
@@ -173,6 +188,7 @@ abstract class MealPlanProfile with _$MealPlanProfile {
     @Default(NutritionTargets()) NutritionTargets targets,
     @Default(MealPlanSchedule()) MealPlanSchedule schedule,
   }) = _MealPlanProfile;
+  bool allows(DateTime date, String slot) => !completed || schedule.includes(date.weekday, slot);
 
   factory MealPlanProfile.fromPreferencesMap(Map<String, dynamic> map) {
     final raw = map['meal_plan_profile'];

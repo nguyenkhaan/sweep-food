@@ -16,6 +16,7 @@ class RecipeListQuery:
 
     query: str | None
     tag: str | None
+    dish_type: str | None
     max_cooking_minutes: int | None
     page: int
     per_page: int
@@ -31,6 +32,7 @@ async def get_recipe_service(
 async def get_recipe_list_query(
     q: Annotated[str | None, Query(max_length=100)] = None,
     tag: Annotated[str | None, Query(max_length=100)] = None,
+    dish_type: Annotated[str | None, Query(max_length=100)] = None,
     max_cooking_minutes: Annotated[int | None, Query(ge=1)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 20,
@@ -39,6 +41,7 @@ async def get_recipe_list_query(
     return RecipeListQuery(
         query=q,
         tag=tag,
+        dish_type=dish_type,
         max_cooking_minutes=max_cooking_minutes,
         page=page,
         per_page=per_page,

@@ -55,6 +55,7 @@ from src.module.cooking.cooking_helper import (
     RecipeNotFoundError,
 )
 from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
+from src.module.meal_plans.meal_plan_time import slot_is_past
 from src.module.reports.report_service import stage_waste_reduction_events
 from src.service.fefo_service import FEFOService
 from src.service.ingredient_match import batch_matches_line
@@ -663,6 +664,7 @@ class CookingService:
             .where(
                 InventoryBatchModel.user_id == user_id,
                 InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                InventoryBatchModel.freshcheck_spoiled_at.is_(None),
                 InventoryBatchModel.current_quantity > 0,
             )
             .order_by(InventoryBatchModel.created_at),
@@ -702,6 +704,7 @@ class CookingService:
                 InventoryBatchModel.id.in_(matching_ids),
                 InventoryBatchModel.user_id == user_id,
                 InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                InventoryBatchModel.freshcheck_spoiled_at.is_(None),
                 InventoryBatchModel.current_quantity > 0,
             )
             # Stable lock order between concurrent completions.
@@ -784,6 +787,8 @@ class CookingService:
             raise CookingCompletionConflictError(
                 "Meal plan item is no longer available for cooking"
             )
+        if slot_is_past(meal_plan_item.planned_for, meal_plan_item.meal_slot):
+            raise CookingCompletionConflictError("Meal slot has already passed")
 
     @staticmethod
     def _ensure_session_matches_meal_plan_item(

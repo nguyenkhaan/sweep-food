@@ -2,12 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
 import 'package:sweepfood/features/meal_plan/data/repositories/meal_plan_proposal_repository.dart';
+import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
+import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/personalization/domain/entities/personalization_enums.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/shopping_list/presentation/controllers/shopping_list_controller.dart';
+
+typedef MealChoiceQuery = ({DateTime day, MealSlot slot, String? replacingId});
+
+final mealChoicesProvider = FutureProvider.autoDispose.family<MealPlanProposal, MealChoiceQuery>((ref, query) async {
+  final profile = ref.watch(personalizationControllerProvider);
+  if (!ref.watch(safetyActionsAllowedProvider) || !profile.mealPlan.allows(query.day, query.slot.wire)) {
+    throw StateError('Meal planning is unavailable');
+  }
+  final result = await ref.watch(mealPlanProposalRepositoryProvider).generate(
+    query.day, profile.nutrition.householdSize, slots: [query.slot.wire],
+    slotChoices: true, replacingItemId: query.replacingId,
+  );
+  return result.valueOrThrow;
+});
 
 final mealPlanProposalControllerProvider = AsyncNotifierProvider.autoDispose<
     MealPlanProposalController, MealPlanProposal?>(MealPlanProposalController.new);
@@ -36,13 +52,12 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
       final result = await AsyncValue.guard(() async {
         List<DateTime>? plannedDates;
         if (mp.completed) {
-          final now = DateTime.now();
-          final firstDay = DateTime(now.year, now.month, now.day)
+          final firstDay = vietnamMealDate(ref.read(mealClockProvider)())
               .add(Duration(days: mp.schedule.startOffsetDays));
           plannedDates = [
             for (var i = 0; i < 7; i++)
               if (!weekStart.add(Duration(days: i)).isBefore(firstDay) &&
-                  mp.schedule.plannedWeekdays.contains(weekStart.add(Duration(days: i)).weekday))
+                  mp.schedule.effectiveApiSlots.any((slot) => mp.allows(weekStart.add(Duration(days: i)), slot)))
                 weekStart.add(Duration(days: i)),
           ];
           if (plannedDates.isEmpty) {
@@ -77,7 +92,8 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
       final owner = ref.read(sessionControllerProvider).asData!.value!.user.id;
       final generation = _generation;
       final proposal = state.asData?.value;
-      if (proposal == null || !proposal.canConfirm) return false;
+      if (proposal == null || !proposal.canConfirm ||
+          proposal.hasElapsedMeal(ref.read(mealClockProvider)())) return false;
       state = const AsyncLoading();
       final result = await ref
           .read(mealPlanProposalRepositoryProvider)
@@ -91,7 +107,7 @@ class MealPlanProposalController extends AsyncNotifier<MealPlanProposal?> {
         state = AsyncError(failure, StackTrace.current);
         return false;
       }, (_) {
-        ref.invalidate(mealPlanControllerProvider);
+        ref.invalidate(mealPlanForWeekProvider);
         ref.invalidate(shoppingListControllerProvider);
         state = const AsyncData(null);
         return true;
