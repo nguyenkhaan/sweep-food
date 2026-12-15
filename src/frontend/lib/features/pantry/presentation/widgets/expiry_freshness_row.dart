@@ -147,15 +147,7 @@ class ExpiryFreshnessRow extends ConsumerWidget {
         Text('HẠN SỬ DỤNG', style: context.text.labelSmall),
         const SizedBox(height: Gap.xs),
         actionsWidget,
-        if (!hasAnyExpiry) ...[
-          const SizedBox(height: Gap.xxs),
-          Text(
-            'Khi nhập kho, ứng dụng ước tính hạn theo thực phẩm và nơi bảo quản. Nếu không có mốc riêng, hạn ước tính là 3 ngày.',
-            style: context.text.bodySmall?.copyWith(
-              color: context.sweep.textSecondary,
-            ),
-          ),
-        ] else if (needsReview && expiryDate != null) ...[
+        if (needsReview && expiryDate != null) ...[
           const SizedBox(height: Gap.xxs),
           Text(
             'Hạn đọc từ ảnh có thể chưa chính xác — hãy kiểm tra lại.',
