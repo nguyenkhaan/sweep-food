@@ -72,6 +72,8 @@ def test_solver_excludes_elapsed_slots():
         starts_on=day, days=1, slots=["BREAKFAST", "LUNCH"], servings=1,
     )
     now = datetime(2026, 12, 13, 18, 30, tzinfo=timezone(timedelta(hours=7)))
-    result = MealPlanProposalService._solve(None, None, {}, [], [], body, [], now=now)
+    result = MealPlanProposalService._solve(
+        engine=None, snapshot=None, profile={}, stock=[], body=body, warnings=[], now=now
+    )
     assert result.items == []
     assert "ALL_MEAL_SLOTS_PASSED" in result.warnings

@@ -235,7 +235,10 @@ class RecommendationAIService:
                 InventoryBatchModel.current_quantity,
                 InventoryBatchModel.unit,
                 # Keep unusable rows as evidence: absence would trigger the manual-item fallback.
-                func.coalesce(InventoryBatchModel.freshcheck_spoiled_at, InventoryBatchModel.expires_at),
+                func.coalesce(
+                    InventoryBatchModel.freshcheck_spoiled_at,
+                    InventoryBatchModel.expires_at,
+                ),
                 InventoryBatchModel.created_at,
             )
             .outerjoin(
