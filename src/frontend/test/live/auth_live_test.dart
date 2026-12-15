@@ -85,6 +85,7 @@ void main() {
 
     final ttl = await repo.register(
       phone: phone,
+      email: registrationEmail(phone),
       password: password,
       name: 'Dart Live',
     );
@@ -92,7 +93,7 @@ void main() {
 
     final session = await repo.verifyRegisterAndLogin(
       phone: phone,
-      otp: otpCapture.takeOtp(),
+      otp: await registrationCode(phone),
       password: password,
     );
     final s = session.fold((f) => fail('verify+login failed: $f'), (r) => r);
@@ -101,7 +102,7 @@ void main() {
     expect(s.user.phone, phone);
     expect(s.user.id, isNotEmpty);
     expect(s.user.name, 'Dart Live');
-    expect(s.user.email, isNull);
+    expect(s.user.email, registrationEmail(phone));
 
     final me = await repo.me();
     expect(me.fold((f) => fail('me failed: $f'), (u) => u.phone), phone);
@@ -114,10 +115,15 @@ void main() {
   test('login with a wrong password surfaces UnauthorizedFailure', () async {
     final phone = uniquePhone();
     const password = 'secret12345';
-    await repo.register(phone: phone, password: password, name: 'Dart Live');
+    await repo.register(
+      phone: phone,
+      email: registrationEmail(phone),
+      password: password,
+      name: 'Dart Live',
+    );
     await repo.verifyRegisterAndLogin(
       phone: phone,
-      otp: otpCapture.takeOtp(),
+      otp: await registrationCode(phone),
       password: password,
     );
 
@@ -125,24 +131,41 @@ void main() {
     expect(res.isLeft(), isTrue);
   });
 
-  test('duplicate registration surfaces ConflictFailure', () async {
+  test('pending registration resumes and verifies with the chosen password', () async {
     final phone = uniquePhone();
     const password = 'secret12345';
-    await repo.register(phone: phone, password: password, name: 'Dart Live');
+    await repo.register(
+      phone: phone,
+      email: registrationEmail(phone),
+      password: password,
+      name: 'Dart Live',
+    );
 
     final again = await repo.register(
       phone: phone,
-      password: password,
+      email: registrationEmail(phone),
+      password: 'updated-password',
       name: 'dup',
     );
-    expect(again.isLeft(), isTrue);
+    expect(again.isRight(), isTrue);
+    final session = await repo.verifyRegisterAndLogin(
+      phone: phone,
+      otp: await registrationCode(phone),
+      password: 'updated-password',
+    );
+    expect(session.isRight(), isTrue);
   });
 
   Future<void> registerAndSignIn(String phone, String password) async {
-    await repo.register(phone: phone, password: password, name: 'Acct Live');
+    await repo.register(
+      phone: phone,
+      email: registrationEmail(phone),
+      password: password,
+      name: 'Acct Live',
+    );
     final session = await repo.verifyRegisterAndLogin(
       phone: phone,
-      otp: otpCapture.takeOtp(),
+      otp: await registrationCode(phone),
       password: password,
     );
     session.fold((f) => fail('verify+login failed: $f'), (_) {});

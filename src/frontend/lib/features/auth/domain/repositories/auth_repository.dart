@@ -5,7 +5,7 @@ import 'package:sweepfood/features/auth/domain/entities/user.dart';
 
 /// Auth surface used by [SessionController] and the auth-form controllers.
 ///
-/// Backend flow (`docs/api-contract.md` §1): phone + password + OTP. Sign-up is
+/// Backend flow (`docs/api-contract.md` §1): phone + password + email OTP. Sign-up is
 /// two steps — [register] issues an OTP, [verifyRegisterAndLogin] confirms it
 /// and signs the user in. Every method returns a [Result]; token persistence
 /// (`SecureStore`) is handled inside the implementation.
@@ -16,7 +16,7 @@ abstract interface class AuthRepository {
     required String phone,
     required String password,
     String? name,
-    String? email,
+    required String email,
   });
 
   /// `POST /auth/register/resend-otp` — new OTP for an unverified account.

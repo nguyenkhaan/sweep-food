@@ -31,21 +31,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phone,
     required String password,
     String? name,
-    String? email,
-  }) => runGuarded(() async {
-    final dto = await _remote.register(
+    required String email,
+  }) => runGuarded(
+    () => _remote.register(
       phone: phone,
       password: password,
       name: name,
       email: email,
-    );
-    return dto.expiresInSeconds;
-  });
+    ),
+  );
 
   @override
-  Future<Result<int>> resendRegisterOtp(String phone) => runGuarded(
-    () async => (await _remote.resendRegisterOtp(phone)).expiresInSeconds,
-  );
+  Future<Result<int>> resendRegisterOtp(String phone) =>
+      runGuarded(() => _remote.resendRegisterOtp(phone));
 
   @override
   Future<Result<Session>> verifyRegisterAndLogin({
@@ -53,7 +51,11 @@ class AuthRepositoryImpl implements AuthRepository {
     required String otp,
     required String password,
   }) => runGuarded(() async {
-    await _remote.verifyRegister(phone: phone, otp: otp);
+    await _remote.verifyRegister(
+      phone: phone,
+      otp: otp,
+      password: password,
+    );
     return _loginAndBuildSession(phone: phone, password: password);
   });
 

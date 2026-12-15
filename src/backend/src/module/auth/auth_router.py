@@ -18,6 +18,7 @@ from src.module.auth.auth_dto import (
     PasswordOTPRequestDTO,
     RefreshTokenRequestDTO,
     RegisterRequestDTO,
+    RegistrationOTPResponseDTO,
     TokenPairDTO,
     VerifyPasswordRequestDTO,
     VerifyRegisterRequestDTO,
@@ -34,28 +35,28 @@ def get_user_agent(request: Request) -> str | None:
 
 @auth_router.post(
     "/register",
-    response_model=OTPIssueResponseDTO,
+    response_model=RegistrationOTPResponseDTO,
     summary="Register an account",
     description="Create an unverified phone/password account and issue a registration OTP.",
 )
 async def post_register(
     body: RegisterRequestDTO,
     service: Annotated[AuthService, Depends(get_auth_service)],
-) -> OTPIssueResponseDTO:
+) -> RegistrationOTPResponseDTO:
     """Create an unverified user and issue a registration OTP."""
     return await service.register(body)
 
 
 @auth_router.post(
     "/register/resend-otp",
-    response_model=OTPIssueResponseDTO,
+    response_model=RegistrationOTPResponseDTO,
     summary="Resend registration OTP",
     description="Issue a replacement registration OTP for an unverified account.",
 )
 async def post_resend_register_otp(
     body: PasswordOTPRequestDTO,
     service: Annotated[AuthService, Depends(get_auth_service)],
-) -> OTPIssueResponseDTO:
+) -> RegistrationOTPResponseDTO:
     """Issue a replacement OTP for an existing unverified registration."""
     return await service.resend_register_otp(body.phone)
 

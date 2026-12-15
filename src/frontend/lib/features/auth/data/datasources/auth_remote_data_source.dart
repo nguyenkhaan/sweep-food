@@ -14,12 +14,12 @@ class AuthRemoteDataSource {
 
   final ApiClient _api;
 
-  /// `POST /auth/register` → `{ otp, expires_in_seconds }`.
-  Future<OtpIssueDto> register({
+  /// `POST /auth/register` → `{ expires_in_seconds }`.
+  Future<int> register({
     required String phone,
     required String password,
     String? name,
-    String? email,
+    required String email,
   }) async {
     final json = await _api.post(
       ApiPaths.register,
@@ -27,24 +27,30 @@ class AuthRemoteDataSource {
         'phone': phone,
         'password': password,
         if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
-        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        'email': email.trim(),
       },
     );
-    return OtpIssueDto.fromJson(json as Map<String, dynamic>);
+    return (json as Map<String, dynamic>)['expires_in_seconds'] as int;
   }
 
   /// `POST /auth/register/resend-otp`.
-  Future<OtpIssueDto> resendRegisterOtp(String phone) async {
+  Future<int> resendRegisterOtp(String phone) async {
     final json = await _api.post(
       ApiPaths.registerResendOtp,
       body: {'phone': phone},
     );
-    return OtpIssueDto.fromJson(json as Map<String, dynamic>);
+    return (json as Map<String, dynamic>)['expires_in_seconds'] as int;
   }
 
   /// `POST /auth/verify/register` — returns plain text, nothing to decode.
-  Future<void> verifyRegister({required String phone, required String otp}) =>
-      _api.post(ApiPaths.verifyRegister, body: {'phone': phone, 'otp': otp});
+  Future<void> verifyRegister({
+    required String phone,
+    required String otp,
+    required String password,
+  }) => _api.post(
+    ApiPaths.verifyRegister,
+    body: {'phone': phone, 'otp': otp, 'password': password},
+  );
 
   /// `POST /auth/login` → token pair (no user block).
   Future<TokenPairDto> login({

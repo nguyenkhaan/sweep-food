@@ -9,7 +9,7 @@ import 'package:sweepfood/features/auth/presentation/widgets/auth_split_scaffold
 import 'package:sweepfood/features/auth/presentation/widgets/auth_text_field.dart';
 
 /// Registration-step-2 arguments passed via `GoRouter` `extra`.
-typedef OtpArgs = ({String phone, String password});
+typedef OtpArgs = ({String phone, String email, String password});
 
 /// A-03 step 2 — Concept B Culinary Split Hero.
 class OtpScreen extends ConsumerStatefulWidget {
@@ -50,7 +50,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     await ref
         .read(otpControllerProvider.notifier)
         .resend(phone: args.phone, l10n: context.l10n);
-    if (mounted) {
+    if (mounted && ref.read(otpControllerProvider).formError == null) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.authOtpResent)));
@@ -67,7 +67,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       title: l10n.authOtpTitle,
       subtitle: args == null
           ? l10n.authOtpMissingArgs
-          : l10n.authOtpSubtitle(args.phone),
+          : l10n.authOtpSubtitle(args.email),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

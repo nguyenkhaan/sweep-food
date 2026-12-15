@@ -43,8 +43,16 @@ void main() {
     final tail = DateTime.now().microsecondsSinceEpoch.toString();
     final phone = '+8493${tail.substring(tail.length - 7)}';
     const password = 'isolated-test-account';
-    await auth.register(phone: phone, password: password);
-    await auth.verifyRegister(phone: phone, otp: otpCapture.takeOtp());
+    await auth.register(
+      phone: phone,
+      email: registrationEmail(phone),
+      password: password,
+    );
+    await auth.verifyRegister(
+      phone: phone,
+      otp: await registrationCode(phone),
+      password: password,
+    );
     final tokens = await auth.login(phone: phone, password: password);
     dio.options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
     final user = (await auth.profile()).toEntity();

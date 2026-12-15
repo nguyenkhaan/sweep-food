@@ -7,6 +7,7 @@ from typing import cast
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.setting import JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
@@ -133,8 +134,91 @@ def _service(
 
 
 @pytest.mark.anyio
-async def test_register_sends_the_same_otp_by_sms_and_email() -> None:
-    """Registration sends one OTP to both channels when an email is supplied."""
+async def test_pending_registration_resumes_then_sets_password_only_after_otp() -> None:
+    """Retrying cannot mutate a pending account before email verification."""
+    user = _user(AccountStatus.UNVERIFIED)
+    user.email = "owner@example.com"
+    database = FakeDatabaseSession(query_values=[user] * 5)
+    mail = FakeOTPDeliveryService()
+    sms = FakeOTPDeliveryService()
+    store = FakeOTPStore()
+    service = _service(database, sms, mail)
+    service.otp_service = OTPService(store)
+    request = RegisterRequestDTO(
+        phone=user.phone_e164,
+        email="OWNER@example.com",
+        password="new-password",
+        name="Other",
+    )
+    original_hash = user.password_hash
+    issued = await service.register(request)
+    store.advance(1)
+    resumed = await service.register(request)
+    assert resumed.expires_in_seconds == issued.expires_in_seconds - 1
+    assert len(mail.requests) == 1
+    store.advance(issued.expires_in_seconds)
+    await service.register(request)
+    assert len(mail.requests) == 2
+    assert mail.requests[-1].destination == user.email
+    assert not sms.requests and not database.added
+    assert user.name == "Cloudian"
+    assert user.password_hash == original_hash
+    code = mail.requests[-1].otp
+    with pytest.raises(OTPInvalidCodeError):
+        await service.verify_register(
+            VerifyRegisterRequestDTO(
+                phone=user.phone_e164,
+                otp="000000" if code != "000000" else "111111",
+                password="wrong-password",
+            )
+        )
+    assert user.password_hash == original_hash
+    assert user.status is AccountStatus.UNVERIFIED
+    await service.verify_register(
+        VerifyRegisterRequestDTO(
+            phone=user.phone_e164, otp=code, password=request.password
+        )
+    )
+    assert user.status is AccountStatus.ACTIVE
+    assert compare_hash(request.password, user.password_hash)
+    assert database.commits == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("status", "stored_email", "detail"),
+    [
+        (AccountStatus.UNVERIFIED, "other@example.com", "Verify original email first"),
+        (AccountStatus.UNVERIFIED, None, "Registration has no email"),
+        (AccountStatus.ACTIVE, "owner@example.com", "Phone is already registered"),
+        (AccountStatus.BANNED, "owner@example.com", "Phone is already registered"),
+    ],
+)
+async def test_registration_blocks_unrelated_or_completed_accounts(
+    status: AccountStatus, stored_email: str | None, detail: str
+) -> None:
+    """A new signup cannot replace another account or redirect its OTP."""
+    user = _user(status)
+    user.email = stored_email
+    original_hash = user.password_hash
+    db = FakeDatabaseSession(query_values=[user])
+    mail = FakeOTPDeliveryService()
+    service = _service(db, FakeOTPDeliveryService(), mail)
+    with pytest.raises(DuplicateRegistrationError, match=detail):
+        await service.register(
+            RegisterRequestDTO(
+                phone=user.phone_e164,
+                email="owner@example.com",
+                password="new-password",
+            )
+        )
+    assert not mail.requests and not db.added and not db.commits
+    assert user.email == stored_email and user.password_hash == original_hash
+
+
+@pytest.mark.anyio
+async def test_register_sends_otp_only_by_email() -> None:
+    """Registration never delivers or returns the code outside email."""
     database = FakeDatabaseSession(query_values=[None])
     sms_delivery = FakeOTPDeliveryService()
     email_delivery = FakeOTPDeliveryService()
@@ -151,26 +235,20 @@ async def test_register_sends_the_same_otp_by_sms_and_email() -> None:
     assert isinstance(created_user, UserModel)
     assert created_user.status is AccountStatus.UNVERIFIED
     assert compare_hash("new-password", created_user.password_hash)
-    assert issued_otp.otp == sms_delivery.requests[0].otp
-    assert issued_otp.otp == email_delivery.requests[0].otp
-    assert sms_delivery.requests[0].destination == "+84901234567"
+    assert sms_delivery.requests == []
+    assert issued_otp.model_dump() == {
+        "expires_in_seconds": email_delivery.requests[0].expires_in_seconds
+    }
     assert email_delivery.requests[0].destination == "cloudian@example.com"
     assert email_delivery.requests[0].template_id == "REGISTER"
 
 
-@pytest.mark.anyio
-async def test_register_without_an_email_keeps_sms_delivery() -> None:
-    """Registration remains available to clients that have not supplied an email."""
-    database = FakeDatabaseSession(query_values=[None])
-    sms_delivery = FakeOTPDeliveryService()
-    email_delivery = FakeOTPDeliveryService()
-
-    await _service(database, sms_delivery, email_delivery).register(
-        RegisterRequestDTO(phone="+84901234567", password="new-password"),
-    )
-
-    assert len(sms_delivery.requests) == 1
-    assert email_delivery.requests == []
+def test_register_requires_email() -> None:
+    """A phone alone cannot receive the registration challenge."""
+    with pytest.raises(ValidationError):
+        RegisterRequestDTO.model_validate(
+            {"phone": "+84901234567", "password": "new-password"}
+        )
 
 
 @pytest.mark.anyio
@@ -213,13 +291,13 @@ async def test_e164_registration_delivers_normally(
     monkeypatch.setattr("src.service.otp_service.generate_otp", lambda: "654321")
     sms_delivery = FakeOTPDeliveryService()
     email_delivery = FakeOTPDeliveryService()
-    service = _service(
-        FakeDatabaseSession(query_values=[None, None]), sms_delivery, email_delivery
-    )
+    database = FakeDatabaseSession(query_values=[None, None])
+    service = _service(database, sms_delivery, email_delivery)
     await service.register(
         RegisterRequestDTO(phone=phone, password="new-password", email="qa@example.com")
     )
-    assert sms_delivery.requests[0].otp == "654321"
+    database.query_values.append(database.added[0])
+    assert sms_delivery.requests == []
     assert email_delivery.requests[0].otp == "654321"
     with pytest.raises(OTPInvalidCodeError):
         await service.verify_register(
@@ -285,24 +363,21 @@ async def test_resend_register_otp_replaces_the_previous_code(
         otp_delivery_service=sms_delivery,
         email_delivery_service=email_delivery,
     )
-    first_issue = await service.issue_and_send_otp(
-        destination=user.phone_e164,
-        purpose=OTPPurpose.REGISTER,
-    )
+    await service.resend_register_otp(user.phone_e164)
+    first_code = email_delivery.requests[0].otp
     store.advance(60)
+    database.query_values.append(user)
+    await service.resend_register_otp(user.phone_e164)
 
-    second_issue = await service.resend_register_otp(user.phone_e164)
-
-    assert second_issue.otp != first_issue.otp
-    assert sms_delivery.requests[-1].otp == second_issue.otp
-    assert email_delivery.requests[0].otp == second_issue.otp
+    assert email_delivery.requests[1].otp != first_code
+    assert sms_delivery.requests == []
     assert email_delivery.requests[0].destination == "cloudian@example.com"
     with pytest.raises(OTPInvalidCodeError):
         await service.otp_service.verify_otp(
-            OTPChannel.SMS,
-            user.phone_e164,
+            OTPChannel.EMAIL,
+            user.email,
             OTPPurpose.REGISTER,
-            first_issue.otp,
+            first_code,
         )
 
 
@@ -310,13 +385,11 @@ async def test_resend_register_otp_replaces_the_previous_code(
 async def test_verify_register_activates_user_without_creating_tokens() -> None:
     """A matching local OTP activates the user without opening a session."""
     user = _user(AccountStatus.UNVERIFIED)
-    database = FakeDatabaseSession(query_values=[user])
+    user.email = "cloudian@example.com"
+    database = FakeDatabaseSession(query_values=[user, user])
     delivery = FakeOTPDeliveryService()
-    service = _service(database, delivery)
-    await service.issue_and_send_otp(
-        "+84901234567",
-        OTPPurpose.REGISTER,
-    )
+    service = _service(database, FakeOTPDeliveryService(), delivery)
+    await service.resend_register_otp(user.phone_e164)
 
     await service.verify_register(
         VerifyRegisterRequestDTO(
@@ -326,7 +399,8 @@ async def test_verify_register_activates_user_without_creating_tokens() -> None:
     )
 
     assert user.status is AccountStatus.ACTIVE
-    assert user.phone_verified_at is not None
+    assert user.phone_verified_at is None
+    assert user.email_verified_at is not None
     assert not database.added
 
 

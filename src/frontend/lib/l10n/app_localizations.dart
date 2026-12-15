@@ -2659,12 +2659,6 @@ abstract class AppL10n {
   /// **'Email'**
   String get authEmail;
 
-  /// No description provided for @authEmailOptional.
-  ///
-  /// In vi, this message translates to:
-  /// **'Email (không bắt buộc)'**
-  String get authEmailOptional;
-
   /// No description provided for @authPassword.
   ///
   /// In vi, this message translates to:
@@ -2746,8 +2740,8 @@ abstract class AppL10n {
   /// No description provided for @authOtpSubtitle.
   ///
   /// In vi, this message translates to:
-  /// **'Mã gồm 6 chữ số đã được gửi tới {phone}.'**
-  String authOtpSubtitle(String phone);
+  /// **'Mã gồm 6 chữ số đã được gửi tới email {email}.'**
+  String authOtpSubtitle(String email);
 
   /// No description provided for @authOtpLabel.
   ///
@@ -2772,6 +2766,12 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Gửi lại mã'**
   String get authOtpResendCta;
+
+  /// No description provided for @authOtpWait.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy dùng mã vừa nhận hoặc đợi một chút rồi gửi lại.'**
+  String get authOtpWait;
 
   /// No description provided for @authOtpResent.
   ///
@@ -2862,6 +2862,24 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Đã có tài khoản? '**
   String get registerHaveAccount;
+
+  /// No description provided for @registerVerifyOriginalEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy xác minh bằng email đã đăng ký trước khi đổi email. Nếu không còn truy cập được, hãy liên hệ hỗ trợ.'**
+  String get registerVerifyOriginalEmail;
+
+  /// No description provided for @registerMissingEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản này chưa có email. Hãy liên hệ hỗ trợ để xác minh quyền sở hữu.'**
+  String get registerMissingEmail;
+
+  /// No description provided for @registerDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại hoặc email đã được đăng ký.'**
+  String get registerDuplicate;
 
   /// No description provided for @registerNeedTerms.
   ///

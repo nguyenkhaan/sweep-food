@@ -5,7 +5,8 @@
 > **Auth:** Bearer token (JWT access token) trong header `Authorization: Bearer <token>` cho mọi route trừ `POST /auth/register`, `/auth/register/resend-otp`, `/auth/verify/register`, `/auth/login`, `/auth/token/refresh`, `/auth/password/reset`.
 > **Định dạng:** JSON (`Content-Type: application/json`). Ghi (POST/PATCH/DELETE) trên `Inventory` và `Shopping Lists` **bắt buộc** header `Idempotency-Key: <uuid bất kỳ, duy nhất theo request>`.
 > **Envelope lỗi (mọi endpoint):** `{ "status_code": 409, "detail": "...", "path": "/api/..." }`. Lỗi validate body → `422`.
-> Đăng ký, gửi lại OTP, xác minh và đăng nhập dùng số điện thoại E.164. Mọi số hợp lệ đều dùng OTP được cấp cho lần yêu cầu đó.
+> Đăng ký yêu cầu `phone` (E.164), `email` và `password`. `POST /auth/register` và `POST /auth/register/resend-otp` (body gồm `phone`) chỉ gửi OTP qua email và trả `{ "expires_in_seconds": 300 }` (thời hạn ví dụ). `POST /auth/verify/register` nhận `phone`, `otp` và `password` (tùy chọn để tương thích bản cũ), xác minh email và kích hoạt tài khoản. Đăng nhập bằng số điện thoại và mật khẩu.
+> Đăng ký lại với đúng số và email của tài khoản `UNVERIFIED` sẽ gửi mã mới hoặc trả thời hạn còn lại của mã hiện hành trong thời gian chờ. Tên và email được giữ nguyên. Chỉ cập nhật mật khẩu gửi kèm khi xác minh OTP thành công. Nếu email khác, cần xác minh bằng email gốc trước khi đổi. Tài khoản cũ chưa có email cần hỗ trợ xác minh quyền sở hữu.
 
 ---
 

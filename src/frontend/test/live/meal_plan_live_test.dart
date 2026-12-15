@@ -72,12 +72,13 @@ void main() {
     const password = 'secret12345';
     await auth.register(
       phone: phone,
+      email: registrationEmail(phone),
       password: password,
       name: 'MealPlan Live',
     );
     final session = await auth.verifyRegisterAndLogin(
       phone: phone,
-      otp: otpCapture.takeOtp(),
+      otp: await registrationCode(phone),
       password: password,
     );
     session.fold((f) => fail('sign-in failed: $f'), (_) {});

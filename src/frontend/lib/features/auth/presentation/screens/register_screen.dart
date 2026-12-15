@@ -36,20 +36,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    final email = _email.text.trim().toLowerCase();
+    final password = _password.text;
     final phone = await ref
         .read(registerControllerProvider.notifier)
         .submit(
           name: _name.text,
           phone: _phone.text,
-          email: _email.text,
-          password: _password.text,
+          email: email,
+          password: password,
           agreedToTerms: _agree,
           l10n: context.l10n,
         );
     if (phone != null && mounted) {
       context.push(
         Routes.verifyOtp,
-        extra: (phone: phone, password: _password.text),
+        extra: (phone: phone, email: email, password: password),
       );
     }
   }
@@ -89,7 +91,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
           Gap.gapMd,
           AuthTextField(
-            label: l10n.authEmailOptional,
+            label: l10n.authEmail,
             controller: _email,
             hintText: 'ten@example.com',
             prefixIcon: AppIcons.mail,

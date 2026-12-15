@@ -1497,9 +1497,6 @@ class AppL10nEn extends AppL10n {
   String get authEmail => 'Email';
 
   @override
-  String get authEmailOptional => 'Email (optional)';
-
-  @override
   String get authPassword => 'Password';
 
   @override
@@ -1539,8 +1536,8 @@ class AppL10nEn extends AppL10n {
   String get authOtpTitle => 'Enter verification code';
 
   @override
-  String authOtpSubtitle(String phone) {
-    return 'We sent a 6-digit code to $phone.';
+  String authOtpSubtitle(String email) {
+    return 'We emailed a 6-digit code to $email.';
   }
 
   @override
@@ -1554,6 +1551,10 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authOtpResendCta => 'Resend code';
+
+  @override
+  String get authOtpWait =>
+      'Use the code you just received or wait a moment before requesting another.';
 
   @override
   String get authOtpResent => 'Code resent.';
@@ -1602,6 +1603,18 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get registerHaveAccount => 'Already have an account? ';
+
+  @override
+  String get registerVerifyOriginalEmail =>
+      'Verify your original email before changing it. Contact support if you no longer have access.';
+
+  @override
+  String get registerMissingEmail =>
+      'This account has no email. Contact support to verify ownership.';
+
+  @override
+  String get registerDuplicate =>
+      'This phone number or email is already registered.';
 
   @override
   String get registerNeedTerms => 'You must agree to the Terms to continue.';

@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/error/app_exception.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
+import 'package:sweepfood/features/auth/presentation/screens/otp_screen.dart';
 import 'package:sweepfood/features/auth/presentation/screens/register_screen.dart';
 import 'package:sweepfood/l10n/app_localizations.dart';
 
@@ -19,14 +21,14 @@ Future<_MockApiClient> _pump(WidgetTester tester) async {
   final api = _MockApiClient();
   when(
     () => api.post(ApiPaths.register, body: any(named: 'body')),
-  ).thenAnswer((_) async => {'otp': '123456', 'expires_in_seconds': 300});
+  ).thenAnswer((_) async => {'expires_in_seconds': 300});
 
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const RegisterScreen()),
       GoRoute(
         path: Routes.verifyOtp,
-        builder: (_, _) => const Scaffold(body: Text('otp screen')),
+        builder: (_, state) => OtpScreen(args: state.extra as OtpArgs),
       ),
     ],
   );
@@ -47,7 +49,11 @@ Future<_MockApiClient> _pump(WidgetTester tester) async {
 }
 
 // Fields in screen order: name, phone, email, password.
-Future<void> _fill(WidgetTester tester, {required String email, String phone = '0901234567'}) async {
+Future<void> _fill(
+  WidgetTester tester, {
+  required String email,
+  String phone = '0901234567',
+}) async {
   final fields = find.byType(TextField);
   await tester.enterText(fields.at(0), 'Nguyễn Văn A');
   await tester.enterText(fields.at(1), phone);
@@ -58,11 +64,42 @@ Future<void> _fill(WidgetTester tester, {required String email, String phone = '
 }
 
 void main() {
+  testWidgets('pending account requires the original email', (tester) async {
+    final api = await _pump(tester);
+    when(() => api.post(ApiPaths.register, body: any(named: 'body'))).thenThrow(
+      const AppException('Verify original email first', statusCode: 409),
+    );
+    await _fill(tester, email: 'other@example.com');
+    await tester.tap(find.text('Tạo tài khoản').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hãy xác minh bằng email'), findsOneWidget);
+    expect(find.byType(OtpScreen), findsNothing);
+  });
+
+  testWidgets('resend cooldown does not show success', (tester) async {
+    final api = await _pump(tester);
+    when(
+      () => api.post(ApiPaths.registerResendOtp, body: any(named: 'body')),
+    ).thenThrow(
+      const AppException(
+        'Please wait before requesting another OTP.',
+        statusCode: 429,
+      ),
+    );
+    await _fill(tester, email: 'owner@example.com');
+    await tester.tap(find.text('Tạo tài khoản').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi lại mã'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hãy dùng mã vừa nhận'), findsOneWidget);
+    expect(find.text('Đã gửi lại mã.'), findsNothing);
+  });
+
   testWidgets(
     'the email typed on the form is registered, trimmed and lower-cased',
     (tester) async {
       final api = await _pump(tester);
-      expect(find.text('Email (không bắt buộc)'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
 
       await _fill(tester, email: '  Nguyen.A@Example.COM ');
       await tester.tap(find.text('Tạo tài khoản').last);
@@ -78,7 +115,7 @@ void main() {
               as Map<String, dynamic>;
       expect(body['email'], 'nguyen.a@example.com');
       expect(body['phone'], '+84901234567');
-      expect(find.text('otp screen'), findsOneWidget);
+      expect(find.textContaining('nguyen.a@example.com'), findsOneWidget);
     },
   );
 
@@ -93,34 +130,26 @@ void main() {
 
       expect(find.text('Email không hợp lệ'), findsOneWidget);
       verifyNever(() => api.post(ApiPaths.register, body: any(named: 'body')));
-      expect(find.text('otp screen'), findsNothing);
+      expect(find.byType(OtpScreen), findsNothing);
     },
   );
 
-  testWidgets('leaving the email empty still registers, without an email', (
-    tester,
-  ) async {
+  testWidgets('empty email blocks registration', (tester) async {
     final api = await _pump(tester);
 
     await _fill(tester, email: '');
     await tester.tap(find.text('Tạo tài khoản').last);
     await tester.pumpAndSettle();
 
-    final body =
-        verify(
-              () =>
-                  api.post(ApiPaths.register, body: captureAny(named: 'body')),
-            ).captured.single
-            as Map<String, dynamic>;
-    expect(body.containsKey('email'), isFalse);
-    expect(find.text('otp screen'), findsOneWidget);
+    verifyNever(() => api.post(ApiPaths.register, body: any(named: 'body')));
+    expect(find.text('Email không hợp lệ'), findsOneWidget);
   });
   testWidgets('invalid phone cannot start registration', (tester) async {
     final api = await _pump(tester);
-    await _fill(tester, email: '', phone: '00001991');
+    await _fill(tester, email: 'a@example.com', phone: '00001991');
     await tester.tap(find.text('Tạo tài khoản').last);
     await tester.pumpAndSettle();
     verifyNever(() => api.post(ApiPaths.register, body: any(named: 'body')));
-    expect(find.text('otp screen'), findsNothing);
+    expect(find.byType(OtpScreen), findsNothing);
   });
 }

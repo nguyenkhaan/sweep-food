@@ -4,9 +4,9 @@
 
 ### Các bước chi tiết
 
-1. Người dùng gửi số điện thoại E.164, mật khẩu và thông tin hồ sơ tùy chọn đến `POST /api/auth/register`.
-2. Hệ thống tạo tài khoản `UNVERIFIED` và gửi OTP đăng ký qua SMS; người dùng nhập OTP vào `POST /api/auth/verify/register` để kích hoạt tài khoản.
-3. Người dùng đăng nhập bằng số điện thoại và mật khẩu tại `POST /api/auth/login` để nhận access token và refresh token.
+1. Người dùng gửi số điện thoại E.164, email, mật khẩu và thông tin hồ sơ tùy chọn đến `POST /api/auth/register`.
+2. Hệ thống tạo tài khoản `UNVERIFIED` và chỉ gửi OTP đăng ký qua email. Người dùng gửi số điện thoại và OTP đến `POST /api/auth/verify/register` để xác minh email và kích hoạt tài khoản.
+3. Sau khi xác minh, ứng dụng tự đăng nhập bằng số điện thoại và mật khẩu tại `POST /api/auth/login` để nhận access token và refresh token.
 4. Ứng dụng dùng access token cho các API bảo vệ; khi hết hạn, dùng `POST /api/auth/token/refresh` để lấy access token mới.
 5. Người dùng đăng xuất qua `POST /api/auth/logout`; refresh token tương ứng bị thu hồi.
 
