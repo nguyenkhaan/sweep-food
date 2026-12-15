@@ -550,6 +550,7 @@
   "authOtpInvalid": "Mã gồm 6 chữ số",
   "authOtpConfirm": "Xác nhận",
   "authOtpResendCta": "Gửi lại mã",
+  "authOtpWait": "Hãy dùng mã vừa nhận hoặc đợi một chút rồi gửi lại.",
   "authOtpResent": "Đã gửi lại mã.",
   "authOtpMissingArgs": "Thiếu thông tin. Quay lại và thử lại.",
 
@@ -568,6 +569,9 @@
 
   "registerSubtitle": "Bắt đầu tiết kiệm thực phẩm cùng SweepFood",
   "registerHaveAccount": "Đã có tài khoản? ",
+  "registerVerifyOriginalEmail": "Hãy xác minh bằng email đã đăng ký trước khi đổi email. Nếu không còn truy cập được, hãy liên hệ hỗ trợ.",
+  "registerMissingEmail": "Tài khoản này chưa có email. Hãy liên hệ hỗ trợ để xác minh quyền sở hữu.",
+  "registerDuplicate": "Số điện thoại hoặc email đã được đăng ký.",
   "registerNeedTerms": "Cần đồng ý với Điều khoản để tiếp tục.",
   "termsPrefix": "Tôi đồng ý với ",
   "termsOfUse": "Điều khoản sử dụng",

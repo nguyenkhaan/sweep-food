@@ -50,7 +50,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     await ref
         .read(otpControllerProvider.notifier)
         .resend(phone: args.phone, l10n: context.l10n);
-    if (mounted) {
+    if (mounted && ref.read(otpControllerProvider).formError == null) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.authOtpResent)));

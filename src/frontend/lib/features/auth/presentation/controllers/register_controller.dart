@@ -64,9 +64,15 @@ class RegisterController extends _$RegisterController {
         state = state.copyWith(
           submitting: false,
           fieldErrors: f is ValidationFailure ? f.fieldErrors : const {},
-          formError: (f is ValidationFailure && f.fieldErrors.isNotEmpty)
-              ? null
-              : f.localizedMessage(l10n),
+          formError: switch (f) {
+            ValidationFailure() when f.fieldErrors.isNotEmpty => null,
+            ConflictFailure(message: 'Verify original email first') =>
+              l10n.registerVerifyOriginalEmail,
+            ConflictFailure(message: 'Registration has no email') =>
+              l10n.registerMissingEmail,
+            ConflictFailure() => l10n.registerDuplicate,
+            _ => f.localizedMessage(l10n),
+          },
         );
         return null;
       },

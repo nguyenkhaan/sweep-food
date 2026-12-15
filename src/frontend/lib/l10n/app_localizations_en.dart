@@ -1553,6 +1553,10 @@ class AppL10nEn extends AppL10n {
   String get authOtpResendCta => 'Resend code';
 
   @override
+  String get authOtpWait =>
+      'Use the code you just received or wait a moment before requesting another.';
+
+  @override
   String get authOtpResent => 'Code resent.';
 
   @override
@@ -1599,6 +1603,18 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get registerHaveAccount => 'Already have an account? ';
+
+  @override
+  String get registerVerifyOriginalEmail =>
+      'Verify your original email before changing it. Contact support if you no longer have access.';
+
+  @override
+  String get registerMissingEmail =>
+      'This account has no email. Contact support to verify ownership.';
+
+  @override
+  String get registerDuplicate =>
+      'This phone number or email is already registered.';
 
   @override
   String get registerNeedTerms => 'You must agree to the Terms to continue.';

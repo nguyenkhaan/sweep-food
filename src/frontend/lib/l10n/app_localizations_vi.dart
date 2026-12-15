@@ -1526,6 +1526,10 @@ class AppL10nVi extends AppL10n {
   String get authOtpResendCta => 'Gửi lại mã';
 
   @override
+  String get authOtpWait =>
+      'Hãy dùng mã vừa nhận hoặc đợi một chút rồi gửi lại.';
+
+  @override
   String get authOtpResent => 'Đã gửi lại mã.';
 
   @override
@@ -1572,6 +1576,17 @@ class AppL10nVi extends AppL10n {
 
   @override
   String get registerHaveAccount => 'Đã có tài khoản? ';
+
+  @override
+  String get registerVerifyOriginalEmail =>
+      'Hãy xác minh bằng email đã đăng ký trước khi đổi email. Nếu không còn truy cập được, hãy liên hệ hỗ trợ.';
+
+  @override
+  String get registerMissingEmail =>
+      'Tài khoản này chưa có email. Hãy liên hệ hỗ trợ để xác minh quyền sở hữu.';
+
+  @override
+  String get registerDuplicate => 'Số điện thoại hoặc email đã được đăng ký.';
 
   @override
   String get registerNeedTerms => 'Cần đồng ý với Điều khoản để tiếp tục.';

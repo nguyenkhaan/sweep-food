@@ -213,6 +213,13 @@ class OTPService:
         self._policy = policy
         self._validate_configuration()
 
+    async def remaining_lifetime(
+        self, channel: OTPChannel, destination: str, purpose: OTPPurpose
+    ) -> int:
+        """Return zero when the scoped challenge is missing or no longer usable."""
+        scope = self._scope_key(channel, self._hash_destination(destination), purpose)
+        return max(0, await self._store.ttl(self._otp_key(scope)))
+
     async def issue_otp(
         self,
         channel: OTPChannel,

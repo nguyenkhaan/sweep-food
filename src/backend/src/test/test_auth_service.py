@@ -134,6 +134,89 @@ def _service(
 
 
 @pytest.mark.anyio
+async def test_pending_registration_resumes_then_sets_password_only_after_otp() -> None:
+    """Retrying cannot mutate a pending account before email verification."""
+    user = _user(AccountStatus.UNVERIFIED)
+    user.email = "owner@example.com"
+    database = FakeDatabaseSession(query_values=[user] * 5)
+    mail = FakeOTPDeliveryService()
+    sms = FakeOTPDeliveryService()
+    store = FakeOTPStore()
+    service = _service(database, sms, mail)
+    service.otp_service = OTPService(store)
+    request = RegisterRequestDTO(
+        phone=user.phone_e164,
+        email="OWNER@example.com",
+        password="new-password",
+        name="Other",
+    )
+    original_hash = user.password_hash
+    issued = await service.register(request)
+    store.advance(1)
+    resumed = await service.register(request)
+    assert resumed.expires_in_seconds == issued.expires_in_seconds - 1
+    assert len(mail.requests) == 1
+    store.advance(issued.expires_in_seconds)
+    await service.register(request)
+    assert len(mail.requests) == 2
+    assert mail.requests[-1].destination == user.email
+    assert not sms.requests and not database.added
+    assert user.name == "Cloudian"
+    assert user.password_hash == original_hash
+    code = mail.requests[-1].otp
+    with pytest.raises(OTPInvalidCodeError):
+        await service.verify_register(
+            VerifyRegisterRequestDTO(
+                phone=user.phone_e164,
+                otp="000000" if code != "000000" else "111111",
+                password="wrong-password",
+            )
+        )
+    assert user.password_hash == original_hash
+    assert user.status is AccountStatus.UNVERIFIED
+    await service.verify_register(
+        VerifyRegisterRequestDTO(
+            phone=user.phone_e164, otp=code, password=request.password
+        )
+    )
+    assert user.status is AccountStatus.ACTIVE
+    assert compare_hash(request.password, user.password_hash)
+    assert database.commits == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("status", "stored_email", "detail"),
+    [
+        (AccountStatus.UNVERIFIED, "other@example.com", "Verify original email first"),
+        (AccountStatus.UNVERIFIED, None, "Registration has no email"),
+        (AccountStatus.ACTIVE, "owner@example.com", "Phone is already registered"),
+        (AccountStatus.BANNED, "owner@example.com", "Phone is already registered"),
+    ],
+)
+async def test_registration_blocks_unrelated_or_completed_accounts(
+    status: AccountStatus, stored_email: str | None, detail: str
+) -> None:
+    """A new signup cannot replace another account or redirect its OTP."""
+    user = _user(status)
+    user.email = stored_email
+    original_hash = user.password_hash
+    db = FakeDatabaseSession(query_values=[user])
+    mail = FakeOTPDeliveryService()
+    service = _service(db, FakeOTPDeliveryService(), mail)
+    with pytest.raises(DuplicateRegistrationError, match=detail):
+        await service.register(
+            RegisterRequestDTO(
+                phone=user.phone_e164,
+                email="owner@example.com",
+                password="new-password",
+            )
+        )
+    assert not mail.requests and not db.added and not db.commits
+    assert user.email == stored_email and user.password_hash == original_hash
+
+
+@pytest.mark.anyio
 async def test_register_sends_otp_only_by_email() -> None:
     """Registration never delivers or returns the code outside email."""
     database = FakeDatabaseSession(query_values=[None])

@@ -2767,6 +2767,12 @@ abstract class AppL10n {
   /// **'Gửi lại mã'**
   String get authOtpResendCta;
 
+  /// No description provided for @authOtpWait.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy dùng mã vừa nhận hoặc đợi một chút rồi gửi lại.'**
+  String get authOtpWait;
+
   /// No description provided for @authOtpResent.
   ///
   /// In vi, this message translates to:
@@ -2856,6 +2862,24 @@ abstract class AppL10n {
   /// In vi, this message translates to:
   /// **'Đã có tài khoản? '**
   String get registerHaveAccount;
+
+  /// No description provided for @registerVerifyOriginalEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy xác minh bằng email đã đăng ký trước khi đổi email. Nếu không còn truy cập được, hãy liên hệ hỗ trợ.'**
+  String get registerVerifyOriginalEmail;
+
+  /// No description provided for @registerMissingEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản này chưa có email. Hãy liên hệ hỗ trợ để xác minh quyền sở hữu.'**
+  String get registerMissingEmail;
+
+  /// No description provided for @registerDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại hoặc email đã được đăng ký.'**
+  String get registerDuplicate;
 
   /// No description provided for @registerNeedTerms.
   ///

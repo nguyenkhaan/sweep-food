@@ -131,7 +131,7 @@ void main() {
     expect(res.isLeft(), isTrue);
   });
 
-  test('duplicate registration surfaces ConflictFailure', () async {
+  test('pending registration resumes and verifies with the chosen password', () async {
     final phone = uniquePhone();
     const password = 'secret12345';
     await repo.register(
@@ -144,10 +144,16 @@ void main() {
     final again = await repo.register(
       phone: phone,
       email: registrationEmail(phone),
-      password: password,
+      password: 'updated-password',
       name: 'dup',
     );
-    expect(again.isLeft(), isTrue);
+    expect(again.isRight(), isTrue);
+    final session = await repo.verifyRegisterAndLogin(
+      phone: phone,
+      otp: await registrationCode(phone),
+      password: 'updated-password',
+    );
+    expect(session.isRight(), isTrue);
   });
 
   Future<void> registerAndSignIn(String phone, String password) async {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sweepfood/app/router/routes.dart';
 import 'package:sweepfood/app/theme/app_theme.dart';
+import 'package:sweepfood/core/error/app_exception.dart';
 import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/api_paths.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
@@ -63,6 +64,37 @@ Future<void> _fill(
 }
 
 void main() {
+  testWidgets('pending account requires the original email', (tester) async {
+    final api = await _pump(tester);
+    when(() => api.post(ApiPaths.register, body: any(named: 'body'))).thenThrow(
+      const AppException('Verify original email first', statusCode: 409),
+    );
+    await _fill(tester, email: 'other@example.com');
+    await tester.tap(find.text('Tạo tài khoản').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hãy xác minh bằng email'), findsOneWidget);
+    expect(find.byType(OtpScreen), findsNothing);
+  });
+
+  testWidgets('resend cooldown does not show success', (tester) async {
+    final api = await _pump(tester);
+    when(
+      () => api.post(ApiPaths.registerResendOtp, body: any(named: 'body')),
+    ).thenThrow(
+      const AppException(
+        'Please wait before requesting another OTP.',
+        statusCode: 429,
+      ),
+    );
+    await _fill(tester, email: 'owner@example.com');
+    await tester.tap(find.text('Tạo tài khoản').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi lại mã'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hãy dùng mã vừa nhận'), findsOneWidget);
+    expect(find.text('Đã gửi lại mã.'), findsNothing);
+  });
+
   testWidgets(
     'the email typed on the form is registered, trimmed and lower-cased',
     (tester) async {

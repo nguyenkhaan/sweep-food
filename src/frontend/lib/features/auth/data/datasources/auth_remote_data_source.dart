@@ -43,8 +43,14 @@ class AuthRemoteDataSource {
   }
 
   /// `POST /auth/verify/register` — returns plain text, nothing to decode.
-  Future<void> verifyRegister({required String phone, required String otp}) =>
-      _api.post(ApiPaths.verifyRegister, body: {'phone': phone, 'otp': otp});
+  Future<void> verifyRegister({
+    required String phone,
+    required String otp,
+    required String password,
+  }) => _api.post(
+    ApiPaths.verifyRegister,
+    body: {'phone': phone, 'otp': otp, 'password': password},
+  );
 
   /// `POST /auth/login` → token pair (no user block).
   Future<TokenPairDto> login({

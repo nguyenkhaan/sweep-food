@@ -51,7 +51,11 @@ class AuthRepositoryImpl implements AuthRepository {
     required String otp,
     required String password,
   }) => runGuarded(() async {
-    await _remote.verifyRegister(phone: phone, otp: otp);
+    await _remote.verifyRegister(
+      phone: phone,
+      otp: otp,
+      password: password,
+    );
     return _loginAndBuildSession(phone: phone, password: password);
   });
 

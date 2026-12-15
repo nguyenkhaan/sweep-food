@@ -46,11 +46,17 @@ class OtpController extends _$OtpController {
 
   /// Request a fresh OTP for the unverified account.
   Future<void> resend({required String phone, required AppL10n l10n}) async {
-    state = state.copyWith(formError: null);
+    if (state.submitting) return;
+    state = state.copyWith(submitting: true, formError: null);
     final res = await ref.read(authRepositoryProvider).resendRegisterOtp(phone);
-    res.fold(
-      (f) => state = state.copyWith(formError: f.localizedMessage(l10n)),
-      (_) => state = state.copyWith(formError: null),
+    state = state.copyWith(
+      submitting: false,
+      formError: res.fold(
+        (f) => f.message == 'Please wait before requesting another OTP.'
+            ? l10n.authOtpWait
+            : f.localizedMessage(l10n),
+        (_) => null,
+      ),
     );
   }
 }

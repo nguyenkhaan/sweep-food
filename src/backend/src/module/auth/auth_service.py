@@ -36,7 +36,7 @@ from src.module.auth.auth_dto import (
 )
 from src.service.jwt_service import JwtService, JwtVerificationError
 from src.service.otp_delivery_service import OTPDeliveryRequest, OTPDeliveryService
-from src.service.otp_service import OTPService
+from src.service.otp_service import OTPResendCooldownError, OTPService
 
 
 class AuthDomainError(HTTPException):
@@ -108,11 +108,28 @@ class AuthService:
         self,
         request: RegisterRequestDTO,
     ) -> RegistrationOTPResponseDTO:
-        """Create an unverified user and send its registration OTP."""
+        """Create or resume a pending registration without changing its credentials."""
         try:
             existing_user = await self.find_user_by_phone(request.phone)
             if existing_user is not None:
-                raise DuplicateRegistrationError("Phone is already registered")
+                if existing_user.status is not AccountStatus.UNVERIFIED:
+                    raise DuplicateRegistrationError("Phone is already registered")
+                if not existing_user.email:
+                    raise DuplicateRegistrationError("Registration has no email")
+                if existing_user.email != request.email:
+                    raise DuplicateRegistrationError("Verify original email first")
+                try:
+                    return await self._issue_and_send_registration_otp(
+                        existing_user.email
+                    )
+                except OTPResendCooldownError:
+                    # Reopen the OTP screen without invalidating a just-sent code.
+                    remaining = await self.otp_service.remaining_lifetime(
+                        OTPChannel.EMAIL, existing_user.email, OTPPurpose.REGISTER
+                    )
+                    if not remaining:
+                        raise
+                    return RegistrationOTPResponseDTO(expires_in_seconds=remaining)
             if await self.find_user_by_email(request.email) is not None:
                 raise DuplicateRegistrationError("Email is already registered")
             user = UserModel(
@@ -158,7 +175,7 @@ class AuthService:
     ) -> None:
         """Verify registration OTP and activate the account without issuing tokens."""
         try:
-            user = await self.find_user_by_phone(request.phone)
+            user = await self.find_user_by_phone(request.phone, for_update=True)
             if (
                 user is None
                 or user.status is not AccountStatus.UNVERIFIED
@@ -177,6 +194,9 @@ class AuthService:
                 destination=user.email,
                 purpose=OTPPurpose.REGISTER,
             )
+            # Only the mailbox owner can choose a new password on resume.
+            if request.password is not None:
+                user.password_hash = await run_in_threadpool(hashing, request.password)
             user.status = AccountStatus.ACTIVE
             user.email_verified_at = datetime.now(UTC)
             await self.db_session.commit()
@@ -388,11 +408,14 @@ class AuthService:
         )
         return RegistrationOTPResponseDTO(expires_in_seconds=issued.expires_in_seconds)
 
-    async def find_user_by_phone(self, phone: str) -> UserModel | None:
-        """Return the user matching one normalized phone number."""
-        result = await self.db_session.execute(
-            select(UserModel).where(UserModel.phone_e164 == phone)
-        )
+    async def find_user_by_phone(
+        self, phone: str, *, for_update: bool = False
+    ) -> UserModel | None:
+        """Lock during activation so a competing verification cannot replace credentials."""
+        query = select(UserModel).where(UserModel.phone_e164 == phone)
+        if for_update:
+            query = query.with_for_update()
+        result = await self.db_session.execute(query)
         return result.scalar_one_or_none()
 
     async def find_user_by_email(self, email: str) -> UserModel | None:

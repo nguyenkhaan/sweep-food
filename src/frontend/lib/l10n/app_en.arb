@@ -550,6 +550,7 @@
   "authOtpInvalid": "The code is 6 digits",
   "authOtpConfirm": "Confirm",
   "authOtpResendCta": "Resend code",
+  "authOtpWait": "Use the code you just received or wait a moment before requesting another.",
   "authOtpResent": "Code resent.",
   "authOtpMissingArgs": "Missing details. Go back and try again.",
 
@@ -568,6 +569,9 @@
 
   "registerSubtitle": "Start saving food with SweepFood",
   "registerHaveAccount": "Already have an account? ",
+  "registerVerifyOriginalEmail": "Verify your original email before changing it. Contact support if you no longer have access.",
+  "registerMissingEmail": "This account has no email. Contact support to verify ownership.",
+  "registerDuplicate": "This phone number or email is already registered.",
   "registerNeedTerms": "You must agree to the Terms to continue.",
   "termsPrefix": "I agree to the ",
   "termsOfUse": "Terms of Use",

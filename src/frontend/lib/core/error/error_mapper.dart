@@ -99,6 +99,8 @@ Failure _fromStatus(
     402 => QuotaExceededFailure(cause: cause, stackTrace: st),
     403 => ForbiddenFailure(cause: cause, stackTrace: st),
     404 => NotFoundFailure(message: serverMsg, cause: cause, stackTrace: st),
+    429 when serverMsg == 'Please wait before requesting another OTP.' =>
+      ValidationFailure(message: serverMsg, cause: cause, stackTrace: st),
     409 => ConflictFailure(message: serverMsg, cause: cause, stackTrace: st),
     422 when serverMsg == UnsupportedIngredientFailure.code =>
       UnsupportedIngredientFailure(cause: cause, stackTrace: st),

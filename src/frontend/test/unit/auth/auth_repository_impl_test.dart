@@ -90,6 +90,35 @@ void main() {
     });
   });
 
+  test(
+    'resumed signup submits the chosen password with the email code',
+    () async {
+      when(
+        () => api.post(ApiPaths.verifyRegister, body: any(named: 'body')),
+      ).thenAnswer((_) async => 'OK');
+      when(
+        () => api.post(ApiPaths.login, body: any(named: 'body')),
+      ).thenAnswer((_) async => _tokenPair());
+      when(() => api.get(ApiPaths.profile)).thenAnswer((_) async => _profile());
+      final result = await repo.verifyRegisterAndLogin(
+        phone: '+84901234567',
+        otp: '123456',
+        password: 'new-password',
+      );
+      expect(result.isRight(), isTrue);
+      verify(
+        () => api.post(
+          ApiPaths.verifyRegister,
+          body: {
+            'phone': '+84901234567',
+            'otp': '123456',
+            'password': 'new-password',
+          },
+        ),
+      ).called(1);
+    },
+  );
+
   group('register()', () {
     test('returns the OTP lifetime in seconds', () async {
       when(

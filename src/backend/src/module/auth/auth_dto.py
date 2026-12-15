@@ -49,6 +49,8 @@ class VerifyRegisterRequestDTO(BaseModel):
 
     phone: PhoneNumber
     otp: str = Field(pattern=r"^[0-9]{6}$")
+    # Older clients verify using only the phone and code.
+    password: str | None = Field(default=None, min_length=8, max_length=128, repr=False)
 
 
 class VerifyPasswordRequestDTO(BaseModel):
