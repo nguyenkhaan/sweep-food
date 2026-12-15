@@ -551,6 +551,7 @@ POST /freshness/batches/{batch_id}/assessment          (auth, Idempotency-Key) {
 ```
 `storage_guide` (KB 0.6.0) mang phạm vi `scope`, nguồn `source` và `url`, mô tả tiếng Việt theo `REFRIGERATED`, `FROZEN`, `DRY_SHELF`, và `prepared` nếu chỉ có mốc sau sơ chế. Thiếu khóa ngăn nghĩa là chưa có bằng chứng, không phải 0 ngày. `remind_<mode>` là khoảng lịch tùy chọn tính từ lúc mới mua (`P2D`, `P1W`, `P3M`); chỉ tạo nhắc sau khi người dùng xác nhận điều kiện, không phải kết quả đánh giá lô.
 `/freshness/previews` **không ghi dữ liệu**; trả cùng các trường kết quả như assessment (`blocked`, `tier`, `score`, `remaining_hours_min/max`, `remaining_days_min/max`, `reasons_vi`, `storage_tips_vi`, `claims`, `rule_version`, `kb_version`, `freshcheck_ingredient_id`, `archetype_id`, `reason_code`) và `expires_at` = hạn ước tính sẽ được áp dụng (`null` khi không đủ cơ sở). Nguyên liệu không có mapping FreshCheck trả `MAPPING_UNAVAILABLE` — FE bỏ qua bước hỏi dấu hiệu, không báo lỗi. Sau khi người dùng bấm lưu, FE tạo batch (`POST /inventory/batches`) rồi gọi assessment với **cùng `answers`** để ghi hạn `ESTIMATED` và audit; hạn in trên nhãn (`MANUFACTURER`) không bao giờ bị ghi đè.
+Khi thời gian bảo quản tham khảo dài hơn một tháng, hạn ước tính dùng mốc dự phòng 15 ngày từ lúc mua; thời gian đã trôi qua được trừ trước khi áp dụng điểm cảm quan và các giới hạn an toàn. Mốc dự phòng không thay thế thời gian hay điều kiện bảo quản của nguồn tham khảo.
 
 ### Đáp án cảm quan “Khác” trong FreshCheck
 

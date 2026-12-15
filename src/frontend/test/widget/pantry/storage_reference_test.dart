@@ -81,7 +81,32 @@ void main() {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     expect(DateUtils.isSameDay(selected, tomorrow), isTrue);
   });
-  testWidgets('a freezer reference uses the full calendar interval', (tester) async {
+  test('long intervals use 15 days while short intervals keep their duration', () {
+    final now = DateTime.now();
+    for (final entry in {
+      'P30D': 30,
+      'P31D': 15,
+      'P4W': 28,
+      'P5W': 15,
+      'P2M': 15,
+      'P1Y': 15,
+    }.entries) {
+      final date = StorageReference.recommendedDate(
+        {'remind_FROZEN': entry.key},
+        StorageTier.freezer,
+      );
+      expect(DateUtils.isSameDay(date, now.add(Duration(days: entry.value))), isTrue, reason: entry.key);
+    }
+    final oneMonth = StorageReference.recommendedDate(
+      {'remind_FROZEN': 'P1M'},
+      StorageTier.freezer,
+    );
+    final month = DateTime(now.year, now.month + 1);
+    final lastDay = DateUtils.getDaysInMonth(month.year, month.month);
+    expect(DateUtils.isSameDay(oneMonth, DateTime(month.year, month.month, now.day.clamp(1, lastDay))), isTrue);
+  });
+
+  testWidgets('a long freezer reference suggests an earlier check', (tester) async {
     DateTime? selected;
     final guide = {
       'scope': 'Chỉ gà nguyên con.',
@@ -104,9 +129,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)).last);
     await tester.pumpAndSettle();
-    final now = DateTime.now();
-    final lastDay = DateUtils.getDaysInMonth(now.year + 1, now.month);
-    expect(DateUtils.isSameDay(selected, DateTime(now.year + 1, now.month, now.day.clamp(1, lastDay))), isTrue);
+    final checkDate = DateTime.now().add(const Duration(days: 15));
+    expect(DateUtils.isSameDay(selected, checkDate), isTrue);
     await tester.tap(find.text('Ngăn khác & nguồn tham khảo'));
     await tester.pumpAndSettle();
     expect(find.textContaining('12 tháng'), findsWidgets);
