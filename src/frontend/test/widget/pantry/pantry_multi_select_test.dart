@@ -36,6 +36,47 @@ class _Batches extends PantryListController {
   }
 }
 
+class _MultiDeleteFakePantry extends PantryListController {
+  final List<String> deletedIds = [];
+
+  @override
+  Future<List<PantryItem>> build() async => [
+    PantryItem(
+      id: 'item-1',
+      name: 'Cà chua',
+      category: 'Rau',
+      quantity: 300,
+      unit: MeasurementUnit.gram,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime(2026, 12, 15),
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+    ),
+    PantryItem(
+      id: 'item-2',
+      name: 'Canh đã nấu',
+      category: 'Món đã nấu',
+      quantity: 1,
+      unit: MeasurementUnit.piece,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime(2026, 12, 15),
+      source: PantrySource.cooked,
+      status: PantryItemStatus.active,
+    ),
+  ];
+
+  @override
+  Future<({int deletedCount, int failedCount})> deleteMany(
+    Iterable<String> ids,
+  ) async {
+    final target = ids.toSet();
+    deletedIds.addAll(target);
+    final current = state.asData?.value ?? const <PantryItem>[];
+    state = AsyncData(current.where((i) => !target.contains(i.id)).toList());
+    return (deletedCount: target.length, failedCount: 0);
+  }
+}
+
 void main() {
   testWidgets('two lots share a total but expand to individual selections', (
     tester,
@@ -206,6 +247,70 @@ void main() {
       await tester.pump();
 
       expect(find.textContaining('Đã chọn'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'PantryScreen deletes multiple selected items with confirmation and disables cooking for cooked-only selection on 360x800',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      late _MultiDeleteFakePantry fakeController;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pantryListControllerProvider.overrideWith(() {
+              fakeController = _MultiDeleteFakePantry();
+              return fakeController;
+            }),
+          ],
+          child: MaterialApp(
+            locale: const Locale('vi'),
+            supportedLocales: AppL10n.supportedLocales,
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            theme: AppTheme.light,
+            home: const PantryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final selectToggles = find.byKey(const ValueKey('pantry-select-toggle'));
+      expect(selectToggles, findsNWidgets(2));
+
+      // Select cooked item first: Delete is enabled, "Xem công thức" is disabled.
+      await tester.tap(selectToggles.at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa (1)'), findsOneWidget);
+      final cookBtn = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Xem công thức'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(cookBtn.onPressed, isNull);
+
+      // Select second (uncooked) item too.
+      await tester.tap(selectToggles.at(0));
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa (2)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Xóa (2)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Xóa 2 nguyên liệu?'), findsOneWidget);
+      await tester.tap(find.text('Xoá'));
+      await tester.pumpAndSettle();
+
+      expect(fakeController.deletedIds, unorderedEquals(['item-1', 'item-2']));
+      expect(find.text('Cà chua'), findsNothing);
+      expect(find.text('Canh đã nấu'), findsNothing);
+      expect(find.text('Đã xóa 2 nguyên liệu khỏi kho'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

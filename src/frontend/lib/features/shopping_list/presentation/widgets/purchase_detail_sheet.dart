@@ -66,7 +66,6 @@ class _Draft {
   );
   late StorageTier tier;
   DateTime? expiry;
-  int? price;
   FreshnessEstimate? fresh;
   String origin = 'estimate';
 
@@ -122,7 +121,6 @@ class _PurchaseDetailSheetState extends State<PurchaseDetailSheet> {
           storageTier: d.tier,
           expiryDate: d.expiry,
           expiryOrigin: d.origin,
-          priceVnd: d.price,
         ),
       );
     }
@@ -523,15 +521,6 @@ class _IngredientCard extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        if (d.group.ids.length == 1)
-                          TextFormField(
-                            initialValue: d.price?.toString(),
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: l.shoppingPurchasePriceLabel,
-                            ),
-                            onChanged: (v) => d.price = int.tryParse(v),
-                          ),
                       ],
                     ),
             ),

@@ -4,14 +4,13 @@ import 'package:sweepfood/core/config/app_constants.dart';
 import 'package:sweepfood/core/network/network_providers.dart';
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/auth/presentation/controllers/session_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
 import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/suggestions/data/datasources/suggestion_remote_data_source.dart';
 import 'package:sweepfood/features/suggestions/data/repositories/suggestion_repository_impl.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_request.dart';
-import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
 import 'package:sweepfood/shared/domain/measurement_unit.dart';
 import 'package:sweepfood/shared/domain/nutrition_profile.dart';
@@ -80,19 +79,23 @@ class SuggestionFilter {
     this.mealType,
     this.dietaryPreference,
     this.prompt = '',
+    this.ingredientId,
   });
 
   /// `null` = "Tất cả".
   final MealType? mealType;
   final DietaryPreference? dietaryPreference;
   final String prompt;
+  final String? ingredientId;
 
   SuggestionFilter copyWith({
     MealType? mealType,
     DietaryPreference? dietaryPreference,
     String? prompt,
+    String? ingredientId,
     bool clearMealType = false,
     bool clearDietaryPreference = false,
+    bool clearIngredientId = false,
   }) {
     return SuggestionFilter(
       mealType: clearMealType ? null : mealType ?? this.mealType,
@@ -100,6 +103,9 @@ class SuggestionFilter {
           ? null
           : dietaryPreference ?? this.dietaryPreference,
       prompt: prompt ?? this.prompt,
+      ingredientId: clearIngredientId
+          ? null
+          : ingredientId ?? this.ingredientId,
     );
   }
 
@@ -129,9 +135,16 @@ class SuggestionFilterController extends _$SuggestionFilterController {
     return const SuggestionFilter();
   }
 
-  void setPrompt(String prompt) => state = state.copyWith(prompt: prompt);
+  void setPrompt(String prompt, {String? ingredientId}) => state = state.copyWith(
+    prompt: prompt,
+    ingredientId: ingredientId,
+    clearIngredientId: ingredientId == null,
+  );
 
-  void clearPrompt() => state = state.copyWith(prompt: '');
+  void clearPrompt() => state = state.copyWith(
+    prompt: '',
+    clearIngredientId: true,
+  );
 
   void toggleMeal(MealType meal) => state = state.mealType == meal
       ? state.copyWith(clearMealType: true)
@@ -152,6 +165,43 @@ final pantrySuggestionsProvider =
     FutureProvider.autoDispose<List<DishSuggestion>>(
       (ref) => _fetchSuggestions(ref, const SuggestionFilter()),
     );
+
+List<RecommendationPantryItemDraft> _draftsForFilter(
+  List<PantryItem> usablePantry,
+  SuggestionFilter filter,
+) {
+  final q = filter.prompt.trim();
+  final qLower = q.toLowerCase();
+  final targetId = filter.ingredientId?.trim();
+  if (q.isEmpty && (targetId == null || targetId.isEmpty)) {
+    return usablePantry.map(_pantryItemToRecommendationDraft).toList();
+  }
+
+  var matched = (targetId != null && targetId.isNotEmpty)
+      ? usablePantry.where((item) => item.ingredientId == targetId).toList()
+      : <PantryItem>[];
+  if (matched.isEmpty && qLower.isNotEmpty) {
+    matched = usablePantry
+        .where((item) => item.name.trim().toLowerCase() == qLower)
+        .toList();
+  }
+  if (matched.isEmpty && qLower.isNotEmpty) {
+    matched = usablePantry.where((item) {
+      final name = item.name.trim().toLowerCase();
+      return name.contains(qLower) || qLower.contains(name);
+    }).toList();
+  }
+  if (matched.isNotEmpty) {
+    return matched.map(_pantryItemToRecommendationDraft).toList();
+  }
+  if (q.isEmpty) return const [];
+  return [
+    RecommendationPantryItemDraft(
+      name: q,
+      code: (targetId != null && targetId.isNotEmpty) ? targetId : null,
+    ),
+  ];
+}
 
 Future<List<DishSuggestion>> _fetchSuggestions(
   Ref ref,
@@ -177,32 +227,12 @@ Future<List<DishSuggestion>> _fetchSuggestions(
   final repository = ref.watch(suggestionRepositoryProvider);
   final pantryItems = await ref.watch(pantryListControllerProvider.future);
   if (!ref.mounted) return const [];
-  final drafts = pantryItems
-      .where(_isIngredient)
-      .map(_pantryItemToRecommendationDraft)
-      .toList();
+  final drafts = _draftsForFilter(
+    pantryItems.where(_isIngredient).toList(),
+    filter,
+  );
   final res = await repository.fetch(filter.toRequest(pantryDrafts: drafts));
-  return res.fold((f) => throw f, (list) {
-    final q = filter.prompt.trim().toLowerCase();
-    if (q.isEmpty) return list;
-    final keywords = q
-        .split(RegExp(r'\s+'))
-        .where((k) => k.isNotEmpty)
-        .toList();
-    final filtered = list.where((item) {
-      final text =
-          '${item.dish.name} ${item.dish.cuisine} ${item.nearExpiryIngredients.join(" ")}'
-              .toLowerCase();
-      return text.contains(q) || keywords.every((k) => text.contains(k));
-    }).toList();
-    return list is SuggestionResults
-        ? SuggestionResults(
-            filtered,
-            warnings: list.warnings,
-            safetyDiagnostic: list.safetyDiagnostic,
-          )
-        : filtered;
-  });
+  return res.fold((f) => throw f, (list) => list);
 }
 
 @riverpod
@@ -211,6 +241,7 @@ class SuggestionListController extends _$SuggestionListController {
   Future<List<DishSuggestion>> build() async {
     final filter = ref.watch(suggestionFilterControllerProvider);
     if (filter.prompt.trim().isEmpty &&
+        (filter.ingredientId == null || filter.ingredientId!.trim().isEmpty) &&
         filter.mealType == null &&
         filter.dietaryPreference == null) {
       return ref.watch(pantrySuggestionsProvider.future);

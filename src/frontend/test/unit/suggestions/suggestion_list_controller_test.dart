@@ -20,6 +20,8 @@ import 'package:sweepfood/features/suggestions/domain/entities/suggestion_reques
 import 'package:sweepfood/features/suggestions/domain/entities/suggestion_results.dart';
 import 'package:sweepfood/features/suggestions/presentation/controllers/suggestion_list_controller.dart';
 import 'package:sweepfood/shared/domain/dietary_preference.dart';
+import 'package:sweepfood/shared/domain/measurement_unit.dart';
+import 'package:sweepfood/shared/domain/storage_tier.dart';
 
 import '../../helpers/mocks.dart';
 import '../../helpers/test_providers.dart';
@@ -29,6 +31,36 @@ class MockDishRemoteDataSource extends Mock implements DishRemoteDataSource {}
 class _EmptyPantry extends PantryListController {
   @override
   Future<List<PantryItem>> build() async => const [];
+}
+
+class _TwoItemPantry extends PantryListController {
+  @override
+  Future<List<PantryItem>> build() async => [
+    PantryItem(
+      id: 'p-pork',
+      ingredientId: 'ing-pork',
+      name: 'Thịt ba chỉ (ba rọi) heo',
+      category: 'Thịt',
+      quantity: 500,
+      unit: MeasurementUnit.gram,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime(2026, 12, 15),
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+    ),
+    PantryItem(
+      id: 'p-greens',
+      ingredientId: 'ing-greens',
+      name: 'Cải xanh',
+      category: 'Rau',
+      quantity: 300,
+      unit: MeasurementUnit.gram,
+      storageTier: StorageTier.fridge,
+      addedAt: DateTime(2026, 12, 15),
+      source: PantrySource.manual,
+      status: PantryItemStatus.active,
+    ),
+  ];
 }
 
 class _ChangingSession extends SessionController {
@@ -454,6 +486,94 @@ void main() {
       final results = await container.read(suggestionListControllerProvider.future);
       expect(results.responseWarnings, contains('ALLERGEN_CHECK_REQUIRED'));
     });
+
+    test(
+      'setPrompt with ingredientId sends only matching pantry lot and keeps all backend dishes without client title filtering',
+      () async {
+        final repo = MockSuggestionRepository();
+        SuggestionRequest? captured;
+        when(() => repo.fetch(any())).thenAnswer((invocation) async {
+          captured = invocation.positionalArguments.single as SuggestionRequest;
+          return Right([
+            DishSuggestion(
+              dish: getLocalDish('d1').copyWith(
+                id: 'r-1',
+                name: 'Thịt kho coca',
+              ),
+              breakdown: const ScoreBreakdown(),
+            ),
+            DishSuggestion(
+              dish: getLocalDish('d1').copyWith(
+                id: 'r-2',
+                name: 'Ba chỉ heo kho tiêu',
+              ),
+              breakdown: const ScoreBreakdown(),
+            ),
+          ]);
+        });
+
+        final container = createContainer(
+          overrides: [
+            ...confirmedSafetyOverrides(),
+            pantryListControllerProvider.overrideWith(_TwoItemPantry.new),
+            suggestionRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        await container.read(sessionControllerProvider.future);
+        await container.read(safetySyncControllerProvider.future);
+
+        container
+            .read(suggestionFilterControllerProvider.notifier)
+            .setPrompt('Thịt ba chỉ (ba rọi) heo', ingredientId: 'ing-pork');
+        final filtered = await container.read(
+          suggestionListControllerProvider.future,
+        );
+
+        expect(captured!.pantryItems, hasLength(1));
+        expect(captured!.pantryItems.single.name, 'Thịt ba chỉ (ba rọi) heo');
+        expect(captured!.pantryItems.single.code, 'ing-pork');
+        expect(captured!.pantryItems.single.quantityG, 500);
+        expect(filtered.map((d) => d.dish.name), [
+          'Thịt kho coca',
+          'Ba chỉ heo kho tiêu',
+        ]);
+
+        container.read(suggestionFilterControllerProvider.notifier).clearPrompt();
+        await container.read(suggestionListControllerProvider.future);
+        expect(captured!.pantryItems, hasLength(2));
+      },
+    );
+
+    test(
+      'setPrompt falls back to single draft when ingredient is absent from loaded pantry page',
+      () async {
+        final repo = MockSuggestionRepository();
+        SuggestionRequest? captured;
+        when(() => repo.fetch(any())).thenAnswer((invocation) async {
+          captured = invocation.positionalArguments.single as SuggestionRequest;
+          return const Right(<DishSuggestion>[]);
+        });
+
+        final container = createContainer(
+          overrides: [
+            ...confirmedSafetyOverrides(),
+            pantryListControllerProvider.overrideWith(_EmptyPantry.new),
+            suggestionRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        await container.read(sessionControllerProvider.future);
+        await container.read(safetySyncControllerProvider.future);
+
+        container
+            .read(suggestionFilterControllerProvider.notifier)
+            .setPrompt('Thịt ba chỉ (ba rọi) heo', ingredientId: 'ing-pork');
+        await container.read(suggestionListControllerProvider.future);
+
+        expect(captured!.pantryItems, hasLength(1));
+        expect(captured!.pantryItems.single.name, 'Thịt ba chỉ (ba rọi) heo');
+        expect(captured!.pantryItems.single.code, 'ing-pork');
+      },
+    );
   });
 
   group('AiServiceHealthDto', () {

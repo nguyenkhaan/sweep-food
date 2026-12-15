@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/features/ingest/domain/entities/parsed_item_draft.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_job.dart';
 import 'package:sweepfood/features/ingest/domain/entities/scan_type.dart';
@@ -185,7 +186,7 @@ abstract class ScanJobDto with _$ScanJobDto {
         final unitStr = fields['unit']?.toString() ?? 'g';
         final expiresAt = DateTime.tryParse(
           fields['expires_at']?.toString() ?? '',
-        );
+        )?.normalizedExpiryDeadline;
         final price = (fields['price'] as num?)?.round();
 
         final item = ParsedItemDraftDto(
@@ -217,7 +218,7 @@ abstract class ScanJobDto with _$ScanJobDto {
       );
       final expiresAt = DateTime.tryParse(
         fields['expires_at']?.toString() ?? '',
-      );
+      )?.normalizedExpiryDeadline;
 
       // Confidence warning: e.g. expires_at confidence < 0.8
       final expiryConf = (confidence['expires_at'] as num?)?.toDouble();

@@ -35,6 +35,8 @@ import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_clock
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_controller.dart';
 import 'package:sweepfood/features/meal_plan/presentation/widgets/meal_target_sheet.dart';
 import 'package:sweepfood/features/nutrition/presentation/widgets/macro_breakdown.dart';
+import 'package:sweepfood/features/pantry/domain/entities/pantry_item.dart';
+import 'package:sweepfood/features/pantry/presentation/controllers/pantry_list_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/personalization/presentation/widgets/safety_sync_banner.dart';
 import 'package:sweepfood/features/suggestions/domain/entities/dish_suggestion.dart';
@@ -179,6 +181,9 @@ class _DishDetailBody extends ConsumerWidget {
     final availability = availabilityState.isLoading || availabilityState.hasError
         ? null
         : availabilityState.asData?.value;
+    final pantryItems =
+        ref.watch(pantryListControllerProvider).asData?.value ??
+        const <PantryItem>[];
 
     return Column(
       children: [
@@ -393,6 +398,7 @@ class _DishDetailBody extends ConsumerWidget {
                       servings: servings,
                       meal: meal,
                       availability: availability,
+                      pantryItems: pantryItems,
                       vegetarianConflict: !availabilityState.isLoading &&
                           _vegetarianConflict(availabilityState.error, dishId),
                       adaptations: suggestion?.adaptations ?? const [],
@@ -603,6 +609,7 @@ class _IngredientsCard extends StatelessWidget {
     required this.servings,
     this.meal,
     required this.availability,
+    this.pantryItems = const [],
     required this.vegetarianConflict,
     required this.isDemo,
     required this.onServingsChanged,
@@ -613,6 +620,7 @@ class _IngredientsCard extends StatelessWidget {
   final int servings;
   final MealPlanEntry? meal;
   final RecipeAvailability? availability;
+  final List<PantryItem> pantryItems;
   final bool vegetarianConflict;
   final List<CulinaryAdaptation> adaptations;
   final bool isDemo;
@@ -715,6 +723,7 @@ class _IngredientsCard extends StatelessWidget {
                 for (final item in dish.seasonings) item.scaledBy(scale),
               ],
               availability: availability,
+              pantryItems: pantryItems,
               vegetarianConflict: vegetarianConflict,
               adaptations: adaptations,
             ),
