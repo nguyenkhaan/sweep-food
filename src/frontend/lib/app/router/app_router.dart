@@ -41,6 +41,7 @@ import 'package:sweepfood/features/pantry/presentation/screens/cookable_recipes_
 import 'package:sweepfood/features/pantry/presentation/screens/inventory_ledger_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_item_detail_screen.dart';
 import 'package:sweepfood/features/pantry/presentation/screens/pantry_screen.dart';
+import 'package:sweepfood/features/pantry/presentation/widgets/pantry_expiry_reminder.dart';
 import 'package:sweepfood/features/reports/presentation/screens/reports_screen.dart';
 import 'package:sweepfood/features/settings/presentation/screens/about_screen.dart';
 import 'package:sweepfood/features/settings/presentation/screens/change_email_screen.dart';
@@ -121,7 +122,10 @@ GoRouter appRouter(Ref ref) {
       ),
       StatefulShellRoute(
         builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+            PantryExpiryReminder(
+              atTabRoot: const {Routes.home, Routes.pantry, Routes.suggestions, Routes.shopping, Routes.profile}.contains(state.uri.path),
+              child: AppShell(navigationShell: navigationShell),
+            ),
         navigatorContainerBuilder: (context, navigationShell, children) =>
             PeerTabStack(
               currentIndex: navigationShell.currentIndex,
@@ -143,6 +147,7 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: Routes.pantry,
                 builder: (context, state) => PantryScreen(
+                  key: ValueKey(state.uri.queryParameters['health']),
                   healthFilter: state.uri.queryParameters['health'],
                 ),
                 routes: [
@@ -259,6 +264,7 @@ GoRouter appRouter(Ref ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => DishDetailScreen(
                       dishId: state.pathParameters['id']!,
+                      mealPlanItemId: state.uri.queryParameters['mealPlanItemId'],
                       initialServings: int.tryParse(
                         state.uri.queryParameters['servings'] ?? '',
                       ),

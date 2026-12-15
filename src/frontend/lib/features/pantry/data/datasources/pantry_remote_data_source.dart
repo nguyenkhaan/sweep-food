@@ -130,6 +130,14 @@ class PantryRemoteDataSource {
     return PantryItemDto.fromJson(json as Map<String, dynamic>);
   }
 
+  Future<void> discard(String id) async {
+    await _api.post(
+      ApiPaths.inventoryBatchAdjustments(id),
+      body: {'event_type': 'DISCARDED', 'reason': 'Người dùng bỏ lô thực phẩm'},
+      headers: _idempotencyHeaders(),
+    );
+  }
+
   Future<void> delete(String id) => _api.delete(
     ApiPaths.inventoryBatch(id),
     headers: {

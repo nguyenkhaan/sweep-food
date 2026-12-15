@@ -80,7 +80,8 @@ class MealPlanRemoteDataSource {
   }) async {
     final json = await _api.patch(
       ApiPaths.mealPlanItem(planId, itemId),
-      body: {'recipe_id': recipeId, 'servings': servings,
+      body: {
+        if (status == null || date != null || slot != null) ...{'recipe_id': recipeId, 'servings': servings},
         if (date != null) 'planned_for': dateOnly(date),
         if (slot != null) 'meal_slot': slot.wire,
         if (status != null) 'status': status.wire,

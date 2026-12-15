@@ -166,6 +166,7 @@ class ExpirationNotificationService:
                 )
                 .where(
                     InventoryBatchModel.status == InventoryBatchStatus.ACTIVE,
+                    InventoryBatchModel.freshcheck_spoiled_at.is_(None),
                     InventoryBatchModel.current_quantity > 0,
                     InventoryBatchModel.expires_at.is_not(None),
                     InventoryBatchModel.expires_at <= horizon,

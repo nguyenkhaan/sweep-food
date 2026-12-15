@@ -69,6 +69,16 @@ void main() {
       expect(suggestionStock(stock([]), pantry).rescueNames, isEmpty);
     },
   );
+  test('expired an hour ago and sensory failure with a future date are not rescue stock', () {
+    final good = batch('good', 1);
+    final past = good.copyWith(id: 'past', expiryDate: today.subtract(const Duration(minutes: 1)));
+    final spoiled = good.copyWith(id: 'spoiled', freshCheckSpoiled: true);
+    final pantry = {for (final item in [past, spoiled, good]) item.id: item};
+    expect(suggestionStock(stock(['past', 'spoiled']), pantry).rescueNames, isEmpty);
+    expect(suggestionStock(stock(['spoiled', 'good']), pantry).rescueNames, ['Rau ngổ']);
+    expect(PantryHealth.of(spoiled), PantryHealth.expired);
+    expect(good.copyWith(expiryDate: today.add(const Duration(minutes: 30))).usable, isTrue);
+  });
   test('stale or absent inventory evidence is not a measured zero', () {
     expect(suggestionStock(stock(['gone']), {}).rescueNames, isNull);
     expect(suggestionStock(stock([]), null).rescueNames, isNull);

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from src.model.enum_model import StorageMode
 
-RULE_VERSION = "freshcheck-infer-v1.3"
+RULE_VERSION = "freshcheck-infer-v1.4"
 _LOWER_BOUND_FACTOR = 0.6
 _TIER_MAX_HOURS = {
     "tier_2_acceptable": 48.0,
@@ -160,26 +160,10 @@ class FreshCheckEngine:
                 _STORAGE_KEYS.get(request.storage_mode),
                 reasons=("Chưa quan sát đủ các tiêu chí để đánh giá.",),
             )
-        if request.manufacturer_expires_at is not None:
-            return _manufacturer_result(knowledge_base, request)
-        if not _has_timezone(request.purchased_at):
-            return _blocked_result(knowledge_base, request, "timezone")
-        if request.purchased_at is None:
-            return _blocked_result(knowledge_base, request, "timing")
-        storage_key = _STORAGE_KEYS[request.storage_mode]
-        hours, factor, claim, storage_note = _storage_basis(
-            ingredient.base_shelf_life_hours, archetype.preservation_protocols,
-            request.storage_mode, request.purchased_at,
-        )
         return self._assess_sensory_state(
             knowledge_base,
             request,
             archetype,
-            storage_key,
-            hours,
-            factor,
-            claim,
-            storage_note,
         )
 
     def _assess_sensory_state(
@@ -187,15 +171,11 @@ class FreshCheckEngine:
         knowledge_base: FreshCheckKnowledgeBase,
         request: FreshCheckAssessmentRequest,
         archetype: FreshCheckArchetype,
-        storage_key: str | None,
-        shelf_life_hours: float,
-        lower_factor: float,
-        shelf_life_claim: str | None,
-        storage_note: str | None = None,
     ) -> FreshCheckAssessmentResult:
         score = 10.0
         reasons: list[str] = []
-        claims = [shelf_life_claim] if shelf_life_claim is not None else []
+        claims: list[str] = []
+        storage_key = _STORAGE_KEYS[request.storage_mode]
         for axis in archetype.inspection_rubric:
             axis_name = _string_value(axis.get("axis"))
             inferred = request.other_scores.get(axis_name) if axis_name else None
@@ -230,7 +210,18 @@ class FreshCheckEngine:
                 claims,
             )
 
-        assert request.purchased_at is not None
+        if request.manufacturer_expires_at is not None:
+            return _manufacturer_result(knowledge_base, request)
+        if not _has_timezone(request.purchased_at):
+            return _blocked_result(knowledge_base, request, "timezone")
+        if request.purchased_at is None:
+            return _blocked_result(knowledge_base, request, "timing")
+        shelf_life_hours, lower_factor, shelf_life_claim, storage_note = _storage_basis(
+            knowledge_base.ingredients[request.freshcheck_ingredient_id].base_shelf_life_hours,
+            archetype.preservation_protocols, request.storage_mode, request.purchased_at,
+        )
+        if shelf_life_claim is not None:
+            claims.append(shelf_life_claim)
         elapsed_hours = max(
             0.0,
             (

@@ -17,6 +17,7 @@ class DishRemoteDataSource {
   Future<RecipeListResponseDto> searchRecipes({
     String? query,
     String? tag,
+    String? dishType,
     int? maxCookingMinutes,
     int page = 1,
     int perPage = 20,
@@ -26,6 +27,7 @@ class DishRemoteDataSource {
       query: {
         if (query != null && query.isNotEmpty) 'q': query,
         if (tag != null && tag.isNotEmpty) 'tag': tag,
+        if (dishType != null) 'dish_type': dishType,
         if (maxCookingMinutes != null) 'max_cooking_minutes': maxCookingMinutes,
         'page': page,
         'per_page': perPage,

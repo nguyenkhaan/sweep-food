@@ -9,6 +9,21 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mealWeekdaySettings => 'Choose meals by weekday';
+
+  @override
+  String get mealScheduleOff => 'Skipped in your meal schedule';
+
+  @override
+  String get mealProjectedEnough =>
+      'Enough required ingredients after reserving other meals';
+
+  @override
+  String mealProjectedMissing(int count) {
+    return 'Buy $count more ingredients';
+  }
+
+  @override
   String get fridgeCaptureTitle => 'Scan your fridge';
 
   @override
@@ -436,11 +451,15 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get cookConfirmSubtitle =>
-      'Pick how much you used so the pantry updates';
+      'These are the recipe amounts. Choose how much you actually used.';
 
   @override
-  String cookExactWithServings(int servings) {
-    return 'Deduct per the recipe ($servings servings)';
+  String cookExactWithServings(num servings) {
+    final intl.NumberFormat servingsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String servingsString = servingsNumberFormat.format(servings);
+
+    return 'Deduct per the recipe ($servingsString servings)';
   }
 
   @override
@@ -913,6 +932,18 @@ class AppL10nEn extends AppL10n {
       'Estimated per serving · source: National Institute of Nutrition';
 
   @override
+  String get macroCatalogEstimateNote =>
+      'Estimated per serving from the recipe. Actual energy depends on the quantities used.';
+
+  @override
+  String get macroMissingBreakdown =>
+      'Energy is available, but there is not enough data for a protein, carbohydrate and fat breakdown.';
+
+  @override
+  String get macroUnavailable =>
+      'There is not enough data to estimate energy for this dish.';
+
+  @override
   String ingredientCount(int count) {
     return '$count ingredients';
   }
@@ -1044,7 +1075,40 @@ class AppL10nEn extends AppL10n {
   String get mealPlanPickDish => 'Pick a dish';
 
   @override
-  String get mealPlanPickDishSub => 'From suggestions that fit your pantry';
+  String get mealPlanPickDishSub =>
+      'Choose a pantry suggestion or browse the recipe library.';
+
+  @override
+  String get dishLibrary => 'Recipe library';
+
+  @override
+  String get dishLibrarySuggestions => 'AI suggestions';
+
+  @override
+  String get dishLibrarySearch => 'Search by dish name';
+
+  @override
+  String get dishLibraryMain => 'Main dishes';
+
+  @override
+  String get dishLibrarySoup => 'Soups';
+
+  @override
+  String get dishLibraryStarter => 'Starters / Salads';
+
+  @override
+  String get dishLibrarySnack => 'Snacks';
+
+  @override
+  String get dishLibraryEmpty => 'No dishes match your selection.';
+
+  @override
+  String get dishLibraryClear => 'Clear filters and search';
+
+  @override
+  String dishLibraryPage(int page, int pages) {
+    return 'Page $page/$pages';
+  }
 
   @override
   String get mealSlotChosen => 'Chosen dish';
@@ -2048,6 +2112,34 @@ class AppL10nEn extends AppL10n {
       'Based on your observations, FreshCheck recommends using this batch sooner.';
 
   @override
+  String get noUsableIngredients => 'No usable ingredients yet';
+
+  @override
+  String get noUsableIngredientsBody =>
+      'Suggestions use only ingredient batches that are in date and have not been marked as spoiled by FreshCheck.';
+
+  @override
+  String get spoiledBatch => 'Do not use';
+
+  @override
+  String get spoiledBatchReason =>
+      'FreshCheck found signs of spoilage. This batch won’t count toward meal suggestions or cooking. Other batches of the same ingredient are unaffected.';
+
+  @override
+  String get discardBatch => 'Discard this batch';
+
+  @override
+  String get keepBatchForLater => 'Decide later';
+
+  @override
+  String discardBatchBody(String quantity, String name) {
+    return 'Discard the remaining $quantity of $name in this batch? This will be recorded in your inventory history.';
+  }
+
+  @override
+  String get batchDiscarded => 'Batch recorded as discarded.';
+
+  @override
   String freshScore(String score) {
     return 'Sensory score: $score/10';
   }
@@ -2733,6 +2825,17 @@ class AppL10nEn extends AppL10n {
       'No selected days remain in this week after your chosen start date.';
 
   @override
+  String get mealTimePassed => 'Meal time has passed';
+
+  @override
+  String get mealSlotsAllPassed =>
+      'All selected meals have passed. Choose another meal or next week.';
+
+  @override
+  String get mealProposalExpired =>
+      'A meal in this proposal has passed. Generate a new proposal for the remaining meals.';
+
+  @override
   String get safetySyncDiet => 'Diet';
 
   @override
@@ -2900,8 +3003,12 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String homeMealServings(String servings) {
-    return '$servings servings';
+  String homeMealServings(num servings) {
+    final intl.NumberFormat servingsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String servingsString = servingsNumberFormat.format(servings);
+
+    return '$servingsString servings';
   }
 
   @override
@@ -3531,6 +3638,10 @@ class AppL10nEn extends AppL10n {
   String get mealStatusPlanned => 'Planned';
 
   @override
+  String get mealItemUnavailable =>
+      'The scheduled dish has changed or is unavailable. Open the meal plan again.';
+
+  @override
   String get mealStatusCompleted => 'Cooked';
 
   @override
@@ -3616,7 +3727,7 @@ class AppL10nEn extends AppL10n {
   String get shoppingPreviewRequired => 'Needed';
 
   @override
-  String get shoppingPreviewStock => 'In stock';
+  String get shoppingPreviewStock => 'From pantry for selected meals';
 
   @override
   String get shoppingPreviewCart => 'Already in cart';
@@ -3688,7 +3799,25 @@ class AppL10nEn extends AppL10n {
   String get homeKitchenSoon => 'Use soon';
 
   @override
-  String get homeCheckExpired => 'Review expired batches';
+  String get homeCheckExpired => 'Review expired or spoiled batches';
+
+  @override
+  String overdueBatchReminderTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count food batches are past their use-by dates',
+      one: '1 food batch is past its use-by date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overdueBatchReminderBody =>
+      'Would you like to review these batches for disposal? Nothing is removed until you confirm each batch.';
+
+  @override
+  String get reviewOverdueBatches => 'Review expired batches';
 
   @override
   String get stockRescue => 'Use first';

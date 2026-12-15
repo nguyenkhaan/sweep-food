@@ -106,6 +106,7 @@ def catalog_rows() -> dict[str, list[SimpleNamespace]]:
                 master_ingredient_id=master_id,
                 required_quantity=Decimal(100),
                 unit=MeasurementUnit.GRAM,
+                is_optional=False,
                 ai_attributes={
                     "required_quantity": "100",
                     "unit": "GRAM",
@@ -118,6 +119,7 @@ def catalog_rows() -> dict[str, list[SimpleNamespace]]:
             SimpleNamespace(
                 id=master_id,
                 source_code="RAU001",
+                category=SimpleNamespace(name="Rau"),
                 name="Rau cải",
                 calories=Decimal("23.5"),
                 protein_g=Decimal("2.3"),
@@ -158,7 +160,7 @@ async def test_db_snapshot_restores_imported_primary_nutrients(catalog_rows) -> 
         ],
         {"Rau": UUID(int=501)},
     )[0]
-    catalog_rows["MasterIngredientModel"] = [SimpleNamespace(**imported)]
+    catalog_rows["MasterIngredientModel"] = [SimpleNamespace(**imported, category=SimpleNamespace(name="Rau"))]
     catalog_rows["RecipeIngredientModel"][0].master_ingredient_id = imported["id"]
     catalog_rows["IngredientAliasModel"][0].master_ingredient_id = imported["id"]
 

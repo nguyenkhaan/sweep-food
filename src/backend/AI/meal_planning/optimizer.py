@@ -1,42 +1,16 @@
 """Read-only CP-SAT meal selection with batch-level inventory accounting."""
 
 from collections import defaultdict
-from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
 from typing import Any
 
 from ortools.sat.python import cp_model
 
-from AI.kitchen_measures import gram_factor
-from AI.scaling import DRINKING_WATER_CODE, is_excluded_scope, scale_canonical_quantity
-
-
-@dataclass(frozen=True)
-class Stock:
-    code: str
-    unit: str
-    quantity: float
-    expires_on: date
-
-
-def _amount(value: object, unit: str, rounding: str, code: str) -> tuple[str, int] | None:
-    try:
-        amount = Decimal(str(value))
-        if not amount.is_finite() or amount <= 0:
-            return None
-        unit = unit.upper()
-        factor = gram_factor(unit, code)
-        if factor is not None:
-            unit, amount = "GRAM", amount * Decimal(str(factor))
-        elif unit == "LITER":
-            unit, amount = "ML", amount * 1000
-        if unit not in {"GRAM", "ML", "PIECE", "PACK"}:
-            return None
-        n = int((amount * 1000).to_integral_value(rounding=rounding))
-        return (unit, n) if 0 < n <= 1_000_000_000 else None
-    except (InvalidOperation, ValueError, TypeError, OverflowError):
-        return None
+from AI.meal_planning.pantry import Stock, normalized_amount
+from AI.scaling import DRINKING_WATER_CODE, SEASONING_CATEGORY_NAME, is_optional_ingredient, scale_canonical_quantity
+from src.model.enum_model import MealSlot
+from src.module.meal_plans.meal_plan_time import planned_use_at
 
 
 def requirements(
@@ -52,7 +26,11 @@ def requirements(
         return None
     totals: dict[tuple[str, str], int] = defaultdict(int)
     for row in rows:
-        if is_excluded_scope(row):
+        if is_optional_ingredient(
+            is_optional=str(row.get("is_optional", "")).lower() in {"true", "1"},
+            is_seasoning_category=row.get("category_vi") == SEASONING_CATEGORY_NAME,
+            ai_attrs=row,
+        ):
             continue
         code = str(row.get("master_ingredient_code") or "").strip().removesuffix(".0")
         if code == DRINKING_WATER_CODE:
@@ -66,39 +44,16 @@ def requirements(
                 quantity,
                 unit,
                 scale,
-                seasoning=str(row.get("ingredient_role") or "").lower()
-                in {"seasoning", "garnish"},
+                seasoning=False,  # Only mandatory lines remain.
                 round_unscaled_fractional=True,
             )
         except (InvalidOperation, ValueError, TypeError):
             return None
-        parsed = _amount(scaled, unit, ROUND_CEILING, code)
-        if not code or parsed is None:
+        parsed = normalized_amount(scaled, unit, ROUND_CEILING, code)
+        if not code or parsed is None or parsed[0] not in {"GRAM", "ML", "PIECE", "PACK"} or parsed[1] > 1_000_000_000:
             return None
         totals[(code, parsed[0])] += parsed[1]
-    return dict(totals) if totals else None
-
-
-def reserve_stock(stock: list[Stock], demands: list[tuple[date, dict[tuple[str, str], int]]]) -> list[Stock]:
-    """Allocate existing planned dishes first, in date/FEFO order, without writes."""
-    balances = []
-    for batch in sorted(stock, key=lambda item: item.expires_on):
-        parsed = _amount(batch.quantity, batch.unit, ROUND_FLOOR, batch.code)
-        if parsed is not None:
-            balances.append([batch, parsed[0], parsed[1]])
-    for day, needs in sorted(demands, key=lambda item: item[0]):
-        for (code, unit), amount in needs.items():
-            for balance in balances:
-                batch, base_unit, remaining = balance
-                if batch.code != code or base_unit != unit or batch.expires_on <= day:
-                    continue
-                used = min(amount, remaining)
-                balance[2] -= used
-                amount -= used
-                if amount <= 0:
-                    break
-    return [Stock(batch.code, unit, amount / 1000, batch.expires_on)
-            for batch, unit, amount in balances if amount > 0]
+    return dict(totals) if rows else None
 
 
 def solve(
@@ -111,6 +66,7 @@ def solve(
     slots: list[str],
     servings: float,
     *,
+    now: datetime | None = None,
     planned_dates: list[date] | None = None,
     repeat_preference: str = "balanced",
     target_daily_kcal: int | None = None,
@@ -252,35 +208,36 @@ def solve(
                 model.add(deviation >= budget - actual).only_enforce_if(known)
                 model.add(deviation == 0).only_enforce_if(known.Not())
                 objective.append(-penalty * deviation)
+    use_times = [planned_use_at(day, MealSlot(slot), now) for day, slot in positions]
     keys = {k for req in needs for k in req}
     for key in keys:
         max_demand = sum(sorted((req.get(key, 0) for req in needs), reverse=True)[:2])
         if not max_demand:
             continue
         relevant = [
-            (i, batch, _amount(batch.quantity, batch.unit, ROUND_FLOOR, batch.code))
+            (i, batch, normalized_amount(batch.quantity, batch.unit, ROUND_FLOOR, batch.code))
             for i, batch in enumerate(stock)
             if batch.code == key[0]
         ]
         allocations: dict[int, list[Any]] = defaultdict(list)
-        for p, (day, _) in enumerate(positions):
+        for p, use_at in enumerate(use_times):
             demand = sum(req.get(key, 0) * x[p, r] for r, req in enumerate(needs))
             parts = []
             for i, batch, amount in relevant:
-                if amount is None or amount[0] != key[1] or batch.expires_on <= day:
+                if amount is None or amount[0] != key[1] or not batch.usable_at(use_at):
                     continue
                 v = model.new_int_var(
                     0, min(amount[1], max_demand), f"stock_{i}_{p}_{key[0]}_{key[1]}"
                 )
                 allocations[i].append(v)
                 parts.append(v)
-                urgency = max(1, 8 - (batch.expires_on - day).days)
+                urgency = max(1, 8 - (batch.expires_at - use_at).days) if batch.expires_at else 1
                 objective.append(urgency * v)
             purchase = model.new_int_var(0, max_demand, f"buy_{p}_{key[0]}_{key[1]}")
             model.add(sum(parts) + purchase == demand)
             objective.append(-3 * purchase)
         for i, variables in allocations.items():
-            parsed = _amount(stock[i].quantity, stock[i].unit, ROUND_FLOOR, stock[i].code)
+            parsed = normalized_amount(stock[i].quantity, stock[i].unit, ROUND_FLOOR, stock[i].code)
             model.add(sum(variables) <= parsed[1])
     # Greedy warm-start hint for fast CDCL convergence
     if candidates and positions:

@@ -8,6 +8,7 @@ from uuid import UUID
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.app import app
@@ -172,6 +173,7 @@ def _batch(*, manufacturer_expiry: bool = False) -> SimpleNamespace:
         purchased_at=datetime(2026, 10, 15, 10, tzinfo=UTC),
         created_at=NOW,
         stored_at=None,
+        freshcheck_spoiled_at=None,
         expires_at=(
             datetime(2026, 10, 20, 10, tzinfo=UTC) if manufacturer_expiry else None
         ),
@@ -310,7 +312,27 @@ async def test_hard_stop_sets_expiry_without_discarding_quantity() -> None:
     assert response.blocked is True
     assert batch.expires_at == NOW
     assert batch.current_quantity == 1.0
+    assert batch.freshcheck_spoiled_at == NOW
     assert session.added[1].quantity_delta == 0.0
+
+
+@pytest.mark.anyio
+async def test_printed_date_does_not_unblock_a_spoiled_batch() -> None:
+    batch = _batch(manufacturer_expiry=True)
+    printed = batch.expires_at
+    session = FakeAssessmentSession(batch=batch)
+    await _service(session).assess_batch(
+        USER_ID, BATCH_ID, FreshnessAssessmentRequestDTO(answers={"appearance": "spoiled"}),
+        "spoiled", now=NOW,
+    )
+    assert batch.freshcheck_spoiled_at == NOW and batch.expires_at == printed
+    assert batch.current_quantity == 1.0
+    with pytest.raises(HTTPException) as conflict:
+        await _service(FakeAssessmentSession(batch=batch)).assess_batch(
+            USER_ID, BATCH_ID, FreshnessAssessmentRequestDTO(answers={"appearance": "fresh"}),
+            "try-again", now=NOW,
+        )
+    assert conflict.value.status_code == 409
 
 
 @pytest.mark.anyio

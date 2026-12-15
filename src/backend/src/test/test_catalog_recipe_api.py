@@ -226,6 +226,7 @@ def test_catalog_recipe_openapi_documents_query_and_mutation_contracts() -> None
     assert _parameter_names(recipe_get) == {
         "q",
         "tag",
+        "dish_type",
         "max_cooking_minutes",
         "page",
         "per_page",

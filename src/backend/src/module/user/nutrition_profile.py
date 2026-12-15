@@ -473,6 +473,14 @@ def _validate_meal_plan_profile(value: object) -> dict[str, object]:
             )
         ):
             raise ValueError("schedule.planned_weekdays must contain integers 1..7")
+        skipped = sched.get("skipped_slots_by_weekday", {})
+        if not isinstance(skipped, dict) or not all(
+            day in {"1", "2", "3", "4", "5", "6", "7"}
+            and isinstance(slots, list)
+            and all(slot in ("BREAKFAST", "LUNCH", "DINNER", "SNACK") for slot in slots)
+            for day, slots in skipped.items()
+        ):
+            raise ValueError("schedule.skipped_slots_by_weekday must map weekdays to meal slots")
         rep = sched.get("repeat_preference")
         if rep is not None and str(rep).strip().lower() not in VALID_REPEAT_PREFERENCES:
             raise ValueError(f"Unsupported repeat_preference: {rep}")

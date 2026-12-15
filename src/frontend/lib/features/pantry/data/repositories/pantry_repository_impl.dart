@@ -147,6 +147,9 @@ class PantryRepositoryImpl implements PantryRepository {
   Future<Result<void>> delete(String id) => guardVoid(() => _remote.delete(id));
 
   @override
+  Future<Result<void>> discard(String id) => guardVoid(() => _remote.discard(id));
+
+  @override
   Future<Result<PantryItem>> consume(
     String id, {
     required double quantityUsed,

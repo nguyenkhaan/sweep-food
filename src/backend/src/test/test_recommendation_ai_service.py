@@ -236,7 +236,7 @@ async def test_recommendation_uses_user_pantry_and_preserves_ai_order() -> None:
                     "name": "Spinach",
                     "code": "4001",
                     "quantity_g": 600,
-                    "hours_to_expire": 0,
+                    "hours_to_expire": 0.5,
                 }
             ],
             household_size=2,
@@ -248,7 +248,7 @@ async def test_recommendation_uses_user_pantry_and_preserves_ai_order() -> None:
     request = fake_engine.requests[0]
     assert len(request.items) == 1
     assert request.items[0].quantity_g == 600
-    assert request.items[0].hours_to_expire == 0
+    assert request.items[0].hours_to_expire == 0.5
     assert request.items[0].code == "4001"
     assert request.household_size == 2
     assert request.allergies == ["peanut"]

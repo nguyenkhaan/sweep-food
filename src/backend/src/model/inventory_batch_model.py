@@ -114,6 +114,9 @@ class InventoryBatchModel(TimestampedUUIDModel):
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    freshcheck_spoiled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     expiration_source: Mapped[ExpirationSource] = mapped_column(
         SQLEnum(ExpirationSource, name="expiration_source"),
         nullable=False,

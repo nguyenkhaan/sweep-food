@@ -116,6 +116,14 @@ class PantryListController extends _$PantryListController {
     }, (_) => ref.invalidate(pantrySummaryProvider));
   }
 
+  Future<void> discard(String id) async {
+    final result = await _repo.discard(id);
+    result.fold((failure) => throw failure, (_) {
+      state = AsyncData([for (final item in _current) if (item.id != id) item]);
+      ref.invalidate(pantrySummaryProvider);
+    });
+  }
+
   Future<PantryItem> consume(String id, {required double quantityUsed}) async {
     final res = await _repo.consume(id, quantityUsed: quantityUsed);
     return res.fold((f) => throw f, (updated) {

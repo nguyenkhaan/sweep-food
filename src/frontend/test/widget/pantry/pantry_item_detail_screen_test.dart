@@ -39,7 +39,14 @@ void main() {
     // b1 = "Cải bó xôi" in assets/mock/inventory_batches.json
     expect(find.text('Cải bó xôi'), findsWidgets);
     expect(find.text('Chi tiết'), findsOneWidget);
-    expect(find.text('Đã dùng hết'), findsOneWidget);
+    // This batch's expiry instant was midnight today. It cannot be consumed.
+    expect(find.text('Đã dùng hết'), findsNothing);
+    await tester.tap(find.text('Bỏ lô này'));
+    await _settle(tester);
+    expect(find.textContaining('Cải bó xôi còn lại trong lô này?'), findsOneWidget);
+    await tester.tap(find.text('Hủy'));
+    await _settle(tester);
+    expect(find.text('Cải bó xôi'), findsWidgets);
   });
 
   testWidgets('K-02 falls back to the not-found state for an unknown id', (

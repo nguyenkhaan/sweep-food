@@ -185,7 +185,7 @@ class _State extends ConsumerState<PostCookConfirmSheet> {
                   iconFg: cs.primary,
                   label: CookMode.exact.label(l10n),
                   description: l10n.cookExactWithServings(
-                    widget.preview.servings.round(),
+                    widget.preview.servings,
                   ),
                   recommended: true,
                   enabled: !_busy && !_failed,

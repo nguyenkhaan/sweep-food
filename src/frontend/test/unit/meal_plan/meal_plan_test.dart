@@ -3,6 +3,22 @@ import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_entry.dart';
 
 void main() {
+  test('Sunday meals close at Vietnam cutoffs, including the week rollover', () {
+    final sunday = DateTime(2026, 12, 13);
+    for (final (slot, utcCutoff) in [
+      (MealSlot.breakfast, DateTime.utc(2026, 12, 13, 5)),
+      (MealSlot.lunch, DateTime.utc(2026, 12, 13, 11, 30)),
+      (MealSlot.dinner, DateTime.utc(2026, 12, 13, 17)),
+      (MealSlot.snack, DateTime.utc(2026, 12, 13, 17)),
+    ]) {
+      expect(mealSlotHasPassed(sunday, slot, now: utcCutoff.subtract(const Duration(microseconds: 1))), isFalse);
+      expect(mealSlotHasPassed(sunday, slot, now: utcCutoff), isTrue);
+    }
+    final monday = vietnamMealDate(DateTime.utc(2026, 12, 13, 17));
+    expect(MealPlan.weekStartOf(monday), DateTime(2026, 12, 14));
+    expect(mealSlotHasPassed(monday, MealSlot.breakfast, now: DateTime.utc(2026, 12, 13, 17)), isFalse);
+  });
+
   test('weekStartOf() returns the Monday of the week', () {
     // 2026-08-31 is a Monday; 2026-09-03 is the Thursday of the same week.
     expect(MealPlan.weekStartOf(DateTime(2026, 8, 31)), DateTime(2026, 8, 31));

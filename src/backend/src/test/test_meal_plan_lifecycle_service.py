@@ -1,7 +1,7 @@
 """Focused lifecycle guards for meal-plan items used by cooking sessions."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from typing import Any, cast
 from uuid import UUID
@@ -117,6 +117,41 @@ def _session() -> CookingSessionModel:
         status=CookingSessionStatus.PLANNED,
         nutrition_snapshot={},
     )
+
+
+
+@pytest.fixture(autouse=True)
+def meal_plan_clock(monkeypatch):
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now",
+                        lambda: datetime(2026, 9, 7, 1, tzinfo=UTC))
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["add", "edit", "remove", "move_into", "move_out"])
+async def test_sunday_rejects_past_meal_writes(monkeypatch, operation):
+    # Sunday 18:30 ICT: lunch is closed, dinner is still open.
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_time.meal_plan_now",
+                        lambda: datetime(2026, 9, 13, 11, 30, tzinfo=UTC))
+    item = _item()
+    if operation == "move_into":
+        item.planned_for = date(2026, 9, 13)
+    database = _MealPlanSession([_ScalarResult(_plan()), _ScalarResult(item)])
+    service = MealPlanService(cast(AsyncSession, database))
+    with pytest.raises(MealPlanConflictError, match="already passed"):
+        if operation == "add":
+            await service.add_item(USER_ID, PLAN_ID, CreateMealPlanItemRequestDTO(
+                recipe_id=RECIPE_ID, planned_for=date(2026, 9, 13),
+                meal_slot=MealSlot.LUNCH, servings=2))
+        elif operation == "remove":
+            await service.remove_item(USER_ID, PLAN_ID, ITEM_ID)
+        else:
+            patch = ({"planned_for": date(2026, 9, 13), "meal_slot": MealSlot.LUNCH}
+                     if operation == "move_into" else
+                     {"planned_for": date(2026, 9, 13)} if operation == "move_out" else
+                     {"servings": 3})
+            await service.update_item(USER_ID, PLAN_ID, ITEM_ID, UpdateMealPlanItemRequestDTO(**patch))
+    assert database.commit_count == 0 and database.rollback_count == 1
+    assert not database.deleted and item.servings == 2
 
 
 @pytest.mark.anyio

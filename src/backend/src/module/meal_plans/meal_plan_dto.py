@@ -123,6 +123,8 @@ class MealPlanProposalRequestDTO(BaseModel):
     loved_ingredients: list[str] | None = Field(default=None, max_length=50)
     breakfast_self_managed: bool = False
     lunch_style: Literal["warm", "cold_quick"] | None = None
+    slot_choices: bool = False
+    replacing_item_id: UUID | None = None
 
     @field_validator("planned_dates")
     @classmethod
@@ -149,6 +151,10 @@ class MealPlanProposalRequestDTO(BaseModel):
 
     @model_validator(mode="after")
     def valid_end_date(self) -> "MealPlanProposalRequestDTO":
+        if self.slot_choices and (self.days != 1 or len(self.slots) != 1):
+            raise ValueError("slot_choices requires one date and one meal slot")
+        if self.replacing_item_id is not None and not self.slot_choices:
+            raise ValueError("replacing_item_id requires slot_choices")
         try:
             end_date = self.starts_on + timedelta(days=self.days - 1)
         except OverflowError as exc:
@@ -168,6 +174,7 @@ class MealPlanProposalItemDTO(BaseModel):
     planned_for: date
     meal_slot: MealSlot
     servings: float
+    missing_ingredients: int | None = None
     personalization_tier: Literal["FIT", "ADAPTABLE"] = "FIT"
     fit_reasons: list[str] = Field(default_factory=list)
     adaptations: list[CulinaryAdaptationDTO] = Field(default_factory=list)
