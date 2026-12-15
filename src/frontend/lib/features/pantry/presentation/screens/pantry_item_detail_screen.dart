@@ -212,7 +212,10 @@ class _PantryItemDetailScreenState
                                 .read(
                                   suggestionFilterControllerProvider.notifier,
                                 )
-                                .setPrompt(item.name);
+                                .setPrompt(
+                                  item.name,
+                                  ingredientId: item.ingredientId,
+                                );
                             context.go(Routes.suggestions);
                           },
                     onHistory: () {
