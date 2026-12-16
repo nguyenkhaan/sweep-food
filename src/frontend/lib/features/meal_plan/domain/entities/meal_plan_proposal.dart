@@ -9,10 +9,12 @@ class ProposedMeal {
     required this.slot,
     required this.servings,
     this.missingIngredients,
+    this.imageUrl,
   });
 
   final String recipeId;
   final String recipeName;
+  final String? imageUrl;
   final DateTime date;
   final MealSlot slot;
   final double servings;

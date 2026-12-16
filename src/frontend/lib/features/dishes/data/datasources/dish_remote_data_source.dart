@@ -21,6 +21,7 @@ class DishRemoteDataSource {
     int? maxCookingMinutes,
     int page = 1,
     int perPage = 20,
+    bool forMealPlan = false,
   }) async {
     final json = await _api.get(
       ApiPaths.recipes,
@@ -29,6 +30,7 @@ class DishRemoteDataSource {
         if (tag != null && tag.isNotEmpty) 'tag': tag,
         if (dishType != null) 'dish_type': dishType,
         if (maxCookingMinutes != null) 'max_cooking_minutes': maxCookingMinutes,
+        if (forMealPlan) 'for_meal_plan': true,
         'page': page,
         'per_page': perPage,
       },

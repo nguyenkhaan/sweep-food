@@ -1,7 +1,15 @@
 import 'package:sweepfood/core/utils/result.dart';
 import 'package:sweepfood/features/dishes/domain/entities/dish.dart';
 
-typedef DishPage = ({List<Dish> items, int total, int page, int perPage});
+enum PlanBlock { catalog, profile }
+
+typedef DishPage = ({
+  List<Dish> items,
+  int total,
+  int page,
+  int perPage,
+  Map<String, PlanBlock> planBlocks,
+});
 
 abstract interface class DishRepository {
   /// Full recipe for the detail screen (`GET /dishes/{id}`).
@@ -15,5 +23,6 @@ abstract interface class DishRepository {
     int? maxCookingMinutes,
     int page = 1,
     int perPage = 20,
+    bool forMealPlan = false,
   });
 }

@@ -1087,6 +1087,14 @@ class AppL10nEn extends AppL10n {
       'No plan satisfies the requirements. Some allergy or health requirements may lack sufficient data to verify.';
 
   @override
+  String get mealPlanCatalogBlocked =>
+      'Cannot add this dish because the recipe data is incomplete or unverified.';
+
+  @override
+  String get mealPlanProfileBlocked =>
+      'Cannot add this dish under your current dietary restrictions.';
+
+  @override
   String get mealPlanProposalUnknown =>
       'A proposal could not be generated. Please try again.';
 

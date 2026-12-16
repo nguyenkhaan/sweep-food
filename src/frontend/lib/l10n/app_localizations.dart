@@ -1927,6 +1927,18 @@ abstract class AppL10n {
   /// **'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.'**
   String get mealPlanProposalInfeasible;
 
+  /// No description provided for @mealPlanCatalogBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể thêm vì dữ liệu công thức chưa đầy đủ hoặc chưa được xác minh.'**
+  String get mealPlanCatalogBlocked;
+
+  /// No description provided for @mealPlanProfileBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể thêm theo các hạn chế trong hồ sơ ăn uống.'**
+  String get mealPlanProfileBlocked;
+
   /// No description provided for @mealPlanProposalUnknown.
   ///
   /// In vi, this message translates to:

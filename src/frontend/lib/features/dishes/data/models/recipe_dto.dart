@@ -183,16 +183,19 @@ class RecipeListResponseDto {
     required this.total,
     required this.page,
     required this.perPage,
+    this.planBlocks = const {},
   });
 
   final List<RecipeDto> items;
   final int total;
   final int page;
   final int perPage;
+  final Map<String, String> planBlocks;
 
   factory RecipeListResponseDto.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'] as List<dynamic>? ?? [];
     return RecipeListResponseDto(
+      planBlocks: Map<String, String>.from(json['plan_blocks'] as Map? ?? const {}),
       items: rawItems
           .map((e) => RecipeDto.fromJson(e as Map<String, dynamic>))
           .toList(),

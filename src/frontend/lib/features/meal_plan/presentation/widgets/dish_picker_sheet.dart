@@ -8,6 +8,7 @@ import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
 import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
+import 'package:sweepfood/features/dishes/domain/repositories/dish_repository.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_library_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
@@ -136,6 +137,7 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                               final s = list[i];
                               return _DishPickRow(
                                 name: s.recipeName,
+                                imageUrl: s.imageUrl,
                                 subtitle: s.missingIngredients == 0 ? l10n.mealProjectedEnough :
                                     s.missingIngredients == null ? l10n.mealPlanProposalUnknown :
                                     l10n.mealProjectedMissing(s.missingIngredients!),
@@ -143,6 +145,7 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                                 onTap: () => Navigator.of(context).pop(
                                   DishPickResult(
                                     dishId: s.recipeId,
+                                    imageUrl: s.imageUrl,
                                     name: s.recipeName,
                                     servings: s.servings,
                                   ),
@@ -217,12 +220,16 @@ class _DishPickerSheetState extends ConsumerState<DishPickerSheet> {
                                     separatorBuilder: (_, __) => Divider(height: 1, color: sweep.hairline),
                                     itemBuilder: (context, i) {
                                       final dish = page.items[i];
+                                      final block = page.planBlocks[dish.id];
                                       return _DishPickRow(
                                         name: dish.name,
-                                        subtitle:
-                                            '${l10n.minutesLabel(dish.cookTimeMin)} · ${l10n.homeMealServings(servings.toDouble())}',
+                                        subtitle: switch (block) {
+                                          PlanBlock.catalog => l10n.mealPlanCatalogBlocked,
+                                          PlanBlock.profile => l10n.mealPlanProfileBlocked,
+                                          null => '${l10n.minutesLabel(dish.cookTimeMin)} · ${l10n.homeMealServings(servings.toDouble())}',
+                                        },
                                         imageUrl: dish.imageUrl,
-                                        onTap: () => Navigator.of(context).pop(
+                                        onTap: block != null ? null : () => Navigator.of(context).pop(
                                           DishPickResult(
                                             dishId: dish.id,
                                             name: dish.name,
@@ -274,7 +281,7 @@ class _DishPickRow extends StatelessWidget {
 
   final String name;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? imageUrl;
   final String? scoreBadge;
 
@@ -282,9 +289,9 @@ class _DishPickRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final sweep = context.sweep;
     return InkWell(
-      onTap: () {
+      onTap: onTap == null ? null : () {
         AppHaptics.selection();
-        onTap();
+        onTap!();
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -318,7 +325,7 @@ class _DishPickRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: onTap == null ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(
                       color: sweep.textSecondary,

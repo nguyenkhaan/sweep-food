@@ -234,6 +234,7 @@ async def load_snapshot(session: AsyncSession) -> CatalogSnapshot:
             **ai_features,
             "id": r_id,
             "name": r.name,
+            "media_url": getattr(r, "media_url", None),
             "source_platform": getattr(r, "source_platform", "internal"),
             "source_url": getattr(r, "source_url", ""),
             "instructions": getattr(r, "instructions", None),

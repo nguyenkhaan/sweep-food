@@ -65,7 +65,7 @@ void main() {
       'status': 'FEASIBLE',
       'warnings': <String>[],
       'items': [
-        {'recipe_id': 'r1', 'recipe_name': 'Canh rau', 'planned_for': '2026-12-07', 'meal_slot': 'LUNCH', 'servings': 2},
+        {'recipe_id': 'r1', 'recipe_name': 'Canh rau', 'media_url': 'https://example.org/dish.jpg', 'planned_for': '2026-12-07', 'meal_slot': 'LUNCH', 'servings': 2},
       ],
     });
     when(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body'))).thenAnswer((_) async => {});
@@ -73,6 +73,8 @@ void main() {
     final proposal = (await repository.generate(DateTime(2026, 12, 7), 2)).valueOrThrow;
     expect(proposal.canConfirm, isTrue);
     expect(proposal.items.single.slot, MealSlot.lunch);
+    expect(proposal.items.single.imageUrl, 'https://example.org/dish.jpg');
+    expect(proposal.items.single.toJson(), isNot(contains('media_url')));
     verifyNever(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: any(named: 'body')));
     (await repository.confirm('p1', proposal)).valueOrThrow;
     final body = verify(() => api.post(ApiPaths.mealPlanProposalItems('p1'), body: captureAny(named: 'body'))).captured.single as Map;

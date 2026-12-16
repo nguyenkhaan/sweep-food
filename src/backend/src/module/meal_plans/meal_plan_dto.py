@@ -170,6 +170,7 @@ class MealPlanProposalRequestDTO(BaseModel):
 
 class MealPlanProposalItemDTO(BaseModel):
     recipe_id: UUID
+    media_url: str | None = None
     recipe_name: str
     planned_for: date
     meal_slot: MealSlot

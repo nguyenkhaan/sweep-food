@@ -671,6 +671,7 @@ class MockApiClient implements ApiClient {
         final required = (preview['items'] as List).where((i) => i['is_optional'] != true);
         if (required.any((i) => i['state'] == 'unknown')) continue;
         choices.add({
+          'media_url': recipe['media_url'] ?? recipe['recipe_image_url'],
           'recipe_id': recipe['recipe_id'], 'recipe_name': recipe['recipe_name'], 'servings': body['servings'],
           'planned_for': body['starts_on'], 'meal_slot': slot,
           'missing_ingredients': required.where((i) => i['state'] == 'shortage').length,
