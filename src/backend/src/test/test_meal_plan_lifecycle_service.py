@@ -23,7 +23,7 @@ from src.module.meal_plans.meal_plan_dto import (
     CreateMealPlanItemRequestDTO,
     UpdateMealPlanItemRequestDTO,
 )
-from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed
+from src.module.meal_plans.meal_plan_safety import ensure_plan_recipe_allowed, plan_recipe_conflicts
 from src.module.meal_plans.meal_plan_service import (
     MealPlanConflictError,
     MealPlanService,
@@ -223,6 +223,27 @@ async def test_update_keeps_an_unused_planned_item_editable(monkeypatch) -> None
     assert item.servings == 3.0
     assert database.commit_count == 1
     assert database.rollback_count == 0
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("flag", ["nutrition_anomaly_flag", "incomplete_flag"])
+async def test_picker_blocks_invalid_catalog_rows_only_when_write_gate_applies(monkeypatch, flag):
+    snapshot = _safety_snapshot()
+    snapshot.recipes_by_id[str(RECIPE_ID)][flag] = 1
+    snapshot.recipes_by_id[str(ITEM_ID)] = {"id": str(ITEM_ID)}
+    snapshot.ingredients_by_recipe[str(ITEM_ID)] = [{"cleaned_name": "carrot"}]
+    for recipe in snapshot.recipes_by_id.values():
+        recipe["instructions"] = {"steps": [{"step": 1, "text": "Wash carrots."}]}
+
+    async def load_snapshot(_session):
+        return snapshot
+
+    monkeypatch.setattr("src.module.meal_plans.meal_plan_safety.get_catalog_snapshot", load_snapshot)
+    database = cast(AsyncSession, _MealPlanSession([]))
+    profile = {"scenario_types": [], "allergies": [], "disliked_ingredients": ["mushroom"]}
+    assert await plan_recipe_conflicts(database, profile, [RECIPE_ID, ITEM_ID]) == {RECIPE_ID: None}
+    profile["disliked_ingredients"] = []
+    assert await plan_recipe_conflicts(database, profile, [RECIPE_ID]) == {}
 
 
 def _safety_snapshot():

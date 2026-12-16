@@ -6,6 +6,7 @@ import 'package:sweepfood/app/theme/app_icons.dart';
 import 'package:sweepfood/app/theme/app_motion.dart';
 import 'package:sweepfood/app/theme/app_spacing.dart';
 import 'package:sweepfood/app/theme/app_typography.dart';
+import 'package:sweepfood/core/error/failure.dart';
 import 'package:sweepfood/core/utils/extensions/build_context_x.dart';
 import 'package:sweepfood/core/utils/extensions/date_time_x.dart';
 import 'package:sweepfood/core/widgets/app_bottom_sheet.dart';
@@ -654,6 +655,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             dishName: picked.name,
             dishImageUrl: picked.imageUrl,
           );
+    } on ConflictFailure catch (failure) {
+      if (!context.mounted) return;
+      final l10n = context.l10n;
+      context.showSnack(switch (failure.message) {
+        'Meal slot has already passed' => l10n.mealTimePassed,
+        'Recipe no longer satisfies current profile or catalog' => l10n.mealPlanCatalogBlocked,
+        final message when message.startsWith('Recipe ') => l10n.mealPlanProfileBlocked,
+        _ => l10n.mealItemUnavailable,
+      });
     } catch (_) {
       if (context.mounted) context.showSnack(context.l10n.safetySyncError);
     }

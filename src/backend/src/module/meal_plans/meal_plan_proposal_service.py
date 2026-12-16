@@ -265,6 +265,7 @@ class MealPlanProposalService:
             choices = sorted((coverage(i), i) for i in range(len(candidates)))[:16]
             return MealPlanProposalDTO(status="FEASIBLE", warnings=sorted(set(warnings)), items=[{
                 "recipe_id": candidates[i]["id"], "recipe_name": candidates[i]["name"],
+                "media_url": candidates[i].get("media_url"),
                 "planned_for": body.starts_on, "meal_slot": body.slots[0], "servings": body.servings,
                 "missing_ingredients": key[0], "personalization_tier": tiers_list[i],
                 "adaptations": [a.model_dump() for a in adaptations_list[i]], "fit_reasons": fit_reasons_list[i],
@@ -309,6 +310,7 @@ class MealPlanProposalService:
         for item in items:
             c_idx = idx_by_recipe_id.get(str(item["recipe_id"]))
             if c_idx is not None:
+                item["media_url"] = candidates[c_idx].get("media_url")
                 item["personalization_tier"] = tiers_list[c_idx]
                 item["fit_reasons"] = fit_reasons_list[c_idx]
                 item["adaptations"] = [

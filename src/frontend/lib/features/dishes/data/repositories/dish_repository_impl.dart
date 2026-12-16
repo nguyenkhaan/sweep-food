@@ -29,6 +29,7 @@ class DishRepositoryImpl implements DishRepository {
     int? maxCookingMinutes,
     int page = 1,
     int perPage = 20,
+    bool forMealPlan = false,
   }) => runGuarded(() async {
     final res = await _remote.searchRecipes(
       query: query,
@@ -37,9 +38,13 @@ class DishRepositoryImpl implements DishRepository {
       maxCookingMinutes: maxCookingMinutes,
       page: page,
       perPage: perPage,
+      forMealPlan: forMealPlan,
     );
     return (
       items: res.items.map((dto) => dto.toEntity()).toList(growable: false),
+      planBlocks: res.planBlocks.map((id, reason) => MapEntry(
+        id, reason == 'PROFILE' ? PlanBlock.profile : PlanBlock.catalog,
+      )),
       total: res.total, page: res.page, perPage: res.perPage,
     );
   });

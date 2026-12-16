@@ -4,6 +4,7 @@ import 'package:sweepfood/core/network/api_client.dart';
 import 'package:sweepfood/core/network/mock_api_client.dart';
 import 'package:sweepfood/features/dishes/data/datasources/dish_remote_data_source.dart';
 import 'package:sweepfood/features/dishes/data/repositories/dish_repository_impl.dart';
+import 'package:sweepfood/features/dishes/domain/repositories/dish_repository.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -20,6 +21,20 @@ void main() {
   });
 
   group('DishRepository searchRecipes', () {
+    test('picker requests profile checks and preserves blocked recipe IDs', () async {
+      when(() => mockApi.get('/recipes', query: {
+        'for_meal_plan': true, 'page': 1, 'per_page': 20,
+      })).thenAnswer((_) async => {
+        'items': <dynamic>[],
+        'plan_blocks': {'a': 'CATALOG', 'b': 'PROFILE'},
+      });
+      final result = await repo.searchRecipes(forMealPlan: true);
+      expect(result.getOrElse((e) => throw e).planBlocks, {
+        'a': PlanBlock.catalog,
+        'b': PlanBlock.profile,
+      });
+    });
+
     test('searchRecipes returns parsed recipes from API', () async {
       when(
         () => mockApi.get(

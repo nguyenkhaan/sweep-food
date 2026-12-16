@@ -577,6 +577,7 @@ def test_week_and_picker_respect_saved_weekday_exceptions():
 def test_picker_counts_only_required_stock_fresh_at_mealtime(slot, current, expiry, missing):
     recipe_id = uuid4()
     snapshot = _snapshot(recipe_id)
+    snapshot.recipes_by_id[str(recipe_id)]["media_url"] = "https://example.org/dish.jpg"
     snapshot.recipes = list(snapshot.recipes_by_id.values())
     base = snapshot.ingredients_by_recipe[str(recipe_id)][0]
     snapshot.ingredients_by_recipe[str(recipe_id)].extend([
@@ -592,3 +593,4 @@ def test_picker_counts_only_required_stock_fresh_at_mealtime(slot, current, expi
     result = MealPlanProposalService._solve(engine, snapshot, {"scenario_type": "custom"}, stock,
         request, [], now=datetime.fromisoformat(current).replace(tzinfo=UTC))
     assert [(i.servings, i.missing_ingredients) for i in result.items] == [(1, missing)]
+    assert result.items[0].media_url == "https://example.org/dish.jpg"

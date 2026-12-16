@@ -155,6 +155,7 @@ class RecipeListResponseDTO(BaseModel):
     """A stable page of searchable seeded recipes."""
 
     items: list[RecipeListItemDTO]
+    plan_blocks: dict[UUID, Literal["CATALOG", "PROFILE"]] = Field(default_factory=dict)
     total: int
     page: int
     per_page: int

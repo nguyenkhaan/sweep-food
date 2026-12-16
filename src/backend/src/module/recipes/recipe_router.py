@@ -38,6 +38,7 @@ async def get_recipes(
     _user: Annotated[AuthenticatedUser, Depends(require_authentication)],
     service: Annotated[RecipeService, Depends(get_recipe_service)],
     filters: Annotated[RecipeListQuery, Depends(get_recipe_list_query)],
+    for_meal_plan: bool = False,
 ) -> RecipeListResponseDTO:
     """Return a stable page of filtered seeded recipe cards."""
     return await service.list_recipes(
@@ -47,6 +48,7 @@ async def get_recipes(
         max_cooking_minutes=filters.max_cooking_minutes,
         page=filters.page,
         per_page=filters.per_page,
+        plan_user_id=_user.user_id if for_meal_plan else None,
     )
 
 

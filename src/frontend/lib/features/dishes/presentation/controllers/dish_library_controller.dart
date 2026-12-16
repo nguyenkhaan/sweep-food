@@ -10,6 +10,7 @@ final dishLibraryProvider = FutureProvider.autoDispose.family<DishPage, DishLibr
     query: query.keyword,
     dishType: query.dishType,
     page: query.page,
+    forMealPlan: true,
   );
   return result.valueOrThrow;
 });

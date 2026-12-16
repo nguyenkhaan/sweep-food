@@ -381,6 +381,8 @@
   "mealPlanProposalTitle": "Suggested meal plan",
   "mealPlanProposalReview": "Review before confirming. Existing meals will not be replaced.",
   "mealPlanProposalInfeasible": "No plan satisfies the requirements. Some allergy or health requirements may lack sufficient data to verify.",
+  "mealPlanCatalogBlocked": "Cannot add this dish because the recipe data is incomplete or unverified.",
+  "mealPlanProfileBlocked": "Cannot add this dish under your current dietary restrictions.",
   "mealPlanProposalUnknown": "A proposal could not be generated. Please try again.",
   "mealPlanProposalWarnings": "Some information is unavailable. Review carefully before confirming.",
   "mealPlanProposalConfirm": "Confirm meal plan",

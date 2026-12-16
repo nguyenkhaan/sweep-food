@@ -57,6 +57,7 @@ class MealPlanProposalRepository {
           return ProposedMeal(
             recipeId: item['recipe_id'] as String,
             recipeName: item['recipe_name'] as String,
+            imageUrl: item['media_url'] as String?,
             date: DateTime.parse(item['planned_for'] as String),
             slot: slot,
             servings: (item['servings'] as num).toDouble(),

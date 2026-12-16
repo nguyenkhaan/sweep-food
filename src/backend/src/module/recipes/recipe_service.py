@@ -14,6 +14,7 @@ from sqlalchemy.sql.functions import count
 from src.model.master_ingredient_model import MasterIngredientModel
 from src.model.recipe_ingredient_model import RecipeIngredientModel
 from src.model.recipe_model import RecipeModel
+from src.module.meal_plans.meal_plan_safety import load_plan_profile, plan_recipe_conflicts
 from src.module.recipes.recipe_dto import (
     CreateRecipeRequestDTO,
     RecipeDetailDTO,
@@ -57,6 +58,7 @@ class RecipeService:
         max_cooking_minutes: int | None,
         page: int,
         per_page: int,
+        plan_user_id: UUID | None = None,
     ) -> RecipeListResponseDTO:
         """Browse seeded recipes using deterministic filtering and ordering."""
         filters = self._filters(
@@ -77,7 +79,17 @@ class RecipeService:
             statement = statement.where(*filters)
         total = int((await self.db_session.execute(count_statement)).scalar_one())
         recipes = list((await self.db_session.execute(statement)).scalars().all())
+        conflicts: dict[UUID, str | None] = {}
+        if plan_user_id is not None and recipes:
+            profile = await load_plan_profile(self.db_session, plan_user_id)
+            conflicts = await plan_recipe_conflicts(
+                self.db_session, profile, [recipe.id for recipe in recipes]
+            )
         return RecipeListResponseDTO(
+            plan_blocks={
+                key: "PROFILE" if detail is not None else "CATALOG"
+                for key, detail in conflicts.items()
+            },
             items=[self._to_list_item(recipe) for recipe in recipes],
             total=total,
             page=page,

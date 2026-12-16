@@ -1065,6 +1065,14 @@ class AppL10nVi extends AppL10n {
       'Không tìm được thực đơn đáp ứng các điều kiện. Một số yêu cầu dị ứng hoặc sức khỏe có thể chưa đủ dữ liệu để xác minh.';
 
   @override
+  String get mealPlanCatalogBlocked =>
+      'Chưa thể thêm vì dữ liệu công thức chưa đầy đủ hoặc chưa được xác minh.';
+
+  @override
+  String get mealPlanProfileBlocked =>
+      'Chưa thể thêm theo các hạn chế trong hồ sơ ăn uống.';
+
+  @override
   String get mealPlanProposalUnknown =>
       'Chưa thể tạo đề xuất lúc này. Hãy thử lại.';
 

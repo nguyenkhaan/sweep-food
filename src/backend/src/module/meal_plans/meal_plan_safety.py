@@ -76,26 +76,39 @@ async def ensure_plan_recipe_allowed(
     profile = await load_plan_profile(session, user_id, lock=lock_profile)
     if destination and not slot_allowed(profile, *destination):
         raise HTTPException(409, "Meal slot is disabled in the saved schedule")
-    if not (
+    conflicts = await plan_recipe_conflicts(session, profile, [recipe_id])
+    if recipe_id in conflicts:
+        raise HTTPException(
+            409, conflicts[recipe_id] or "Recipe no longer satisfies current profile or catalog"
+        )
+
+
+async def plan_recipe_conflicts(
+    session: AsyncSession, profile: dict, recipe_ids: list[UUID]
+) -> dict[UUID, str | None]:
+    """Map blocked recipes to restriction details, or None for missing catalog data."""
+    if not recipe_ids or not (
         profile["scenario_types"]
         or profile["allergies"]
         or profile["disliked_ingredients"]
     ):
-        return
+        return {}
     snapshot = await get_catalog_snapshot(session)
-    recipe = snapshot.recipes_by_id.get(str(recipe_id))
-    rows = snapshot.ingredients_by_recipe.get(str(recipe_id), [])
     categories = {
         code: str(row.get("category_vi") or "")
         for code, row in snapshot.master_by_code.items()
     }
-    decisions: list[RestrictionDecision] = []
-    if recipe is None or not candidate_is_safe(
-        recipe, rows, categories, profile, decisions
-    ):
-        detail = (
-            safety_detail(str(recipe_id), decisions)
-            if decisions
-            else "Recipe no longer satisfies current profile or catalog"
-        )
-        raise HTTPException(409, detail)
+    conflicts: dict[UUID, str | None] = {}
+    for recipe_id in recipe_ids:
+        recipe = snapshot.recipes_by_id.get(str(recipe_id))
+        rows = snapshot.ingredients_by_recipe.get(str(recipe_id), [])
+        decisions: list[RestrictionDecision] = []
+        if recipe is None or not candidate_is_safe(
+            recipe, rows, categories, profile, decisions
+        ):
+            conflicts[recipe_id] = (
+                safety_detail(str(recipe_id), decisions)
+                if any(d.status != "SUPPORTED_IN_SCOPE" for d in decisions)
+                else None
+            )
+    return conflicts

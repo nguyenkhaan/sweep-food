@@ -228,6 +228,7 @@ def test_catalog_recipe_openapi_documents_query_and_mutation_contracts() -> None
         "tag",
         "dish_type",
         "max_cooking_minutes",
+        "for_meal_plan",
         "page",
         "per_page",
     }
