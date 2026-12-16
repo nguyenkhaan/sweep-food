@@ -23,10 +23,10 @@ import 'package:sweepfood/features/shopping_list/presentation/widgets/purchase_d
 import 'package:sweepfood/features/shopping_list/presentation/widgets/shopping_item_row.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
-enum _CartTab { needed, picked, done }
+enum _CartTab { needed, picked }
 
 /// B-01 Danh sách mua sắm — Light Material 3 header with fixed add action,
-/// clear progress breakdown, 3 focused tabs (Cần mua · Đã mua · Đã chuyển vào kho),
+/// clear progress breakdown, 2 focused tabs (Cần mua · Đã mua),
 /// quick search, per-aisle bulk check, optimistic picking with Undo, and full-width transfer CTA.
 class ShoppingListScreen extends ConsumerStatefulWidget {
   const ShoppingListScreen({super.key});
@@ -42,9 +42,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   List<ShoppingGroup> _filter(List<ShoppingGroup> groups) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return groups;
-    return groups
-        .where((g) => g.item.name.toLowerCase().contains(q))
-        .toList();
+    return groups.where((g) => g.item.name.toLowerCase().contains(q)).toList();
   }
 
   @override
@@ -61,9 +59,6 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final picked = rows
         .where((g) => g.section == ShoppingSection.picked)
         .toList();
-    final stored = rows
-        .where((g) => g.section == ShoppingSection.stocked)
-        .toList();
     final transferred = rows
         .where((g) => g.section == ShoppingSection.transferred)
         .toList();
@@ -72,7 +67,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final showTransferBar =
         currentList != null && picked.isNotEmpty && !keyboardOpen;
-    final showSearch = rows.length > 6;
+    final showSearch = _query.isNotEmpty || needed.length + picked.length > 6;
 
     return Scaffold(
       backgroundColor: cs.surface,
@@ -113,9 +108,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                         selected: _tab,
                         neededCount: needed.length,
                         pickedCount: picked.length,
-                        doneCount: transferred.length + stored.length,
                         pickedLabel: l10n.cartPicked,
-                        doneLabel: l10n.cartTransferred,
                         onSelected: (next) {
                           AppHaptics.selection();
                           setState(() => _tab = next);
@@ -188,8 +181,6 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
 
                   final filteredNeeded = _filter(needed);
                   final filteredPicked = _filter(picked);
-                  final filteredTransferred = _filter(transferred);
-                  final filteredStored = _filter(stored);
 
                   String aisleLabel(MarketAisle aisle) => switch (aisle) {
                     MarketAisle.protein => l10n.cartMeat,
@@ -251,7 +242,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                                   );
                                 },
                               ),
-                      ] else if (_tab == _CartTab.picked) ...[
+                      ] else ...[
                         if (picked.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: Gap.xl),
@@ -275,53 +266,10 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                                 ? (isVi ? 'Bỏ tích hết' : 'Unpick all')
                                 : null,
                             onAction: filteredPicked.length > 1
-                                ? () => _unpickAll(
-                                    context,
-                                    ref,
-                                    filteredPicked,
-                                  )
+                                ? () => _unpickAll(context, ref, filteredPicked)
                                 : null,
                             onToggle: (g) => _select(context, ref, g),
                           ),
-                      ] else ...[
-                        if (transferred.isEmpty && stored.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: Gap.xl),
-                            child: EmptyState(
-                              icon: AppIcons.pantry,
-                              title: isVi
-                                  ? 'Chưa có món nào đã chuyển vào kho'
-                                  : 'No items moved to pantry yet',
-                              message: isVi
-                                  ? 'Sau khi mua xong, bấm Chuyển vào Kho để cập nhật tủ bếp tự động.'
-                                  : 'Transfer picked items to add them directly to your pantry.',
-                            ),
-                          )
-                        else if (filteredTransferred.isEmpty &&
-                            filteredStored.isEmpty)
-                          _NoSearchMatch(query: _query)
-                        else ...[
-                          if (filteredTransferred.isNotEmpty) ...[
-                            _CartSection(
-                              title: l10n.cartTransferred,
-                              groups: filteredTransferred,
-                            ),
-                            const SizedBox(height: Gap.xs),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: TextButton.icon(
-                                onPressed: () => context.go(Routes.pantry),
-                                icon: const Icon(AppIcons.pantry, size: 16),
-                                label: Text(l10n.cartOpenPantry),
-                              ),
-                            ),
-                          ],
-                          if (filteredStored.isNotEmpty)
-                            _CartSection(
-                              title: l10n.cartStocked,
-                              groups: filteredStored,
-                            ),
-                        ],
                       ],
                     ],
                   );
@@ -428,8 +376,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           'transfer',
           purchases: {
             for (final group in retained)
-              for (final id in group.ids)
-                id: purchase[group.item.id]!.purchase,
+              for (final id in group.ids) id: purchase[group.item.id]!.purchase,
           },
           amounts: amounts,
         );
@@ -523,18 +470,14 @@ class _CartTabStrip extends StatelessWidget {
     required this.selected,
     required this.neededCount,
     required this.pickedCount,
-    required this.doneCount,
     required this.pickedLabel,
-    required this.doneLabel,
     required this.onSelected,
   });
 
   final _CartTab selected;
   final int neededCount;
   final int pickedCount;
-  final int doneCount;
   final String pickedLabel;
-  final String doneLabel;
   final ValueChanged<_CartTab> onSelected;
 
   @override
@@ -584,8 +527,6 @@ class _CartTabStrip extends StatelessWidget {
           ),
           const SizedBox(width: Gap.xs),
           buildPill(_CartTab.picked, '$pickedLabel ($pickedCount)'),
-          const SizedBox(width: Gap.xs),
-          buildPill(_CartTab.done, '$doneLabel ($doneCount)'),
         ],
       ),
     );
@@ -743,7 +684,9 @@ class _ShoppingProgressStrip extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.tabular(
                         context.text.bodySmall?.copyWith(
-                          color: allDone ? sweep.successFg : sweep.textSecondary,
+                          color: allDone
+                              ? sweep.successFg
+                              : sweep.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

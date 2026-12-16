@@ -147,12 +147,13 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Thịt bò (unchecked) is rendered in default To buy tab
+    // Thịt bò (unchecked) is rendered in default To buy tab; transferred items
+    // are hidden from the shopping tabs (no "Đã chuyển vào kho" tab).
     expect(find.text('Thịt bò'), findsOneWidget);
     expect(find.text('Cà rốt'), findsNothing);
-    await tester.tap(find.text('Đã chuyển vào kho (1)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cà rốt'), findsOneWidget);
+    expect(find.text('Cần mua (1)'), findsOneWidget);
+    expect(find.text('Đã mua (0)'), findsOneWidget);
+    expect(find.textContaining('Đã chuyển vào kho'), findsNothing);
     expect(find.byType(ShoppingItemRow), findsOneWidget);
   });
 
@@ -227,9 +228,54 @@ void main() {
         controller.stored!['item-2']!.storageTier.backendWire,
         'REFRIGERATED',
       );
-      expect(find.text('Đã chuyển vào kho (2)'), findsOneWidget);
+      expect(find.text('Đã mua (0)'), findsOneWidget);
+      expect(find.text('Đã chuyển vào kho (2)'), findsNothing);
+      expect(find.text('Tất cả đã vào Kho!'), findsOneWidget);
     },
   );
+
+  testWidgets('search can be cleared after the list shrinks to six items', (
+    tester,
+  ) async {
+    final controller = _FakeShoppingListController(
+      ShoppingList(
+        id: 'sl1',
+        items: [
+          for (var i = 0; i < 7; i++)
+            ShoppingListItem(
+              id: 'item-$i',
+              name: 'Món $i',
+              quantity: 100,
+              unit: MeasurementUnit.gram,
+              category: 'Từ công thức',
+              checked: false,
+              alreadyInPantry: false,
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [shoppingListControllerProvider.overrideWith(() => controller)],
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          theme: AppTheme.light,
+          home: const ShoppingListScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Món 0');
+    await tester.pumpAndSettle();
+    await controller.removeItem('item-0');
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Món 1'), findsOneWidget);
+  });
 
   testWidgets('swiping horizontally deletes ingredient from shopping list', (
     tester,

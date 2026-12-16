@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sweepfood/core/config/app_config_provider.dart';
 import 'package:sweepfood/core/utils/result.dart';
@@ -55,10 +56,19 @@ class CookingController extends _$CookingController {
       _safetyRevision++;
       _reviewedPreview = null;
     });
-    ref.listen(pantryListControllerProvider, (_, __) {
+    // Loading and the first snapshot are not stock changes. Compare batches
+    // by ID so a refresh can return new objects in a different order.
+    Map<String, PantryItem>? lastBatches;
+    ref.listen(pantryListControllerProvider, (_, next) {
+      final items = next.asData?.value;
+      if (items == null) return;
+      final previous = lastBatches;
+      final current = {for (final item in items) item.id: item};
+      lastBatches = current;
+      if (previous == null || mapEquals(previous, current)) return;
       _pantryRevision++;
       _reviewedPreview = null;
-    });
+    }, fireImmediately: true);
     return null;
   }
 

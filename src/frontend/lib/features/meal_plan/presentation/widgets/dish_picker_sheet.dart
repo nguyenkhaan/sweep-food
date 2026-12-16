@@ -10,10 +10,10 @@ import 'package:sweepfood/core/widgets/async_value_widget.dart';
 import 'package:sweepfood/core/widgets/recipe_image.dart';
 import 'package:sweepfood/features/dishes/domain/repositories/dish_repository.dart';
 import 'package:sweepfood/features/dishes/presentation/controllers/dish_library_controller.dart';
-import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/features/meal_plan/domain/entities/meal_plan_proposal.dart';
 import 'package:sweepfood/features/meal_plan/presentation/controllers/meal_plan_proposal_controller.dart';
 import 'package:sweepfood/features/personalization/presentation/controllers/personalization_controller.dart';
+import 'package:sweepfood/features/personalization/presentation/controllers/safety_action_guard.dart';
 import 'package:sweepfood/shared/presentation/allergy_warning_banner.dart';
 
 class DishPickResult {
@@ -353,7 +353,7 @@ class _DishPickRow extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            else if (onTap != null)
               Icon(AppIcons.chevronRight, size: 17, color: sweep.textTertiary),
           ],
         ),
