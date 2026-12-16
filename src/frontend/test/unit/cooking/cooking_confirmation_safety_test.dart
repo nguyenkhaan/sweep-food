@@ -748,6 +748,53 @@ void main() {
     },
   );
 
+  for (final changed in [false, true]) {
+    test('exact confirmation after pantry reload (changed: $changed)', () async {
+      final repo = _CookingRepository();
+      final pantry = [
+        _item('batch', 'Chicken', 200, MeasurementUnit.gram),
+        _item('other', 'Rice', 300, MeasurementUnit.gram),
+      ];
+      final preview = _preview(
+        deductions: const [
+          ProposedDeduction(
+            recipeIngredientId: 'ingredient',
+            batchId: 'batch',
+            quantity: 100,
+            unit: MeasurementUnit.gram,
+          ),
+        ],
+      );
+      when(() => repo.preview('meal')).thenAnswer((_) async => Right(preview));
+      when(
+        () => repo.createSession('meal'),
+      ).thenAnswer((_) async => const Right('session'));
+      when(
+        () => repo.complete('session', CookMode.exact, consumptions: null),
+      ).thenAnswer((_) async => Right(_receipt(100, 100)));
+      final container = await _container(repo, pantry);
+      addTearDown(container.dispose);
+      final controller = container.read(cookingControllerProvider.notifier);
+      final reviewed = await controller.previewForItem('meal');
+      final chicken = pantry.removeAt(0);
+      pantry.add(chicken.copyWith(quantity: changed ? 150 : 200));
+      await container.refresh(pantryListControllerProvider.future);
+
+      final result = controller.confirm(
+        preview: reviewed,
+        mode: CookMode.exact,
+        dishName: 'Dish',
+      );
+      if (changed) {
+        await expectLater(result, throwsStateError);
+        verifyNever(() => repo.createSession(any()));
+      } else {
+        expect((await result).changes.single.after, 100);
+        verify(() => repo.createSession('meal')).called(1);
+      }
+    });
+  }
+
   test('an older preview cannot confirm or create a session', () async {
     final repo = _CookingRepository();
     final first = _preview();
